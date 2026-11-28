@@ -12,6 +12,7 @@ import { bookClass, bookFirstFree, selfCheckIn, startCheckout, payAtDesk, cancel
 import { addDays, dayStart, fmtTime, fmtDeadlineShort, zonedDateKey } from "@/lib/time";
 import { freeEligibleSet, whichView, nearestEligibleDay } from "@/lib/free-first-view";
 import { formatMoney } from "@/lib/plans";
+import { listBookRoute } from "@/lib/book-row-route";
 import PhoneSheet from "@/components/member/phone-sheet";
 
 export const dynamic = "force-dynamic";
@@ -106,7 +107,7 @@ export default async function Book({
   const [{ data: occurrences }, { data: week }, { data: types }, { data: instructors }, { data: mine },
          { data: closures }, { data: peak }, { data: horizonRaw }, { data: holds }, { data: freeElig },
          { data: announceRaw }, { data: freeListRaw }, { data: checkinRows }, { data: pendingRows },
-         { data: dueRows }, { data: flexRows }] =
+         { data: dueRows }, { data: flexRows }, { data: coverageRaw }] =
     await Promise.all([
       supabase
         .from("class_occurrences")
@@ -201,7 +202,22 @@ export default async function Book({
         p_from: winFrom.toISOString(),
         p_to: winTo.toISOString(),
       }),
+      // Decision 88 (f): which loaded classes this member is NOT covered for
+      // (member_covers_occurrence per class, in SQL) and whether they are at
+      // max_unpaid_bookings. One call for the whole window, same batch.
+      supabase.rpc("member_coverage_window", {
+        p_studio_id: ctx.studioId,
+        p_from: winFrom.toISOString(),
+        p_to: winTo.toISOString(),
+      }),
     ]);
+  // Decision 88 (f). If the read fails, nothing is marked uncovered and the
+  // list behaves as today (book_class remains the decision; the refusal line
+  // still offers "Pay online").
+  const coverage = (coverageRaw ?? null) as { uncovered?: string[]; at_unpaid_cap?: boolean } | null;
+  const uncoveredSet = new Set<string>(coverage?.uncovered ?? []);
+  const atUnpaidCap = coverage?.at_unpaid_cap === true;
+  const deskPayAvailable = ctx.bootstrap?.desk_pay_available !== false;
   const flexMap = new Map(((flexRows ?? []) as {
     occurrence_id: string; paid_count: number; min_bookings: number | null;
     reached_minimum: boolean; committed: boolean;
@@ -455,6 +471,12 @@ export default async function Book({
       instructorId: o.instructor_id ?? null,
       bookingId: hold?.bookingId ?? ckHold?.bookingId ?? booking?.id ?? null,
       checkoutHold: !!ckHold,
+      // Decision 88 (f): Book opens the checkout when this member is not
+      // covered and cannot pay at the desk (the free first class row is
+      // decided in DayClasses, before this).
+      bookToCheckout: listBookRoute({
+        covered: !uncoveredSet.has(o.id), deskPayAvailable, atUnpaidCap,
+      }) === "checkout",
       heldUntilLabel: ckHold ? fmtTime(ckHold.holdUntil, ctx.timeZone, ctx.timeFormat) : null,
       bookingStatus: booking?.status ?? null,
       checkedIn,

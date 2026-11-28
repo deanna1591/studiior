@@ -57,7 +57,7 @@ export async function signOut() {
 import { REASONS } from "@/lib/booking-reasons";
 import { RESERVATION_HOLD_RETAP } from "@/lib/reservation-hold";
 
-export type BookResult = { ok: true; message: string } | { ok: false; message: string } | null;
+export type BookResult = { ok: true; message: string } | { ok: false; message: string; reason?: string } | null;
 
 export async function bookClass(_prev: BookResult, formData: FormData): Promise<BookResult> {
   const ctx = await getMemberContext();
@@ -97,7 +97,10 @@ export async function bookClass(_prev: BookResult, formData: FormData): Promise<
     const heldRow = (held as { occurrence_id: string; status: string | null }[] | null)
       ?.find((p) => p.occurrence_id === occId0 && p.status === "pending_payment");
     if (heldRow) return { ok: false, message: RESERVATION_HOLD_RETAP };
-    return { ok: false, message: REASONS[result.failure_reason] ?? result.failure_reason };
+    // Decision 88 (f): the reason travels with the sentence, so the Book list
+    // can offer "Pay online" for pay_online / desk_pay_blocked / pay_first.
+    return { ok: false, message: REASONS[result.failure_reason] ?? result.failure_reason,
+             reason: result.failure_reason };
   }
 
   revalidateMember();

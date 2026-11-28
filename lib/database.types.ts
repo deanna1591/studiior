@@ -11394,6 +11394,10 @@ export type Database = {
           id: string
         }[]
       }
+      member_coverage_window: {
+        Args: { p_from: string; p_studio_id: string; p_to: string }
+        Returns: Json
+      }
       member_covers_occurrence: {
         Args: { p_occurrence_id: string }
         Returns: boolean

@@ -9,6 +9,7 @@ import ClassButton from "./class-button";
 import { HoldCountdown, PaymentPendingActions } from "./payment-pending";
 import { formatMoney } from "@/lib/plans";
 import { heldUntilLine, HOLDING_LABEL } from "@/lib/checkout";
+import { needsPayOnline, PAY_ONLINE_LABEL } from "@/lib/book-row-route";
 import { haptic } from "@/lib/haptics";
 import type { BookResult, ActionResult, CheckInResult } from "@/app/member/actions";
 
@@ -79,6 +80,9 @@ export type Row = {
   /** Decision 88 (e): an online checkout hold (state "holding"); Pay now goes
    *  back to the checkout, and the time it ends sits beside it. */
   checkoutHold?: boolean;
+  /** Decision 88 (f): Book is a link to /checkout/{occurrence} (not covered,
+   *  and no pay at the desk). The free first class row is unaffected. */
+  bookToCheckout?: boolean;
   /** The hold's end, already in studio time and the studio's clock format. */
   heldUntilLabel?: string | null;
   /** Decision 103(d) pay-to-keep: an existing free booking owes the fee. The
@@ -139,6 +143,8 @@ export default function DayClasses({
   // Per-row optimistic overlay and the last error the server returned for it.
   const [override, setOverride] = useState<Record<string, Override>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
+  // Decision 88 (f): rows whose refusal means "pay online" get a checkout link.
+  const [payOnline, setPayOnline] = useState<Record<string, boolean>>({});
   const [, startTransition] = useTransition();
 
   function effectiveState(r: Row): Row["base"] {
@@ -173,6 +179,7 @@ export default function DayClasses({
         // Snap back and say why.
         setOverride((s) => ({ ...s, [r.id]: null }));
         setErrors((e) => ({ ...e, [r.id]: res.message }));
+        setPayOnline((p) => ({ ...p, [r.id]: needsPayOnline("reason" in res ? res.reason : null) }));
         haptic("warning");
       } else {
         // Let the server become the source of truth again.
@@ -355,7 +362,19 @@ export default function DayClasses({
           // rule never contradict. Decision 68: Book is the light accent tint.
           const rowIsFree = freeFirstEligible && !!freeEligibleIds?.has(r.id);
           freeNote = freeFirstEligible && !rowIsFree;
-          action = (
+          // Decision 88 (f): not covered and no pay at the desk -> Book opens
+          // the checkout, exactly as the class page's bookRoute does.
+          action = !rowIsFree && r.bookToCheckout ? (
+            <Link
+              href={`/checkout/${r.id}`}
+              style={r.alwaysRuns
+                ? { display: "inline-block", background: "transparent", color: "var(--ink)", boxShadow: "inset 0 0 0 1.5px var(--ink)" }
+                : { display: "inline-block", background: "var(--accent-chip)", color: "var(--ink)" }}
+              className={`m-tap m-press ${btnW} rounded-full px-4 text-center text-[13px] font-bold leading-[44px]`}
+            >
+              Book
+            </Link>
+          ) : (
             <button
               type="button"
               onClick={() => book(r, false)}
@@ -379,6 +398,15 @@ export default function DayClasses({
                  role="status"
                  style={{ borderLeftColor: "var(--coral)", background: "var(--coral-tint)" }}>
                 {err}
+                {payOnline[r.id] && (
+                  <>
+                    {" "}
+                    <Link href={`/checkout/${r.id}`}
+                          className="font-bold text-ink underline decoration-line-2 underline-offset-4">
+                      {PAY_ONLINE_LABEL}
+                    </Link>
+                  </>
+                )}
               </li>
             )}
             <ClassCard

@@ -790,6 +790,26 @@ Today (STEP 0, 28 Nov):
 
 ---
 
+## 88 (f) — Book from the class list goes to checkout (amendment, recorded 28 Nov 2026)
+
+On the Book list (the day rows and the week view), a class a member is not covered for, and cannot pay for at the desk, opens the checkout from Book, exactly as the class page does.
+
+- **Not covered** means no plan, pack or credit that books this class. It is checked with the same member_covers_occurrence the class page uses, in one batched read for the visible rows, never one call per row.
+- **Cannot pay at the desk** means any of:
+  - the studio's desk_pay_mode is staff_only;
+  - the member is desk-pay blocked;
+  - the member already holds their max_unpaid_bookings.
+- **Then** Book is a link to /checkout/{occurrence}, the same route as the class page's bookRoute.
+- **If book_class still refuses** with pay_online, desk_pay_blocked or pay_first, the row shows that sentence with a "Pay online" link to the same checkout. Never a dead end.
+- **Unchanged:**
+  - a covered member books in one tap, as today;
+  - the free first class "Book free" path;
+  - under earned with desk pay available, the list behaves as today.
+
+**Status:** settled, to build in Step 14c2. **Amends:** Decision 88 (d), 88 (e), 103 (p). Deanna, 28 Nov 2026.
+
+---
+
 ## 120 — Discount codes (recorded 25 Nov 2026)
 
 **Decision.** Manager-up creates discount codes in Settings → Promotions → Discount codes. Two kinds. (1) A batch of unique single-use codes: name, percent off (1 to 90), how many codes, valid from and to (studio dates, 00:00 to 23:59), and which plans; the system generates that many codes in the form {STUDIO}-XXXX-XXXX from an unambiguous alphabet, unique per studio; each code works once, for one purchase, by anyone who has it. (2) A shared code: owner-chosen text (letters and digits, e.g. XMAS10, unique per studio), percent off, valid from and to, which plans, and a maximum number of uses; each person (member or buyer email) may use it once. Codes apply to plans, class packs, memberships, private packs and private session payments; never to shop items, gift cards or the reservation fee. Members enter a code in a "Have a code?" box at checkout (member checkout, /buy without an account, the private session pay step) and staff on Record a payment; the price updates at once. No stacking: when a promotion (Decision 117) is running, the buyer pays the lower of the sale price and the code price, and only that one is recorded. A code is held by a pending checkout for that checkout's life and released if it expires; it is used only when the payment succeeds; a refund while the code is still valid makes it usable again (for a shared code, the use is returned). Refusals: "That code isn't valid.", "That code has expired.", "That code has already been used.", "That code doesn't apply to this plan.", "You've already used this code.", "This code is being used in another checkout. Try again in 30 minutes." Payment rows record the code and the amount taken off; receipts and the BIR invoice show "Code {code}: -{amount}"; Sales shows a "Discount codes" line. Staff list per batch or shared code: each code with Unused / Used / Expired / Cancelled, who used it, when, on which plan, the amount off; copy one, copy all, download CSV; cancel an unused code. Guessing is blocked: codes are random and long, and code checks are rate-limited per studio, per buyer email and per member. No new anon function: plan_buy_begin gains an optional code argument (surface stays EXACTLY FIFTEEN). Audit: code batch created, code cancelled, code redeemed, code returned. The instructor desk sale (Sold a plan at desk) accepts a code too. A refund returns the code through every refund path (refund_payment_run, record_refund and apply_payment_refund), through one shared helper.
