@@ -49,6 +49,7 @@ type Totals = {
   gift_redeemed?: { count: number; total_cents: number };
   discounts?: { count: number; total_cents: number };
   codes?: { count: number; total_cents: number };
+  credit_used?: { count: number; total_cents: number };
   private?: { count: number; total_cents: number; after_vat_cents: number; vat_cents: number;
               coach_pay_cents: number; studio_keeps_cents: number };
 };
@@ -219,6 +220,10 @@ export default async function Sales({
           {totals.codes && totals.codes.count > 0 && (
             <> · <span className="num text-ink">{formatMoney(totals.codes.total_cents, totals.currency)}</span>
               {" "}Discount codes ({totals.codes.count})</>
+          )}
+          {totals.credit_used && totals.credit_used.count > 0 && (
+            <> · Credit used: -<span className="num text-ink">{formatMoney(totals.credit_used.total_cents, totals.currency)}</span>
+              {" "}({totals.credit_used.count})</>
           )}
           {totals.gift_redeemed && totals.gift_redeemed.count > 0 && (
             <> · <span className="num text-ink">{formatMoney(totals.gift_redeemed.total_cents, totals.currency)}</span>

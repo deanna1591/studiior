@@ -7,8 +7,9 @@ import Link from "next/link";
 import { formatMoney } from "@/lib/plans";
 import { saleAppliedLine, type PlanPrice } from "@/lib/promo";
 import { fmtClock } from "@/lib/time";
-import { addWalkIn, moveBookingHere, recordDeskDropinPaid, sellPlanAtDesk,
+import { addWalkIn, moveBookingHere, recordDeskDropinPaid, sellPlanAtDesk, deskMemberCredit,
          type WalkInResult, type DeskResult } from "./actions";
+import { amountToCollect, creditToUse } from "@/lib/paid-line";
 
 /** A "class is full" alternative's time, in the STUDIO timezone (task 11). */
 function altWhen(start: string, tz: string, timeFormat: "24h" | "12h"): string {
@@ -141,6 +142,15 @@ export function DeskPay({
   // Decision 120: a discount code on the desk sale, same rules as Record a payment.
   const [sCode, setSCode] = useState("");
   const [useToday, setUseToday] = useState(unpaidDropin);
+  // Decision 121: use their credit on the desk sale (on by default).
+  const [balance, setBalance] = useState<number | null>(null);
+  const [useCredit, setUseCredit] = useState(true);
+  const salePrice = plans.find((p) => p.id === planId)?.price_cents ?? 0;
+  const credit = useCredit && balance ? creditToUse(balance, salePrice) : 0;
+  function openSell() {
+    setOpen(open === "sell" ? null : "sell");
+    if (balance == null) deskMemberCredit(occurrenceId, memberId).then(setBalance);
+  }
 
   function done(r: DeskResult) {
     if (r.ok) { setOpen(null); setErr(null); router.refresh(); }
@@ -152,7 +162,7 @@ export function DeskPay({
   }
   function sell() {
     setErr(null);
-    start(async () => done(await sellPlanAtDesk(occurrenceId, memberId, planId, sMethod, sRef, unpaidDropin && useToday, sCode)));
+    start(async () => done(await sellPlanAtDesk(occurrenceId, memberId, planId, sMethod, sRef, unpaidDropin && useToday, sCode, credit)));
   }
 
   const chip = "rounded-full px-2.5 py-1 text-[12px] font-medium";
@@ -174,7 +184,7 @@ export function DeskPay({
           </button>
         )}
         {plans.length > 0 && (
-          <button onClick={() => setOpen(open === "sell" ? null : "sell")}
+          <button onClick={openSell}
                   className="rounded-full border border-line-2 bg-surface px-2.5 py-1 text-[12px] font-medium text-ink">
             Sold a plan at desk
           </button>
@@ -220,6 +230,17 @@ export function DeskPay({
             ))}
           </div>
           <input className={`${field} mt-2`} value={sRef} onChange={(e) => setSRef(e.target.value)} placeholder="Reference (optional)" />
+          {(balance ?? 0) > 0 && (
+            <>
+              <label className="mt-2 flex items-center gap-2 text-[13px] text-ink">
+                <input type="checkbox" checked={useCredit} onChange={(e) => setUseCredit(e.target.checked)} />
+                Use their credit: {formatMoney(balance ?? 0, currency)} available
+              </label>
+              <p className="mt-1 text-[13px] text-ink">
+                Amount to collect: <span className="num font-semibold">{formatMoney(amountToCollect(salePrice, credit), currency)}</span>
+              </p>
+            </>
+          )}
           <input className={`${field} mt-2 uppercase`} value={sCode} onChange={(e) => setSCode(e.target.value)} placeholder="Discount code (optional)" autoComplete="off" />
           {unpaidDropin && (
             <label className="mt-2 flex items-center gap-2 text-[13px] text-ink">

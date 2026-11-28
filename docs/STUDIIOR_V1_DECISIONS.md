@@ -810,6 +810,59 @@ On the Book list (the day rows and the week view), a class a member is not cover
 
 ---
 
+## 121 — Staff use, move and add member credit, and every plan purchase is confirmed by email (recorded 28 Nov 2026)
+
+Staff can use a member's credit when they record a sale, move credit between members, add it and remove it, all from the dashboard. Every plan purchase by a member with an account sends one confirmation email.
+
+- **1. Use credit on Record a payment (desk-up).**
+  - When the member has unused credit (reservation, gift or studio credit), Record a payment for a plan, pack or single class shows "Use their credit: {balance} available". It is on by default, and the amount can be edited up to the lesser of the balance and the price.
+  - The price is the sale price or code price, worked out as today. Credit comes off after the discount.
+  - "Amount to collect" shows the rest. The rest is recorded as the payment, with its method and reference (GCash, cash, card terminal, bank).
+  - The promotion and the code are recorded on the payment even when credit covers part of the price. Decision 117's "only when the amount is the sale price" rule still holds, but it is judged on the amount plus the credit used.
+  - A sale fully covered by credit records one credit-sourced payment with no method, the way the online full-credit checkout already does (103 (f)).
+  - The credit used is stored on the payment (payments.credit_applied_cents). The online checkout fills the same column from its purchase.
+  - Receipts, the BIR invoice, Sales and the member's Payments show "Credit used: -{amount}".
+  - Intro eligibility (62), seat caps (24), sold-out caps (24 (a)) and codes (120) are checked exactly as today.
+  - The same option appears on the instructor "Sold a plan at desk" and on the drop-in paid at the studio in the staff booking sheet. The instructor paths keep their own instructor scope.
+- **2. Transfer credit (manager-up).**
+  - On a member's profile, the Credits card gets "Transfer credit". Pick another member at the studio (search by name, email or phone), an amount up to the sender's unused balance, and a reason, which is required.
+  - The credit moves through the ledger, never as a balance edit. The sender's unused credit is voided (oldest first, a part of one credit split off) and the same amount is re-issued to the receiver with the same type (reason). Both rows are linked both ways.
+  - Credit carries no expiry today, so there is none to carry. If one is added later, it moves with the credit.
+  - Both members get Journey rows, and the audit records member.credit_transferred_out and member.credit_transferred_in, in the shape of the 28 Nov one-off.
+  - Two emails go out: credit_transferred_out, "Your {amount} credit has been sent to {name}", and credit_transferred_in, "{name} sent you {amount} studio credit".
+  - It cannot cross studios and cannot exceed the unused balance. Front desk and instructors are refused.
+- **3. Add credit (manager-up).**
+  - The Credits card gets "Add credit": an amount, a reason (required) and an optional note to the member.
+  - It is stored as studio credit (reason studio_credit) and used like reservation credit.
+  - It writes Journey and audit rows and sends the email credit_added, "{amount} studio credit has been added to your account".
+- **4. Remove credit (manager-up).** For mistakes. A reason is required. It voids unused credit only, never credit already spent. It writes Journey and audit rows. No email.
+- **5. Plan confirmation email.**
+  - **Who gets it.** Every plan, pack, intro offer, membership or private pack bought by a member with an account, online or at the studio, sends one email, plan_purchased. That covers member checkout, renewal, Record a payment, sell_plan_at_desk, the instructor desk sale, a 100% code and full-credit completion.
+  - **Subject.** "Your {plan_name} is ready 🎀", or "Your {plan_name} is renewed" for a renewal.
+  - **Body.** It says what they bought, then {credits_line} (the classes included, or Unlimited), then valid from {starts_on} to {expires_on} (or renews {renews_on}), then {paid_line}. {paid_line} is the amount paid and how, with the sale, code and credit used where they apply, for example "Paid ₱439 by GCash, with ₱1,000 credit and 20% off (₱360)". It ends with a [Book a class] button and the receipt link.
+  - **Once only.** It is never sent twice for one purchase (dedupe on the payment).
+  - **Not sent for:**
+    - the guest /buy flows, which keep their own emails (118: plan_waiting_claim, plan_in_account, the claim);
+    - gift purchases, which keep the gift emails;
+    - group (Barkada) purchases, which keep the group flow;
+    - complimentary grants, which are not purchases.
+  - **Switch.** It is on the per-email switch and listed on the Templates page.
+- **Emails.**
+  - All five are in RPC voice: warm, no em dashes, tokens rather than typed prices ({amount} and the price tokens already include ₱), and a blank line between paragraphs.
+  - Each ends with the sign-off "See you at the reformer!🎀", a blank line, then "RPC Studio".
+  - Platform defaults plus Reform overrides are installed by the same mechanism as the earlier template installs.
+
+Today (STEP 0, 28 Nov):
+
+- Desk sales cannot use credit at all.
+- The 28 Nov Mari Vargas sale (₱1,000 credit plus ₱439 GCash) was recorded by hand, promotion included.
+- No plan purchase sends a confirmation email today, except the guest /buy emails.
+- Reform's desk_pay_mode is staff_only.
+
+**Status:** settled, to build in Step 14d. **Amends:** Decision 16, 103 (a), 103 (f), 117. Deanna, 28 Nov 2026.
+
+---
+
 ## 120 — Discount codes (recorded 25 Nov 2026)
 
 **Decision.** Manager-up creates discount codes in Settings → Promotions → Discount codes. Two kinds. (1) A batch of unique single-use codes: name, percent off (1 to 90), how many codes, valid from and to (studio dates, 00:00 to 23:59), and which plans; the system generates that many codes in the form {STUDIO}-XXXX-XXXX from an unambiguous alphabet, unique per studio; each code works once, for one purchase, by anyone who has it. (2) A shared code: owner-chosen text (letters and digits, e.g. XMAS10, unique per studio), percent off, valid from and to, which plans, and a maximum number of uses; each person (member or buyer email) may use it once. Codes apply to plans, class packs, memberships, private packs and private session payments; never to shop items, gift cards or the reservation fee. Members enter a code in a "Have a code?" box at checkout (member checkout, /buy without an account, the private session pay step) and staff on Record a payment; the price updates at once. No stacking: when a promotion (Decision 117) is running, the buyer pays the lower of the sale price and the code price, and only that one is recorded. A code is held by a pending checkout for that checkout's life and released if it expires; it is used only when the payment succeeds; a refund while the code is still valid makes it usable again (for a shared code, the use is returned). Refusals: "That code isn't valid.", "That code has expired.", "That code has already been used.", "That code doesn't apply to this plan.", "You've already used this code.", "This code is being used in another checkout. Try again in 30 minutes." Payment rows record the code and the amount taken off; receipts and the BIR invoice show "Code {code}: -{amount}"; Sales shows a "Discount codes" line. Staff list per batch or shared code: each code with Unused / Used / Expired / Cancelled, who used it, when, on which plan, the amount off; copy one, copy all, download CSV; cancel an unused code. Guessing is blocked: codes are random and long, and code checks are rate-limited per studio, per buyer email and per member. No new anon function: plan_buy_begin gains an optional code argument (surface stays EXACTLY FIFTEEN). Audit: code batch created, code cancelled, code redeemed, code returned. The instructor desk sale (Sold a plan at desk) accepts a code too. A refund returns the code through every refund path (refund_payment_run, record_refund and apply_payment_refund), through one shared helper.

@@ -488,15 +488,24 @@ export async function recordDeskDropinPaid(
   return { ok: true };
 }
 
+/** Decision 121: the member's unused credit, for "Use their credit" on the desk sale. */
+export async function deskMemberCredit(occurrenceId: string, memberId: string): Promise<number> {
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("desk_member_credit", { p_occurrence: occurrenceId, p_member: memberId });
+  if (error) return 0;
+  return (data as number | null) ?? 0;
+}
+
 export async function sellPlanAtDesk(
   occurrenceId: string, memberId: string, planId: string, method: string, reference: string, useForToday: boolean,
-  code?: string,
+  code?: string, creditCents?: number,
 ): Promise<DeskResult> {
   const supabase = createClient();
   const { data, error } = await supabase.rpc("sell_plan_at_desk", {
     p_occurrence: occurrenceId, p_member: memberId, p_plan: planId,
     p_method: method, p_reference: reference, p_use_for_today: useForToday,
     p_code: (code?.trim() || null) as string,
+    p_credit_cents: creditCents && creditCents > 0 ? creditCents : undefined,
   });
   if (error) return { ok: false, reason: error.message };
   const r = data as { ok: boolean; reason?: string } | null;

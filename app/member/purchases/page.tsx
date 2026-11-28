@@ -56,6 +56,9 @@ export default async function PurchasesScreen({
 
   // Payments tab rows, formatted server-side (currency + tz) so the client
   // component only toggles filters.
+  // Decision 121: the credit each payment used, from the wallet.
+  const creditOf = new Map(((walletData as { payments?: { id: string; credit_applied_cents?: number }[] } | null)?.payments ?? [])
+    .map((x) => [x.id, x.credit_applied_cents ?? 0]));
   const pRows: PaymentRowView[] = paymentRows((walletData ?? {}) as Partial<Wallet>).map((r) => ({
     key: r.key,
     kind: r.kind,
@@ -66,6 +69,8 @@ export default async function PurchasesScreen({
     dateLabel: fmtDayLong(r.at, ctx.timeZone),
     amountLabel: formatMoney(r.amount_cents ?? 0, r.currency),
     refundLabel: r.refunded_cents > 0 ? `${formatMoney(r.refunded_cents, r.currency)} refunded` : null,
+    creditLabel: (creditOf.get(r.paymentId ?? "") ?? 0) > 0
+      ? `Credit used: -${formatMoney(creditOf.get(r.paymentId ?? "") ?? 0, r.currency)}` : null,
   }));
 
   // Decision 103: unused reservation credits (shown on the Payments tab).

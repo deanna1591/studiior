@@ -2,6 +2,8 @@
 
 import { useEffect, useState, useTransition } from "react";
 import { accentSolid } from "@/lib/accent-pair";
+import { amountToCollect, creditToUse } from "@/lib/paid-line";
+import { memberCreditBalance } from "@/app/staff/members/book-actions";
 import { staffWhen } from "@/lib/staff-when";
 import { useRouter } from "next/navigation";
 import {
@@ -44,6 +46,9 @@ export function Sheet({
   const [method, setMethod] = useState("cash");
   const [amount, setAmount] = useState<string>("");
   const [note, setNote] = useState("");
+  // Decision 121: use their credit on a paid drop-in (on by default).
+  const [balance, setBalance] = useState(0);
+  const [useCredit, setUseCredit] = useState(true);
   // Decision 103 (k) and (n): Due online by default, Pays at the studio or Waive
   // by choice; Decision 100 (b) keeps a late add on Waive.
   const [feeMode, setFeeMode] = useState<"due" | "studio" | "waive">("due");
@@ -65,6 +70,7 @@ export function Sheet({
       })
       .catch(() => { if (live) setLoadErr("Could not load the options."); });
     feeTerms(occurrenceId, memberId).then((t) => { if (live) setTerms(t); }).catch(() => {});
+    memberCreditBalance(memberId).then((b) => { if (live) setBalance(b); }).catch(() => {});
     return () => { live = false; };
   }, [memberId, occurrenceId]);
 
@@ -83,8 +89,11 @@ export function Sheet({
     if (!chosen) return;
     const source: BookOption = { ...chosen };
     if (chosen.kind === "drop_in_paid") {
+      const price = Math.round(Number(amount || "0") * 100);
+      const credit = useCredit ? creditToUse(balance, price) : 0;
       (source as Record<string, unknown>).method = method;
-      (source as Record<string, unknown>).amount_cents = Math.round(Number(amount || "0") * 100);
+      (source as Record<string, unknown>).amount_cents = amountToCollect(price, credit);
+      if (credit > 0) (source as Record<string, unknown>).credit_cents = credit;
     }
     if (feeChoice) {
       (source as Record<string, unknown>).fee_choice = isInstructor ? "due" : feeMode;
@@ -215,6 +224,19 @@ export function Sheet({
                 </label>
               </div>
             )}
+            {chosen?.kind === "drop_in_paid" && balance > 0 && (() => {
+              const price = Math.round(Number(amount || "0") * 100);
+              const credit = useCredit ? creditToUse(balance, price) : 0;
+              return (
+                <div className="mt-2 text-[13px] text-ink">
+                  <label className="flex items-center gap-2">
+                    <input type="checkbox" checked={useCredit} onChange={(e) => setUseCredit(e.target.checked)} />
+                    Use their credit: {money(balance)} available
+                  </label>
+                  <p className="mt-1">Amount to collect: <span className="num font-semibold">{money(amountToCollect(price, credit))}</span></p>
+                </div>
+              );
+            })()}
 
             <label className="mt-3 block text-[13px] text-ink-2">
               <span className="mb-1 block">Note (optional)</span>

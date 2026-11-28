@@ -7,6 +7,8 @@ import { INTRO_USED_SENTENCE } from "@/lib/plans";
 import { saleAppliedLine, type PlanPrice } from "@/lib/promo";
 import { recordPayment, previewStaffCode, type PayState } from "./actions";
 import type { CodePreview } from "@/lib/discount-code";
+import { amountToCollect, creditToUse } from "@/lib/paid-line";
+import { formatMoney } from "@/lib/format-money";
 
 type Plan = {
   id: string; name: string; type: string; price_cents: number; currency: string;
@@ -39,7 +41,7 @@ const METHODS = [
 ];
 
 export default function PaymentForm({
-  memberId, plans, bookings, currency, trialUsed = false,
+  memberId, plans, bookings, currency, trialUsed = false, creditBalance = 0,
 }: {
   memberId: string;
   plans: Plan[];
@@ -47,6 +49,8 @@ export default function PaymentForm({
   currency: string;
   /** Decision 62: the member has already had the studio's intro offer. */
   trialUsed?: boolean;
+  /** Decision 121: the member's unused credit (reservation, gift, studio). */
+  creditBalance?: number;
 }) {
   const [state, action] = useFormState<PayState, FormData>(recordPayment, null);
   const [kind, setKind] = useState<"plan" | "dropin" | "other">("plan");
@@ -55,6 +59,15 @@ export default function PaymentForm({
     plans[0] ? (plans[0].price_cents / 100).toFixed(2) : "",
   );
   const [method, setMethod] = useState("cash");
+  // Decision 121: use their credit (on by default), editable up to the lesser of
+  // the balance and the price. The price is the sale or code price.
+  const [useCredit, setUseCredit] = useState(creditBalance > 0);
+  const [creditText, setCreditText] = useState<string | null>(null);
+  const priceCents = Math.round((Number(String(amount).replace(/,/g, "")) || 0) * 100);
+  const creditCents = useCredit && kind !== "other"
+    ? creditToUse(creditBalance, priceCents, creditText == null ? null : Math.round((Number(creditText) || 0) * 100))
+    : 0;
+  const collect = amountToCollect(priceCents, creditCents);
   const chosen = plans.find((p) => p.id === planId);
   // Decision 120: a discount code; Apply checks it and sets the amount.
   const [codeText, setCodeText] = useState("");
@@ -201,18 +214,42 @@ export default function PaymentForm({
         </Field>
       )}
 
-      <Field label={`Amount (${currency})`}>
+      <Field label={creditBalance > 0 && kind !== "other" ? `Price (${currency})` : `Amount (${currency})`}>
         <input name="amount" inputMode="decimal" required value={amount}
                onChange={(e) => setAmount(e.target.value)}
                className={`${inputClass} font-mono`} placeholder="0.00" />
       </Field>
 
+      {creditBalance > 0 && kind !== "other" && (
+        <Field label="Credit">
+          <label className="flex items-center gap-2 text-[13px] leading-5 text-ink">
+            <input type="checkbox" checked={useCredit} onChange={(e) => setUseCredit(e.target.checked)} />
+            Use their credit: {formatMoney(creditBalance, currency)} available
+          </label>
+          {useCredit && (
+            <input inputMode="decimal" className={`${inputClass} mt-2 font-mono`}
+                   value={creditText ?? (creditCents / 100).toFixed(2)}
+                   onChange={(e) => setCreditText(e.target.value)}
+                   onBlur={() => setCreditText((creditCents / 100).toFixed(2))} />
+          )}
+          <input type="hidden" name="credit_cents" value={creditCents} />
+          <p className="mt-1.5 text-[13px] leading-5 text-ink">
+            Amount to collect: <span className="num font-semibold">{formatMoney(collect, currency)}</span>
+          </p>
+        </Field>
+      )}
+
+      {collect === 0 && creditCents > 0 ? (
+        <p className="text-[12px] leading-[18px] text-ink-2">Credit covers all of it, so no payment method is recorded.</p>
+      ) : (
       <Field label="How they paid">
         <select name="method" value={method} className={inputClass}
                 onChange={(e) => setMethod(e.target.value)}>
           {METHODS.map((m) => <option key={m.v} value={m.v}>{m.l}</option>)}
         </select>
       </Field>
+
+      )}
 
       {method === "other" && (
         <Field label="Say how">

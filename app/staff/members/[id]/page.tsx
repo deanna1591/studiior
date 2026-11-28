@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { isDeskUp, isManagerUp } from "@/lib/auth";
+import CreditControls from "./credit-controls";
 import Infractions from "./infractions";
 import DeskPay from "./desk-pay";
 import ReservationFeeWaiver from "./reservation-fee-waiver";
@@ -265,7 +266,9 @@ export default async function MemberDetail({
   const resvCr = (resvCredits as { amount_cents: number; used_cents: number; currency: string; reason: string }[] | null) ?? [];
   // Decision 110: gift credit is its own member_credits reason; split it out so
   // the profile Credits card shows reservation credit and gift credit apart.
-  const resvAvail = resvCr.filter((c) => c.reason !== "gift_credit").reduce((s, c) => s + (c.amount_cents - c.used_cents), 0);
+  const resvAvail = resvCr.filter((c) => c.reason !== "gift_credit" && c.reason !== "studio_credit").reduce((s, c) => s + (c.amount_cents - c.used_cents), 0);
+  // Decision 121: studio credit added by staff, shown on its own line.
+  const studioAvail = resvCr.filter((c) => c.reason === "studio_credit").reduce((s, c) => s + (c.amount_cents - c.used_cents), 0);
   const giftAvail = resvCr.filter((c) => c.reason === "gift_credit").reduce((s, c) => s + (c.amount_cents - c.used_cents), 0);
   const resvCcy = resvCr[0]?.currency ?? resvFeeRows[0]?.currency ?? "PHP";
   // d() returns JSX (monospaced numeral), so for this plain-string meta line we
@@ -731,6 +734,15 @@ export default async function MemberDetail({
                 <span>Gift credit</span>
                 <span className="num text-ink">{formatMoney(giftAvail, resvCcy)}</span>
               </p>
+            )}
+            {studioAvail > 0 && (
+              <p className="mt-2 flex items-baseline justify-between gap-3 border-t border-line pt-2 text-[12px] leading-4 text-ink-2">
+                <span>Studio credit</span>
+                <span className="num text-ink">{formatMoney(studioAvail, resvCcy)}</span>
+              </p>
+            )}
+            {manager && (
+              <CreditControls memberId={params.id} balance={resvAvail + giftAvail + studioAvail} currency={resvCcy} />
             )}
           </section>
 

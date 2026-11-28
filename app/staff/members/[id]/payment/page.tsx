@@ -24,7 +24,7 @@ export default async function RecordPayment({ params }: { params: { id: string }
   const { ctx, supabase, shell } = screen;
 
   const [{ data: member }, { data: plans }, { data: unpaid }, { data: studio },
-         { data: seats }, { data: held }, { data: trialHeld }, prices] =
+         { data: seats }, { data: held }, { data: trialHeld }, prices, { data: credits }] =
     await Promise.all([
       supabase.from("members").select("id, first_name, last_name").eq("id", params.id).maybeSingle(),
       supabase.from("membership_plans")
@@ -53,6 +53,9 @@ export default async function RecordPayment({ params }: { params: { id: string }
         .eq("member_id", params.id).eq("membership_plans.type", "trial").limit(1),
       // Decision 117: the plans priced now, so the form pre-fills the sale price.
       planPrices(supabase, ctx.studioId),
+      // Decision 121: their unused credit (reservation, gift, studio), for "Use their credit".
+      supabase.from("member_credits").select("amount_cents, used_cents")
+        .eq("member_id", params.id).is("voided_at", null),
     ]);
   // Decision 24 (a): plans capped by the number ever sold.
   const { data: soldStates } = await supabase.rpc("plan_sold_states", { p_studio_id: ctx.studioId });
@@ -61,6 +64,7 @@ export default async function RecordPayment({ params }: { params: { id: string }
   const seatOf = new Map((seats ?? []).map((r) => [r.plan_id, r]));
   const holdsPlan = new Set((held ?? []).map((m) => m.plan_id));
   const trialUsed = (trialHeld ?? []).length > 0;
+  const creditBalance = (credits ?? []).reduce((s, c) => s + Math.max(0, c.amount_cents - c.used_cents), 0);
 
   if (!member) notFound();
 
@@ -78,6 +82,7 @@ export default async function RecordPayment({ params }: { params: { id: string }
           memberId={params.id}
           currency={studio?.currency ?? "USD"}
           trialUsed={trialUsed}
+          creditBalance={creditBalance}
           plans={(plans ?? []).map((p) => withPrice(p, prices)).map((p) => ({
             id: p.id, name: p.name, type: p.type,
             price_cents: p.price_cents, currency: p.currency,

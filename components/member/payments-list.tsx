@@ -14,6 +14,8 @@ export type PaymentRowView = {
   dateLabel: string;
   amountLabel: string;
   refundLabel: string | null;
+  /** Decision 121: "Credit used: -{amount}" when credit paid part of it. */
+  creditLabel?: string | null;
 };
 
 /**
@@ -60,6 +62,7 @@ export default function PaymentsList({ rows }: { rows: PaymentRowView[] }) {
                 <span className="min-w-0">
                   <span className="m-body block text-ink">{r.item}</span>
                   <span className="m-micro block text-ink-3">{r.dateLabel}</span>
+                  {r.creditLabel && <span className="m-micro block text-ink-3">{r.creditLabel}</span>}
                   {r.refundLabel && <span className="m-micro block text-ink-3">{r.refundLabel}</span>}
                 </span>
                 <span className="shrink-0 text-right">

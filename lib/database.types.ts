@@ -4259,39 +4259,54 @@ export type Database = {
           amount_cents: number
           booking_id: string | null
           created_at: string
+          created_by: string | null
           currency: string
           id: string
           member_id: string
+          note: string | null
           payment_id: string | null
           reason: string
+          source_credit_id: string | null
           studio_id: string
+          transfer_id: string | null
           used_cents: number
+          void_reason: string | null
           voided_at: string | null
         }
         Insert: {
           amount_cents: number
           booking_id?: string | null
           created_at?: string
+          created_by?: string | null
           currency: string
           id?: string
           member_id: string
+          note?: string | null
           payment_id?: string | null
           reason: string
+          source_credit_id?: string | null
           studio_id: string
+          transfer_id?: string | null
           used_cents?: number
+          void_reason?: string | null
           voided_at?: string | null
         }
         Update: {
           amount_cents?: number
           booking_id?: string | null
           created_at?: string
+          created_by?: string | null
           currency?: string
           id?: string
           member_id?: string
+          note?: string | null
           payment_id?: string | null
           reason?: string
+          source_credit_id?: string | null
           studio_id?: string
+          transfer_id?: string | null
           used_cents?: number
+          void_reason?: string | null
           voided_at?: string | null
         }
         Relationships: [
@@ -4321,6 +4336,13 @@ export type Database = {
             columns: ["payment_id"]
             isOneToOne: false
             referencedRelation: "payments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "member_credits_source_credit_id_fkey"
+            columns: ["source_credit_id"]
+            isOneToOne: false
+            referencedRelation: "member_credits"
             referencedColumns: ["id"]
           },
           {
@@ -6378,6 +6400,7 @@ export type Database = {
           card_brand: string | null
           card_last4: string | null
           created_at: string
+          credit_applied_cents: number
           currency: string
           description: string | null
           discount_cents: number | null
@@ -6423,6 +6446,7 @@ export type Database = {
           card_brand?: string | null
           card_last4?: string | null
           created_at?: string
+          credit_applied_cents?: number
           currency: string
           description?: string | null
           discount_cents?: number | null
@@ -6468,6 +6492,7 @@ export type Database = {
           card_brand?: string | null
           card_last4?: string | null
           created_at?: string
+          credit_applied_cents?: number
           currency?: string
           description?: string | null
           discount_cents?: number | null
@@ -10320,6 +10345,37 @@ export type Database = {
         }
         Returns: Json
       }
+      credit_add: {
+        Args: {
+          p_amount: number
+          p_member_id: string
+          p_note?: string
+          p_reason: string
+        }
+        Returns: Json
+      }
+      credit_remove: {
+        Args: { p_amount: number; p_member_id: string; p_reason: string }
+        Returns: Json
+      }
+      credit_take_run: {
+        Args: {
+          p_amount: number
+          p_member_id: string
+          p_reason: string
+          p_transfer: string
+        }
+        Returns: Json
+      }
+      credit_transfer: {
+        Args: {
+          p_amount: number
+          p_from: string
+          p_reason: string
+          p_to: string
+        }
+        Returns: Json
+      }
       current_waiver: { Args: { p_studio_id: string }; Returns: Json }
       daily_money_check: { Args: { p_studio_id: string }; Returns: Json }
       dashboard_absent_cards: { Args: { p_studio_id: string }; Returns: Json }
@@ -10452,6 +10508,10 @@ export type Database = {
       }
       demo_purge_census: { Args: { p_studio_id: string }; Returns: Json }
       demo_purge_preview: { Args: { p_studio_id: string }; Returns: Json }
+      desk_member_credit: {
+        Args: { p_member: string; p_occurrence: string }
+        Returns: number
+      }
       discount_code_batches_list: {
         Args: { p_studio_id: string }
         Returns: Json
@@ -11885,6 +11945,20 @@ export type Database = {
         Returns: boolean
       }
       plan_is_intro_offer: { Args: { p_plan_id: string }; Returns: boolean }
+      plan_paid_line: {
+        Args: {
+          p_amount: number
+          p_code: string
+          p_credit: number
+          p_currency: string
+          p_discount: number
+          p_list: number
+          p_method: string
+          p_provider: string
+          p_source: string
+        }
+        Returns: string
+      }
       plan_period_end: {
         Args: { p_from: string; p_plan_id: string }
         Returns: string
@@ -12274,6 +12348,10 @@ export type Database = {
         Args: { p_membership_id: string }
         Returns: number
       }
+      queue_plan_purchased_run: {
+        Args: { p_payment_id: string; p_renewal?: boolean }
+        Returns: string
+      }
       queue_platform_warning: {
         Args: { p_day: number; p_studio_id: string }
         Returns: string
@@ -12375,6 +12453,7 @@ export type Database = {
         Args: {
           p_amount_cents: number
           p_booking: string
+          p_credit_cents?: number
           p_method: string
           p_reference: string
         }
@@ -12402,6 +12481,7 @@ export type Database = {
           p_amount_cents: number
           p_booking_id?: string
           p_code?: string
+          p_credit_cents?: number
           p_currency?: string
           p_description?: string
           p_kind: string
@@ -12420,6 +12500,7 @@ export type Database = {
           p_amount_cents: number
           p_booking_id?: string
           p_code?: string
+          p_credit_cents?: number
           p_currency?: string
           p_description?: string
           p_kind: string
@@ -12879,6 +12960,7 @@ export type Database = {
       sell_plan_at_desk: {
         Args: {
           p_code?: string
+          p_credit_cents?: number
           p_member: string
           p_method: string
           p_occurrence: string

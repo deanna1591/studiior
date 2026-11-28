@@ -92,6 +92,14 @@ export async function bookMemberAction(
   return { ok: true, source: r.source ?? "a booking" };
 }
 
+/** Decision 121: the member's unused credit, for "Use their credit" on a paid drop-in (staff read it under RLS). */
+export async function memberCreditBalance(memberId: string): Promise<number> {
+  const supabase = createClient();
+  const { data } = await supabase.from("member_credits").select("amount_cents, used_cents")
+    .eq("member_id", memberId).is("voided_at", null);
+  return (data ?? []).reduce((s, c) => s + Math.max(0, c.amount_cents - c.used_cents), 0);
+}
+
 export type MemberHit = { id: string; name: string; email: string };
 
 export async function searchBookMembers(term: string): Promise<MemberHit[]> {

@@ -41,13 +41,17 @@ export async function recordPayment(_prev: PayState, fd: FormData): Promise<PayS
   }
 
   const paidOn = String(fd.get("paid_at") ?? "").trim();
+  // Decision 121: the credit used comes off the price; the amount recorded is
+  // what was collected. With a code the database prices it from the code.
+  const credit = Math.max(0, Math.round(Number(fd.get("credit_cents") ?? 0) || 0));
+  if (credit > amount) return { ok: false, message: "The credit is more than the price." };
 
   const supabase = createClient();
   const { error } = await supabase.rpc("record_manual_payment", {
     p_studio_id: ctx.studioId,
     p_member_id: memberId,
     p_kind: kind,
-    p_amount_cents: amount,
+    p_amount_cents: amount - credit,
     p_method: method,
     p_plan_id: planId || undefined,
     p_booking_id: bookingId || undefined,
@@ -56,10 +60,13 @@ export async function recordPayment(_prev: PayState, fd: FormData): Promise<PayS
     p_paid_at: paidOn ? new Date(paidOn).toISOString() : undefined,
     // Decision 120: a discount code; a valid one sets the amount to the code price.
     p_code: (kind === "plan" ? String(fd.get("code") ?? "").trim() || undefined : undefined),
+    p_credit_cents: credit || undefined,
   });
 
   if (error) {
     if (error.code === "PT460") return { ok: false, message: error.message };
+    if (error.code === "PT409" && /credit/.test(error.message)) return { ok: false, message: error.message };
+    if (error.code === "PT400") return { ok: false, message: error.message };
     if (/PT403/.test(error.message) || error.code === "PT403") {
       return { ok: false, message: "You are not allowed to record payments." };
     }
