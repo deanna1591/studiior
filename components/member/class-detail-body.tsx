@@ -1,5 +1,5 @@
 import { focalPoint } from "@/lib/focal";
-import { FlexChip, type FlexChipInput } from "@/components/member/flex-chip";
+import { ChipView, classChipFor, type FlexChipInput } from "@/components/member/flex-chip";
 import { accentSolid } from "@/lib/accent-pair";
 import Avatar from "@/components/member/avatar";
 import { Icon } from "@/components/member/icons";
@@ -125,6 +125,8 @@ export default function ClassDetailBody({
   const spaces = occ.capacity - occ.booked_count;
   const full = spaces <= 0;
   const past = new Date(occ.starts_at).getTime() < Date.now();
+  // Decision 22 (h): the same chip the Book list shows, one per header.
+  const headerChip = classChipFor({ alwaysRuns, flexState, spots: past ? null : spaces });
   // Decision 75a: a no-show booking reads "Did not attend" — no capacity, no action.
   const noShow = booking?.status === "no_show";
 
@@ -202,12 +204,7 @@ export default function ClassDetailBody({
           chip drops below it when there is no room (flex-wrap). */}
       <div className="flex flex-wrap items-start gap-2">
         <h1 className="m-title break-words text-ink">{occ.name}</h1>
-        {alwaysRuns && (
-          <span className="m-micro mt-1 shrink-0 whitespace-nowrap rounded-full px-2 py-0.5"
-                style={{ background: "var(--accent-chip)", color: "var(--ink)" }}>
-            Always runs
-          </span>
-        )}
+        {alwaysRuns ? <ChipView chip={headerChip} className="mt-1 shrink-0" /> : null}
       </div>
 
       <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -215,7 +212,7 @@ export default function ClassDetailBody({
           {fmtTime(occ.starts_at, timeZone, timeFormat)}
           {occ.ends_at && <> – {fmtTime(occ.ends_at, timeZone, timeFormat)}</>}
         </span>
-        {flexState && <FlexChip state={flexState} long />}
+        {!alwaysRuns ? <ChipView chip={headerChip} /> : null}
         {mins && (
           <span className="rounded-full px-2 py-0.5 text-[11px] leading-4 text-ink-2" style={{ background: "var(--accent-chip)" }}>
             <span className="num">{mins}</span> mins

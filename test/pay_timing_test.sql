@@ -252,7 +252,7 @@ update bookings set status = 'cancelled', cancelled_at = now()
 update class_occurrences set booked_count = 1 where id = '13a00000-0000-0000-0000-00000000c030';
 select expect_eq('the latch clears the moment paid seats drop below the minimum',
   (select (flex_reached_minimum_at is null)::text from class_occurrences where id = '13a00000-0000-0000-0000-00000000c030'), 'true');
-select expect_eq('the member chip reads "Needs 1 more" again (not running)',
+select expect_eq('the member chip reads "1 more to go" again (not running)',
   (occurrence_flex_state_run('13a00000-0000-0000-0000-00000000c030') ->> 'reached_minimum'), 'false');
 
 -- --- 21 (f)(2): at the cut-off a stale latch does not commit ------------------

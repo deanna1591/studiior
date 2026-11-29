@@ -712,6 +712,34 @@ Found 28 Nov: the embed showed "Always runs" on two classes switched to Flex 25 
 
 ---
 
+## 22 (h) — Class chips that make booking feel worth it (amendment, recorded 28 Nov 2026)
+
+Member-facing class chips are short, lightly animated, and make booking feel worth it. They keep today's size, shape and position; only the words, the colours and a small animation on the chip itself change. This replaces the 22 Nov 2026 wording under 22 (f).
+
+**Standing rule.** The member app and the Webflow embed always match. Any change to what members see on a class (chip words, colours, animation, tier, spots) ships to both in the same build.
+
+**Words and colours.**
+- Core class (guarantees on): "Always runs", hot pink. A 1.5px border in the studio accent (Reform #F0127A), with text in a deeper shade that passes contrast on the soft accent fill (about #C80F66 on #FDE9F1), so it never looks greyed out.
+- Flex, nobody booked yet: "Spots open", grey, as the current neutral chip. A booked count of 0 is never shown.
+- Flex, booked but under the minimum: "{n} more to go", warm orange fill with dark orange text, where n is the minimum minus booked.
+- Flex, minimum reached or committed: "✓ Class confirmed", green, shortening to "✓ Confirmed" only where the full text cannot fit.
+- Any running class with 2 or fewer reformers left: "{n} left", or "Last spot" when 1, black fill with white text. This replaces the tier chip when it applies. Full stays as today.
+
+**Animations.** CSS only, using transform, opacity and box-shadow only, with no layout shift and no JavaScript timers.
+- Always runs: a soft accent glow that breathes (box-shadow from 0 to 4px at about 18% accent, 2.6s ease-in-out, infinite), plus a light white shimmer sweeping across the chip about every 3.2s.
+- {n} more to go: a small orange live dot (6px, #EA580C) before the text, with a ping ring (scale 1 to 2.6, fading out, 1.6s, infinite).
+- {n} left and Last spot: the same live dot in the accent pink.
+- Class confirmed: a one-time pop-in (scale 0.6 to 1 with a slight overshoot, 0.5s) when the row first renders. No loop.
+- Spots open: no animation.
+- One animation per row. When "{n} left" applies, it replaces the tier chip and its animation.
+- prefers-reduced-motion: reduce turns every chip animation off.
+
+**Where.** The member app (Book list, week view, class page header, free class picker) and the Webflow embed (public_schedule chip text and spots, and the embed's own CSS with the same colours and animations) get identical words, colours and animations. The post templates use the same words without animation. Staff screens are unchanged. lib/flex-state.mjs is the one source for the labels and is used by both the app and public_schedule; lib/flex-rescue.mjs matches the new "{n} more to go" text.
+
+**Status:** settled, to build in Step 14e. **Amends:** Decisions 22 (f), 22 (d), 30 (f) and 95 (b). Deanna, 28 Nov 2026.
+
+---
+
 ## 111 (b) — A ₱0 refund is a cancellation, not a refund (amendment, recorded 28 Nov 2026)
 
 When the studio cancels a class and the member gets no money back (a credit, class or free class returned), they get the class-cancelled email stating what came back, never payment_refunded with ₱0. The payment_refunded email fires only when money moves.
@@ -860,6 +888,12 @@ Today (STEP 0, 28 Nov):
 - Reform's desk_pay_mode is staff_only.
 
 **Status:** settled, to build in Step 14d. **Amends:** Decision 16, 103 (a), 103 (f), 117. Deanna, 28 Nov 2026.
+
+### Amendment (a): Barkada purchases send the confirmation too (recorded 28 Nov 2026)
+
+This amends part 5. A Barkada (group) purchase also sends plan_purchased to the buyer, once per purchase. For a group plan, the body adds {group_line}: how many people the package covers, and how the buyer adds their group members. {group_line} is empty for every other plan. The other exclusions stay: the guest /buy flows, gifts and complimentary grants.
+
+**Status:** settled, to build in Step 14e. **Amends:** Decision 121 part 5 and Decision 76. Deanna confirmed 28 Nov 2026.
 
 ---
 
@@ -1105,7 +1139,7 @@ A private slot is offered when the hour is empty, or when the only class in that
 
 **Touches.** schedule_range (member arm) and member_next_class_day carry occ_paid_count, occ_min and occ_reached_minimum; public_schedule re-issued byte-faithfully with the two counts (still anon, surface unchanged at FOURTEEN); lib/flex-state.mjs gives the chip wording and colour from (paid, min, reached, committed, tier); components: class-card, free-class-list, class-detail header, Home card, embed script, schedule post rows and legend (Decision 93 styles). Tests: node for the wording table; schedule_range/public_schedule suites extended. **Status:** settled, to build in Step 12b. Deanna, 21 Nov 2026.
 
-Wording settled 22 Nov 2026: a flex class with nothing counting reads "Needs {min} to run"; short of the minimum "Needs {n} more to run"; minimum reached or committed "Confirmed" in green on rows and "Confirmed to run" on the class page header; core keeps "Always runs"; the staff chip from 22 (e) reads "Confirmed" instead of "Running" so staff and members say the same; posts legend "✦ always runs · ○ needs {min} to run", a row one short "needs 1 more". {min} is the class's flex minimum, never a typed number.
+Superseded by 22 (h), 28 Nov 2026. Wording settled 22 Nov 2026: a flex class with nothing counting reads "Needs {min} to run"; short of the minimum "Needs {n} more to run"; minimum reached or committed "Confirmed" in green on rows and "Confirmed to run" on the class page header; core keeps "Always runs"; the staff chip from 22 (e) reads "Confirmed" instead of "Running" so staff and members say the same; posts legend "✦ always runs · ○ needs {min} to run", a row one short "needs 1 more". {min} is the class's flex minimum, never a typed number.
 
 ---
 

@@ -11442,6 +11442,17 @@ export type Database = {
           seconds_left: number
         }[]
       }
+      member_chip: {
+        Args: {
+          p_committed: boolean
+          p_min: number
+          p_paid: number
+          p_reached: boolean
+          p_spots: number
+          p_tier: string
+        }
+        Returns: Json
+      }
       member_class_ics: { Args: { p_occurrence_id: string }; Returns: string }
       member_coaches: {
         Args: { p_studio_id: string }

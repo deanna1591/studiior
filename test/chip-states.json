@@ -1,0 +1,17 @@
+[
+  { "name": "flex, 0 booked",          "tier": "flex", "paid": 0, "min": 2, "reached": false, "committed": false, "spots": 6, "label": "Spots open",        "tone": "open" },
+  { "name": "flex, 1 of 2 booked",     "tier": "flex", "paid": 1, "min": 2, "reached": false, "committed": false, "spots": 5, "label": "1 more to go",      "tone": "togo" },
+  { "name": "flex, 1 of 4 booked",     "tier": "flex", "paid": 1, "min": 4, "reached": false, "committed": false, "spots": 5, "label": "3 more to go",      "tone": "togo" },
+  { "name": "flex, minimum reached",   "tier": "flex", "paid": 2, "min": 2, "reached": true,  "committed": false, "spots": 4, "label": "✓ Class confirmed", "tone": "confirmed" },
+  { "name": "flex, committed",         "tier": "flex", "paid": 1, "min": 2, "reached": false, "committed": true,  "spots": 5, "label": "✓ Class confirmed", "tone": "confirmed" },
+  { "name": "core",                    "tier": "core", "paid": 0, "min": 0, "reached": false, "committed": false, "spots": 6, "label": "Always runs",       "tone": "core" },
+  { "name": "always",                  "tier": "always", "paid": 0, "min": 0, "reached": false, "committed": false, "spots": 6, "label": "Always runs",     "tone": "core" },
+  { "name": "core, 2 left",            "tier": "core", "paid": 0, "min": 0, "reached": false, "committed": false, "spots": 2, "label": "2 left",            "tone": "scarce" },
+  { "name": "core, last spot",         "tier": "core", "paid": 0, "min": 0, "reached": false, "committed": false, "spots": 1, "label": "Last spot",         "tone": "scarce" },
+  { "name": "flex confirmed, 2 left",  "tier": "flex", "paid": 4, "min": 2, "reached": true,  "committed": false, "spots": 2, "label": "2 left",            "tone": "scarce" },
+  { "name": "flex short, 1 left",      "tier": "flex", "paid": 1, "min": 3, "reached": false, "committed": false, "spots": 1, "label": "2 more to go",      "tone": "togo" },
+  { "name": "core, full",              "tier": "core", "paid": 0, "min": 0, "reached": false, "committed": false, "spots": 0, "label": "Always runs",       "tone": "core" },
+  { "name": "flex confirmed, full",    "tier": "flex", "paid": 6, "min": 2, "reached": true,  "committed": true,  "spots": 0, "label": "✓ Class confirmed", "tone": "confirmed" },
+  { "name": "no tier, last spot",      "tier": null,   "paid": 0, "min": 0, "reached": false, "committed": false, "spots": 1, "label": "Last spot",         "tone": "scarce" },
+  { "name": "no tier, 3 left",         "tier": null,   "paid": 0, "min": 0, "reached": false, "committed": false, "spots": 3, "label": null,                "tone": null }
+]

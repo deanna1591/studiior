@@ -54,9 +54,9 @@ test("30(f): a core row reads Always runs; flex rows read the chip table", () =>
     return memberFlexChip(t.flexState)?.label ?? null;
   };
   assert.equal(chip({ occ_flex: false }), "Always runs");
-  assert.equal(chip({ occ_flex: true, occ_paid_count: 0, occ_min: 2 }), "Needs 2 to run");
-  assert.equal(chip({ occ_flex: true, occ_paid_count: 1, occ_min: 2 }), "Needs 1 more to run");
-  assert.equal(chip({ occ_flex: true, occ_paid_count: 1, occ_min: 2, occ_reached_minimum: true }), "Confirmed");
+  assert.equal(chip({ occ_flex: true, occ_paid_count: 0, occ_min: 2 }), "Spots open");
+  assert.equal(chip({ occ_flex: true, occ_paid_count: 1, occ_min: 2 }), "1 more to go");
+  assert.equal(chip({ occ_flex: true, occ_paid_count: 1, occ_min: 2, occ_reached_minimum: true }), "✓ Class confirmed");
 });
 
 test("30(f): a core row shows nothing when the studio does not run guarantees", () => {

@@ -210,6 +210,7 @@ export default function FreeClassList({
                 booked={isBooked}
                 alwaysRuns={tier.alwaysRuns}
                 flexState={tier.flexState}
+                spots={c.free_bookable && !isBooked ? left : null}
               />
             );
           })}

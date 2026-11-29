@@ -428,6 +428,7 @@ export default function DayClasses({
               dimmed={state === "past" || state === "peakBlocked"}
               alwaysRuns={r.alwaysRuns}
               flexState={r.flexState ?? null}
+              spots={state === "past" ? null : r.spaces}
             />
             {freeNote && (
               <li className="m-micro list-none px-3 pb-1 pt-0.5 text-ink-3" aria-hidden>

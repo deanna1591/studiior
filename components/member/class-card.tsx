@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Avatar from "@/components/member/avatar";
-import { FlexChip, type FlexChipInput } from "@/components/member/flex-chip";
+import { ChipView, classChipFor, type FlexChipInput } from "@/components/member/flex-chip";
 
 /**
  * One class, as a card on the washed page.
@@ -26,7 +26,7 @@ import { FlexChip, type FlexChipInput } from "@/components/member/flex-chip";
 export default function ClassCard({
   href, startLabel, endLabel, durationLabel, name, instructor, room,
   statusLabel, statusTone = "quiet", action, dimmed = false, booked = false, tag = null,
-  alwaysRuns = false, stackAction = false, extraLine = null, coachAvatar = null, flexState = null,
+  alwaysRuns = false, stackAction = false, extraLine = null, coachAvatar = null, flexState = null, spots = null,
 }: {
   href: string;
   /** "06:30" — the start alone, in the studio's zone. */
@@ -54,9 +54,12 @@ export default function ClassCard({
    *  the studio accent at 0.12 and adds an "Always runs" chip at the end of the
    *  first line. Only passed when the studio runs guarantees. */
   alwaysRuns?: boolean;
-  /** Decision 22(f): a flex class's state ("Needs {min} to run",
-   *  "Needs 1 more to run", "Confirmed"), shown next to the time. Null for core and for no flex. */
+  /** Decision 22 (h): a flex class's state ("Spots open", "{n} more to go",
+   *  "✓ Class confirmed"), shown next to the time. Null for core and for no flex. */
   flexState?: FlexChipInput | null;
+  /** Decision 22 (h): places left. 1 or 2 on a running class turns the tier
+   *  chip into "{n} left" / "Last spot". Null (past, full-for-free) skips it. */
+  spots?: number | null;
   /** Decision 103(c): when the action label is more than one word, or the row
    *  is booked/held/owes a fee, the action sits on its own full-width line
    *  BELOW the text so the class name, coach and studio never truncate and the
@@ -71,6 +74,9 @@ export default function ClassCard({
   coachAvatar?: string | null;
 }) {
   const muted = dimmed || statusTone === "full";
+  // Decision 22 (h): one chip per row, in the same place as before: beside the
+  // name for a core class, beside the time otherwise.
+  const chip = classChipFor({ alwaysRuns, flexState, spots });
   // Decision 22(d): the accent bar sits OUTSIDE the content (flush at the card's
   // left edge), the time is its own line that grows with the text, the class
   // name wraps to two lines and is NEVER truncated, the Always runs chip drops
@@ -93,18 +99,13 @@ export default function ClassCard({
           <p className="num m-time-lg text-ink">
             {startLabel}{endLabel ? <span className="text-ink-3"> – {endLabel}</span> : null}
             {tag ? <span className="ml-2 align-middle">{tag}</span> : null}
-            {flexState ? <FlexChip state={flexState} className="ml-2 align-middle" /> : null}
+            {!alwaysRuns ? <ChipView chip={chip} className="ml-2 align-middle" /> : null}
           </p>
 
           {/* The name wraps and is never truncated; the chip drops below it. */}
           <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1">
             <p className={`m-name break-words ${muted ? "text-ink-3" : "text-ink"}`}>{name}</p>
-            {alwaysRuns && (
-              <span className="m-micro whitespace-nowrap rounded-full px-2 py-0.5"
-                    style={{ background: "var(--surface)", color: "var(--lime-text)" }}>
-                Always runs
-              </span>
-            )}
+            {alwaysRuns ? <ChipView chip={chip} /> : null}
           </div>
 
           <p className="m-subtle mt-0.5 break-words text-ink-3">

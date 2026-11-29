@@ -136,6 +136,12 @@ export type AccentRamp = {
   /** 14% over the surface, for the square behind an icon. */
   chip: string;
   /**
+   * Decision 22 (h): the accent as TEXT on `chip` (the Always runs chip):
+   * darkened toward ink only as far as it must be to clear 4.5:1 on the chip
+   * fill, so it reads as the studio's colour and never as greyed out.
+   */
+  chipInk: string;
+  /**
    * The page itself. Two stops: the accent over the surface, and the same
    * accent rotated a little round the wheel so the gradient has somewhere to
    * go. White cards float on this — the single change that stops the app
@@ -204,6 +210,16 @@ export function neutralAccent(preset: PresetKey): string {
   return PRESETS[preset].ink;
 }
 
+/** The accent as text on its own 14% chip, stepped toward ink to 4.5:1. */
+function chipInkFor(fill: string, p: (typeof PRESETS)[PresetKey]): string {
+  const chip = mix(fill, p.surface, 0.14);
+  for (let step = 0; step <= 25; step++) {
+    const candidate = mix(p.ink, fill, step * 0.04);
+    if (contrast(candidate, chip) >= 4.5) return candidate;
+  }
+  return p.ink;
+}
+
 export function accentRamp(accent: string, preset: PresetKey): AccentRamp {
   const p = PRESETS[preset];
   const fill = isHex(accent) ? accent.trim().toUpperCase() : neutralAccent(preset);
@@ -234,6 +250,7 @@ export function accentRamp(accent: string, preset: PresetKey): AccentRamp {
         washBottom: mix(rotateHue(fill, -45), p.surface, 0.10),
         textContrast: Math.round(contrast(candidate, p.surface) * 100) / 100,
         fellBack: false,
+        chipInk: chipInkFor(fill, p),
         ...solidFor(fill, p),
       };
     }
@@ -248,6 +265,7 @@ export function accentRamp(accent: string, preset: PresetKey): AccentRamp {
     washBottom: mix(rotateHue(fill, -45), p.surface, 0.10),
     textContrast: Math.round(contrast(p.ink, p.surface) * 100) / 100,
     fellBack: true,
+    chipInk: chipInkFor(fill, p),
     ...solidFor(fill, p),
   };
 }
@@ -336,6 +354,7 @@ export function themeVars(preset: PresetKey, accent: string): Record<string, str
     "--accent-on-solid": a.onSolid,
     "--accent-wash": a.wash,
     "--accent-chip": a.chip,
+    "--accent-chip-ink": a.chipInk,
     // The page itself, as two stops. White cards float on this.
     "--page-top": a.washTop,
     "--page-bottom": a.washBottom,

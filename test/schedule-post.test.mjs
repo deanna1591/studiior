@@ -476,7 +476,7 @@ test("22(f): the posts legend and the one-short note", () => {
   assert.equal(flexLegend(3), "✦ always runs · ○ needs 3 to run");
   assert.equal(flexLegend(null), null);
   assert.equal(flexLegend(0), null);
-  assert.equal(needsNote({ needs: 1 }), "needs 1 more");
+  assert.equal(needsNote({ needs: 1 }), "1 more to go");
   assert.equal(needsNote({ needs: 2 }), null);
   assert.equal(needsNote({ needs: null }), null);
   const rows = weekRows([{ label: "Mon", classes: [{ time: "7:00", name: "Flow", coach: "Ada", tier: "flex", spots_left: 3, needs: 1 }] }]);
@@ -564,9 +564,9 @@ test("93d: booking line and flex reminder from the deadline settings", () => {
 
 test("93d: tier chip", () => {
   assert.equal(tierChip({ tier: "core" }, 2).text, "Always runs");
-  assert.equal(tierChip({ tier: "flex", needs: 2 }, 2).text, "Needs 2 to run");
-  assert.equal(tierChip({ tier: "flex", needs: 1 }, 2).text, "Needs 1 more to run");
-  assert.equal(tierChip({ tier: "flex", needs: null }, 2).text, "Confirmed");
+  assert.equal(tierChip({ tier: "flex", needs: 2 }, 2).text, "Spots open");
+  assert.equal(tierChip({ tier: "flex", needs: 1 }, 2).text, "1 more to go");
+  assert.equal(tierChip({ tier: "flex", needs: null }, 2).text, "✓ Class confirmed");
 });
 
 test("93d: logo fallback, coach photo anchored top, Y2K date, week strip", () => {

@@ -47,24 +47,42 @@ test("the slot label and the refusal sentence", () => {
   assert.equal(privateReasonSentence("time_taken"), "That time was just taken. Pick another time.");
 });
 
-import { memberFlexChip } from "../lib/flex-state.mjs";
+import { memberFlexChip, memberClassChip } from "../lib/flex-state.mjs";
+import { readFileSync } from "node:fs";
 
-test("22(f): the member chip table", () => {
-  const f = (o) => memberFlexChip({ tier: "flex", min: 2, ...o });
-  assert.deepEqual(memberFlexChip({ tier: "core", paid: 0, min: 0 }), { label: "Always runs", tone: "core" });
-  assert.deepEqual(memberFlexChip({ tier: "always", paid: 0, min: 0 }), { label: "Always runs", tone: "core" });
-  assert.deepEqual(f({ paid: 0 }), { label: "Needs 2 to run", tone: "first" });
-  assert.deepEqual(memberFlexChip({ tier: "flex", paid: 0, min: 3 }), { label: "Needs 3 to run", tone: "first" });
-  assert.deepEqual(f({ paid: 1 }), { label: "Needs 1 more to run", tone: "needs" });
-  assert.deepEqual(memberFlexChip({ tier: "flex", paid: 1, min: 4 }), { label: "Needs 3 more to run", tone: "needs" });
-  assert.deepEqual(f({ paid: 2 }), { label: "Confirmed", tone: "running" });
-  assert.deepEqual(f({ paid: 2, long: true }), { label: "Confirmed to run", tone: "running" });
-  assert.deepEqual(f({ paid: 0, reached: true }), { label: "Confirmed", tone: "running" });
-  assert.deepEqual(f({ paid: 1, committed: true, long: true }), { label: "Confirmed to run", tone: "running" });
-  assert.equal(f({ paid: 1, long: true }).label, "Needs 1 more to run");
-  assert.deepEqual(memberFlexChip({ tier: "core", paid: 0, min: 0, long: true }), { label: "Always runs", tone: "core" });
-  assert.equal(f({ paid: 1, isPrivate: true }), null);
-  assert.equal(f({ paid: 1, hidden: true }), null);
-  assert.equal(memberFlexChip({ tier: null, paid: 0, min: 0 }), null);
-  for (const p of [0, 1, 2]) assert.ok(!f({ paid: p }).label.includes("—"));
+// Decision 22 (h): the one table the app and public_schedule are both tested
+// against (test/chip_public_test.sql reads the same file).
+const STATES = JSON.parse(readFileSync(new URL("./chip-states.json", import.meta.url), "utf8"));
+
+test("22 (h): every chip state reads its settled words", () => {
+  for (const st of STATES) {
+    const c = memberClassChip(st);
+    assert.equal(c ? c.label : null, st.label, st.name);
+    assert.equal(c ? c.tone : null, st.tone, st.name);
+  }
+});
+
+test("22 (h): a booked count of 0 is never shown, and no chip has an em dash", () => {
+  for (const st of STATES) {
+    const c = memberClassChip(st);
+    if (!c) continue;
+    assert.ok(!/\b0\b/.test(c.label), st.name);
+    assert.ok(!c.label.includes("—"), st.name);
+  }
+});
+
+test("22 (h): the animations per chip", () => {
+  const a = (o) => memberClassChip(o)?.anim ?? null;
+  assert.equal(a({ tier: "core", spots: 6 }), "glow");
+  assert.equal(a({ tier: "flex", paid: 1, min: 2, spots: 5 }), "live-orange");
+  assert.equal(a({ tier: "core", spots: 1 }), "live-accent");
+  assert.equal(a({ tier: "flex", paid: 2, min: 2, spots: 5 }), "pop");
+  assert.equal(a({ tier: "flex", paid: 0, min: 2, spots: 5 }), null);
+});
+
+test("22 (h): short reads ✓ Confirmed; private and hidden show nothing", () => {
+  assert.equal(memberFlexChip({ tier: "flex", paid: 2, min: 2, short: true }).label, "✓ Confirmed");
+  assert.equal(memberClassChip({ tier: "flex", paid: 1, min: 2, isPrivate: true, spots: 1 }), null);
+  assert.equal(memberClassChip({ tier: "core", hidden: true, spots: 1 }), null);
+  assert.equal(memberClassChip({ tier: null, spots: null }), null);
 });

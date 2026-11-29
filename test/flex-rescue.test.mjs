@@ -61,11 +61,20 @@ test("no em dashes in any move-page sentence", () => {
 test("95(b): flex one short first (by start), then two short, then core (booked first)", () => {
   const rows = [
     { occurrence_id: "core-booked", starts_at: "2026-11-24T01:00:00Z", n_booked: 3, spots_left: 2, label: "Always runs" },
-    { occurrence_id: "two", starts_at: "2026-11-23T01:00:00Z", n_booked: 0, spots_left: 6, label: "Needs 2 more to run" },
-    { occurrence_id: "one-late", starts_at: "2026-11-25T01:00:00Z", n_booked: 1, spots_left: 5, label: "Needs 1 more to run" },
+    { occurrence_id: "two", starts_at: "2026-11-23T01:00:00Z", n_booked: 0, spots_left: 6, label: "2 more to go" },
+    { occurrence_id: "one-late", starts_at: "2026-11-25T01:00:00Z", n_booked: 1, spots_left: 5, label: "1 more to go" },
     { occurrence_id: "core-empty", starts_at: "2026-11-22T01:00:00Z", n_booked: 0, spots_left: 6, label: "Always runs" },
-    { occurrence_id: "one-early", starts_at: "2026-11-23T00:00:00Z", n_booked: 1, spots_left: 5, label: "Needs 1 more to run" },
+    { occurrence_id: "one-early", starts_at: "2026-11-23T00:00:00Z", n_booked: 1, spots_left: 5, label: "1 more to go" },
   ];
   assert.deepEqual(orderRescueCards(rows).map((r) => r.occurrence_id),
     ["one-early", "one-late", "two", "core-booked", "core-empty"]);
+});
+
+test("22 (h): the rescue order matches the new '{n} more to go' labels", () => {
+  const rows = [
+    { occurrence_id: "core", starts_at: "2026-11-22T00:00:00Z", n_booked: 0, spots_left: 6, label: "Always runs" },
+    { occurrence_id: "two", starts_at: "2026-11-22T00:00:00Z", n_booked: 0, spots_left: 6, label: "2 more to go" },
+    { occurrence_id: "one", starts_at: "2026-11-23T00:00:00Z", n_booked: 1, spots_left: 5, label: "1 more to go" },
+  ];
+  assert.deepEqual(orderRescueCards(rows).map((r) => r.occurrence_id), ["one", "two", "core"]);
 });
