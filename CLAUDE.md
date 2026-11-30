@@ -27,6 +27,8 @@ The seven modules — Scheduling & Booking · Member CRM · Memberships & Paymen
 
 ## Current state
 
+**Step 15 (Decisions 123 and 124) ACCEPTED, 30 Nov 2026.** The first live check missed the old 1.5 s wall-time bar once (1.567 s). Re-run three times from the US: all six cold calls HTTP 200, wall 0.72–1.24 s, each a new TLS connection (every curl is its own process). Server-side cold builds of `public_schedule` as anon with the 3 s timeout: 342, 365, 303 ms. `scripts/live-check.sh` now gates on HTTP 200 twice, a server-side cold build under 1.0 s (measured as anon), and wall time under 2.5 s.
+
 Two hundred and forty-six migrations, applying clean from `supabase db reset`:
 
 - **373 (`20260833730000`), 25 Nov 2026: Decision 120, discount codes.**
