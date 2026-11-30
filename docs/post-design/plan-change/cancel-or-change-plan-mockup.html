@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cancel or Change Plan</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Karla:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#FAFAF7;--surface:#FFFFFF;--ink:#14170E;--ink-2:#57534E;--ink-3:#78716C;--line:#E7E5E4;--line-2:#D6D3D1;--accent:#F0127A;--accent-soft:#FDE9F1;--good:#3F6212;--bg:#EFEDE8}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#1b1b19}}
+:root[data-theme="dark"]{--bg:#1b1b19}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);font-family:Karla,system-ui,sans-serif;color:var(--ink)}
+header{max-width:1400px;margin:0 auto;padding:28px 16px 8px}
+header h1{font-family:Archivo,sans-serif;font-size:24px;margin:0 0 6px;color:var(--ink)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) header h1,:root:not([data-theme="light"]) header p{color:#f2f0ea}}
+header p{margin:0;color:var(--ink-2);font-size:14px;max-width:760px;line-height:1.5}
+.row{max-width:1400px;margin:0 auto;padding:16px;display:flex;gap:22px;overflow-x:auto}
+.screen{flex:0 0 300px}
+.label{font-family:Archivo,sans-serif;font-weight:600;font-size:13px;color:var(--ink-2);margin:0 0 8px}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .label{color:#cfcac2}}
+.phone{width:300px;min-height:600px;background:var(--paper);border-radius:34px;border:8px solid #111;overflow:hidden;position:relative;box-shadow:0 10px 30px rgba(0,0,0,.12)}
+.top{padding:18px 18px 8px;display:flex;align-items:center;gap:8px}
+.top .back{font-size:20px;color:var(--ink-2)}
+.top h2{font-family:Archivo,sans-serif;font-size:20px;margin:0}
+.pad{padding:0 14px 18px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:12px}
+.h{font-family:Archivo,sans-serif;font-weight:700;font-size:21px;margin:0}
+.sub{font-size:13px;color:var(--ink-2);margin:4px 0 0;line-height:1.45}
+.micro{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3);margin:0 0 2px}
+.div{border-top:1px solid var(--line);margin:12px 0 10px}
+.big{font-family:Archivo,sans-serif;font-size:24px;margin:0}
+.btn{display:block;width:100%;text-align:center;border-radius:999px;padding:12px 14px;font-weight:700;font-size:14px;border:0;font-family:Karla,sans-serif}
+.btn.primary{background:var(--accent);color:#fff}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line-2)}
+.link{display:block;text-align:center;font-size:13px;color:var(--ink-2);text-decoration:underline;text-underline-offset:4px;margin-top:10px}
+.pill{display:inline-block;background:var(--accent-soft);color:var(--accent);font-weight:700;font-size:11px;padding:3px 9px;border-radius:999px}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--surface);border-radius:24px 24px 0 0;padding:18px 16px 20px;box-shadow:0 -8px 24px rgba(0,0,0,.12)}
+.dim{position:absolute;inset:0;background:rgba(20,23,14,.35)}
+.grab{width:40px;height:4px;border-radius:4px;background:var(--line-2);margin:0 auto 12px}
+.opt{border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:8px;display:flex;gap:10px;align-items:flex-start}
+.opt.sel{border-color:var(--accent);background:var(--accent-soft)}
+.radio{width:16px;height:16px;border-radius:50%;border:2px solid var(--line-2);flex:0 0 16px;margin-top:2px}
+.opt.sel .radio{border:5px solid var(--accent)}
+.opt b{font-size:14px}
+.opt span{display:block;font-size:12px;color:var(--ink-2);margin-top:2px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 12px}
+.chip{font-size:12px;border:1px solid var(--line-2);border-radius:999px;padding:6px 10px;color:var(--ink-2)}
+.chip.on{border-color:var(--ink);color:var(--ink);font-weight:600}
+.gift{background:linear-gradient(135deg,#FDE9F1,#FFF6D6);border-radius:18px;padding:16px;margin:4px 0 12px;text-align:center}
+.gift .em{font-size:30px}
+.warn{background:#FFF6D6;border-radius:12px;padding:10px 12px;font-size:12px;color:#6b4e00;line-height:1.45;margin:8px 0 12px}
+.price{font-family:Archivo,sans-serif;font-weight:700;font-size:15px}
+.ok{text-align:center;padding:40px 18px}
+.ok .tick{width:56px;height:56px;border-radius:50%;background:var(--accent-soft);color:var(--accent);font-size:28px;display:flex;align-items:center;justify-content:center;margin:0 auto 14px}
+.note{max-width:1400px;margin:0 auto;padding:4px 16px 36px;color:var(--ink-2);font-size:13px;line-height:1.55}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .note{color:#cfcac2}}
+.note b{color:inherit}
+</style>
+</head>
+<body>
+<header>
+  <h1>Cancel or change plan, member app</h1>
+  <p>Mockup only, nothing built. Reform member example: Founding Unlimited, renews 25 Dec. Scroll sideways to see all eight screens.</p>
+</header>
+
+<div class="row">
+
+  <!-- 1 -->
+  <div class="screen">
+    <p class="label">1 · My plan (bottom of page)</p>
+    <div class="phone">
+      <div class="top"><span class="back">‹</span><h2>My plan</h2></div>
+      <div class="pad">
+        <div class="card">
+          <p class="h">Founding Unlimited</p>
+          <p class="sub">₱3,500 / month · <span class="pill">Founding member</span></p>
+          <div class="div"></div>
+          <p class="micro">Classes left</p>
+          <p class="big">Unlimited</p>
+          <div class="div"></div>
+          <p class="sub">Renews 25 Dec 2026.</p>
+        </div>
+        <div class="card">
+          <p class="micro">Guest pass</p>
+          <p class="sub">1 guest this month</p>
+        </div>
+        <div class="card">
+          <p class="micro">Payments</p>
+          <p class="sub">Paid ₱3,500 on 25 Nov · Receipt</p>
+        </div>
+        <button class="btn ghost" style="margin-top:18px">Change or cancel plan</button>
+        <p class="sub" style="text-align:center;margin-top:8px">Switch to another plan, or stop at the end of this month.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2 -->
+  <div class="screen">
+    <p class="label">2 · What would you like to do?</p>
+    <div class="phone">
+      <div class="top"><span class="back">‹</span><h2>My plan</h2></div>
+      <div class="dim"></div>
+      <div class="sheet">
+        <div class="grab"></div>
+        <p class="h" style="font-size:19px">What would you like to do?</p>
+        <p class="sub" style="margin-bottom:12px">Your Founding Unlimited runs until 25 Dec either way.</p>
+        <div class="opt"><div class="radio"></div><div><b>Switch to another plan</b><span>Starts when this month ends. No double charge.</span></div></div>
+        <div class="opt sel"><div class="radio"></div><div><b>Cancel my plan</b><span>Keep booking until 25 Dec, then it stops.</span></div></div>
+        <p class="micro" style="margin-top:10px">Mind telling us why? (optional)</p>
+        <div class="chips">
+          <span class="chip">Too pricey</span><span class="chip on">Not coming enough</span><span class="chip">Schedule doesn't fit</span><span class="chip">Moving / travelling</span><span class="chip">Injury or rest</span><span class="chip">Other</span>
+        </div>
+        <button class="btn primary">Continue</button>
+        <span class="link">Never mind, keep my plan</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3 -->
+  <div class="screen">
+    <p class="label">3 · Rescue: freeze instead (Founding Unlimited)</p>
+    <div class="phone">
+      <div class="top"><span class="back">‹</span><h2>Before you go</h2></div>
+      <div class="pad">
+        <div class="gift">
+          <div class="em">⏸️</div>
+          <p class="h" style="font-size:20px;margin-top:4px">Need a break? Freeze instead</p>
+          <p class="sub" style="color:var(--ink)">Pause your Founding Unlimited and pick the day you come back. You keep your founding place and your founding price.</p>
+        </div>
+        <div class="warn"><b>Founding places don't come back.</b> Only 20 will ever be sold. If you cancel, you can't rejoin at the founding price.</div>
+        <button class="btn primary">Freeze my membership</button>
+        <button class="btn ghost" style="margin-top:8px">Show me other plans</button>
+        <span class="link">No thanks, cancel anyway</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3b -->
+  <div class="screen">
+    <p class="label">3b · Pick when you come back</p>
+    <div class="phone">
+      <div class="top"><span class="back">‹</span><h2>Freeze</h2></div>
+      <div class="pad">
+        <div class="card">
+          <p class="micro">Freeze starts</p>
+          <p class="sub" style="color:var(--ink);font-weight:600">Tomorrow, Sun 29 Nov</p>
+          <div class="div"></div>
+          <p class="micro">I'll be back on</p>
+          <div style="border:1px solid var(--accent);border-radius:12px;padding:10px 12px;margin-top:4px;display:flex;justify-content:space-between;align-items:center">
+            <span style="font-weight:600">Mon 4 Jan 2027</span><span style="color:var(--ink-3)">📅</span>
+          </div>
+          <p class="sub" style="margin-top:6px">Up to 60 days. 36 days chosen.</p>
+        </div>
+        <div class="card" style="background:var(--accent-soft);border-color:transparent">
+          <p class="micro" style="color:var(--accent)">How you'll be charged</p>
+          <p class="sub" style="color:var(--ink)">Nothing is charged while you're frozen.</p>
+          <p class="sub" style="color:var(--ink)">You have 26 paid days left. They pause tomorrow and pick up again on 4 Jan.</p>
+          <p class="sub" style="color:var(--ink)">Your renewal moves from 25 Dec to <b>30 Jan 2027</b>. You'll renew at your founding price, ₱3,500, then.</p>
+        </div>
+        <p class="sub" style="margin:0 0 10px">Classes you've booked between 29 Nov and 3 Jan will be cancelled for you.</p>
+        <button class="btn primary">Freeze until 4 Jan</button>
+        <span class="link">Back</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3c -->
+  <div class="screen">
+    <p class="label">3c · My plan while frozen</p>
+    <div class="phone">
+      <div class="top"><span class="back">‹</span><h2>My plan</h2></div>
+      <div class="pad">
+        <div class="card">
+          <p class="h">Founding Unlimited</p>
+          <p class="sub">₱3,500 / month · <span class="pill">Frozen</span></p>
+          <div class="div"></div>
+          <p class="sub" style="color:var(--ink)"><b>Frozen until Mon 4 Jan 2027.</b> You can book classes from 4 Jan.</p>
+          <p class="sub">Next renewal: 30 Jan 2027, ₱3,500. Nothing is charged before then.</p>
+          <button class="btn ghost" style="margin-top:10px">Change my return date</button>
+          <span class="link">Come back early, unfreeze now</span>
+        </div>
+        <p class="sub" style="text-align:center">We'll email you 3 days before you're back.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4 -->
+  <div class="screen">
+    <p class="label">4 · Switch plan</p>
+    <div class="phone">
+      <div class="top"><span class="back">‹</span><h2>Switch plan</h2></div>
+      <div class="pad">
+        <p class="sub" style="margin:0 0 10px">Your new plan starts 26 Dec, when Founding Unlimited ends. You pay for it then.</p>
+        <div class="opt"><div class="radio"></div><div style="flex:1"><b>8 Classes Monthly</b><span>8 classes, use within 30 days</span></div><span class="price">₱4,500</span></div>
+        <div class="opt sel"><div class="radio"></div><div style="flex:1"><b>4 Classes Monthly</b><span>4 classes, use within 30 days</span></div><span class="price">₱2,600</span></div>
+        <div class="opt"><div class="radio"></div><div style="flex:1"><b>10 Class Pack</b><span>Use within 60 days</span></div><span class="price">₱6,000</span></div>
+        <div class="opt"><div class="radio"></div><div style="flex:1"><b>Single class</b><span>Pay as you go</span></div><span class="price">₱750</span></div>
+        <button class="btn primary" style="margin-top:6px">Switch on 26 Dec</button>
+        <span class="link">See all plans</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5 -->
+  <div class="screen">
+    <p class="label">5 · Cancelled</p>
+    <div class="phone">
+      <div class="top"><span class="back">‹</span><h2>My plan</h2></div>
+      <div class="ok">
+        <div class="tick">✓</div>
+        <p class="h" style="font-size:20px">Your plan stops on 25 Dec</p>
+        <p class="sub" style="margin-top:8px">Keep booking until then. You won't be asked to renew, and nothing else is charged.</p>
+        <p class="sub" style="margin-top:8px">Changed your mind? You can undo this any time before 25 Dec.</p>
+        <button class="btn ghost" style="margin-top:18px">Undo, keep my plan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6 -->
+  <div class="screen">
+    <p class="label">6 · My plan after cancelling</p>
+    <div class="phone">
+      <div class="top"><span class="back">‹</span><h2>My plan</h2></div>
+      <div class="pad">
+        <div class="card">
+          <p class="h">Founding Unlimited</p>
+          <p class="sub">₱3,500 / month</p>
+          <div class="div"></div>
+          <p class="micro">Classes left</p>
+          <p class="big">Unlimited</p>
+          <div class="div"></div>
+          <p class="sub" style="color:var(--ink)"><b>Ends 25 Dec 2026</b>, as you asked.</p>
+          <button class="btn ghost" style="margin-top:10px">Keep my plan</button>
+        </div>
+        <div class="card">
+          <p class="micro">Switching to</p>
+          <p class="sub">Nothing chosen yet. <u>Pick a plan</u></p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<p class="note"><b>Notes for Deanna.</b> Prices on screen 4 and Founding Unlimited's price are placeholders; the build reads the real ones. The studio sees every cancel and switch, with the reason, on the member's profile and in a "Cancelling" list. Founding Unlimited gets the freeze offer (screens 3 to 3c), not a free class. Other plans keep the +1 free class offer. The rescue offer shows once per member. The 60-day freeze limit and the dates are examples; the build uses the plan's own freeze settings. Unfreezing early moves the renewal by the days actually frozen.</p>
+</body>
+</html>
