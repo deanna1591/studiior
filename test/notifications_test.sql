@@ -418,9 +418,11 @@ reset role;
 revoke execute on function send_due_notifications()       from authenticated;
 revoke execute on function reconcile_notification_sends() from authenticated;
 
-select expect_num('both cron jobs are scheduled every minute',
+-- Decision 123 (a): the every-minute jobs run as one job (send, reconcile, then
+-- the Resend inbox), each call in its own subtransaction.
+select expect_num('send and reconcile run every minute in one job',
   (select count(*) from cron.job
-    where jobname in ('studiior-send-notifications','studiior-reconcile-notifications')
-      and schedule = '* * * * *' and active), 2);
+    where jobname = 'studiior-notifications' and schedule = '* * * * *' and active
+      and command like '%send_due_notifications%' and command like '%reconcile_notification_sends%'), 1);
 
 select 'ALL NOTIFICATION TESTS PASSED' as result;

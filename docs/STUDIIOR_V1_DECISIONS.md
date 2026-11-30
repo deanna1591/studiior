@@ -972,6 +972,106 @@ Today (STEP 0, 30 Nov):
 
 ---
 
+## 90 (a) — A brought friend pays the first-timer reservation fee and gets it back on attendance (amendment, recorded 30 Nov 2026)
+
+1. A friend brought by a member (Decision 90's "Add a guest" and "Bring a friend", and any guest who is new to the studio under Decision 26) is a first-timer. Their seat is their free first class, with the studio's free first class reservation fee (Reform ₱500) exactly as Decision 103: due online, paid by the friend through their invite link with the same checkout and reminders a first-timer gets, returned as studio credit on the friend's own account when they attend (check-in or Mark attended), and kept on a no-show or a late cancel. Deanna's rule: any reservation fee, paid online or at the studio, returns as credit on attendance.
+2. "Pays at the studio" is staff only (103 (n)). On the roster and the staff booking sheet, front desk and up can mark the friend's seat "Pays at the studio" when told the friend will pay there. Members and guests never see that option, and the database refuses it from them. The seat is then confirmed at once, counts toward the flex minimum and the chips (103 (m)), is never released or cancelled for the unpaid fee, and the roster chip reads "Pay {fee} at studio". Staff tap "Paid at studio" (cash or GCash, reference) and the credit returns on attendance in either order, paid then checked in or checked in then paid, as 103 (n) and 103 (o).
+3. A friend seat whose fee is settled (paid online or marked "Pays at the studio") counts toward the flex minimum and is never released. This amends Decision 90's "friend seats never count toward a flex class's minimum" and its release at the cut-off, for settled seats. An unsettled friend seat follows 103 (e): held, nudged, released at the reservation cut-off with the host told, never a strike.
+4. Before the friend is booked, these checks run in the database as well as on the screen, each refused with a plain sentence to the host:
+   - the friend already holds a booking (any status that holds a seat) in a class that overlaps this class's time at this studio: "{first_name} is already booked at that time.";
+   - the friend is already in this class: "{first_name} is already in this class.";
+   - the friend is an existing member who is not a lead, or has already used or holds a free first class (Decision 90 identity check with normalised email and mobile): "{first_name} has already had their free class at {studio_name}. They can book from their own account.";
+   - the host is not booked into the class and cannot be (the friend books the host's class, as Decision 90);
+   - the class has fewer than two seats left, is past the booking cut-off, or is over the free seats cap (Decision 90 conditions).
+5. One brought friend per host for life at the studio, as Decision 90. A friend seat released unclaimed or cancelled by the host does not use it up.
+6. Staff: the roster shows the friend with the free first chip, "Brought by {host first name}" and the fee chip. The member page shows "Referred by {host}", and on the host "Brought a friend: {friend first name}". Journey rows for the invite, fee paid, pays at studio, paid at studio and credit returned.
+7. Emails in RPC voice for the friend's invite and fee due, reusing the free first invite and reservation templates, with the host's first name where the template allows. Sign-off "See you at the reformer!🎀", a blank line, "RPC Studio". Tokens, not typed prices. No em dashes.
+
+Today (STEP 0, 30 Nov): Decision 90 is not built. There is no friend function, no friend_of_member source, no referred_by column, no one-friend rule and no friend release. Members bring guests only through Decision 26's book_guest, which books a comp seat that is not provisional, carries no reservation fee, and is not a free first seat for Decision 103 (no host-null guest pass). Reform has guest passes on, members-only invites on, free first class on, fee ₱500 from 16 Nov, 6 free seats a class. 23 guest seats were held on classes from 9 Nov: 7 attended, 13 no-show, 3 cancelled. Only Coy and Charles Garcia (Reformer Flow, 28 Nov 14:00) paid: ₱500 each by GCash recorded as paid at studio on 28 Nov by one-off, both attended, and each now holds an unused ₱500 reservation credit.
+
+**Status:** settled, to build in Step 16. **Amends:** Decisions 90, 26, 103 (e), 103 (m) and 103 (n). **Reuses:** Decisions 30, 98, 103 (o). Deanna, 30 Nov 2026.
+
+---
+
+## 118 (b) — A /buy purchase attaches at once when it safely can (amendment, recorded 30 Nov 2026)
+
+1. At payment success, if the buyer's normalised email (lower-case; Gmail dots and plus-tags removed) matches exactly one existing member at the studio whose login email is verified, the purchase attaches to that member at once. For an intro offer, only after the Decision 62 and 78 eligibility check passes at that moment (never held or used one, inside the window, exclusivity respected). The plan starts per its normal rule, the member gets plan_in_account once, and Sales shows it under the member at once. If the intro check fails, the existing 118 refund path runs. If the email matches no verified member, or more than one, today's "Waiting for account" claim flow is unchanged.
+2. On /buy and /buy/{plan}, when the typed email matches an existing member (checked as they type, through the existing rate-limited path, no new anon function), a line shows that never blocks: "You already have an account with {studio_name}. Log in to use any credit on your account." with a Log in link that returns them to the same plan. They can still continue as a guest.
+3. Staff: a "Waiting for account" Sales row gets a manager-up action "Attach to member" (search by name, email or phone). It attaches through the same claim function, with an audit row, for a buyer who used a different email.
+
+Today (STEP 0, 30 Nov): 5 /buy purchases since 25 Nov, all on 30 Nov. Three Intro Offers by buyers with verified accounts were claimed after 0.0, 0.9 and 2.4 hours, because an intro offer always waits for the claim; May Anne Manalo's was attached by hand. Two Founding Unlimited checkouts by one buyer (the second with a mistyped address) are still pending at Xendit. None is waiting for an account right now.
+
+**Status:** settled, to build in Step 16. **Amends:** Decision 118. **Reuses:** Decisions 62 and 78. Deanna, 30 Nov 2026.
+
+---
+
+## 123 (a) — Background jobs never make the schedule slow (amendment, recorded 30 Nov 2026)
+
+1. Keep the old copy until the rebuild. A change to a class, series or studio settings no longer deletes the studio's public_schedule_cache rows. It only marks the studio for the 10-second rebuild, which swaps the new copy in one step. Visitors are always served a ready copy, at most about 10 seconds behind a change, and a change never makes a visitor trigger a cold build. This amends 22 (g)'s "the cache is cleared on any change" to "marked and rebuilt within about 10 seconds". A missing copy (the first ever, or a new days value) is still built on demand as today.
+2. Spread the cron jobs. No more than 3 jobs start in the same minute. The jobs are re-scheduled across the minutes of each quarter hour (for example 15-minute jobs at :01, :02, :03 and on, instead of all at :00, :15, :30 and :45), keeping each job's frequency. The warm job (every 4 minutes) and the 10-second rebuild keep their schedules. Orderings kept: the nightly generator runs before the booked-count reconcile; the membership-periods sweep (which runs the plan-change sweep first, inside the same job) runs before the membership-expiring sweep; the morning brief runs before the dashboard narratives in the same quarter hour; the Xendit reconcile and platform billing keep their nightly slots.
+3. The alarm moves to :07, :22, :37 and :52, away from any job start, and keeps its 2-second threshold.
+4. The live check and the performance suite stay as they are. A test that a change no longer leaves the cache empty (it stays readable until the rebuild swaps it) replaces the old "deleted on change" assertion in test/schedule_never_fails_test.sql.
+
+Found 30 Nov: three alerts and recoveries for Reform (08:00, 09:15 and 13:30 UTC). At each, about 20 jobs started in the same few seconds and ran ten times slower than usual; a sweep in that burst changed a class, which cleared the cache; the alarm, in the same burst, rebuilt it under load in 2.1, 3.1 and 2.5 seconds. Hosted averages 25 job starts in minute :00, 18 at :15, 21 at :30 and 17 at :45 of every hour, and 4 to 8 in any other minute. No job writes class_series or studio_settings; the class_occurrences writers include the commitments, waitlist, open-shifts and attendance sweeps and every sweep that cancels a booking.
+
+**Status:** settled, to build in Step 16. **Amends:** Decisions 22 (g) and 123. Deanna, 30 Nov 2026.
+
+---
+
+## 35 (c) — Attendance can be corrected for reconciliation (amendment, recorded 30 Nov 2026)
+
+On any past class's roster, a manager or owner can Mark no-show on a booking that is attended or booked, and Mark attended on a no-show, at any time after the class, including after attendance finalisation and while the class's pay period is open, with a required reason. If the class's pay period is closed, the correction is still allowed with a reason and is recorded on the closed period's history ("Attendance corrected after close: {member}, {class}, {from} to {to}, {reason}, {who}"); it never reopens the period. Desk staff and coaches keep today's 35 (a) and 35 (b) rules.
+
+Effects, all through the existing 35 (a) and 35 (b) paths: a no-show keeps the reservation fee; if a reservation credit was already returned for that class it is voided only if unused, otherwise the roster says "Credit already used" and nothing is clawed back; the normal strike is added; the seat stays a head under 75 (l). Mark attended returns the credit as today and voids the strike. Coach pay never changes from an attendance correction, because attended and no-show are both heads under 75 (l) and the instructor term sheet; a test proves the pay line is identical before and after. Journey and audit rows carry the reason.
+
+1. A no-show costs the same whenever it is marked. Marking a no-show, on the day or at reconciliation, goes through the existing 35 (b) path and has exactly the effect the finalisation sweep has for a no-show, by payment source:
+   - free first class with a reservation fee: the fee is kept, never credited back; if a reservation credit was already returned for that class (because the seat was finalised as attended), that credit is voided only if unused; if it was already spent, nothing is clawed back and the roster says "Credit already used";
+   - class pack, intro offer or limited recurring membership: the class credit consumed at booking stays consumed and is never returned (Decision 3);
+   - unlimited membership: nothing to consume;
+   - paid drop-in: the payment is kept;
+   - comp or guest seat: the free class or guest pass counts as used;
+   - in every case the normal no-show strike (30 (d)) is added, and the seat stays a head under 75 (l), so coach pay never changes from an attendance correction; a test proves the pay line is identical before and after.
+
+   Mark attended on a no-show reverses it: the reservation credit is returned as today, the strike is voided, and a consumed class credit stays consumed because the member attended.
+
+   Tests: for each payment source (free first with fee paid, pack, intro, limited recurring, unlimited, drop-in, comp) a reconciliation no-show leaves the same ledger, credit, fee and strike state as a sweep no-show; a returned credit is voided only if unused, and "Credit already used" shows when it was spent.
+
+Today (STEP 0, 30 Nov): Mark no-show shows only on a booked, not checked-in row after the start (desk-up before finalisation, manager-up with a reason after). Mark attended on a no-show shows for a manager after finalisation. Nothing turns an attended booking into a no-show, nothing voids a returned credit, and nothing blocks or records a change in a closed period. Laleane Palomar (Reformer Sculpt, Fri 20 Nov 15:00) is a guest-pass seat already set to no-show by the finalisation sweep at 16:15 UTC (no_show_by empty), which is why no Mark no-show shows for her; a manager sees Mark attended with a reason. Her waiver is unsigned and her pass still reads invited. Hubert's pay line for that class is ₱900, written by hand on 24 Nov, in the open period 16 to 30 Nov.
+
+**Status:** settled, to build in Step 16. **Amends:** Decisions 35 (a) and 35 (b). **Reuses:** Decisions 73 (c), 75 (l), 103, 103 (o). Deanna, 30 Nov 2026.
+
+---
+
+## 75 (m) — Every pay line opens its roster (amendment, recorded 30 Nov 2026)
+
+On a coach's pay page (the staff side, and the coach's own My pay where it lists classes), every class line is a link to that class's roster: the staff statement opens /roster/{occurrence_id} on the staff app, and the coach's own view opens their instructor roster for that class. Bonus and adjustment lines are not links. The "Something looks wrong?" link stays.
+
+Today (STEP 0, 30 Nov): both pages render lines through components/pay/statement.tsx, and the only link on a line is the "Something looks wrong?" mail link.
+
+**Status:** settled, to build in Step 16. **Amends:** Decision 75. Deanna, 30 Nov 2026.
+
+---
+
+## 122 (a) — "Renews" shows once on My plan (amendment, recorded 30 Nov 2026)
+
+On My plan for a recurring membership, "Renews {date}" shows once, on the plan's row in the Decision 122 breakdown. The second copy, the status line under the plan, is removed; its freeze and extra-class sentences stay.
+
+Today (STEP 0, 30 Nov): the breakdown row prints it from lib/plan-breakdown.mjs (planDateLabel), and app/member/account/plan/page.tsx prints "Renews {date}." again below it.
+
+**Status:** settled, to build in Step 16. **Amends:** Decision 122. Deanna, 30 Nov 2026.
+
+---
+
+## 49 (a) — "Expiring" means the last 3 days (amendment, recorded 30 Nov 2026)
+
+Sales, and anywhere the same badge shows (the Members list plan state), marks a membership "Expiring" only in its last 3 days: for a pack, intro offer or drop-in, the last 3 days before expires_on; for a recurring plan, the last 3 days before renews_on. A plan that has just started is never "Expiring".
+
+Today (STEP 0, 30 Nov): sales_history and member_plan_overview mark any plan with an expires_on within 14 days, so a new 14-day intro offer reads "Expiring" from its first day, and a recurring plan with no expires_on never does.
+
+**Status:** settled, to build in Step 16. **Amends:** Decision 49. Deanna, 30 Nov 2026.
+
+---
+
 ## 122 — Members see every live plan, and intro offers expire (recorded 29 Nov 2026)
 
 A member who holds more than one plan sees all of them, and a plan whose validity has passed ends whatever its status.

@@ -140,7 +140,7 @@ export default async function Buy({ params, searchParams }: { params: { plan: st
           ) : p.full ? (
             <div className="m-card p-5"><p className="m-body text-ink">This plan is full. Ask the studio.</p></div>
           ) : (
-            <GuestBuyForm planId={p.id} currency={p.price.currency} loginHref={`/login?next=${encodeURIComponent(next)}`} />
+            <GuestBuyForm planId={p.id} currency={p.price.currency} studioName={studio.name ?? undefined} loginHref={`/login?next=${encodeURIComponent(next)}`} />
           )}
         </section>
       </BuyFrame>

@@ -253,8 +253,10 @@ select expect_text('the month starts on the claim day and runs a month, not rene
 -- =============================================================================
 select set_config('t.p6', t_buy('118a0000-0000-0000-0000-000000000001','118a0000-0000-0000-0000-0000000cc003','trial118@example.com'), false);
 select t_pay(current_setting('t.p6'), 'py-118-6');
-select expect_text('an intro offer is held even for an existing account (decided at claim)',
-  (select guest_status from xendit_purchases where id = current_setting('t.p6')::uuid), 'held');
+-- Decision 118 (b): a verified matching account means the intro offer is decided
+-- at payment, not held. This buyer has had theirs, so it waits for its refund now.
+select expect_text('an intro offer for an existing verified account is decided at payment (118 (b))',
+  (select guest_status from xendit_purchases where id = current_setting('t.p6')::uuid), 'refund_pending');
 select set_config('t.c6', t_claim('118a0000-0000-0000-0000-0000000000e4','118a0000-0000-0000-0000-000000000001')::text, false);
 select expect_num('the intro offer is not attached to somebody who has had theirs',
   (select count(*) from memberships where member_id = '118a0000-0000-0000-0000-00000000dd04'

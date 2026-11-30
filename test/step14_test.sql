@@ -384,6 +384,11 @@ create or replace function s14_cache() returns void language sql as $$
   insert into public_schedule_cache (slug, days, payload, computed_at)
   values ('s14-studio', 60, '{}'::jsonb, now())
   on conflict do nothing;
+  delete from public_schedule_dirty where slug = 's14-studio';
+$$;
+-- Decision 123 (a): a change marks the studio; the old copy stays readable.
+create or replace function s14_marked() returns bigint language sql as $$
+  select count(*) from public_schedule_dirty where slug = 's14-studio';
 $$;
 create or replace function s14_cached() returns bigint language sql as $$
   select count(*) from public_schedule_cache where slug = 's14-studio';
@@ -391,32 +396,33 @@ $$;
 select s14_cache();
 select expect_num('the cache row is there', s14_cached(), 1);
 update class_occurrences set guarantee_tier = 'always' where id = '14f00000-0000-0000-0000-00000000c0f1';
-select expect_num('cache cleared on a tier change', s14_cached(), 0);
+select expect_num('studio marked for a rebuild on a tier change (123 (a))', s14_marked(), 1);
+select expect_num('and the old copy stays readable', s14_cached(), 1);
 select s14_cache();
 select cancel_occurrence('14f00000-0000-0000-0000-00000000c0f2', 'test', 'studio_fault');
-select expect_num('cache cleared on a cancellation', s14_cached(), 0);
+select expect_num('studio marked for a rebuild on a cancellation (123 (a))', s14_marked(), 1);
 select s14_cache();
 set role authenticated; select set_config('request.jwt.claim.sub','14f00000-0000-0000-0000-0000000000a1',false);
 select set_config('t.g1', (run_cancelled_class_anyway('14f00000-0000-0000-0000-00000000c0c9') ->> 'ok'), false);
 select set_config('request.jwt.claim.sub','',false); reset role;
 select expect_text('Run it anyway on the class cancelled by the switch', current_setting('t.g1'), 'true');
-select expect_num('cache cleared on Run it anyway', s14_cached(), 0);
+select expect_num('studio marked for a rebuild on Run it anyway (123 (a))', s14_marked(), 1);
 select s14_cache();
 update class_occurrences set starts_at = starts_at + interval '1 hour', ends_at = ends_at + interval '1 hour' where id = '14f00000-0000-0000-0000-00000000c0f1';
-select expect_num('cache cleared on a move', s14_cached(), 0);
+select expect_num('studio marked for a rebuild on a move (123 (a))', s14_marked(), 1);
 select s14_cache();
 update class_occurrences set instructor_id = null where id = '14f00000-0000-0000-0000-00000000c0f1';
-select expect_num('cache cleared on a coach change', s14_cached(), 0);
+select expect_num('studio marked for a rebuild on a coach change (123 (a))', s14_marked(), 1);
 select s14_cache();
 update class_occurrences set hidden_from_members = true where id = '14f00000-0000-0000-0000-00000000c0f1';
-select expect_num('cache cleared on a visibility change', s14_cached(), 0);
+select expect_num('studio marked for a rebuild on a visibility change (123 (a))', s14_marked(), 1);
 select s14_cache();
 update class_occurrences set capacity = 5 where id = '14f00000-0000-0000-0000-00000000c0f1';
-select expect_num('cache cleared on a capacity change', s14_cached(), 0);
+select expect_num('studio marked for a rebuild on a capacity change (123 (a))', s14_marked(), 1);
 select s14_cache();
 insert into class_occurrences (id, studio_id, class_type_id, room_id, location_id, name, starts_at, ends_at, capacity, status, staffing)
 values ('14f00000-0000-0000-0000-00000000c0f3','14f00000-0000-0000-0000-000000000001','14f00000-0000-0000-0000-0000000000f1','14f00000-0000-0000-0000-00000000b005','14f00000-0000-0000-0000-00000000000a','NEW ONE', now() + interval '8 days', now() + interval '8 days 50 minutes', 6, 'scheduled','open');
-select expect_num('cache cleared on a new occurrence', s14_cached(), 0);
+select expect_num('studio marked for a rebuild on a new occurrence (123 (a))', s14_marked(), 1);
 
 -- 111 (b): a studio cancel that returns no money sends class_cancelled stating
 -- what came back, and no payment_refunded.

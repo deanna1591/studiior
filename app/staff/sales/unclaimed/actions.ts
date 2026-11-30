@@ -51,3 +51,38 @@ export async function refundUnclaimed(paymentId: string): Promise<UnclaimedResul
   revalidatePath("/sales");
   return { ok: true, message: "Refunded. The plan will not be added to an account." };
 }
+
+export type AttachCandidate = { id: string; name: string; email: string | null; phone: string | null };
+
+/** Decision 118 (b): find a member to attach a waiting purchase to (name, email or phone). */
+export async function findMembersToAttach(q: string): Promise<AttachCandidate[]> {
+  const term = q.trim();
+  if (term.length < 2) return [];
+  const supabase = createClient();
+  const digits = term.replace(/\D/g, "");
+  const safe = term.replace(/[%,()]/g, " ");
+  const ors = [`first_name.ilike.%${safe}%`, `last_name.ilike.%${safe}%`, `email.ilike.%${safe}%`];
+  if (digits.length >= 4) ors.push(`phone.ilike.%${digits.slice(-9)}%`);
+  const { data } = await supabase.from("members")
+    .select("id, first_name, last_name, email, phone")
+    .is("deleted_at", null).or(ors.join(",")).order("first_name").limit(8);
+  return (data ?? []).map((m) => ({
+    id: m.id, name: [m.first_name, m.last_name].filter(Boolean).join(" ") || "A member",
+    email: m.email, phone: m.phone,
+  }));
+}
+
+/** Decision 118 (b): attach a waiting purchase to a member, through the claim (manager-up, audited). */
+export async function attachToMember(purchaseId: string, memberId: string): Promise<UnclaimedResult> {
+  const { data, error } = await createClient().rpc("staff_attach_guest_purchase", {
+    p_purchase_id: purchaseId, p_member_id: memberId,
+  });
+  if (error) {
+    if (error.code === "PT403") return { ok: false, message: "Only owners and managers attach a purchase." };
+    return { ok: false, message: "Could not attach it. Please try again." };
+  }
+  const r = data as unknown as { ok: boolean; message?: string } | null;
+  revalidatePath("/sales/unclaimed");
+  revalidatePath("/sales");
+  return { ok: !!r?.ok, message: r?.message ?? "Done." };
+}

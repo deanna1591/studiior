@@ -68,7 +68,7 @@ export default async function MemberDetail({
 
   const { data: m } = await supabase
     .from("members")
-    .select("id, first_name, last_name, email, phone, status, joined_on, source, waiver_signed_at, first_visit_at, last_visit_at, lifetime_visits, current_streak, health_band, health_reason, user_id, avatar_url, desk_pay_blocked_at, desk_pay_blocked_reason, deleted_at, merged_into, reservation_fee_waived_at, reservation_fee_waived_note, do_not_chase, marketing_opt_in, is_test_account")
+    .select("id, first_name, last_name, email, phone, status, joined_on, source, waiver_signed_at, first_visit_at, last_visit_at, lifetime_visits, current_streak, health_band, health_reason, user_id, avatar_url, desk_pay_blocked_at, desk_pay_blocked_reason, deleted_at, merged_into, reservation_fee_waived_at, reservation_fee_waived_note, do_not_chase, marketing_opt_in, is_test_account, referred_by")
     .eq("id", params.id)
     .maybeSingle();
   if (!m) notFound();
@@ -82,6 +82,19 @@ export default async function MemberDetail({
   const studioChargesReservationFee = (feeSetting?.free_first_reservation_fee_cents ?? 0) > 0;
   // §9 gives front desk payments, so the desk gets the button that takes one.
   const desk = isDeskUp(ctx.role);
+
+  // Decision 90 (a): who referred this member, and the friend they brought.
+  const referredById = (m as unknown as { referred_by: string | null }).referred_by;
+  const [{ data: referrer }, { data: broughtRows }] = await Promise.all([
+    referredById
+      ? supabase.from("members").select("first_name, last_name").eq("id", referredById).maybeSingle()
+      : Promise.resolve({ data: null as { first_name: string | null; last_name: string | null } | null }),
+    supabase.from("bookings").select("members!bookings_member_id_fkey(first_name)")
+      .eq("brought_by_member_id", params.id).in("status", ["booked", "pending_payment", "attended", "no_show", "late_cancelled"])
+      .limit(1),
+  ]);
+  const broughtFirst = ((broughtRows?.[0] as unknown as { members: { first_name: string | null } | null } | undefined)
+    ?.members?.first_name) ?? null;
 
   const [
     { data: memberships }, { data: ledger }, { data: visits },
@@ -476,6 +489,8 @@ export default async function MemberDetail({
         {" · joined "}{d(m.joined_on)}
         {m.status !== "active" && <> · {m.status}</>}
         {!m.waiver_signed_at && <> · <span className="text-ink">no waiver signed</span></>}
+        {referrer && <> · Referred by {fullName(referrer.first_name, referrer.last_name)}</>}
+        {broughtFirst && <> · Brought a friend: {broughtFirst}</>}
       </p>
       <ToastHost />
       {/* Decision 100: the desk edits the phone and books a class for them. */}

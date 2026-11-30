@@ -1,3 +1,4 @@
+import { safeNext } from "@/lib/auth-redirect";
 import { createServerClient } from "@supabase/ssr";
 import { currentSlug } from "@/lib/tenant";
 import type { Database } from "@/lib/database.types";
@@ -11,7 +12,7 @@ export const dynamic = "force-dynamic";
  * client — member_invite_preview() is granted to anon for exactly this, and
  * tells the page the studio and first name without exposing the member row.
  */
-export default async function Claim({ params }: { params: { token: string } }) {
+export default async function Claim({ params, searchParams }: { params: { token: string }; searchParams?: { next?: string } }) {
   const anon = createServerClient<Database>(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
@@ -44,7 +45,7 @@ export default async function Claim({ params }: { params: { token: string } }) {
         {inv.studio_name} has set you up. Pick a password and the app is yours:
         your classes, your history and your check-in code.
       </p>
-      <ClaimForm token={params.token} email={inv.email ?? ""} slug={slug ?? ""} />
+      <ClaimForm token={params.token} email={inv.email ?? ""} slug={slug ?? ""} next={safeNext(searchParams?.next)} />
       {/* The half the email could not do: which steps to show depends on the
           phone reading them, and only the browser knows. */}
       <InstallHelp studioName={inv.studio_name ?? "the studio"} />

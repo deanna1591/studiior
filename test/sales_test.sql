@@ -122,9 +122,9 @@ begin
   insert into payments (studio_id, member_id, membership_id, amount_cents, currency, status, provider, method, paid_at)
   values (sa,'5a1e5a1e-0000-0000-0000-0000000e0001','5a1e5a1e-0000-0000-0000-00000000ad01',300000,'CZK','succeeded','manual','cash', buy);
 
-  -- M_EXP: active pack, expires in 10 days, 5 credits, paid.
+  -- M_EXP: active pack, expires in 2 days (49 (a): the last 3 days), 5 credits, paid.
   insert into memberships (id, studio_id, member_id, plan_id, status, price_cents, currency, starts_on, expires_on, credits_remaining, created_at)
-  values ('5a1e5a1e-0000-0000-0000-00000000ad02', sa,'5a1e5a1e-0000-0000-0000-0000000e0002','5a1e5a1e-0000-0000-0000-00000000a1a2','active',150000,'CZK',m0, td+10, 5, buy);
+  values ('5a1e5a1e-0000-0000-0000-00000000ad02', sa,'5a1e5a1e-0000-0000-0000-0000000e0002','5a1e5a1e-0000-0000-0000-00000000a1a2','active',150000,'CZK',m0, td+2, 5, buy);
   insert into payments (studio_id, member_id, membership_id, amount_cents, currency, status, provider, method, paid_at)
   values (sa,'5a1e5a1e-0000-0000-0000-0000000e0002','5a1e5a1e-0000-0000-0000-00000000ad02',150000,'CZK','succeeded','manual','gcash', buy);
 
@@ -183,7 +183,7 @@ select set_config('request.jwt.claim.sub','5a1e5a1e-0000-0000-0000-0000000000f2'
 
 select expect_txt('plan_state: active recurring -> on_plan',
   (select plan_state from member_plan_overview('5a1e5a1e-0000-0000-0000-0000000000a1') where id='5a1e5a1e-0000-0000-0000-0000000e0001'), 'on_plan');
-select expect_txt('plan_state: pack expiring in 10 days -> expiring',
+select expect_txt('plan_state: pack expiring in 2 days -> expiring (49 (a))',
   (select plan_state from member_plan_overview('5a1e5a1e-0000-0000-0000-0000000000a1') where id='5a1e5a1e-0000-0000-0000-0000000e0002'), 'expiring');
 select expect_txt('plan_state: expired pack, nothing usable -> expired',
   (select plan_state from member_plan_overview('5a1e5a1e-0000-0000-0000-0000000000a1') where id='5a1e5a1e-0000-0000-0000-0000000e0003'), 'expired');

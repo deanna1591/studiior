@@ -233,8 +233,8 @@ reset role;
 
 select expect_num('pg_cron has exactly one Studiior brief job',
   (select count(*) from cron.job where jobname = 'studiior-morning-brief'), 1);
-select expect_text('every fifteen minutes',
-  (select schedule from cron.job where jobname = 'studiior-morning-brief'), '*/15 * * * *');
+select expect_text('every fifteen minutes, at :02/:17/:32/:47 (123 (a))',
+  (select schedule from cron.job where jobname = 'studiior-morning-brief'), '2,17,32,47 * * * *');
 select expect_text('calling the scheduler, not the generator',
   (select command from cron.job where jobname = 'studiior-morning-brief'),
   'select run_due_morning_briefs()');

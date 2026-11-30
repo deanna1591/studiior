@@ -2,7 +2,7 @@
 
 import { useFormState, useFormStatus } from "react-dom";
 import { accentSolid } from "@/lib/accent-pair";
-import { bringGuest } from "@/app/member/actions";
+import { bringFriend } from "@/app/member/actions";
 import type { BookResult } from "@/app/member/actions";
 
 function Submit() {
@@ -11,26 +11,29 @@ function Submit() {
     <button type="submit" disabled={pending}
             className="m-tap m-press w-full rounded-full py-3 text-[14px] font-bold"
             style={accentSolid()}>
-      {pending ? "Booking your guest…" : "Book my guest"}
+      {pending ? "Booking their free class…" : "Book their free class"}
     </button>
   );
 }
 
+const field = "m-tap w-full rounded-xl border border-line bg-surface px-3 py-2.5 text-[15px] text-ink";
+
 /**
- * Decision 26 — bring a guest, their first class is free. A native <details> so
- * it opens on demand and adds no weight until a member wants it. The rules are
- * said plainly (one free class ever; one guest at a time); the refusals come
- * back from book_guest as whole sentences.
+ * Decision 90 (a): "Add a guest". A friend who is new to the studio gets their
+ * own free first class in this class, with the studio's reservation fee due
+ * from them online; it comes back to them as credit when they come. A native
+ * <details> so it adds no weight until opened. Every refusal is a sentence from
+ * book_friend.
  */
 export default function GuestInvite({ occurrenceId, canInvite = true }: { occurrenceId: string; canInvite?: boolean }) {
-  const [state, action] = useFormState<BookResult, FormData>(bringGuest, null);
+  const [state, action] = useFormState<BookResult, FormData>(bringFriend, null);
 
   return (
-    <details className="m-card mt-3 overflow-hidden">
+    <details className="m-card mt-3 overflow-hidden" data-testid="add-guest">
       <summary className="m-press flex cursor-pointer list-none items-center justify-between p-4">
         <span>
-          <span className="m-name block text-ink">Bring a guest</span>
-          <span className="m-subtle text-ink-3">Their first class is free.</span>
+          <span className="m-name block text-ink">Add a guest</span>
+          <span className="m-subtle text-ink-3">Bring a friend for their free first class.</span>
         </span>
         <span className="m-micro rounded-full px-2 py-0.5"
               style={{ background: "var(--accent-chip)", color: "var(--ink)" }}>Free</span>
@@ -49,8 +52,7 @@ export default function GuestInvite({ occurrenceId, canInvite = true }: { occurr
       ) : (
       <form action={action} className="border-t border-line p-4">
         {state && (
-          <p className={`m-sub mb-3 rounded-xl px-3 py-2 ${state.ok ? "text-ink" : "text-ink"}`}
-             role="status"
+          <p className="m-sub mb-3 rounded-xl px-3 py-2 text-ink" role="status"
              style={{ background: state.ok ? "var(--accent-chip)" : "var(--coral-tint)" }}>
             {state.message}
           </p>
@@ -59,16 +61,16 @@ export default function GuestInvite({ occurrenceId, canInvite = true }: { occurr
           <>
             <input type="hidden" name="occurrence_id" value={occurrenceId} />
             <div className="flex gap-2">
-              <input name="guest_first" placeholder="First name" autoComplete="off"
-                     className="m-tap w-1/2 rounded-xl border border-line bg-surface px-3 py-2.5 text-[15px] text-ink" />
-              <input name="guest_last" placeholder="Last name" autoComplete="off"
-                     className="m-tap w-1/2 rounded-xl border border-line bg-surface px-3 py-2.5 text-[15px] text-ink" />
+              <input name="first_name" placeholder="First name" autoComplete="off" required className={`${field} w-1/2`} />
+              <input name="last_name" placeholder="Last name" autoComplete="off" className={`${field} w-1/2`} />
             </div>
-            <input name="guest_email" type="email" inputMode="email" placeholder="Guest's email" autoComplete="off"
-                   className="m-tap mt-2 w-full rounded-xl border border-line bg-surface px-3 py-2.5 text-[15px] text-ink" />
+            <input name="email" type="email" inputMode="email" placeholder="Email" autoComplete="off" required
+                   className={`${field} mt-2`} />
+            <input name="mobile" type="tel" inputMode="tel" placeholder="Mobile (optional)" autoComplete="off"
+                   className={`${field} mt-2`} />
             <p className="m-micro mt-2 text-ink-3">
-              One free class per person, ever. You can bring another guest once this one has come.
-              They&rsquo;ll get an email to set up and sign the waiver before the class.
+              Their first class is free. They pay a small reservation fee to hold the spot, and it comes back to
+              them as studio credit when they come. You can bring one friend.
             </p>
             <div className="mt-3"><Submit /></div>
           </>

@@ -69,15 +69,20 @@ select expect_true('the warm job runs every 4 minutes',
   exists (select 1 from cron.job where jobname = 'studiior-public-schedule-warm' and schedule = '*/4 * * * *'));
 select expect_true('the dirty job runs every 10 seconds',
   exists (select 1 from cron.job where jobname = 'studiior-public-schedule-dirty' and schedule = '10 seconds'));
-select expect_true('the alarm runs every 15 minutes',
-  exists (select 1 from cron.job where jobname = 'studiior-public-schedule-alarm' and schedule = '*/15 * * * *'));
+select expect_true('the alarm runs at :07, :22, :37 and :52 (123 (a))',
+  exists (select 1 from cron.job where jobname = 'studiior-public-schedule-alarm' and schedule = '7,22,37,52 * * * *'));
 
 -- =============================================================================
 -- 2. A change clears the cache, marks the studio, and the rebuild refills it.
 -- =============================================================================
 delete from public_schedule_dirty;
 update class_occurrences set capacity = 5 where id = :OCC;
-select expect_num('the change cleared A''s copy', (select count(*) from public_schedule_cache where slug = 'warm-a'), 0);
+-- Decision 123 (a): the change no longer empties the cache; the old copy stays
+-- readable until the rebuild swaps it in one step.
+select expect_num('the change leaves A''s old copy readable', (select count(*) from public_schedule_cache where slug = 'warm-a'), 1);
+select expect_true('and it is still the old copy until the rebuild',
+  exists (select 1 from public_schedule_cache where slug = 'warm-a'
+           and (payload->'classes'->0->>'capacity')::int = 6));
 select expect_true('and marked A for a rebuild', exists (select 1 from public_schedule_dirty where slug = 'warm-a'));
 select expect_true('B''s copy is untouched', exists (select 1 from public_schedule_cache where slug = 'warm-b'));
 select rebuild_dirty_public_schedules() as _;

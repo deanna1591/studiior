@@ -365,12 +365,16 @@ export default async function Plan({ searchParams }: { searchParams: { return?: 
                 <KeepPlan membershipId={change!.membership_id} action="undo_switch" />
               </div>
             ) : live.renews_on ? (
-              <p className="m-sub text-ink-2">Renews {d(live.renews_on)}.
-                {freezeScheduled && change!.freeze.start && change!.freeze.return && (
-                  <> Frozen from {shortDay(change!.freeze.start, todayIso)}, back on {shortDay(change!.freeze.return, todayIso)}.</>
-                )}
-                {changeOn && change!.rescue_free_class_pending && <> One extra class is added when it renews.</>}
-              </p>
+              // Decision 122 (a): "Renews {date}" shows once, on the plan's row in
+              // the breakdown above; only the freeze and extra-class lines stay.
+              (freezeScheduled && change!.freeze.start && change!.freeze.return) || (changeOn && change!.rescue_free_class_pending) ? (
+                <p className="m-sub text-ink-2">
+                  {freezeScheduled && change!.freeze.start && change!.freeze.return && (
+                    <>Frozen from {shortDay(change!.freeze.start, todayIso)}, back on {shortDay(change!.freeze.return, todayIso)}. </>
+                  )}
+                  {changeOn && change!.rescue_free_class_pending && <>One extra class is added when it renews.</>}
+                </p>
+              ) : null
             ) : live.expires_on ? (
               <p className="m-sub text-ink-2">Runs until {d(live.expires_on)}.</p>
             ) : <p className="m-sub text-ink-2">No end date.</p>}

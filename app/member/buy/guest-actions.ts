@@ -128,3 +128,23 @@ export async function previewGuestCode(input: { planId: string; code: string; em
     message: r.code_message ?? null,
   };
 }
+
+/**
+ * Decision 118 (b): does this email already have an account here? Asked on the
+ * email field's blur, through plan_buy_begin's rate-limited preview (no new
+ * public function). Over the limit, or on any error, it says nothing.
+ */
+export async function checkGuestAccount(input: { planId: string; email: string }): Promise<boolean> {
+  const slug = currentSlug();
+  const email = input.email.trim();
+  if (!slug || !email.includes("@")) return false;
+  const sb = anonClient();
+  const { data: s } = await sb.rpc("studio_by_slug", { p_slug: slug });
+  const studio = Array.isArray(s) ? s[0] : s;
+  if (!studio) return false;
+  const { data, error } = await sb.rpc("plan_buy_begin", {
+    p_studio_id: studio.id, p_plan_id: input.planId, p_buyer_email: email, p_preview: true,
+  });
+  const r = Array.isArray(data) ? data[0] : data;
+  return !error && r?.account_exists === true;
+}

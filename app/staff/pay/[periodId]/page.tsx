@@ -37,6 +37,10 @@ export default async function PayPeriod({ params }: { params: { periodId: string
     const { data: st } = await supabase.rpc("pay_statement", { p_instructor_id: s.instructor_id, p_period_id: params.periodId });
     if (st) statements.set(s.instructor_id, st as Statement);
   }));
+  // Decision 35 (c): attendance corrected after the period closed (it never reopens).
+  const { data: history } = closed
+    ? await supabase.rpc("pay_period_history", { p_period_id: params.periodId })
+    : { data: [] as { at: string; line: string }[] };
 
   return (
     <AppShell {...shell} title="Pay period"
@@ -47,6 +51,16 @@ export default async function PayPeriod({ params }: { params: { periodId: string
 
       {/* Decision 75b-2 (h): the Close button, manager-up. Held records show as a reason. */}
       {!closed && <div className="mb-4"><ClosePeriod periodId={params.periodId} /></div>}
+      {closed && (history ?? []).length > 0 && (
+        <div className="s-card mb-4 max-w-2xl px-4 py-3" data-testid="period-history">
+          <p className="mb-1 text-[12px] font-semibold text-ink">History</p>
+          <ul className="space-y-1">
+            {(history ?? []).map((h, i) => (
+              <li key={i} className="text-[12px] leading-[18px] text-ink-2">{h.line}</li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       {(e.summary ?? []).length === 0 ? (
         <p className="text-[13px] text-ink-2">No pay recorded in this period yet.</p>
@@ -62,7 +76,7 @@ export default async function PayPeriod({ params }: { params: { periodId: string
                     <span className="text-[14px] text-ink">{s.instructor_name}</span>
                     <span className="num text-[14px] font-semibold text-ink">{money(s.total_cents, e.currency)}</span>
                   </summary>
-                  {st && <div className="mt-3 border-t border-line pt-3"><PayStatementView s={st} contactEmail={contactEmail} /></div>}
+                  {st && <div className="mt-3 border-t border-line pt-3"><PayStatementView s={st} contactEmail={contactEmail} rosterBase="/roster" /></div>}
                 </details>
                 {s.held_cents > 0 && <p className="mt-0.5 text-[12px] text-ink-2">{money(s.held_cents, e.currency)} held — unconfirmed.</p>}
                 {paid

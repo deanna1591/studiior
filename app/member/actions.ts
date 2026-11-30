@@ -239,6 +239,28 @@ export async function bringGuest(_prev: BookResult, formData: FormData): Promise
   return { ok: true, message: "Your guest is booked. We've emailed them to set up and sign the waiver." };
 }
 
+// Decision 90 (a): "Add a guest" books a friend's free first class, with the
+// studio's reservation fee due online from the friend. Every check runs in
+// book_friend, which returns the sentence to show.
+export async function bringFriend(_prev: BookResult, formData: FormData): Promise<BookResult> {
+  const ctx = await getMemberContext();
+  if (!ctx) return { ok: false, message: "Not signed in." };
+
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("book_friend", {
+    p_occurrence_id: String(formData.get("occurrence_id") ?? ""),
+    p_first: String(formData.get("first_name") ?? ""),
+    p_last: String(formData.get("last_name") ?? ""),
+    p_email: String(formData.get("email") ?? ""),
+    p_mobile: String(formData.get("mobile") ?? "") || undefined,
+  });
+  if (error) return { ok: false, message: "That didn't work. Please try again." };
+  const r = data as unknown as { ok: boolean; message?: string } | null;
+  if (!r) return { ok: false, message: "No response." };
+  if (r.ok) revalidateMember();
+  return { ok: r.ok, message: r.message ?? (r.ok ? "Booked." : "That didn't work. Please try again.") };
+}
+
 // Decision 27 (amendment): the built-in free-first banner on /book is retired —
 // a studio's own BANNER announcement is the message now, and the "Book — first
 // class free" row buttons still carry the offer while a member is eligible. The

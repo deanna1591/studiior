@@ -7,7 +7,7 @@ import { classLineText, lineStatusWords, statusChip, settleWording, disputeMailt
 // plain mailto. Styled with the shared tokens so it reads in either shell.
 
 type Line = {
-  type: string; date: string; time: string | null; name: string;
+  type: string; occurrence_id?: string | null; date: string; time: string | null; name: string;
   status: string | null; booked: number | null; checked_in: number | null; heads_paid?: number | null;
   finalised: boolean | null; headcount_note: string | null;
   from_previous_period: boolean; first_class_on: string | null;
@@ -25,7 +25,11 @@ const dmy = (iso: string) =>
   new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", day: "numeric", month: "short" })
     .format(new Date(`${iso}T00:00:00Z`));
 
-export default function PayStatementView({ s, contactEmail }: { s: Statement; contactEmail: string | null }) {
+export default function PayStatementView({ s, contactEmail, rosterBase = null }: {
+  s: Statement; contactEmail: string | null;
+  /** Decision 75 (m): a class line links to `${rosterBase}/${occurrence_id}`. */
+  rosterBase?: string | null;
+}) {
   const chip = statusChip(s.status);
   const periodLabel = `${dmy(s.starts_on)} – ${dmy(s.ends_on)}`;
   const settle = settleWording({
@@ -72,7 +76,12 @@ export default function PayStatementView({ s, contactEmail }: { s: Statement; co
             <li key={i} className="py-2.5">
               <div className="flex items-baseline justify-between gap-3">
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[14px] leading-5 text-ink">{l.name}</span>
+                  {l.type === "class" && l.occurrence_id && rosterBase ? (
+                    <a href={`${rosterBase}/${l.occurrence_id}`} data-testid="pay-line-roster"
+                       className="block truncate text-[14px] leading-5 text-ink underline underline-offset-2">{l.name}</a>
+                  ) : (
+                    <span className="block truncate text-[14px] leading-5 text-ink">{l.name}</span>
+                  )}
                   <span className="block text-[12px] leading-4 text-ink-3">
                     {l.date}{l.time ? ` · ${l.time}` : ""} · {detail}
                     {l.from_previous_period && <> · <span className="text-ink-2">from the previous period</span></>}

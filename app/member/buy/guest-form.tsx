@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { accentSolid } from "@/lib/accent-pair";
-import { buyPlanAsGuest, previewGuestCode, type GuestBuyState } from "./guest-actions";
+import { buyPlanAsGuest, previewGuestCode, checkGuestAccount, type GuestBuyState } from "./guest-actions";
 import CodeBox from "@/components/code-box";
 import { formatMoney } from "@/lib/format-money";
 import type { CodePreview } from "@/lib/discount-code";
@@ -13,10 +13,12 @@ import type { CodePreview } from "@/lib/discount-code";
  * checkout. No account needed; the plan waits under the email until the buyer
  * sets one up (or lands in their account at once if they already have one).
  */
-export default function GuestBuyForm({ planId, loginHref, currency = "PHP" }: { planId: string; loginHref: string; currency?: string }) {
+export default function GuestBuyForm({ planId, loginHref, currency = "PHP", studioName = "this studio" }: { planId: string; loginHref: string; currency?: string; studioName?: string }) {
   const [pending, start] = useTransition();
   const [err, setErr] = useState<string | null>(null);
   const [code, setCode] = useState<CodePreview | null>(null);
+  // Decision 118 (b): a non-blocking log-in hint when the email has an account.
+  const [hasAccount, setHasAccount] = useState(false);
 
   function submit(fd: FormData) {
     setErr(null);
@@ -32,7 +34,15 @@ export default function GuestBuyForm({ planId, loginHref, currency = "PHP" }: { 
     <form action={submit} className="space-y-4">
       <Field name="name" label="Your name" placeholder="Your full name" autoComplete="name" />
       <Field name="email" label="Email" type="email" placeholder="you@example.com" autoComplete="email"
-             hint="Your receipt and the link to set up your account go here." />
+             hint="Your receipt and the link to set up your account go here."
+             onBlur={(v) => { checkGuestAccount({ planId, email: v }).then(setHasAccount).catch(() => setHasAccount(false)); }} />
+      {hasAccount && (
+        <p className="m-sub rounded-lg px-3 py-2 text-ink" data-testid="buy-login-hint"
+           style={{ background: "var(--accent-chip)" }}>
+          You already have an account with {studioName}. Log in to use any credit on your account.{" "}
+          <Link href={loginHref} className="font-semibold underline underline-offset-4">Log in</Link>
+        </p>
+      )}
       <Field name="phone" label="Mobile number" type="tel" placeholder="0917 123 4567" autoComplete="tel"
              hint="We call or text you about your classes." />
 
@@ -67,13 +77,15 @@ export default function GuestBuyForm({ planId, loginHref, currency = "PHP" }: { 
   );
 }
 
-function Field({ name, label, placeholder, type = "text", hint, autoComplete }: {
+function Field({ name, label, placeholder, type = "text", hint, autoComplete, onBlur }: {
   name: string; label: string; placeholder?: string; type?: string; hint?: string; autoComplete?: string;
+  onBlur?: (value: string) => void;
 }) {
   return (
     <div>
       <label className="m-label mb-1 block text-ink" htmlFor={`g-${name}`}>{label}</label>
       <input id={`g-${name}`} name={name} type={type} placeholder={placeholder} required autoComplete={autoComplete}
+        onBlur={onBlur ? (e) => onBlur(e.currentTarget.value) : undefined}
         className="w-full rounded-xl border border-line bg-surface px-3.5 py-2.5 text-[15px] text-ink" />
       {hint && <p className="m-micro mt-1 text-ink-3">{hint}</p>}
     </div>

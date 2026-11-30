@@ -536,6 +536,7 @@ export type Database = {
       bookings: {
         Row: {
           booked_at: string
+          brought_by_member_id: string | null
           cancelled_at: string | null
           cancelled_by: string | null
           confirmed_at: string | null
@@ -572,6 +573,7 @@ export type Database = {
         }
         Insert: {
           booked_at?: string
+          brought_by_member_id?: string | null
           cancelled_at?: string | null
           cancelled_by?: string | null
           confirmed_at?: string | null
@@ -608,6 +610,7 @@ export type Database = {
         }
         Update: {
           booked_at?: string
+          brought_by_member_id?: string | null
           cancelled_at?: string | null
           cancelled_by?: string | null
           confirmed_at?: string | null
@@ -693,6 +696,27 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      buy_account_checks: {
+        Row: {
+          at: string
+          email: string
+          id: number
+          studio_id: string
+        }
+        Insert: {
+          at?: string
+          email: string
+          id?: number
+          studio_id: string
+        }
+        Update: {
+          at?: string
+          email?: string
+          id?: number
+          studio_id?: string
+        }
+        Relationships: []
       }
       calendar_feed_cache: {
         Row: {
@@ -5091,6 +5115,7 @@ export type Database = {
           merged_into: string | null
           phone: string | null
           preferred_name: string | null
+          referred_by: string | null
           reservation_fee_waived_at: string | null
           reservation_fee_waived_by: string | null
           reservation_fee_waived_note: string | null
@@ -5139,6 +5164,7 @@ export type Database = {
           merged_into?: string | null
           phone?: string | null
           preferred_name?: string | null
+          referred_by?: string | null
           reservation_fee_waived_at?: string | null
           reservation_fee_waived_by?: string | null
           reservation_fee_waived_note?: string | null
@@ -5187,6 +5213,7 @@ export type Database = {
           merged_into?: string | null
           phone?: string | null
           preferred_name?: string | null
+          referred_by?: string | null
           reservation_fee_waived_at?: string | null
           reservation_fee_waived_by?: string | null
           reservation_fee_waived_note?: string | null
@@ -9958,6 +9985,15 @@ export type Database = {
         }
         Returns: Json
       }
+      attendance_correction_history_run: {
+        Args: {
+          p_booking_id: string
+          p_from: string
+          p_reason: string
+          p_to: string
+        }
+        Returns: string
+      }
       auth_instructor_id: { Args: { target: string }; Returns: string }
       auth_member_studios: { Args: never; Returns: string[] }
       auth_participates_in: {
@@ -10033,6 +10069,16 @@ export type Database = {
         Returns: Json
       }
       book_first_free_run: { Args: { p_booking_id: string }; Returns: Json }
+      book_friend: {
+        Args: {
+          p_email: string
+          p_first: string
+          p_last: string
+          p_mobile?: string
+          p_occurrence_id: string
+        }
+        Returns: Json
+      }
       book_group: {
         Args: {
           p_emails: string[]
@@ -10180,6 +10226,10 @@ export type Database = {
       choose_pay_at_desk: { Args: { p_booking_id: string }; Returns: Json }
       claim_guarantee_terms: {
         Args: { p_instructor_id: string }
+        Returns: Json
+      }
+      claim_guest_purchase_run: {
+        Args: { p_member_id: string; p_purchase_id: string }
         Returns: Json
       }
       claim_instructor_account: {
@@ -10984,6 +11034,10 @@ export type Database = {
       freeze_membership: {
         Args: { p_membership_id: string; p_until: string }
         Returns: Json
+      }
+      friend_refusal_sentence: {
+        Args: { p_first: string; p_reason: string; p_studio: string }
+        Returns: string
       }
       generate_all_occurrences: { Args: never; Returns: Json }
       generate_all_occurrences_for: {
@@ -12078,6 +12132,13 @@ export type Database = {
       }
       pay_line_review_run: { Args: { p_line_id: string }; Returns: Json }
       pay_period_export: { Args: { p_period_id: string }; Returns: Json }
+      pay_period_history: {
+        Args: { p_period_id: string }
+        Returns: {
+          at: string
+          line: string
+        }[]
+      }
       pay_settle_on: {
         Args: { p_dow: number; p_ends_on: string; p_offset_days: number }
         Returns: string
@@ -12105,6 +12166,7 @@ export type Database = {
           p_studio_id: string
         }
         Returns: {
+          account_exists: boolean
           amount_cents: number
           apple_pay_verified: boolean
           code: string
@@ -13005,6 +13067,7 @@ export type Database = {
         Args: { p_occurrence_id: string }
         Returns: {
           booked_at: string
+          brought_by_member_id: string | null
           cancelled_at: string | null
           cancelled_by: string | null
           confirmed_at: string | null
@@ -13050,6 +13113,7 @@ export type Database = {
         Args: { p_occurrence_id: string }
         Returns: Json
       }
+      run_cron_group: { Args: { p_fns: string[] }; Returns: Json }
       run_due_dashboard_narratives: { Args: never; Returns: Json }
       run_due_morning_briefs: { Args: never; Returns: Json }
       sales_history: {
@@ -13510,6 +13574,10 @@ export type Database = {
         Returns: Json
       }
       staff_announcements: { Args: { p_studio_id: string }; Returns: Json }
+      staff_attach_guest_purchase: {
+        Args: { p_member_id: string; p_purchase_id: string }
+        Returns: Json
+      }
       staff_book_member: {
         Args: {
           p_member_id: string

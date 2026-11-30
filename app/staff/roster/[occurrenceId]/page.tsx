@@ -80,7 +80,7 @@ export default async function Roster({ params, searchParams }: { params: { occur
       : Promise.resolve(null as { candidates: Awaited<ReturnType<typeof computeAssignCandidates>>; pendingApplications: number } | null),
     supabase
       .from("bookings")
-      .select("id, status, payment_source, waitlist_position, member_id, override_reason, hold_until, members(first_name, last_name, preferred_name, avatar_url, health_band, health_reason, waiver_signed_at, phone)")
+      .select("id, status, payment_source, waitlist_position, member_id, override_reason, hold_until, brought_by_member_id, members(first_name, last_name, preferred_name, avatar_url, health_band, health_reason, waiver_signed_at, phone)")
       .eq("occurrence_id", params.occurrenceId)
       .order("waitlist_position", { ascending: true, nullsFirst: true })
       .order("booked_at"),
@@ -216,6 +216,14 @@ export default async function Roster({ params, searchParams }: { params: { occur
   }
 
   const checkedIn = new Set((checkIns ?? []).map((c) => c.booking_id));
+  // Decision 35 (c): a no-show whose reservation credit was already spent keeps
+  // it ("Credit already used"); nothing is clawed back.
+  const noShowIds = (bookings ?? []).filter((b) => b.status === "no_show").map((b) => b.id);
+  const { data: usedCredit } = noShowIds.length && desk
+    ? await supabase.from("member_credits").select("booking_id")
+        .in("booking_id", noShowIds).eq("reason", "reservation_credit").is("voided_at", null).gt("used_cents", 0)
+    : { data: [] as { booking_id: string | null }[] };
+  const creditUsed = new Set((usedCredit ?? []).map((c) => c.booking_id as string));
   // Decision 35: how each person got checked in — self (with the distance),
   // scanned by the instructor, or at the desk.
   const checkinMeta = new Map((checkIns ?? [])
@@ -414,9 +422,10 @@ export default async function Roster({ params, searchParams }: { params: { occur
                     roster before a class is reading down the list, and a note
                     about a shoulder has to be in the column their eye is
                     already in. */}
-                {guestOf.get(b.member_id) && (
-                  <p className="mt-1 pl-9 text-[12px] leading-[18px] text-ink-2">
-                    Brought by {nameOf.get(guestOf.get(b.member_id) ?? "") || "a member"}
+                {/* Decision 26 guest pass, or Decision 90 (a) a brought friend. */}
+                {(guestOf.get(b.member_id) || b.brought_by_member_id) && (
+                  <p className="mt-1 pl-9 text-[12px] leading-[18px] text-ink-2" data-testid="brought-by">
+                    Brought by {nameOf.get(guestOf.get(b.member_id) || b.brought_by_member_id || "") || "a member"}
                   </p>
                 )}
                 {groupOf.has(b.member_id) && !groupOf.get(b.member_id)!.isHost && (
@@ -460,6 +469,21 @@ export default async function Roster({ params, searchParams }: { params: { occur
                                 firstName={b.members?.preferred_name || b.members?.first_name || ""}
                                 withReason={!!occ.attendance_finalised_at} />
                   </div>
+                )}
+                {/* Decision 35 (c): reconciliation. A manager corrects an attended
+                    booking to a no-show after the class, with a reason. */}
+                {manager && b.status === "attended"
+                  && new Date(occ.ends_at ?? occ.starts_at).getTime() <= Date.now() && (
+                  <div className="mt-1 pl-9">
+                    <MarkNoShow bookingId={b.id} occurrenceId={occ.id}
+                                firstName={b.members?.preferred_name || b.members?.first_name || ""}
+                                withReason />
+                  </div>
+                )}
+                {b.status === "no_show" && creditUsed.has(b.id) && (
+                  <p className="mt-1 pl-9 text-[12px] leading-[18px] text-ink-2" data-testid="credit-already-used">
+                    Credit already used
+                  </p>
                 )}
                 {b.status === "no_show" && (manager || (desk && !occ.attendance_finalised_at)) && (
                   <div className="mt-1 pl-9">

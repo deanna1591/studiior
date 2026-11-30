@@ -4,9 +4,10 @@ import { claimAccount, type ClaimState } from "../../actions";
 import { Note, PrimaryButton, useAuthAction } from "@/components/member/ui";
 
 export default function ClaimForm({
-  token, email, slug,
-}: { token: string; email: string; slug: string }) {
-  const { error, pending, onSubmit } = useAuthAction(claimAccount, "/");
+  token, email, slug, next = "/",
+}: { token: string; email: string; slug: string; next?: string }) {
+  // Decision 90 (a): a brought friend's invite returns them to the fee checkout.
+  const { error, pending, onSubmit } = useAuthAction(claimAccount, next);
   return (
     <form onSubmit={onSubmit} className="mt-6 space-y-4">
       {error && <Note ok={false}>{error}</Note>}

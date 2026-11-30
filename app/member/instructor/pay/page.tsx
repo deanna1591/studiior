@@ -122,7 +122,7 @@ export default async function PayPage({ searchParams }: { searchParams: { period
       </div>
 
       {s?.ok
-        ? <div className="m-card px-4 py-4"><PayStatementView s={s} contactEmail={contactEmail} /></div>
+        ? <div className="m-card px-4 py-4"><PayStatementView s={s} contactEmail={contactEmail} rosterBase="/instructor/roster" /></div>
         : <div className="m-card px-4 py-6"><p className="text-[15px] text-ink">This could not be read.</p></div>}
 
       <p className="m-sub mt-5 text-ink-3">
