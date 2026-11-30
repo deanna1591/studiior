@@ -5,6 +5,8 @@ import { memberScreen, membershipState } from "@/lib/member";
 import MemberShell from "@/components/member/shell";
 import { SignOut } from "@/components/member/sign-out";
 import { formatMoney } from "@/lib/plans";
+import { PlanRows } from "@/components/member/classes-tile";
+import { studioToday } from "@/lib/tz";
 
 export const dynamic = "force-dynamic";
 
@@ -22,7 +24,7 @@ export default async function Account() {
   // Decision 63: the Shop entry appears only when the studio has products, and
   // My orders only when this member has ordered something.
   const [membership, { data: shop }, { data: orders }, { data: aiDrafts }, { data: credits }, { data: creditPays }] = await Promise.all([
-    membershipState(supabase, ctx.memberId),
+    membershipState(supabase, ctx.memberId, studioToday(ctx.timeZone)),
     supabase.rpc("member_shop", { p_studio_id: ctx.studioId }),
     supabase.rpc("member_orders"),
     supabase.rpc("member_sees_ai_drafts"),
@@ -74,19 +76,21 @@ export default async function Account() {
 
       {/* The glance: plan and credits, the reason most people open Account. Tap
           through for the full plan. Absent (not empty) with no plan. */}
-      {live && (
-        <Link href="/account/plan" className="m-card m-press mb-4 flex items-center gap-3 p-4">
-          <span className="min-w-0 flex-1">
-            <span className="m-name block text-ink">{live.membership_plans?.name}</span>
-            <span className="m-sub block text-ink-2">
-              {live.membership_plans?.type === "recurring" && live.credits_remaining === null
-                ? "Unlimited classes"
-                : <><span className="num font-semibold text-ink">{live.credits_remaining ?? 0}</span> classes left</>}
-              {live.status !== "active" && <> · {live.status.replace("_", " ")}</>}
+      {/* Decision 122: every live plan, in the order bookings use them, with
+          the total. Tap through for the full plan. Absent with no plan. */}
+      {membership.breakdown.hasPlans && (
+        <div className="m-card mb-4 px-4 pt-4 pb-2" data-testid="account-plans">
+          <Link href="/account/plan" className="m-press flex items-center gap-3">
+            <span className="min-w-0 flex-1">
+              <span className="m-name block text-ink">Your classes: <span className="num">{membership.breakdown.totalLabel}</span></span>
+              {live && live.status !== "active" && live.status !== "trialing" && (
+                <span className="m-sub block text-ink-2">{live.membership_plans?.name} · {live.status.replace("_", " ")}</span>
+              )}
             </span>
-          </span>
-          <Icon name="chevron-right" size={18} className="shrink-0 text-ink-3" />
-        </Link>
+            <Icon name="chevron-right" size={18} className="shrink-0 text-ink-3" />
+          </Link>
+          <PlanRows rows={membership.breakdown.rows} />
+        </div>
       )}
 
       {/* Decision 110(a): Credits — gift credit named apart from reservation and

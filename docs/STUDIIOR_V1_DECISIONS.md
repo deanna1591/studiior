@@ -838,6 +838,40 @@ On the Book list (the day rows and the week view), a class a member is not cover
 
 ---
 
+## 122 — Members see every live plan, and intro offers expire (recorded 29 Nov 2026)
+
+A member who holds more than one plan sees all of them, and a plan whose validity has passed ends whatever its status.
+
+- **1. Members see every live plan.**
+  - A live plan is one that is not cancelled and not expired. A frozen plan is live but is not counted in the total.
+  - Home: the "Classes left" tile shows the total classes left across every live plan, at the same size and look as today. It reads "Unlimited" when any live unlimited plan exists. The tile is tappable.
+  - Tapping it opens a bottom sheet headed "Your classes: {total}". It lists one row per live plan, in the order book_class uses them (unlimited recurring, then limited recurring, then packs, intro offers and drop-ins; within each, soonest expiry first, then oldest).
+  - Each row shows the plan name, "{n} classes" or "Unlimited", and "Use by {date}" (or "Renews {date}" for a recurring plan). The first row the next booking would use carries "Used first". A frozen plan is listed after the others as "Frozen until {date}" and is not totalled.
+  - A plan with no end date (expires_on and the period end both null) counts in the total and reads "No expiry" instead of "Use by {date}". In the order it comes after every dated plan in the same rank (nulls last), ties by oldest purchase. book_class already orders this way (expires_on asc nulls last, then created_at asc), so it is unchanged and the helper copies it.
+  - A "View my plan" link at the bottom of the sheet opens My plan.
+  - My plan and Account show the same breakdown in full.
+  - membershipState (lib/member.ts) returns every live plan, their order and the total. Every member screen that showed one plan uses it. The breakdown order comes from one reader, member_live_plans, which mirrors book_class's own order, so the app and book_class cannot disagree.
+  - Renew prompts and recurring controls (Decision 66) stay tied to the recurring plan, never to whichever plan is newest.
+  - The staff member profile shows the same breakdown.
+- **2. Intro offers and trials expire.**
+  - sweep_membership_periods ends a non-recurring membership (pack, intro offer, trial, drop-in) whose expiry has passed in any live status (trialing, active, past_due or frozen once its freeze has ended), exactly as it ends an active one today: status expired, a membership_events row and an audit row.
+  - The sweep never ends a plan with no expiry date.
+  - Unused credits on it are written off under Business Rules §6: a credit_ledger row with reason expiry and a negative delta for what was left, and credits_remaining set to 0. The active path gains the same write-off, which it has never written.
+  - The migration ends every membership that is already past its expiry and still live, with the same rows and no member email. On 29 Nov that is Maxine's Intro Offer (expired 27 Nov, 0 credits, still trialing, no booking after expiry). It also writes off the credit still cached on the two Reform Single Drop-ins already marked expired with 1 credit each (Deanna, expired 4 Nov; Tin, expired 19 Nov), with an expiry ledger row and no email.
+- **3. Buying a plan never removes credit from another plan.**
+  - Confirmed 29 Nov: no Reform purchase has. Eleonor Rivera's Intro Offer kept its last credit when she bought a 10-Class Pack; the member app showed only the newest plan. A test guards it.
+
+Today (STEP 0, 29 Nov):
+
+- Two Reform members hold more than one live plan. Eleonor Rivera: Intro Offer 1 class, use by 4 Dec, and 10-Class Pack 10 classes, use by 28 Jan. Maxine: Intro Offer 0 classes, expired 27 Nov but still trialing, and Founding Unlimited, renews 25 Dec.
+- No live Reform membership has no end date (expires_on and period end both null), of any plan type, including intro offers and trials. Reform's live plans today: 6 intro offers, 5 recurring, 1 pack, all dated.
+- One membership on hosted is past its expiry and still live: Maxine's Intro Offer. It has no credits and no booking after its expiry.
+- sweep_membership_periods expires a non-recurring plan only when its status is active. An intro offer is created as trialing (activate_purchase), so it is never ended. It also writes no expiry ledger row for unused credits.
+
+**Status:** settled, to build in Step 14g. **Amends:** Decision 23 follow-up (non-recurring expiry), Decision 62, Decision 66. **Reuses:** Decision 1, Decision 3, Business Rules §6. Deanna, 29 Nov 2026.
+
+---
+
 ## 121 — Staff use, move and add member credit, and every plan purchase is confirmed by email (recorded 28 Nov 2026)
 
 Staff can use a member's credit when they record a sale, move credit between members, add it and remove it, all from the dashboard. Every plan purchase by a member with an account sends one confirmation email.

@@ -10679,6 +10679,10 @@ export type Database = {
         Returns: Json
       }
       expire_group_purchases: { Args: never; Returns: number }
+      expire_membership_run: {
+        Args: { p_membership_id: string; p_note: string; p_reason: string }
+        Returns: number
+      }
       extend_membership: {
         Args: {
           p_membership_id: string
@@ -11533,6 +11537,31 @@ export type Database = {
         }[]
       }
       member_is_staff_login: { Args: { p_member_id: string }; Returns: boolean }
+      member_live_plans: {
+        Args: { p_member_id: string }
+        Returns: {
+          auto_renew: boolean
+          billing_interval: string
+          complimentary: boolean
+          created_at: string
+          credits_remaining: number
+          currency: string
+          expires_on: string
+          freeze_end: string
+          frozen: boolean
+          membership_id: string
+          plan_id: string
+          plan_name: string
+          plan_type: Database["public"]["Enums"]["plan_type"]
+          position: number
+          price_cents: number
+          renews_on: string
+          status: Database["public"]["Enums"]["membership_status"]
+          unlimited: boolean
+          usable: boolean
+          used_first: boolean
+        }[]
+      }
       member_merge_trace: { Args: { p_member_id: string }; Returns: Json }
       member_messages: { Args: { p_studio_id: string }; Returns: Json }
       member_milestones: { Args: { p_studio_id: string }; Returns: Json }

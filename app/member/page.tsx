@@ -23,6 +23,8 @@ import DuplicateHold from "@/components/member/duplicate-hold";
 import { HoldCountdown, PaymentPendingActions } from "@/components/member/payment-pending";
 import { cancelBooking } from "@/app/member/actions";
 import { FlexChip } from "@/components/member/flex-chip";
+import ClassesTile from "@/components/member/classes-tile";
+import { studioToday } from "@/lib/tz";
 
 export const dynamic = "force-dynamic";
 
@@ -70,7 +72,7 @@ export default async function MemberHome() {
       .select("id, expires_at, occurrence_id, class_occurrences(name, starts_at)")
       .is("outcome", null)
       .gt("expires_at", new Date().toISOString()),
-    membershipState(supabase, ctx.memberId),
+    membershipState(supabase, ctx.memberId, studioToday(ctx.timeZone)),
     supabase
       .from("class_occurrences")
       .select("id, name, starts_at, capacity, booked_count, class_type_id, instructors!instructor_id(display_name), class_types(image_url, image_focus_x, image_focus_y)")
@@ -245,10 +247,9 @@ export default async function MemberHome() {
   // owns the open/close decision on its own clock — so Home no longer computes
   // inWindow or a cancel cutoff here; Cancel lives on the class page.
   const pastDue = membership.live?.status === "past_due";
-  const credits = membership.live?.credits_remaining ?? null;
-  // Decision 12 amendment: "unlimited" is recurring-only. A drop_in/trial is a
-  // finite pack even if a stray null slipped through — never show it as ∞.
-  const unlimited = membership.live?.membership_plans?.type === "recurring" && credits === null;
+  // Decision 122: the Classes left tile is the total across every live plan
+  // (member_live_plans + planBreakdown); "unlimited" stays recurring-only
+  // (Decision 12 amendment), decided in SQL.
 
   const day = (iso: string) => relativeDayName(iso, ctx.timeZone) ?? fmtDayLong(iso, ctx.timeZone);
 
@@ -564,9 +565,11 @@ export default async function MemberHome() {
           two because "classes this month" is the one a member actually counts,
           and it was the only one the app knew and never showed. */}
       <div className="mt-4 grid grid-cols-3 gap-2.5">
+        <ClassesTile breakdown={{
+          rows: membership.breakdown.rows, totalLabel: membership.breakdown.totalLabel,
+          unlimited: membership.breakdown.unlimited, hasPlans: membership.breakdown.hasPlans,
+        }} />
         {([
-          ["ticket",   membership.live ? (unlimited ? "\u221e" : String(credits ?? 0)) : "0",
-                       membership.live && unlimited ? "Unlimited" : "Classes left"],
           ["flame",    String(ctx.streak), "Week streak"],
           ["calendar", String(thisMonth ?? 0), "This month"],
         ] as const).map(([icon, value, label]) => (

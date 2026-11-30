@@ -2,6 +2,8 @@ import { accentSolid } from "@/lib/accent-pair";
 import { SOLD_OUT_CHIP, SOLD_OUT_SENTENCE } from "@/lib/plan-sold";
 import Link from "next/link";
 import { memberScreen, membershipState } from "@/lib/member";
+import { PlanRows } from "@/components/member/classes-tile";
+import { studioToday } from "@/lib/tz";
 import MemberShell from "@/components/member/shell";
 import { Icon } from "@/components/member/icons";
 import { formatMoney, isOnlineBuyable, INTRO_USED_SENTENCE } from "@/lib/plans";
@@ -35,12 +37,12 @@ export default async function Plan({ searchParams }: { searchParams: { return?: 
   // the batch — it depended on nothing in it and was a needless extra wave,
   // exactly as /account already folds it in.
   const guestEnabled = settings.guestPassesEnabled;
-  const [{ live, all }, { data: ledger }, { count: activeGuests }, { data: peak }, { data: freeElig }, { data: catalogue }, { data: seats }, { data: unbookedGroupRes }, { data: introCfg }, { data: introWin }, prices, { data: privateTypes }] =
+  const [{ live, recurring, breakdown }, { count: planCount }, { count: activeGuests }, { data: peak }, { data: freeElig }, { data: catalogue }, { data: seats }, { data: unbookedGroupRes }, { data: introCfg }, { data: introWin }, prices, { data: privateTypes }] =
     await Promise.all([
-      membershipState(supabase, ctx.memberId),
-      supabase.from("credit_ledger")
-        .select("id, delta, expires_at, created_at, membership_id")
-        .eq("member_id", ctx.memberId).order("created_at", { ascending: false }).limit(30),
+      membershipState(supabase, ctx.memberId, studioToday(ctx.timeZone)),
+      // Every plan ever held (any status), for the "you have had N plans" line.
+      supabase.from("memberships").select("id", { count: "exact", head: true })
+        .eq("member_id", ctx.memberId),
       guestEnabled
         ? supabase.from("guest_passes").select("id", { count: "exact", head: true })
             .eq("host_member_id", ctx.memberId).in("status", ["invited", "confirmed"])
@@ -77,13 +79,15 @@ export default async function Plan({ searchParams }: { searchParams: { return?: 
   // last week, or while past-due inside Decision 4's grace (past_due IS the
   // in-grace state — the existing handling cancels it at grace end). Computed
   // after the batch now that membershipState rides in it.
+  const multiPlan = breakdown.rows.length > 1;
+  // Decision 122: keyed on the live RECURRING membership, never on whichever
+  // plan is newest (a pack bought after it must not hide the renew prompt).
   const renewable =
-    !!live &&
-    live.membership_plans?.type === "recurring" &&
+    !!recurring &&
     settings.xenditEnabled &&
-    (live.status === "past_due" ||
-      (!!live.renews_on &&
-        new Date(live.renews_on + "T00:00:00") <= new Date(Date.now() + 7 * 864e5)));
+    (recurring.status === "past_due" ||
+      (!!recurring.renews_on &&
+        new Date(recurring.renews_on + "T00:00:00") <= new Date(Date.now() + 7 * 864e5)));
 
   // Hide the exclusive intro plan from anyone not inside their intro window; the
   // DB (xendit_begin_purchase) refuses it too, so this is presentation only.
@@ -199,11 +203,6 @@ export default async function Plan({ searchParams }: { searchParams: { return?: 
   // Decision 67(b): the Xendit payee notice, shown once under the title, above
   // the plans (this page can send a member to Xendit to buy). Blank = no line.
   const payeeLine = payeeNoticeLine(studioName, settings.payeeNoticeName);
-  const nextExpiry = (ledger ?? [])
-    .filter((c) => c.delta > 0 && c.expires_at && (!live || c.membership_id === live.id)
-                && new Date(c.expires_at) > new Date())
-    .sort((a, b) => new Date(a.expires_at!).getTime() - new Date(b.expires_at!).getTime())[0];
-
   return (
     <MemberShell openOffers={openOffers} memberName={memberName} avatarUrl={avatarUrl}
                  studioName={studioName} logoUrl={logoUrl} preset={preset} accent={accent}>
@@ -258,23 +257,32 @@ export default async function Plan({ searchParams }: { searchParams: { return?: 
         </div>
       ) : (
         <section className="m-card p-4">
-          <h2 className="m-head text-[24px] leading-8 text-ink">{live.membership_plans?.name}</h2>
-          <p className="m-sub mt-1 text-ink-2">
-            {/* Decision 61: a complimentary membership shows no price. */}
-            {live.complimentary
-              ? <>Complimentary</>
-              : <span className="num">{formatMoney(live.price_cents, live.currency)}</span>}
-            {live.status !== "active" && <> · {live.status.replace("_", " ")}</>}
-          </p>
+          {/* Decision 122: with more than one live plan the card is about all
+              of them; the rows below name each one. */}
+          {multiPlan ? (
+            <h2 className="m-head text-[24px] leading-8 text-ink">Your plans</h2>
+          ) : (
+            <>
+              <h2 className="m-head text-[24px] leading-8 text-ink">{live.membership_plans?.name}</h2>
+              <p className="m-sub mt-1 text-ink-2">
+                {/* Decision 61: a complimentary membership shows no price. */}
+                {live.complimentary
+                  ? <>Complimentary</>
+                  : <span className="num">{formatMoney(live.price_cents, live.currency)}</span>}
+                {live.status !== "active" && <> · {live.status.replace("_", " ")}</>}
+              </p>
+            </>
+          )}
 
-          <div className="mt-4 border-t border-line pt-3">
-            <p className="m-micro text-ink-3">Classes left</p>
-            {live.membership_plans?.type === "recurring" && live.credits_remaining === null
-              ? <p className="m-body text-ink">Unlimited</p>
-              : <p className="num text-[30px] leading-9 text-ink">{live.credits_remaining ?? 0}</p>}
-            {nextExpiry?.expires_at && <p className="m-micro mt-1 text-ink-2">Use them by {d(nextExpiry.expires_at)}.</p>}
+          {/* Decision 122: classes across EVERY live plan, in the order bookings
+              use them, with the one used first marked. */}
+          <div className="mt-4 border-t border-line pt-3" data-testid="plan-breakdown">
+            <p className="m-micro text-ink-3">Your classes</p>
+            <p className="num text-[30px] leading-9 text-ink">{breakdown.totalLabel}</p>
+            <PlanRows rows={breakdown.rows} />
           </div>
 
+          {(!multiPlan || recurring) && (
           <div className="mt-4 border-t border-line pt-3">
             {live.status === "past_due" ? (
               <p className="m-sub text-ink">Your membership was due for renewal{live.renews_on && <> on {d(live.renews_on)}</>}. You can still book for now. Have a word with the studio.</p>
@@ -292,12 +300,12 @@ export default async function Plan({ searchParams }: { searchParams: { return?: 
               <div className="mt-3 flex items-center justify-between gap-3">
                 <div className="min-w-0">
                   <p className="m-sub text-ink">
-                    Your {live.membership_plans?.name} ends {live.renews_on && d(live.renews_on)}. Renew for another {live.membership_plans?.billing_interval ?? "period"}.
+                    Your {recurring!.membership_plans?.name} ends {recurring!.renews_on && d(recurring!.renews_on)}. Renew for another {recurring!.membership_plans?.billing_interval ?? "period"}.
                   </p>
                   {/* Decision 117(a): the price this renewal will charge (the sale
                       price while a promotion runs, else the list price). */}
                   {(() => {
-                    const rp = prices.get(live.plan_id);
+                    const rp = prices.get(recurring!.plan_id);
                     if (!rp) return null;
                     return (
                       <p className="m-sub mt-1 text-ink">
@@ -308,10 +316,11 @@ export default async function Plan({ searchParams }: { searchParams: { return?: 
                     );
                   })()}
                 </div>
-                <BuyPlan planId={live.plan_id} returnTo={settleReturn} />
+                <BuyPlan planId={recurring!.plan_id} returnTo={settleReturn} />
               </div>
             )}
           </div>
+          )}
 
           {/* Peak — only when the studio runs peak allowances and this member has one. */}
           {peakLine && (
@@ -337,9 +346,9 @@ export default async function Plan({ searchParams }: { searchParams: { return?: 
         </section>
       )}
 
-      {all.length > 1 && (
+      {(planCount ?? 0) > 1 && (
         <p className="m-micro mt-3 text-ink-3">
-          You have had {all.length} plans with {studioName}. Older ones keep the price you paid at the time.
+          You have had {planCount} plans with {studioName}. Older ones keep the price you paid at the time.
         </p>
       )}
 

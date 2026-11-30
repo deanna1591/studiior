@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { signAvatar } from "@/lib/avatars";
 import { getMemberContext, currentUserId } from "@/lib/auth";
 import type { PresetKey } from "@/lib/theme";
+import { planBreakdown, type BreakdownRow, type LivePlanRow } from "@/lib/plan-breakdown";
 
 /**
  * Everything a member screen needs before it draws: who they are, what their
@@ -115,17 +116,43 @@ export async function memberScreen() {
   };
 }
 
-/** Their live membership and what is left on it. */
+/**
+ * Decision 122: every live plan the member holds, in the order book_class uses
+ * them (member_live_plans decides the order), with the total across them.
+ *
+ * `recurring` is the live recurring membership, if any: renew prompts and
+ * recurring controls (Decision 66) key on it, never on whichever plan is newest.
+ * `live` is kept for the screens that show one headline plan: the recurring
+ * membership when there is one, else the plan the next booking uses.
+ */
 export async function membershipState(
   supabase: ReturnType<typeof createClient>,
   memberId: string,
+  todayIso?: string,
 ) {
-  const { data } = await supabase
-    .from("memberships")
-    .select("id, plan_id, status, price_cents, currency, starts_on, expires_on, renews_on, credits_remaining, auto_renew, complimentary, membership_plans(name, type, billing_interval)")
-    .eq("member_id", memberId)
-    .order("starts_on", { ascending: false });
+  const { data } = await supabase.rpc("member_live_plans", { p_member_id: memberId });
+  const rows = (data ?? []) as unknown as LivePlanRow[];
+  const breakdown = planBreakdown(rows, todayIso ?? null);
+  const recurring = breakdown.rows.find((r) => r.plan_type === "recurring") ?? null;
+  const first = breakdown.rows.find((r) => r.usedFirst) ?? breakdown.rows[0] ?? null;
+  const headline = recurring ?? first;
+  const live = headline ? toLive(headline) : null;
+  return { live, recurring: recurring ? toLive(recurring) : null, breakdown };
+}
 
-  const live = (data ?? []).find((m) => !["cancelled", "expired"].includes(m.status));
-  return { live: live ?? null, all: data ?? [] };
+/** The older single-plan shape the screens were written against. */
+function toLive(r: BreakdownRow) {
+  return {
+    id: r.membership_id,
+    plan_id: r.plan_id,
+    status: r.status,
+    price_cents: r.price_cents,
+    currency: r.currency,
+    expires_on: r.expires_on,
+    renews_on: r.renews_on,
+    credits_remaining: r.credits_remaining,
+    auto_renew: r.auto_renew,
+    complimentary: r.complimentary,
+    membership_plans: { name: r.plan_name, type: r.plan_type, billing_interval: r.billing_interval },
+  };
 }

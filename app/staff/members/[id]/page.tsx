@@ -33,6 +33,7 @@ import { BookPrivateFromProfile } from "@/components/staff/book-private";
 import ToastHost from "@/components/staff/toast-host";
 import { RefundSheet } from "@/components/staff/refund-sheet";
 import { fullName } from "@/lib/full-name";
+import { planBreakdown, type LivePlanRow } from "@/lib/plan-breakdown";
 
 export const dynamic = "force-dynamic";
 
@@ -86,7 +87,7 @@ export default async function MemberDetail({
     { data: activity }, { data: notes }, { data: goals }, { data: tags },
     { data: docs }, { data: standing }, { data: infractions },
     { data: guestPass }, { data: lastInvite },
-    { data: resvFees }, { data: resvCredits },
+    { data: resvFees }, { data: resvCredits }, { data: livePlanRows },
   ] = await Promise.all([
     supabase.from("memberships")
       .select("id, plan_id, status, price_cents, currency, starts_on, expires_on, renews_on, credits_remaining, auto_renew, freeze_end, complimentary, membership_plans(name, type)")
@@ -139,6 +140,8 @@ export default async function MemberDetail({
     supabase.from("member_credits")
       .select("amount_cents, used_cents, currency, reason")
       .eq("member_id", params.id).is("voided_at", null),
+    // Decision 122: every live plan in book_class order, with the total.
+    supabase.rpc("member_live_plans", { p_member_id: params.id }),
   ]);
 
   // Payments are the one thing on this screen decided here rather than by the
@@ -232,9 +235,16 @@ export default async function MemberDetail({
         .eq("studio_id", ctx.studioId).eq("status", "active").order("name")
     : { data: [] as { id: string; name: string; type: string }[] };
 
-  const live = (memberships ?? []).find(
-    (x) => !["cancelled", "expired"].includes(x.status));
-  const past = (memberships ?? []).filter((x) => x.id !== live?.id);
+  // Decision 122: every live plan, in the order bookings use them. The
+  // breakdown (member_live_plans) decides the order; each live plan keeps its
+  // own detail card and actions below.
+  const breakdown = planBreakdown((livePlanRows ?? []) as unknown as LivePlanRow[], studioToday(ctx.timeZone));
+  const posOf = new Map(breakdown.rows.map((r) => [r.membership_id, r]));
+  const lives = (memberships ?? [])
+    .filter((x) => !["cancelled", "expired"].includes(x.status))
+    .sort((a, b) => (posOf.get(a.id)?.position ?? 999) - (posOf.get(b.id)?.position ?? 999));
+  const live = lives[0];
+  const past = (memberships ?? []).filter((x) => !lives.some((l) => l.id === x.id));
 
   const d = (iso: string) => {
     const { day, month } = dayMonthParts(iso, ctx.timeZone);
@@ -616,71 +626,92 @@ export default async function MemberDetail({
                 {manager ? "Sell them a plan to get them booking." : "An owner or manager can sell them one."}
               </Empty>
             ) : (
-              <div className="rounded-xl px-3 py-2.5" style={{ background: "var(--paper)" }}>
-                <div className="flex items-center gap-2 text-[14px] leading-5 text-ink">
-                  {live.membership_plans?.name}
-                  {live.complimentary && <StateChip state="complimentary" />}
+              <div className="space-y-3">
+                {/* Decision 122: the same breakdown the member sees, then each
+                    live plan's detail and actions, in the order bookings use them. */}
+                <div data-testid="staff-plan-breakdown">
+                  <p className="text-[13px] leading-[18px] text-ink">
+                    Classes left: <span className="num font-semibold">{breakdown.totalLabel}</span>
+                  </p>
+                  <ul className="mt-1 space-y-0.5">
+                    {breakdown.rows.map((r) => (
+                      <li key={r.membership_id} className="text-[12px] leading-4 text-ink-2">
+                        {r.plan_name} · <span className="num">{r.classesLabel}</span> · {r.dateLabel}
+                        {r.usedFirst && <span className="text-ink"> · used first</span>}
+                      </li>
+                    ))}
+                  </ul>
                 </div>
-                <div className="mt-0.5 text-[12px] leading-4 text-ink-3">
-                  {/* Decision 61: a complimentary membership has no price. */}
-                  {live.complimentary
-                    ? <>Complimentary</>
-                    : <span className="num">{formatMoney(live.price_cents, live.currency)}</span>}
-                  {" · "}{live.status.replace("_", " ")}
-                  {live.renews_on && <> · renews {d(live.renews_on)}</>}
-                  {live.expires_on && <> · {live.complimentary ? "until" : "expires"} {d(live.expires_on)}</>}
-                  {!live.auto_renew && !live.complimentary && live.membership_plans?.type !== "recurring" && <> · will not renew</>}
-                </div>
-                {/* Decision 66: a recurring membership bought online is one period
-                    at a time — the member renews by hand. */}
-                {live.membership_plans?.type === "recurring" && !live.auto_renew && !live.complimentary && (
-                  <div className="mt-1 text-[12px] leading-4 text-ink-3">
-                    Online · one period at a time{live.renews_on && <> · ends {d(live.renews_on)}</>}
+                {lives.map((live) => (
+                  <div key={live.id}>
+                    <div className="rounded-xl px-3 py-2.5" style={{ background: "var(--paper)" }}>
+                      <div className="flex items-center gap-2 text-[14px] leading-5 text-ink">
+                        {live.membership_plans?.name}
+                        {live.complimentary && <StateChip state="complimentary" />}
+                      </div>
+                      <div className="mt-0.5 text-[12px] leading-4 text-ink-3">
+                        {/* Decision 61: a complimentary membership has no price. */}
+                        {live.complimentary
+                          ? <>Complimentary</>
+                          : <span className="num">{formatMoney(live.price_cents, live.currency)}</span>}
+                        {" · "}{live.status.replace("_", " ")}
+                        {live.renews_on && <> · renews {d(live.renews_on)}</>}
+                        {live.expires_on && <> · {live.complimentary ? "until" : "expires"} {d(live.expires_on)}</>}
+                        {!live.auto_renew && !live.complimentary && live.membership_plans?.type !== "recurring" && <> · will not renew</>}
+                      </div>
+                      {/* Decision 66: a recurring membership bought online is one period
+                          at a time — the member renews by hand. */}
+                      {live.membership_plans?.type === "recurring" && !live.auto_renew && !live.complimentary && (
+                        <div className="mt-1 text-[12px] leading-4 text-ink-3">
+                          Online · one period at a time{live.renews_on && <> · ends {d(live.renews_on)}</>}
+                        </div>
+                      )}
+                      <div className="mt-2 text-[13px] leading-[18px] text-ink">
+                        {live.membership_plans?.type === "recurring" && live.credits_remaining === null
+                          ? "Unlimited classes"
+                          : <><span className="num">{live.credits_remaining ?? 0}</span> credit
+                              {live.credits_remaining === 1 ? "" : "s"} left</>}
+                      </div>
+                      {/* MONEY OWED IS NOT A WORD IN A METADATA LINE. `past_due` was
+                          rendering as "past due" in --ink-3 between the price and the
+                          renewal date, which is where an eye slides past it. The desk
+                          needs the fact and the one button that fixes it. */}
+                      {live.status === "past_due" && (
+                        <div className="mt-2.5 rounded-lg border-l-[3px] px-2.5 py-2"
+                             style={{ borderLeftColor: "var(--coral)", background: "var(--coral-tint)" }}>
+                          <p className="text-[13px] leading-[19px] text-ink">
+                            This membership is not paid up
+                            {live.renews_on && <> — it was due on {d(live.renews_on)}</>}.
+                          </p>
+                          {desk && (
+                            <Link
+                              href={`/members/${params.id}/payment?plan=${live.plan_id ?? ""}`}
+                              className="mt-1 inline-block text-[12px] font-medium leading-4 text-lime-text underline underline-offset-4 hover:text-lime-text2"
+                            >
+                              Record a payment
+                            </Link>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  {/* Decision 49: the five membership actions, manager-up. Front desk
+                      sees the membership but no controls (the RPCs refuse them anyway).
+                      Past memberships stay read-only. */}
+                  {manager && (
+                    <MembershipActions
+                      membershipId={live.id}
+                      frozen={live.status === "frozen"}
+                      frozenUntil={live.freeze_end}
+                      priceCents={live.price_cents}
+                      currency={live.currency}
+                      expiresOn={live.expires_on}
+                      today={studioToday(ctx.timeZone)}
+                      complimentary={!!live.complimentary}
+                    />
+                  )}
                   </div>
-                )}
-                <div className="mt-2 text-[13px] leading-[18px] text-ink">
-                  {live.membership_plans?.type === "recurring" && live.credits_remaining === null
-                    ? "Unlimited classes"
-                    : <><span className="num">{live.credits_remaining ?? 0}</span> credit
-                        {live.credits_remaining === 1 ? "" : "s"} left</>}
-                </div>
-                {/* MONEY OWED IS NOT A WORD IN A METADATA LINE. `past_due` was
-                    rendering as "past due" in --ink-3 between the price and the
-                    renewal date, which is where an eye slides past it. The desk
-                    needs the fact and the one button that fixes it. */}
-                {live.status === "past_due" && (
-                  <div className="mt-2.5 rounded-lg border-l-[3px] px-2.5 py-2"
-                       style={{ borderLeftColor: "var(--coral)", background: "var(--coral-tint)" }}>
-                    <p className="text-[13px] leading-[19px] text-ink">
-                      This membership is not paid up
-                      {live.renews_on && <> — it was due on {d(live.renews_on)}</>}.
-                    </p>
-                    {desk && (
-                      <Link
-                        href={`/members/${params.id}/payment?plan=${live.plan_id ?? ""}`}
-                        className="mt-1 inline-block text-[12px] font-medium leading-4 text-lime-text underline underline-offset-4 hover:text-lime-text2"
-                      >
-                        Record a payment
-                      </Link>
-                    )}
-                  </div>
-                )}
+                ))}
               </div>
-            )}
-            {/* Decision 49: the five membership actions, manager-up. Front desk
-                sees the membership but no controls (the RPCs refuse them anyway).
-                Past memberships stay read-only. */}
-            {manager && live && (
-              <MembershipActions
-                membershipId={live.id}
-                frozen={live.status === "frozen"}
-                frozenUntil={live.freeze_end}
-                priceCents={live.price_cents}
-                currency={live.currency}
-                expiresOn={live.expires_on}
-                today={studioToday(ctx.timeZone)}
-                complimentary={!!live.complimentary}
-              />
             )}
             {/* Decision 61: grant a free, ongoing membership. Manager-up; works
                 whether or not they already have a (different) plan. */}
