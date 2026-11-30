@@ -838,6 +838,140 @@ On the Book list (the day rows and the week view), a class a member is not cover
 
 ---
 
+## 123 — The public schedule never fails for a visitor (recorded 30 Nov 2026)
+
+A visitor on the studio's website always gets a timetable. A cold build never happens on a visitor's request, a failed fetch shows the last good copy, and the gate and an alarm catch a slow schedule before members do.
+
+- **1. Warm cache.**
+  - A scheduled job rebuilds public_schedule_cache for every active studio every 4 minutes, before the 5-minute expiry. It runs as the owner (pg_cron, no anon time limit), so a visitor is served a ready copy and never triggers a cold build.
+  - The cache is keyed on (slug, days). The job rebuilds the entry the embed reads, which is days left at its default. Any other days value a caller asks for is built on demand, as today.
+  - A change that clears the cache under 22 (g) no longer leaves it empty for the next visitor. The 22 (g) triggers keep clearing the studio's rows and also mark the studio for a rebuild. A second job rebuilds every marked studio every 10 seconds (pg_cron 1.6 takes a seconds schedule). Rebuilding inside the trigger itself is ruled out: a cold build is about 0.3 s, and the nightly generator and bulk edits fire those triggers hundreds of times.
+  - The 22 (g) rule is unchanged: a visitor never sees a stale chip. At worst, in the 10 seconds after a change, a visitor's request builds the copy itself.
+- **2. Embed fallback.**
+  - If the fetch fails or times out (3 s), the embed retries once after about 1.5 s.
+  - If that fails too, it shows the last schedule it loaded successfully on that device: localStorage, keyed by studio slug, stored with the date it was loaded, with try/catch around every read and write. It shows a small line, "Showing the latest schedule. Refreshing…", and keeps retrying quietly every 30 seconds. When a retry succeeds, the line goes and the fresh schedule replaces the saved one.
+  - "Could not load the schedule" shows only when there is no saved copy at all.
+  - The retry and fallback logic is one small pure module, node-tested, used by the embed. The member app does not read public_schedule (its timetable reads class_occurrences under RLS), so nothing changes there.
+- **3. Performance suite in run-suites.**
+  - A suite seeds a realistic studio: about 60 days, 10 to 16 classes a day, bookings, a mix of flex and core, and private and hidden classes. It sets role anon and statement_timeout 3 s, exactly as hosted (anon 3 s, authenticated 8 s, read 30 Nov), and calls public_schedule cold. It must take under 1.0 s.
+  - It counts calls to the per-class helpers (occurrence_flex_state_run and the like) and requires at most one call per class.
+  - As authenticated, under hosted's authenticated timeout, it times member_bootstrap, schedule_range for a week, the member Book list reads and member_live_plans (Decision 122). Each must take under 1.5 s.
+  - Any regression fails the gate.
+- **4. Live check in every gate.**
+  - After db push and the app push, the gate clears the public_schedule cache for reformcollective (by slug; the cache has no studio_id) and calls the endpoint cold as anon with the publishable key. It needs HTTP 200 in under 1.5 s, twice. If either fails, STOP and report.
+  - It is one script, scripts/live-check.sh, named in the standard gate.
+- **5. Alarm.**
+  - Every 15 minutes a job calls public_schedule for every active studio the way a visitor does: over HTTP, with the publishable key only, through pg_net, then reads the responses on its next pass.
+  - On an error, or over 2 s, the studio's earliest active owner gets one email (template public_schedule_alert). It sends at most once an hour while the schedule keeps failing.
+  - When it recovers, the owner gets one "back to normal" email (template public_schedule_recovered).
+  - The publishable key sits in notification_config. It is public by design and is not a secret.
+
+Today (STEP 0, 30 Nov):
+
+- Hosted timeouts: anon 3 s, authenticated 8 s, authenticator 8 s. pg_cron 1.6.4 and pg_net 0.20.4 are installed, with 39 jobs and none touching public_schedule.
+- The cache is (slug, days, payload, computed_at). public_schedule serves a copy younger than 5 minutes, otherwise builds and upserts. Only a visitor's request ever builds it. 22 (g) triggers on class_occurrences, class_series and studio_settings delete the studio's rows.
+- reformcollective, anon over HTTP: cold 1.63 s, 0.98 s and 0.78 s; warm 0.88 s, 0.49 s and 0.60 s. Server side as anon: cold 314 to 341 ms, warm 1 ms. The rest is network and PostgREST. 419 scheduled classes in the next 30 days.
+- The other anon functions were called cold, over HTTP, with refusing or read-only inputs: 0.23 to 0.42 s each. gift_card_begin, plan_buy_begin and the two Stripe webhooks were not called, because a refusal can still write a rate-limit row.
+- Correction to Step 14g: its live check cleared the cache with `where studio_id = …`, which errors (the column does not exist) and was silenced, so those two calls were not certainly cold. The cold figures above replace them.
+
+**Status:** settled, to build in Step 15. **Amends:** Decision 22 (g), the public_schedule cache (migration 147), the standard gate. **Reuses:** hotfix 20260833820000. Deanna, 30 Nov 2026.
+
+---
+
+## 124 — Members change, cancel or freeze a recurring membership themselves (recorded 30 Nov 2026)
+
+A member on a recurring plan can switch to another plan, stop at the end of the period, or freeze, from My plan, without asking the studio. Renewals stay by hand (Decision 66). Nothing here charges automatically.
+
+- **Scope.**
+  - This applies only to a recurring plan paid each period. At Reform: Founding Unlimited, 8 Classes Monthly, Unlimited Monthly and any other recurring plan.
+  - It never applies to drop-ins, class packs, intro offers or trials, private packs, Barkada (group) plans, or a complimentary membership (Decision 61). Those never show the button or the freeze.
+- **Two flags, not auto_renew.**
+  - auto_renew is false on every membership bought online (Decision 66), so it cannot mean "the member asked to stop". Today My plan reads it that way: Maxine, who asked for nothing, sees "Renews 25 Dec, and then stops, as you asked".
+  - A cancel is its own column, memberships.cancel_at_period_end, with cancel_reason and cancel_requested_at. A switch is memberships.switch_to_plan_id.
+  - My plan's "and then stops, as you asked" now keys on cancel_at_period_end, so the wrong line goes away for Maxine.
+- **1. My plan.** The recurring plan's card in the Decision 122 breakdown ends with a "Change or cancel plan" button and the line "Switch to another plan, or stop at the end of this {period}."
+- **2. What would you like to do?**
+  - A sheet with two choices:
+    - "Switch to another plan": starts when this period ends, no double charge.
+    - "Cancel my plan": keep booking until {renews_on}, then it stops.
+  - Optional reason chips: Too pricey, Not coming enough, Schedule doesn't fit, Moving or travelling, Injury or rest, Other.
+  - "Never mind, keep my plan".
+- **3. Rescue offer.** It is shown once per membership (the mockup's "once per member" note is superseded by this line), before a cancel goes through. Which offer a plan makes is a plan setting, membership_plans.rescue_offer, either freeze or free_class:
+  - freeze ("offer freeze instead"):
+    - "Need a break? Freeze instead". It keeps the founding place and price.
+    - When the plan has a 24 (a) sold cap, it adds: "Founding places don't come back. Only {cap} will ever be sold. If you cancel, you can't rejoin at the founding price."
+    - Buttons: Freeze my membership, Show me other plans, No thanks, cancel anyway. No free class.
+    - The migration sets Founding Unlimited to freeze.
+  - free_class (the default):
+    - "Stay and get a free class on us". It adds +1 class to the next period, given when they renew (Decision 3 resets credits, so the +1 lands after the reset).
+    - Buttons: Keep my plan + free class, Show me other plans, No thanks, cancel anyway.
+    - An unlimited plan has nothing to add a class to, so on an unlimited plan free_class is not offered and the freeze offer shows instead.
+  - A plan that does not allow freezing (freeze_allowed false) and is unlimited shows no rescue, only the cancel.
+- **4. Member freeze (recurring only).**
+  - It starts tomorrow, or on a start date within the next 14 days, with a return date picked on a calendar.
+  - Limits:
+    - At most the plan's max_freeze_days per freeze (Founding Unlimited 60; blank means 60).
+    - Once every 6 months per membership, counted from the last freeze start.
+    - The plan must allow freezing.
+  - A "How you'll be charged" box shows: "Nothing is charged while you're frozen. You have {n} paid days left. They pause on {start} and pick up again on {return}. Your renewal moves from {old} to {new}. You'll renew at {price} then." {n} is the days from the start to renews_on, and {new} is renews_on plus the freeze length. The text is built in one node-tested pure helper.
+  - The freeze moves current_period_end and renews_on together. The staff unfreeze moves renews_on and expires_on but not current_period_end, which is what the sweep and the renewal read. The member path keeps the two in step.
+  - At the start, classes booked inside the freeze are cancelled on time with the credit back, through cancel_booking with free_cancel_until set, never as a late cancel.
+  - A frozen membership keeps its 24 seat and its price (the seat count already includes frozen holders). It never counts again toward a 24 (a) sold cap. In the Decision 122 breakdown it reads "Frozen until {return}".
+  - My plan while frozen shows:
+    - "Frozen until {return}. You can book classes from {return}."
+    - The next renewal and its price.
+    - "Change my return date", within the same limits.
+    - "Come back early, unfreeze now". The renewal moves back by the days not used, so it lands where the days actually frozen put it.
+  - A freeze that is scheduled to start, but has not started, can be called off from My plan.
+  - The return date ends the freeze by itself. A daily sweep unfreezes any member freeze whose return date has come. Today a staff freeze stays frozen forever after its end date: the past-due sweep only reads active memberships.
+  - An email, freeze_ending_soon, goes 3 days before the return date.
+  - While frozen, the renew prompt is hidden. A renewal paid on a frozen membership would make a second membership, because the webhook only extends one that is active or past due.
+- **5. Switch plan.**
+  - The plan list is the 88 (d) checkout list of recurring plans and packs, with sale prices and codes. It reads "Your new plan starts {renews_on}, when {plan} ends. You pay for it then."
+  - A pending switch makes the renew prompt and renewal checkout offer the new plan, and the old plan does not renew.
+  - Paying for the new plan starts it on the old plan's end date, and the old plan ends then. It is never charged twice and never overlaps.
+  - The switch can be undone before that date.
+- **6. Cancel.**
+  - "Your plan stops on {renews_on}. Keep booking until then. You won't be asked to renew, and nothing else is charged." Undo is offered before that date.
+  - My plan shows "Ends {date}, as you asked." with "Keep my plan".
+  - After a cancel there is no membership_expiring reminder and no renew prompt.
+  - On {renews_on} the sweep ends it (status cancelled, a membership_events row, the reason kept). Classes booked after that date are cancelled on time with the credit back.
+- **7. Studio side.**
+  - Each cancel, switch, freeze, unfreeze, undo and accepted rescue shows on the member's Journey and writes an audit row.
+  - A Members filter, "Cancelling and frozen", lists them with the reason and the date. Staff (manager-up) can undo a cancel, switch or freeze for the member from the profile.
+  - Emails go out in RPC voice: plan_cancel_confirmed, plan_switch_confirmed, membership_frozen (re-used), freeze_ending_soon and rescue_accepted. Each signs off "See you at the reformer!🎀", then a blank line, then "RPC Studio". They use tokens, never typed prices, and no em dashes. The Reform overrides are installed by the same mechanism the templates install.
+  - The staff freeze, unfreeze and end paths are unchanged, apart from the end-date fix above: a freeze ends on its return date, for staff freezes too.
+
+Today (STEP 0, 30 Nov):
+
+- Reform's recurring plans (all monthly, all freeze_allowed):
+
+  | Plan | Price | Holders | Caps | Max freeze | Visibility |
+  |---|---|---|---|---|---|
+  | Founding Unlimited | ₱8,900 | 1 (Maxine, renews 25 Dec, auto_renew false) | seat cap 20, sold cap 20 | 60 days | public |
+  | 8 Classes Monthly | ₱6,000 | 0 | none | 60 days | public |
+  | Unlimited Monthly | ₱10,500 | 1, complimentary | none | 60 days | hidden |
+  | Complimentary, Team | ₱0 | 3, all complimentary | none | none | staff only |
+
+- Staff paths today:
+  - end_membership cancels at once. It forfeits credits unless kept, leaves future bookings booked, writes a membership_events row and sends membership_ended. The seat cap frees the place; the sold cap still counts the sale.
+  - freeze_membership sets frozen from today to a date and checks freeze_allowed and the cumulative max_freeze_days (freeze_days_used). It does not move renews_on or current_period_end, does not touch bookings or credits, and sends membership_frozen.
+  - unfreeze_membership moves renews_on and expires_on by the days actually paused and adds them to freeze_days_used. It does not move current_period_end, and it sends no email.
+  - Nothing unfreezes a membership on its end date. A recurring membership left frozen past its end is never marked past due.
+  - A frozen holder keeps their seat (plan_seats_taken counts frozen). The sold cap counts every non-refunded sale.
+  - A renewal paid on a frozen membership falls back to a fresh activate_purchase, which creates a second membership.
+- My plan for a recurring membership today shows:
+  - The status line: "Renews {date}", with ", and then stops, as you asked" when auto_renew is false (wrong for every online purchase).
+  - The past-due line.
+  - From 7 days before the end, or while past due, a Renew line with its price and a Buy button.
+  - The plan catalogue with Buy buttons.
+  - The gift card link.
+  - There is no cancel, switch or freeze control.
+
+**Status:** settled, to build in Step 15. **Amends:** Decision 3 (the +1 class after reset), Decision 4, Decision 61 (complimentary excluded), Decision 66, Decision 117, Decision 119, Decision 121, Decision 122, Decision 24 and 24 (a) (seat kept, sold cap unchanged). **Reuses:** the 88 (d) plan list, cancel_booking, the templates install. Deanna, 30 Nov 2026.
+
+---
+
 ## 122 — Members see every live plan, and intro offers expire (recorded 29 Nov 2026)
 
 A member who holds more than one plan sees all of them, and a plan whose validity has passed ends whatever its status.

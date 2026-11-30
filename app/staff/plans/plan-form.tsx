@@ -28,6 +28,8 @@ export type PlanDraft = {
   cancellation_notice_days: number;
   freeze_allowed: boolean;
   max_freeze_days: number | null;
+  // Decision 124: what a member is offered before a cancel goes through.
+  rescue_offer?: string | null;
   booking_window_days: number | null;
   max_bookings_per_day: number | null;
   restrictions: { class_type_ids?: string[] } | null;
@@ -317,6 +319,14 @@ export default function PlanForm({
                      defaultValue={num(draft.max_freeze_days)} className={inputClass}
                      placeholder="No cap" />
             </Field>
+            {draft.type === "recurring" && (
+              <Field label="When a member cancels, offer">
+                <select name="rescue_offer" defaultValue={draft.rescue_offer ?? "free_class"} className={inputClass}>
+                  <option value="free_class">A free class on their next renewal</option>
+                  <option value="freeze">A freeze instead (keeps their place and price)</option>
+                </select>
+              </Field>
+            )}
           </div>
         )}
         <div className="grid grid-cols-2 gap-3">

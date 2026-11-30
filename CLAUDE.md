@@ -2046,6 +2046,14 @@ psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -f test/health_sc
 
 Migrations need timestamp filenames (`YYYYMMDDHHMMSS_name.sql`) or the CLI skips them silently, which looks exactly like a push that worked.
 
+**The live check is part of every gate (Decision 123).** After `supabase db push` and the app push, run it; it clears the public_schedule cache for the studio BY SLUG and calls the embed endpoint cold as anon, twice, and fails unless both are HTTP 200 in under 1.5 s:
+
+```bash
+./scripts/live-check.sh reformcollective
+```
+
+**The website embed's fetch block is generated.** Edit `lib/schedule-fetch.mjs`, then run `node scripts/build-embed.mjs` (add `--out ~/Desktop/studiior-embed-reformcollective.html --url … --key … --slug reformcollective` for the paste-ready copy); `test/schedule-fetch.test.mjs` fails if the two differ.
+
 Never run any of the seven suites against production. They create roles, insert fixtures, and the concurrency suite opens 50 connections.
 
 ---

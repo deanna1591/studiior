@@ -5343,6 +5343,7 @@ export type Database = {
           price_cents: number
           private_pack: boolean
           private_session_type_id: string | null
+          rescue_offer: string
           restrictions: Json
           show_remaining_below: number | null
           signup_fee_cents: number
@@ -5388,6 +5389,7 @@ export type Database = {
           price_cents: number
           private_pack?: boolean
           private_session_type_id?: string | null
+          rescue_offer?: string
           restrictions?: Json
           show_remaining_below?: number | null
           signup_fee_cents?: number
@@ -5433,6 +5435,7 @@ export type Database = {
           price_cents?: number
           private_pack?: boolean
           private_session_type_id?: string | null
+          rescue_offer?: string
           restrictions?: Json
           show_remaining_below?: number | null
           signup_fee_cents?: number
@@ -5474,6 +5477,9 @@ export type Database = {
         Row: {
           auto_renew: boolean
           cancel_at: string | null
+          cancel_at_period_end: boolean
+          cancel_reason: string | null
+          cancel_requested_at: string | null
           cancellation_reason: string | null
           cancelled_at: string | null
           complimentary: boolean
@@ -5485,25 +5491,34 @@ export type Database = {
           current_period_end: string | null
           current_period_start: string | null
           expires_on: string | null
+          freeze_by_member: boolean
           freeze_days_used: number
           freeze_end: string | null
           freeze_start: string | null
           id: string
           is_demo: boolean
+          member_freeze_last_start: string | null
           member_id: string
           plan_id: string
           price_cents: number
           renews_on: string | null
+          rescue_free_class_pending: boolean
+          rescue_shown_at: string | null
           starts_on: string
           status: Database["public"]["Enums"]["membership_status"]
           stripe_customer_id: string | null
           stripe_subscription_id: string | null
           studio_id: string
+          switch_requested_at: string | null
+          switch_to_plan_id: string | null
           updated_at: string
         }
         Insert: {
           auto_renew?: boolean
           cancel_at?: string | null
+          cancel_at_period_end?: boolean
+          cancel_reason?: string | null
+          cancel_requested_at?: string | null
           cancellation_reason?: string | null
           cancelled_at?: string | null
           complimentary?: boolean
@@ -5515,25 +5530,34 @@ export type Database = {
           current_period_end?: string | null
           current_period_start?: string | null
           expires_on?: string | null
+          freeze_by_member?: boolean
           freeze_days_used?: number
           freeze_end?: string | null
           freeze_start?: string | null
           id?: string
           is_demo?: boolean
+          member_freeze_last_start?: string | null
           member_id: string
           plan_id: string
           price_cents: number
           renews_on?: string | null
+          rescue_free_class_pending?: boolean
+          rescue_shown_at?: string | null
           starts_on: string
           status: Database["public"]["Enums"]["membership_status"]
           stripe_customer_id?: string | null
           stripe_subscription_id?: string | null
           studio_id: string
+          switch_requested_at?: string | null
+          switch_to_plan_id?: string | null
           updated_at?: string
         }
         Update: {
           auto_renew?: boolean
           cancel_at?: string | null
+          cancel_at_period_end?: boolean
+          cancel_reason?: string | null
+          cancel_requested_at?: string | null
           cancellation_reason?: string | null
           cancelled_at?: string | null
           complimentary?: boolean
@@ -5545,20 +5569,26 @@ export type Database = {
           current_period_end?: string | null
           current_period_start?: string | null
           expires_on?: string | null
+          freeze_by_member?: boolean
           freeze_days_used?: number
           freeze_end?: string | null
           freeze_start?: string | null
           id?: string
           is_demo?: boolean
+          member_freeze_last_start?: string | null
           member_id?: string
           plan_id?: string
           price_cents?: number
           renews_on?: string | null
+          rescue_free_class_pending?: boolean
+          rescue_shown_at?: string | null
           starts_on?: string
           status?: Database["public"]["Enums"]["membership_status"]
           stripe_customer_id?: string | null
           stripe_subscription_id?: string | null
           studio_id?: string
+          switch_requested_at?: string | null
+          switch_to_plan_id?: string | null
           updated_at?: string
         }
         Relationships: [
@@ -7430,6 +7460,108 @@ export type Database = {
           slug?: string
         }
         Relationships: []
+      }
+      public_schedule_dirty: {
+        Row: {
+          marked_at: string
+          slug: string
+        }
+        Insert: {
+          marked_at?: string
+          slug: string
+        }
+        Update: {
+          marked_at?: string
+          slug?: string
+        }
+        Relationships: []
+      }
+      public_schedule_health: {
+        Row: {
+          failing: boolean
+          failing_since: string | null
+          last_alert_at: string | null
+          last_checked_at: string | null
+          last_error: string | null
+          last_mode: string | null
+          last_ms: number | null
+          studio_id: string
+        }
+        Insert: {
+          failing?: boolean
+          failing_since?: string | null
+          last_alert_at?: string | null
+          last_checked_at?: string | null
+          last_error?: string | null
+          last_mode?: string | null
+          last_ms?: number | null
+          studio_id: string
+        }
+        Update: {
+          failing?: boolean
+          failing_since?: string | null
+          last_alert_at?: string | null
+          last_checked_at?: string | null
+          last_error?: string | null
+          last_mode?: string | null
+          last_ms?: number | null
+          studio_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "public_schedule_health_studio_id_fkey"
+            columns: ["studio_id"]
+            isOneToOne: true
+            referencedRelation: "studio_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "public_schedule_health_studio_id_fkey"
+            columns: ["studio_id"]
+            isOneToOne: true
+            referencedRelation: "studios"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      public_schedule_probes: {
+        Row: {
+          done: boolean
+          id: number
+          request_id: number
+          sent_at: string
+          studio_id: string
+        }
+        Insert: {
+          done?: boolean
+          id?: number
+          request_id: number
+          sent_at?: string
+          studio_id: string
+        }
+        Update: {
+          done?: boolean
+          id?: number
+          request_id?: number
+          sent_at?: string
+          studio_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "public_schedule_probes_studio_id_fkey"
+            columns: ["studio_id"]
+            isOneToOne: false
+            referencedRelation: "studio_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "public_schedule_probes_studio_id_fkey"
+            columns: ["studio_id"]
+            isOneToOne: false
+            referencedRelation: "studios"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       push_subscriptions: {
         Row: {
@@ -10679,6 +10811,10 @@ export type Database = {
         Returns: Json
       }
       expire_group_purchases: { Args: never; Returns: number }
+      expire_lapsed_memberships_run: {
+        Args: { p_include_stale: boolean; p_note: string }
+        Returns: Json
+      }
       expire_membership_run: {
         Args: { p_membership_id: string; p_note: string; p_reason: string }
         Returns: number
@@ -11591,6 +11727,14 @@ export type Database = {
           status: string
         }[]
       }
+      member_plan_change: {
+        Args: { p_action: string; p_args?: Json; p_membership_id: string }
+        Returns: Json
+      }
+      member_plan_change_options: {
+        Args: { p_member_id: string }
+        Returns: Json
+      }
       member_plan_overview: {
         Args: { p_studio_id: string }
         Returns: {
@@ -11976,6 +12120,28 @@ export type Database = {
         }[]
       }
       plan_card_detail: { Args: { p_plan_id: string }; Returns: string }
+      plan_change_cancel_bookings_run: {
+        Args: { p_from: string; p_membership_id: string; p_to: string }
+        Returns: number
+      }
+      plan_change_eligible: {
+        Args: { p_membership_id: string }
+        Returns: boolean
+      }
+      plan_change_run: {
+        Args: {
+          p_action: string
+          p_actor: string
+          p_args: Json
+          p_membership_id: string
+        }
+        Returns: Json
+      }
+      plan_change_shift_period_run: {
+        Args: { p_days: number; p_membership_id: string }
+        Returns: undefined
+      }
+      plan_change_sweep_run: { Args: never; Returns: Json }
       plan_guest_email_payload: {
         Args: { p_purchase_id: string }
         Returns: Json
@@ -12016,6 +12182,7 @@ export type Database = {
         Args: { p_member_id: string; p_purchase_id: string }
         Returns: Json
       }
+      plan_rescue_kind: { Args: { p_plan_id: string }; Returns: string }
       plan_seats: {
         Args: { p_studio_id: string }
         Returns: {
@@ -12289,6 +12456,21 @@ export type Database = {
         Args: { p_days?: number; p_slug: string }
         Returns: Json
       }
+      public_schedule_alarm_record_run: {
+        Args: {
+          p_error: string
+          p_mode: string
+          p_ms: number
+          p_now?: string
+          p_ok: boolean
+          p_studio_id: string
+        }
+        Returns: Json
+      }
+      public_schedule_rebuild_run: {
+        Args: { p_slug: string }
+        Returns: boolean
+      }
       publication_enabled: { Args: { p_studio_id: string }; Returns: boolean }
       publish_announcement: {
         Args: { p_id: string; p_notify?: boolean }
@@ -12442,6 +12624,7 @@ export type Database = {
         Args: { p_booking: string; p_target: string }
         Returns: Json
       }
+      rebuild_dirty_public_schedules: { Args: never; Returns: Json }
       rebuild_member_timeline: {
         Args: { p_member_id: string }
         Returns: number
@@ -13382,6 +13565,23 @@ export type Database = {
       staff_mark_thread_read: { Args: { p_thread_id: string }; Returns: Json }
       staff_message_thread: { Args: { p_thread_id: string }; Returns: Json }
       staff_message_threads: { Args: { p_studio_id: string }; Returns: Json }
+      staff_plan_change: {
+        Args: { p_action: string; p_args?: Json; p_membership_id: string }
+        Returns: Json
+      }
+      staff_plan_changes: {
+        Args: { p_studio_id: string }
+        Returns: {
+          kind: string
+          member_id: string
+          member_name: string
+          membership_id: string
+          new_plan_name: string
+          on_date: string
+          plan_name: string
+          reason: string
+        }[]
+      }
       staff_remove_booking: {
         Args: { p_booking_id: string; p_note?: string; p_return?: boolean }
         Returns: Json
@@ -13622,6 +13822,7 @@ export type Database = {
       sweep_peak_cutoff_reminders: { Args: never; Returns: Json }
       sweep_plan_claim_reminders: { Args: never; Returns: number }
       sweep_platform_billing: { Args: never; Returns: Json }
+      sweep_public_schedule_alarm: { Args: never; Returns: Json }
       sweep_resend_webhooks: { Args: never; Returns: Json }
       sweep_roster_carry: { Args: never; Returns: Json }
       sweep_unpaid_dropins: { Args: never; Returns: Json }
@@ -13659,6 +13860,10 @@ export type Database = {
         Returns: Json
       }
       unfreeze_membership: { Args: { p_membership_id: string }; Returns: Json }
+      unfreeze_membership_run: {
+        Args: { p_membership_id: string }
+        Returns: Json
+      }
       unpublish_announcement: { Args: { p_id: string }; Returns: Json }
       unsubscribe_marketing: {
         Args: { p_token: string }
@@ -13721,6 +13926,7 @@ export type Database = {
         Args: { p_payload: string; p_secret: string; p_signature: string }
         Returns: boolean
       }
+      warm_public_schedules: { Args: never; Returns: Json }
       withdraw_application: { Args: { p_occurrence_id: string }; Returns: Json }
       withdraw_cover_request: { Args: { p_request_id: string }; Returns: Json }
       withdraw_free_fee_notices_run: {

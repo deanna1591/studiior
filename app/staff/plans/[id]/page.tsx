@@ -90,6 +90,7 @@ export default async function EditPlan({
     cancellation_notice_days: plan.cancellation_notice_days,
     freeze_allowed: plan.freeze_allowed,
     max_freeze_days: plan.max_freeze_days,
+    rescue_offer: plan.rescue_offer,
     booking_window_days: plan.booking_window_days,
     max_bookings_per_day: plan.max_bookings_per_day,
     restrictions: (plan.restrictions as PlanDraft["restrictions"]) ?? null,

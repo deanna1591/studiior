@@ -57,7 +57,7 @@ test("a frozen plan is shown but not totalled", () => {
   ], TODAY);
   assert.equal(b.total, 4);
   assert.equal(b.rows.length, 2);
-  assert.equal(b.rows[1].dateLabel, "Frozen until 15 Dec");
+  assert.equal(b.rows[1].dateLabel, "Frozen until 16 Dec"); // back on the day after the last frozen day
 });
 
 test("a frozen unlimited plan does not make the total Unlimited", () => {

@@ -16,6 +16,8 @@ import { sortPlans } from "@/lib/plan-order";
 import { dayMonthParts, addDays, dayStart } from "@/lib/time";
 import { safeNext } from "@/lib/auth-redirect";
 import BuyPlan from "./buy";
+import PlanChange, { KeepPlan, FreezeControls, type PlanChangeOptions, type SwitchPlan } from "@/components/member/plan-change";
+import { endsAsAskedLine, frozenLine, shortDay, longDay } from "@/lib/plan-change";
 
 export const dynamic = "force-dynamic";
 
@@ -37,7 +39,7 @@ export default async function Plan({ searchParams }: { searchParams: { return?: 
   // the batch — it depended on nothing in it and was a needless extra wave,
   // exactly as /account already folds it in.
   const guestEnabled = settings.guestPassesEnabled;
-  const [{ live, recurring, breakdown }, { count: planCount }, { count: activeGuests }, { data: peak }, { data: freeElig }, { data: catalogue }, { data: seats }, { data: unbookedGroupRes }, { data: introCfg }, { data: introWin }, prices, { data: privateTypes }] =
+  const [{ live, recurring, breakdown }, { count: planCount }, { count: activeGuests }, { data: peak }, { data: freeElig }, { data: catalogue }, { data: seats }, { data: unbookedGroupRes }, { data: introCfg }, { data: introWin }, prices, { data: privateTypes }, { data: changeRaw }] =
     await Promise.all([
       membershipState(supabase, ctx.memberId, studioToday(ctx.timeZone)),
       // Every plan ever held (any status), for the "you have had N plans" line.
@@ -74,6 +76,8 @@ export default async function Plan({ searchParams }: { searchParams: { return?: 
       // Decision 116(d): the studio's own session type names, for the private
       // section (members read them through the member-callable reader).
       supabase.rpc("private_session_types_for", { p_studio_id: ctx.studioId }),
+      // Decision 124: what the change, cancel and freeze controls need.
+      supabase.rpc("member_plan_change_options", { p_member_id: ctx.memberId }),
     ]);
   // Decision 66: a recurring membership can be renewed by hand online in its
   // last week, or while past-due inside Decision 4's grace (past_due IS the
@@ -82,8 +86,23 @@ export default async function Plan({ searchParams }: { searchParams: { return?: 
   const multiPlan = breakdown.rows.length > 1;
   // Decision 122: keyed on the live RECURRING membership, never on whichever
   // plan is newest (a pack bought after it must not hide the renew prompt).
+  // Decision 124: the member's own plan change state for the recurring plan.
+  type ChangeOpts = PlanChangeOptions & {
+    eligible: boolean; status: string; price_cents: number; currency: string;
+    cancel_at_period_end: boolean; switch_to_plan_id: string | null; switch_plan_name: string | null;
+    rescue_free_class_pending: boolean;
+    freeze: PlanChangeOptions["freeze"] & { start: string | null; return: string | null; running: boolean; scheduled: boolean; by_member: boolean };
+    ended_switch?: { plan_id: string; plan_name: string; ended_on: string } | null;
+  };
+  const change = (changeRaw ?? null) as unknown as ChangeOpts | null;
+  const changeOn = !!change?.eligible && !!recurring && change.membership_id === recurring.id;
+  const cancelling = changeOn && change!.cancel_at_period_end;
+  const switching = changeOn && !!change!.switch_to_plan_id;
+  const frozenNow = changeOn && !!change!.freeze.running;
+  const freezeScheduled = changeOn && !!change!.freeze.scheduled && !!change!.freeze.by_member;
+  const todayIso = studioToday(ctx.timeZone);
   const renewable =
-    !!recurring &&
+    !!recurring && !cancelling && !switching && !frozenNow &&
     settings.xenditEnabled &&
     (recurring.status === "past_due" ||
       (!!recurring.renews_on &&
@@ -103,6 +122,19 @@ export default async function Plan({ searchParams }: { searchParams: { return?: 
   const soldOutIds = new Set((soldStates ?? []).filter((x) => x.sold_out).map((x) => x.plan_id));
   const freeFirstEligible = (freeElig as { ok?: boolean } | null)?.ok === true;
   const peakLine = (peak ?? []).find((r) => r.is_peak && r.remaining !== null);
+
+  // Decision 124: the plans a member may switch to (recurring and packs, the
+  // 88 (d) list), priced now; codes apply when they pay.
+  const switchPlans: SwitchPlan[] = changeOn ? shownCatalogue
+    .filter((p) => (p.type === "recurring" || p.type === "class_pack") && !p.private_pack && p.id !== recurring!.plan_id)
+    .map((p) => {
+      const pp = withPrice(p, prices);
+      const line = p.type === "recurring"
+        ? (p.credits_per_period == null ? "Unlimited classes" : `${p.credits_per_period} classes, use within the ${p.billing_interval ?? "period"}`)
+        : [p.credits != null ? `${p.credits} classes` : null, p.validity_days ? `use within ${p.validity_days} days` : null].filter(Boolean).join(", ");
+      return { id: p.id, name: p.name, line: line || "Class pack", price: formatMoney(pp.price_cents, p.currency) };
+    }) : [];
+  const changePrice = changeOn ? formatMoney(change!.price_cents, change!.currency) : "";
 
   type CatPlan = NonNullable<typeof catalogue>[number];
   const renderPlan = (p: CatPlan) => {
@@ -247,6 +279,16 @@ export default async function Plan({ searchParams }: { searchParams: { return?: 
           </p>
         </div>
       )}
+      {/* Decision 124 (5): the old plan ended on the switch date; the new one is ready to pay. */}
+      {change?.ended_switch && (
+        <div className="m-card mb-3 p-4" style={{ background: "var(--accent-chip)" }} data-testid="switch-ready">
+          <p className="text-[15px] font-semibold leading-5 text-ink">Your {change.ended_switch.plan_name} is ready</p>
+          <p className="m-sub mt-1 text-ink-2">Your old plan ended on {shortDay(change.ended_switch.ended_on, todayIso)}, as you asked. Pay for your new plan to start it.</p>
+          {settings.xenditEnabled && (
+            <div className="mt-3 flex justify-end"><BuyPlan planId={change.ended_switch.plan_id} returnTo={settleReturn} /></div>
+          )}
+        </div>
+      )}
       {!live ? (
         <div className="m-card p-5 text-center">
           <p className="m-body text-ink">No plan yet.</p>
@@ -286,8 +328,49 @@ export default async function Plan({ searchParams }: { searchParams: { return?: 
           <div className="mt-4 border-t border-line pt-3">
             {live.status === "past_due" ? (
               <p className="m-sub text-ink">Your membership was due for renewal{live.renews_on && <> on {d(live.renews_on)}</>}. You can still book for now. Have a word with the studio.</p>
+            ) : frozenNow && change!.freeze.return ? (
+              /* Decision 124 (3c): while frozen. */
+              <div data-testid="frozen-state">
+                <p className="m-sub text-ink">{frozenLine(change!.freeze.return)}</p>
+                <p className="m-sub mt-1 text-ink-2">
+                  Next renewal: {longDay(change!.renews_on)}, <span className="num">{changePrice}</span>. Nothing is charged before then.
+                </p>
+                <FreezeControls membershipId={change!.membership_id} start={change!.freeze.start!} ret={change!.freeze.return}
+                                maxDays={change!.freeze.max_days} today={todayIso} scheduled={false} />
+                <p className="m-micro mt-2 text-ink-3">We&rsquo;ll email you 3 days before you&rsquo;re back.</p>
+              </div>
+            ) : cancelling ? (
+              /* Decision 124 (6): after cancelling. The line keys on the
+                 member's own request, never on auto_renew (Decision 66 makes
+                 auto_renew false on every online purchase). */
+              <div data-testid="cancelling-state">
+                <p className="m-sub text-ink">{endsAsAskedLine(change!.renews_on, todayIso)}</p>
+                <KeepPlan membershipId={change!.membership_id} action="undo_cancel" />
+                <div className="mt-3">
+                  <p className="m-micro text-ink-3">Switching to</p>
+                  <p className="m-sub text-ink-2">Nothing chosen yet.{" "}
+                    <PlanChange opts={change!} price={changePrice} plans={switchPlans} startAt="switch" label="Pick a plan" />
+                  </p>
+                </div>
+              </div>
+            ) : switching ? (
+              <div data-testid="switching-state">
+                <p className="m-sub text-ink">
+                  Switching to {change!.switch_plan_name} on {shortDay(change!.renews_on, todayIso)}, when your {live.membership_plans?.name} ends. You pay for it then.
+                </p>
+                {/* Decision 124 (5): the renew prompt offers the new plan, from the day it starts. */}
+                {settings.xenditEnabled && change!.switch_to_plan_id && todayIso >= change!.renews_on && (
+                  <div className="mt-3 flex justify-end"><BuyPlan planId={change!.switch_to_plan_id} returnTo={settleReturn} /></div>
+                )}
+                <KeepPlan membershipId={change!.membership_id} action="undo_switch" />
+              </div>
             ) : live.renews_on ? (
-              <p className="m-sub text-ink-2">Renews {d(live.renews_on)}{!live.auto_renew && ", and then stops, as you asked"}.</p>
+              <p className="m-sub text-ink-2">Renews {d(live.renews_on)}.
+                {freezeScheduled && change!.freeze.start && change!.freeze.return && (
+                  <> Frozen from {shortDay(change!.freeze.start, todayIso)}, back on {shortDay(change!.freeze.return, todayIso)}.</>
+                )}
+                {changeOn && change!.rescue_free_class_pending && <> One extra class is added when it renews.</>}
+              </p>
             ) : live.expires_on ? (
               <p className="m-sub text-ink-2">Runs until {d(live.expires_on)}.</p>
             ) : <p className="m-sub text-ink-2">No end date.</p>}
@@ -318,6 +401,14 @@ export default async function Plan({ searchParams }: { searchParams: { return?: 
                 </div>
                 <BuyPlan planId={recurring!.plan_id} returnTo={settleReturn} />
               </div>
+            )}
+            {freezeScheduled && change!.freeze.start && change!.freeze.return && (
+              <FreezeControls membershipId={change!.membership_id} start={change!.freeze.start} ret={change!.freeze.return}
+                              maxDays={change!.freeze.max_days} today={todayIso} scheduled />
+            )}
+            {/* Decision 124 (1): change or cancel, on the recurring plan's card. */}
+            {changeOn && !cancelling && !switching && !frozenNow && !freezeScheduled && (
+              <PlanChange opts={change!} price={changePrice} plans={switchPlans} />
             )}
           </div>
           )}

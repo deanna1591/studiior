@@ -96,6 +96,9 @@ function readForm(fd: FormData, currency: string, seatCaps: boolean, peakHours: 
       cancellation_notice_days: f.commitment ? (num("cancellation_notice_days") ?? 0) : 0,
       freeze_allowed: f.freeze ? fd.get("freeze_allowed") === "on" : false,
       max_freeze_days: f.freeze ? num("max_freeze_days") : null,
+      // Decision 124: the rescue offer, recurring plans only.
+      ...(type === "recurring" && fd.get("rescue_offer")
+        ? { rescue_offer: fd.get("rescue_offer") === "freeze" ? "freeze" : "free_class" } : {}),
 
       // Decision 22/31: written only while the studio runs the bonus, so an
       // edit with the switch off leaves the plan's stored value untouched.

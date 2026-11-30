@@ -119,3 +119,19 @@ export async function refundMembership(
   });
   return result(data, error);
 }
+
+// Decision 124: undo a member's own plan change for them (manager-up in the RPC).
+const UNDO_SENTENCE: Record<string, string> = {
+  undo_cancel: "Kept. The plan will renew as before.",
+  undo_switch: "Switch called off. The plan stays as it is.",
+  unfreeze: "Unfrozen. The renewal date is moved back.",
+};
+export async function staffPlanChange(id: string, action: "undo_cancel" | "undo_switch" | "unfreeze"): Promise<MembershipActionResult> {
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("staff_plan_change", { p_membership_id: id, p_action: action, p_args: {} });
+  if (error) return { error: error.message };
+  const r = data as { ok?: boolean; reason?: string } | null;
+  if (!r?.ok) return { error: r?.reason === "not_frozen" ? "This plan is not frozen." : "That could not be done." };
+  revalidate();
+  return { ok: true, sentence: UNDO_SENTENCE[action] };
+}

@@ -58,8 +58,13 @@ export default async function Members({
   const sort = (searchParams.sort ?? "attention").toString();
 
   const { data } = await supabase.rpc("members_list", {
-    p_studio_id: ctx.studioId, p_search: q, p_filter: filter, p_sort: sort, p_page: 1,
+    p_studio_id: ctx.studioId, p_search: q, p_filter: filter === "cancelling" ? "all" : filter, p_sort: sort, p_page: 1,
   });
+  // Decision 124: members who asked to stop, switch or freeze a plan.
+  const { data: changeRows } = await supabase.rpc("staff_plan_changes", { p_studio_id: ctx.studioId });
+  const changes = (changeRows ?? []) as { membership_id: string; member_id: string; member_name: string; plan_name: string;
+    kind: string; on_date: string; reason: string | null; new_plan_name: string | null }[];
+  const KIND_WORD: Record<string, string> = { cancelling: "Stops", switching: "Switches", frozen: "Frozen until", freeze_scheduled: "Freeze starts" };
   const { data: studioRow } = await supabase.from("studios").select("slug").eq("id", ctx.studioId).maybeSingle();
   const exportSlug = studioRow?.slug ?? ctx.studioName;
   const res = (data ?? { rows: [], counts: {}, total: 0 }) as Result;
@@ -122,11 +127,36 @@ export default async function Members({
                 <span className="num ml-1.5 opacity-60">{counts[f.countKey] ?? 0}</span>
               </Pill>
             ))}
+            <Pill href={href({ filter: "cancelling" })} active={filter === "cancelling"}>
+              Cancelling and frozen
+              <span className="num ml-1.5 opacity-60">{changes.length}</span>
+            </Pill>
           </PillRow>
         </div>
       }
     >
-      {rows.length === 0 ? (
+      {filter === "cancelling" ? (
+        changes.length === 0 ? (
+          <Empty>Nobody has asked to stop, switch or freeze a plan.</Empty>
+        ) : (
+          <ul className="divide-y divide-line rounded-2xl border border-line bg-surface" data-testid="plan-changes-list">
+            {changes.map((c) => (
+              <li key={c.membership_id} className="flex items-start justify-between gap-3 px-4 py-3">
+                <span className="min-w-0">
+                  <Link href={`/members/${c.member_id}`} className="block text-[14px] font-medium leading-5 text-ink underline-offset-4 hover:underline">{c.member_name}</Link>
+                  <span className="block text-[12px] leading-4 text-ink-2">
+                    {c.plan_name}{c.kind === "switching" && c.new_plan_name ? ` to ${c.new_plan_name}` : ""}
+                    {c.reason ? ` · ${c.reason}` : ""}
+                  </span>
+                </span>
+                <span className="shrink-0 text-right text-[12px] leading-4 text-ink-2">
+                  {KIND_WORD[c.kind] ?? c.kind} <span className="num text-ink">{c.on_date}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        )
+      ) : rows.length === 0 ? (
         <Empty>
           {(counts.all ?? 0) === 0 && !q ? (
             <>

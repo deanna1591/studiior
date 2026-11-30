@@ -34,6 +34,7 @@ import ToastHost from "@/components/staff/toast-host";
 import { RefundSheet } from "@/components/staff/refund-sheet";
 import { fullName } from "@/lib/full-name";
 import { planBreakdown, type LivePlanRow } from "@/lib/plan-breakdown";
+import PlanChangeStaff from "./plan-change-staff";
 
 export const dynamic = "force-dynamic";
 
@@ -90,7 +91,7 @@ export default async function MemberDetail({
     { data: resvFees }, { data: resvCredits }, { data: livePlanRows },
   ] = await Promise.all([
     supabase.from("memberships")
-      .select("id, plan_id, status, price_cents, currency, starts_on, expires_on, renews_on, credits_remaining, auto_renew, freeze_end, complimentary, membership_plans(name, type)")
+      .select("id, plan_id, status, price_cents, currency, starts_on, expires_on, renews_on, credits_remaining, auto_renew, freeze_start, freeze_end, freeze_by_member, complimentary, cancel_at_period_end, cancel_reason, switch_to_plan_id, membership_plans(name, type)")
       .eq("member_id", params.id).order("starts_on", { ascending: false }),
     supabase.from("credit_ledger")
       .select("id, delta, reason, balance_after, created_at")
@@ -234,6 +235,17 @@ export default async function MemberDetail({
     ? await supabase.from("membership_plans").select("id, name, type")
         .eq("studio_id", ctx.studioId).eq("status", "active").order("name")
     : { data: [] as { id: string; name: string; type: string }[] };
+
+  // Decision 124: the plan a member is switching to, by name.
+  const switchIds = (memberships ?? []).map((x) => x.switch_to_plan_id).filter((x): x is string => !!x);
+  const { data: switchPlanRows } = switchIds.length
+    ? await supabase.from("membership_plans").select("id, name").in("id", switchIds)
+    : { data: [] as { id: string; name: string }[] };
+  const planNameById = new Map((switchPlanRows ?? []).map((x) => [x.id, x.name]));
+  const addIso = (iso: string, n: number) => {
+    const [y, mo, dd] = iso.split("-").map(Number);
+    return new Date(Date.UTC(y, mo - 1, dd + n)).toISOString().slice(0, 10);
+  };
 
   // Decision 122: every live plan, in the order bookings use them. The
   // breakdown (member_live_plans) decides the order; each live plan keeps its
@@ -694,6 +706,16 @@ export default async function MemberDetail({
                         </div>
                       )}
                     </div>
+                  {/* Decision 124: the member asked to stop, switch or freeze. */}
+                  {live.membership_plans?.type === "recurring" && (live.cancel_at_period_end || live.switch_to_plan_id || live.freeze_by_member) && (
+                    <PlanChangeStaff membershipId={live.id} manager={manager} reason={live.cancel_reason}
+                      undo={live.cancel_at_period_end ? "undo_cancel" : live.switch_to_plan_id ? "undo_switch" : "unfreeze"}
+                      line={live.cancel_at_period_end
+                        ? `Asked to stop this plan. It ends ${live.renews_on ?? "at the period end"} and will not renew.`
+                        : live.switch_to_plan_id
+                        ? `Switching to ${planNameById.get(live.switch_to_plan_id) ?? "another plan"} on ${live.renews_on ?? "the period end"}.`
+                        : `Frozen by the member from ${live.freeze_start} until ${live.freeze_end ? addIso(live.freeze_end, 1) : ""}.`} />
+                  )}
                   {/* Decision 49: the five membership actions, manager-up. Front desk
                       sees the membership but no controls (the RPCs refuse them anyway).
                       Past memberships stay read-only. */}

@@ -180,6 +180,8 @@
       // ---- shared ----
       P+".sd-empty{font-family:",FONT,";font-size:15px;font-weight:400;letter-spacing:normal;",
         "text-transform:none;line-height:1.5;color:#6a605a;padding:20px 4px;}",
+      P+".sd-stale{font-family:",FONT,";font-size:12.5px;font-weight:400;letter-spacing:normal;",
+        "text-transform:none;line-height:1.4;color:#4a423d;margin:0 0 8px;}",
       P+".sd-note{font-family:",FONT,";font-size:14px;font-weight:600;letter-spacing:normal;",
         "text-transform:none;color:var(--sd-accent-ink);margin:0 0 10px;}",
       // ---- narrow ----
@@ -196,16 +198,93 @@
 
   var DATA = null;   // the fetched payload, kept so the hand-off can read a class
 
-  fetch(SUPABASE_URL.replace(/\/$/, "") + "/rest/v1/rpc/public_schedule", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "apikey": SUPABASE_ANON_KEY },
-    body: JSON.stringify({ p_slug: STUDIO_SLUG, p_days: DAYS })  // null -> the studio's booking window
-  })
-  // A bad key / project URL is an HTTP error, and a network failure rejects —
-  // both must read "could not load", NEVER the same blank box as "no classes".
-  .then(function (r) { if (!r.ok) throw new Error("http"); return r.json(); })
-  .then(function (d) { DATA = d; route(); })
-  .catch(function () { fail("Could not load the schedule. Please try again later."); });
+  // Decision 123 (2): fetch with a 3 s limit, retry once, then the last copy this
+  // device loaded, then keep retrying quietly. A bad key / project URL is an HTTP
+  // error and a network failure rejects: both count as a failed load, never the
+  // same blank box as "no classes".
+  // @@schedule-fetch begin
+// Decision 123 (2): the embed never shows a blank box when it has had a schedule
+// before. Fetch; on a failure retry once after about 1.5 s; if that fails too,
+// show the last schedule this device loaded (with its date) and keep retrying
+// quietly every 30 s. "Could not load" only when there is no saved copy at all.
+// Written in plain ES5 because this block is copied verbatim into the website
+// embed (scripts/build-embed.mjs); test/schedule-fetch.test.mjs proves the copy
+// and this file are the same text.
+function makeScheduleLoader(o) {
+  var RETRY_MS = o.retryMs == null ? 1500 : o.retryMs;
+  var BACKGROUND_MS = o.backgroundMs == null ? 30000 : o.backgroundMs;
+  var maxBackground = o.maxBackground == null ? Infinity : o.maxBackground;
+  var now = o.now || function () { return Date.now(); };
+  function readSaved() {
+    try {
+      if (!o.storage) return null;
+      var raw = o.storage.getItem(o.key);
+      if (!raw) return null;
+      var v = JSON.parse(raw);
+      return v && v.data ? v : null;
+    } catch (e) { return null; }
+  }
+  function save(data) {
+    try {
+      if (o.storage && data && data.found) o.storage.setItem(o.key, JSON.stringify({ at: now(), data: data }));
+    } catch (e) { /* a full or blocked storage never breaks the schedule */ }
+  }
+  function attempt() {
+    return Promise.resolve().then(o.fetchOnce).then(function (d) { save(d); return d; });
+  }
+  function background(left) {
+    if (left <= 0) return Promise.resolve("gave_up");
+    return o.wait(BACKGROUND_MS).then(attempt).then(function (d) {
+      o.onData(d, { stale: false });
+      return "recovered";
+    }, function () { return background(left - 1); });
+  }
+  function start() {
+    return attempt().then(function (d) {
+      o.onData(d, { stale: false });
+      return "fresh";
+    }, function () {
+      return o.wait(RETRY_MS).then(attempt).then(function (d) {
+        o.onData(d, { stale: false });
+        return "fresh";
+      }, function () {
+        var saved = readSaved();
+        if (saved) o.onData(saved.data, { stale: true, savedAt: saved.at });
+        else o.onFail();
+        var shown = saved ? "saved" : "failed";
+        var bg = background(maxBackground);
+        if (o.onBackground) o.onBackground(bg);
+        return shown;
+      });
+    });
+  }
+  return { start: start };
+}
+// @@schedule-fetch end
+  var STALE = false;
+  function fetchOnce() {
+    var ctl = typeof AbortController !== "undefined" ? new AbortController() : null;
+    var timer = ctl ? setTimeout(function () { ctl.abort(); }, 3000) : null;
+    return fetch(SUPABASE_URL.replace(/\/$/, "") + "/rest/v1/rpc/public_schedule", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "apikey": SUPABASE_ANON_KEY },
+      body: JSON.stringify({ p_slug: STUDIO_SLUG, p_days: DAYS }),  // null -> the studio's booking window
+      signal: ctl ? ctl.signal : undefined
+    }).then(function (r) {
+      if (timer) clearTimeout(timer);
+      if (!r.ok) throw new Error("http");
+      return r.json();
+    }, function (e) { if (timer) clearTimeout(timer); throw e; });
+  }
+  function safeStorage() { try { return window.localStorage; } catch (e) { return null; } }
+  makeScheduleLoader({
+    fetchOnce: fetchOnce,
+    storage: safeStorage(),
+    key: "studiior-schedule:" + STUDIO_SLUG,
+    wait: function (ms) { return new Promise(function (res) { setTimeout(res, ms); }); },
+    onData: function (d, meta) { DATA = d; STALE = !!meta.stale; route(); },
+    onFail: function () { fail("Could not load the schedule. Please try again later."); }
+  }).start();
 
   window.addEventListener("popstate", function () { if (DATA) route(); });
 
@@ -298,6 +377,14 @@
   }
 
   function route() {
+    routeInner();
+    if (STALE && DATA && DATA.found && !mount.querySelector(".sd-stale")) {
+      var line = el("p", "sd-stale", "Showing the latest schedule. Refreshing\u2026");
+      var first = mount.querySelector(".sd-wrap") || mount;
+      first.insertBefore(line, first.firstChild);
+    }
+  }
+  function routeInner() {
     if (!DATA || !DATA.found) { fail("Could not load the schedule. Please try again later."); return; }
     var id = new URL(window.location.href).searchParams.get(PARAM);
     var cls = id && (DATA.classes || []).filter(function (c) { return c.id === id; })[0];
