@@ -164,7 +164,9 @@ export default async function RosterPage({ params }: { params: { id: string } })
         <ul className="space-y-2">
           {r.members.map((m) => (
             <li key={m.booking_id} className="m-card px-3 py-3">
-              <div className="flex items-center gap-3">
+              {/* Step 16b: the name wraps and is never truncated; the actions stack
+                  on the right and keep their place. */}
+              <div className="flex items-start gap-3">
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full"
                       style={{ background: "var(--accent-chip)", color: "var(--ink)" }}>
                   {m.avatar_url
@@ -173,7 +175,7 @@ export default async function RosterPage({ params }: { params: { id: string } })
                     : <span className="text-[15px] font-semibold">{m.name.charAt(0)}</span>}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[15px] leading-5 text-ink">{m.name}</span>
+                  <span className="block break-words text-[15px] leading-5 text-ink" data-testid="roster-name">{m.name}</span>
                   <span className="m-sub block text-ink-3">
                     {m.checked_in ? "Here" : m.booking_status === "no_show" ? "Did not come" : "Booked"}
                   </span>
@@ -181,6 +183,7 @@ export default async function RosterPage({ params }: { params: { id: string } })
                 {/* §8 gives an instructor check-in. It does NOT give them
                     "correct a no-show" or "add a walk-in", so those are absent
                     rather than drawn and refused. */}
+                <span className="flex shrink-0 flex-col items-end gap-1.5">
                 {r.can_check_in && !m.checked_in && m.booking_status === "booked" && !afterWindow && (
                   <CheckIn studioId={ctx.studio_id} occurrenceId={r.occurrence_id}
                            bookingId={m.booking_id} memberId={m.member_id} />
@@ -198,6 +201,7 @@ export default async function RosterPage({ params }: { params: { id: string } })
                   <MarkNoShow bookingId={m.booking_id} occurrenceId={r.occurrence_id}
                               firstName={m.name.split(" ")[0] ?? ""} />
                 )}
+                </span>
               </div>
 
               {(m.first_timer || m.birthday || notes.get(m.member_id)?.drifting || seatState.has(m.booking_id)) && (

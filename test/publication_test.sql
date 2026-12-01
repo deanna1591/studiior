@@ -198,8 +198,13 @@ language sql immutable as $$ select (p_day + p_time) at time zone p_tz $$;
 
 -- Studio A, NEXT month: Ana 3 (one week), Bo 2, Cai 1, one open shift. The
 -- three of Ana's sit inside one studio week so instructor_week() can count them.
+-- The week is anchored on the open shift's own studio-local day (a_m1 + 9), so
+-- that shift always falls in Ana's week and she always holds 3 there: the
+-- engine (fewest that week, then id) gives it to Bo on every run date. Keyed
+-- on a_m1 + 10 it split from the shift in a month starting on a Friday
+-- (January 2027) and the engine handed it to Ana.
 select set_config('t.a_week', (studio_week_start('9b159b15-0000-0000-0000-000000000001',
-  current_setting('t.a_m1')::date + 10))::text, false);
+  current_setting('t.a_m1')::date + 9))::text, false);
 insert into class_occurrences
   (id, studio_id, location_id, class_type_id, room_id, name, capacity, instructor_id, starts_at, ends_at, status)
 values

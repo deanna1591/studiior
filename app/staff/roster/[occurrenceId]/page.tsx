@@ -370,8 +370,10 @@ export default async function Roster({ params, searchParams }: { params: { occur
               <div key={b.id}
                 id={jumped ? `roster-member-${b.member_id}` : undefined}
                 className={`scroll-mt-24 px-3 py-2.5${jumped ? " rounded-lg ring-1 ring-ink-3" : ""}`}>
-                <div className="flex items-center justify-between gap-4">
-                <div className="flex min-w-0 items-center gap-2.5">
+                {/* Step 16b: at phone width the name wraps and is never truncated;
+                    the chips wrap under it; Check in keeps its place. */}
+                <div className="flex items-start justify-between gap-3">
+                <div className="flex min-w-0 flex-1 items-start gap-2.5">
                   {/* The member's own photograph, so an instructor can put a
                       name to the person walking in. Private bucket: these are
                       signed URLs, and a member who has not uploaded one falls
@@ -380,12 +382,15 @@ export default async function Roster({ params, searchParams }: { params: { occur
                     name={fullName(b.members?.first_name, b.members?.last_name)}
                     url={avatars.get(b.members?.avatar_url ?? "") ?? null}
                   />
+                  <div className="min-w-0 flex-1 pt-0.5" data-testid="roster-name-block">
                   <Link
                     href={`/members/${b.member_id}`}
-                    className="truncate text-[14px] leading-5 text-ink underline decoration-line-2 underline-offset-4 hover:decoration-ink"
+                    className="break-words text-[14px] leading-5 text-ink underline decoration-line-2 underline-offset-4 hover:decoration-ink"
+                    data-testid="roster-name"
                   >
                     {b.members?.preferred_name || b.members?.first_name} {b.members?.last_name}
                   </Link>
+                  <div className="mt-1 flex flex-wrap items-center gap-1.5 empty:hidden">
                   {flag && <HealthChip band={band} />}
                   {guestOf.has(b.member_id) && (
                     <span className="shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold"
@@ -395,7 +400,6 @@ export default async function Roster({ params, searchParams }: { params: { occur
                       {guestOf.get(b.member_id) ? "Guest · first time" : "First class (free)"}
                     </span>
                   )}
-                  <ReservationChip s={seatState.get(b.id)} />
                   {groupOf.has(b.member_id) && (
                     <span className="shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold"
                           style={{ background: "var(--accent-chip)", color: "var(--ink)" }}>
@@ -410,13 +414,17 @@ export default async function Roster({ params, searchParams }: { params: { occur
                     {b.override_reason ? ` · override: ${b.override_reason}` : ""}
                     {checkedIn.has(b.id) && methodLabel(checkinMeta.get(b.id)) ? ` · ${methodLabel(checkinMeta.get(b.id))}` : ""}
                   </span>
+                  </div>
+                  </div>
                 </div>
+                <div className="shrink-0">
                 <CheckInButton
                   bookingId={b.id}
                   memberId={b.member_id}
                   occurrenceId={occ.id}
                   alreadyIn={checkedIn.has(b.id) || b.status === "attended"}
                 />
+                </div>
                 </div>
                 {/* Under the name, not beside it: an instructor reading the
                     roster before a class is reading down the list, and a note
@@ -441,11 +449,15 @@ export default async function Roster({ params, searchParams }: { params: { occur
                   </p>
                 )}
                 {/* Decision 103 (n): how this free first seat's fee is paid. */}
-                {seatState.get(b.id) && (b.status === "booked" || seatState.get(b.id)!.state === "at_studio") && (
-                  <div className="mt-1.5 pl-9">
-                    <SeatFeeActions bookingId={b.id} occurrenceId={occ.id} state={seatState.get(b.id)!.state}
-                                    feeText={formatMoney(seatState.get(b.id)!.fee_cents ?? 0, seatState.get(b.id)!.currency ?? "")}
-                                    canChoose={desk} />
+                {/* Step 16b: the fee chip and its controls on their own wrapping line. */}
+                {seatState.get(b.id)?.state && (
+                  <div className="mt-1.5 flex flex-wrap items-center gap-2 pl-9" data-testid="seat-fee-line">
+                    <ReservationChip s={seatState.get(b.id)} />
+                    {(b.status === "booked" || seatState.get(b.id)!.state === "at_studio") && (
+                      <SeatFeeActions bookingId={b.id} occurrenceId={occ.id} state={seatState.get(b.id)!.state}
+                                      feeText={formatMoney(seatState.get(b.id)!.fee_cents ?? 0, seatState.get(b.id)!.currency ?? "")}
+                                      canChoose={desk} />
+                    )}
                   </div>
                 )}
                 {guestOf.has(b.member_id) && !b.members?.waiver_signed_at && (

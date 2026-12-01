@@ -63,12 +63,16 @@ insert into studio_staff (id, studio_id, user_id, email, role, status) values
 insert into instructors (id, studio_id, staff_id, display_name) values
   ('a18ca18c-0000-0000-0000-00000000d101','a18ca18c-0000-0000-0000-0000000000a1','a18ca18c-0000-0000-0000-00000005f003','Ada Example');
 
--- Next month (P), the month after (P2), and a Thursday in P.
+-- Next month (P), the month after (P2), and a Thursday in P, all from the
+-- studio's own (Prague) date. The Thursday is the FIRST in P (p + 0..6), so it
+-- can never be p + 13, the date the edit below adds: as the second Thursday it
+-- WAS p + 13 whenever P starts on a Friday (January 2027), the added date then
+-- covered the class and outside_count read 0.
 create temp table t as
-select date_trunc('month', current_date + interval '1 month')::date as p,
-       (date_trunc('month', current_date + interval '2 month'))::date as p2;
+select date_trunc('month', (now() at time zone 'Europe/Prague')::date + interval '1 month')::date as p,
+       (date_trunc('month', (now() at time zone 'Europe/Prague')::date + interval '2 month'))::date as p2;
 alter table t add column thu date;
-update t set thu = p + ((4 - extract(dow from p)::int + 7) % 7) + 7;
+update t set thu = p + ((4 - extract(dow from p)::int + 7) % 7);
 grant select on t to authenticated;
 
 -- The standing weekly pattern (submission null): Mon 07:00 to 21:00.
