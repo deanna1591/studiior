@@ -49,9 +49,16 @@ export default async function Thread({ params }: { params: { threadId: string } 
     if (s?.signedUrl) signedUrls[m.attachment_path] = s.signedUrl;
   }));
 
+  // Decision 125 (3): above the first website message, what the form gave and
+  // the page it came from; an email reply is marked "By email".
+  const firstWebsite = (t.messages ?? []).find((m) => m.source === "website")?.id ?? null;
   const msgs: ThreadMessage[] = (t.messages ?? []).map((m) => ({
     id: m.id, sender_kind: m.sender_kind, body: m.body, created_at: m.created_at,
     attachment_path: m.attachment_path, attachment_name: m.attachment_name, attachment_mime: m.attachment_mime,
+    preface: m.id === firstWebsite ? <WebsiteDetails m={m} />
+      : m.source === "website" ? <SourceTag text="From website" />
+      : m.source === "email" ? <SourceTag text="By email" />
+      : null,
   }));
   const next = t.next_booking;
   const firstName = (t.member_name || "").trim().split(/\s+/)[0] || "this member";
@@ -96,6 +103,31 @@ export default async function Thread({ params }: { params: { threadId: string } 
   );
 }
 
+function SourceTag({ text }: { text: string }) {
+  return <span className="rounded px-1.5 py-0.5 text-[11px] font-semibold"
+               style={{ background: "var(--accent-chip, var(--lime-tint))", color: "var(--ink)" }}>{text}</span>;
+}
+
+function WebsiteDetails({ m }: { m: ThreadDetail["messages"][number] }) {
+  return (
+    <div className="max-w-[80%] rounded-lg border border-line bg-surface px-3 py-2 text-[12px] leading-[18px] text-ink"
+         data-testid="website-details">
+      <SourceTag text="From website" />
+      <dl className="mt-1.5 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5">
+        <dt className="text-ink-2">Name</dt><dd className="break-words">{m.given_name ?? "Not given"}</dd>
+        <dt className="text-ink-2">Email</dt>
+        <dd className="break-all">{m.given_email ? <a className="underline" href={`mailto:${m.given_email}`}>{m.given_email}</a> : "Not given"}</dd>
+        <dt className="text-ink-2">Phone</dt>
+        <dd className="break-words">{m.given_phone ? <a className="underline" href={`tel:${m.given_phone.replace(/[^0-9+]/g, "")}`}>{m.given_phone}</a> : "Not given"}</dd>
+        <dt className="text-ink-2">Page</dt>
+        <dd className="break-all">{m.page_url
+          ? <a className="underline" href={m.page_url} target="_blank" rel="noopener noreferrer">{m.page_url}</a>
+          : "Not given"}</dd>
+      </dl>
+    </div>
+  );
+}
+
 type ThreadDetail = {
   ok: boolean;
   member_id: string;
@@ -107,5 +139,8 @@ type ThreadDetail = {
     id: string; sender_kind: "member" | "staff"; sender_name: string | null;
     body: string; created_at: string; attachment_path: string | null;
     attachment_name: string | null; attachment_mime: string | null;
+    source?: "app" | "website" | "email";
+    page_url?: string | null; given_name?: string | null;
+    given_email?: string | null; given_phone?: string | null;
   }[];
 };

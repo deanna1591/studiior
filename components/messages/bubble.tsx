@@ -27,6 +27,9 @@ export type ThreadMessage = {
   attachment_path: string | null;
   attachment_name: string | null;
   attachment_mime: string | null;
+  /** Decision 125 (3), staff only: shown above the message (the website
+   *  details above the first website message, or "By email"). */
+  preface?: React.ReactNode;
 };
 
 function isImage(m: ThreadMessage): boolean {
@@ -69,6 +72,7 @@ export default function MessageThread({
                 </span>
               </div>
             )}
+            {m.preface && <div className="mt-1 flex justify-start">{m.preface}</div>}
             <div className={`flex ${studio ? "justify-end" : "justify-start"}`}>
               <div className="max-w-[80%] rounded-2xl px-3 py-2"
                    style={studio

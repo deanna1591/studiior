@@ -170,11 +170,11 @@ select expect_text('a range over 125 days is refused PT400',
 select expect_text('anon cannot execute member_coverage_window',
   has_function_privilege('anon','member_coverage_window(uuid,timestamptz,timestamptz)','execute')::text, 'false');
 
--- Anon surface EXACTLY FIFTEEN (the suite helpers excluded by name).
-select expect_num('anon surface is fifteen',
+-- Anon surface EXACTLY SIXTEEN (the suite helpers excluded by name).
+select expect_num('anon surface is sixteen',
   (select count(*) from pg_proc p join pg_namespace ns on ns.oid=p.pronamespace
      where ns.nspname='public' and has_function_privilege('anon', p.oid, 'execute')
-       and p.proname not in ('login','expect_text','expect_num','cov','win')), 15);
+       and p.proname not in ('login','expect_text','expect_num','cov','win')), 16);
 
 drop function login(text); drop function expect_text(text,text,text);
 drop function expect_num(text,bigint,bigint); drop function cov(text,uuid);

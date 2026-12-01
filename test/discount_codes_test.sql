@@ -360,9 +360,9 @@ do $$ declare n int; begin
 exception when insufficient_privilege then raise notice 'PASS  anon cannot read codes';
 end $$;
 reset role;
-select expect_num('anon functions: exactly fifteen',
+select expect_num('anon functions: exactly sixteen',
   (select count(*) from pg_proc p join pg_namespace ns on ns.oid = p.pronamespace
     where ns.nspname = 'public' and has_function_privilege('anon', p.oid, 'execute')
-      and p.proname not like 'expect\_%' and p.proname not like 't\_%' and p.proname not in ('call_jsonb')), 15);
+      and p.proname not like 'expect\_%' and p.proname not like 't\_%' and p.proname not in ('call_jsonb')), 16);
 
 \echo discount_codes_test PASS

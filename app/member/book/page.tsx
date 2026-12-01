@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { bookingClosed, bookingClosedLine } from "@/lib/booking-closed";
 import { memberScreen } from "@/lib/member";
 import MemberShell from "@/components/member/shell";
 import { type MonthDay } from "@/components/member/week-strip";
@@ -463,8 +464,12 @@ export default async function Book({
     const opensOn = outOfWindow
       ? dayLabel(new Date(new Date(o.starts_at).getTime() - windowMs).toISOString())
       : null;
+    // Decision 100 (c) (2): inside the booking cut-off the Book button reads
+    // "Booking closed" with the time it closed, before anyone taps it.
+    const cut = bookingClosed({ startsMs: new Date(o.starts_at).getTime(), cutoffMin: settings.bookingCutoff, nowMs: now });
+    const closedNow = cut.closed && !past && !booked && !waiting && !holding;
     const base: Row["base"] = past ? "past" : hold ? "reservationHold" : ckHold ? "holding" : booked ? "booked"
-      : waiting ? "waiting" : outOfWindow ? "future" : peakBlocked ? "peakBlocked" : full ? "full" : "none";
+      : waiting ? "waiting" : outOfWindow ? "future" : closedNow ? "closed" : peakBlocked ? "peakBlocked" : full ? "full" : "none";
     const row: Row = {
       id: o.id,
       classTypeId: o.class_type_id ?? null,
@@ -520,6 +525,9 @@ export default async function Book({
       confirmLast: isPeak && remaining === 1,
       peakCancelNote,
       opensOn,
+      closedLine: closedNow && cut.closesMs != null
+        ? bookingClosedLine(fmtTime(new Date(cut.closesMs).toISOString(), ctx.timeZone, ctx.timeFormat))
+        : null,
     };
     rowsByOffset.set(dayOffset, [...(rowsByOffset.get(dayOffset) ?? []), row]);
   }

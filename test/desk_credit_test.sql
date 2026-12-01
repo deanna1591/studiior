@@ -446,12 +446,12 @@ select expect_true('10 the member sees the row without the staff reason',
 select t_reset();
 
 -- =============================================================================
--- 11. Anon stays exactly fifteen.
+-- 11. Anon stays exactly sixteen.
 -- =============================================================================
-select expect_num('11 anon surface EXACTLY FIFTEEN',
+select expect_num('11 anon surface EXACTLY SIXTEEN',
   (select count(*) from pg_proc p join pg_namespace ns on ns.oid = p.pronamespace
     where ns.nspname = 'public' and has_function_privilege('anon', p.oid, 'execute')
-      and p.proname not like 'expect\_%' and p.proname not like 't\_%' and p.proname not in ('call_jsonb')), 15);
+      and p.proname not like 'expect\_%' and p.proname not like 't\_%' and p.proname not in ('call_jsonb')), 16);
 select expect_true('11 the new functions are not anon',
   not has_function_privilege('anon', 'credit_transfer(uuid,uuid,integer,text)', 'execute')
   and not has_function_privilege('anon', 'credit_add(uuid,integer,text,text)', 'execute')

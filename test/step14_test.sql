@@ -491,11 +491,11 @@ select expect_true('studio_by_slug carries sold_out for the buy page',
                  jsonb_array_elements(s.buy -> 'plans') p
            where p ->> 'id' = '14f00000-0000-0000-0000-0000000000e1' and p ? 'sold_out'));
 
--- Anon stays EXACTLY FIFTEEN and the new functions are closed to anon.
-select expect_num('anon surface is exactly fifteen',
+-- Anon stays EXACTLY SIXTEEN and the new functions are closed to anon.
+select expect_num('anon surface is exactly sixteen',
   (select count(*) from pg_proc p join pg_namespace ns on ns.oid = p.pronamespace
     where ns.nspname = 'public' and has_function_privilege('anon', p.oid, 'execute')
-      and p.proname not like 'expect\_%' and p.proname not like 's14\_%'), 15);
+      and p.proname not like 'expect\_%' and p.proname not like 's14\_%'), 16);
 select expect_true('the Step 14b functions are not anon',
   not has_function_privilege('anon', 'checkout_hold_class(uuid,uuid)', 'execute')
   and not has_function_privilege('anon', 'plan_sold_states(uuid)', 'execute')

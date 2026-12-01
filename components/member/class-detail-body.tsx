@@ -17,6 +17,7 @@ import GuestInvite from "@/components/member/guest-invite";
 import type { FreeFirst, Pending } from "@/app/member/class/[id]/load";
 import { fmtTime, fmtDayLong, fmtDeadlineShort } from "@/lib/time";
 import { heldUntilLine, HOLDING_LABEL } from "@/lib/checkout";
+import { BOOKING_CLOSED_LABEL } from "@/lib/booking-closed";
 import { HoldCountdown, PaymentPendingActions } from "@/components/member/payment-pending";
 
 /**
@@ -58,7 +59,7 @@ export default function ClassDetailBody({
   occ, type, booking, timeZone, timeFormat, waitlistEnabled, guest, alwaysRuns = false, flexState = null, freeFirst, pending,
   checkedIn = false, checkedInAt = null, selfCheckinAvailable = false, opensBeforeMin = 60, closesAfterMin = 30,
   unpaid = false, group = null, deskPayAvailable = true, covered = true, waiverBlocked = false,
-  seatKind = "unlimited", cutoffMinutes = 720, duplicateHold = false, holdTime = null,
+  seatKind = "unlimited", cutoffMinutes = 720, bookingClosedLabel = null, duplicateHold = false, holdTime = null,
   reservationFeeLabel = null, creditCoversFee = false, reservationHold = null, checkoutHold = null, due = null,
 }: {
   occ: DetailOccurrence;
@@ -112,6 +113,9 @@ export default function ClassDetailBody({
    *  both. Computed server-side in load.ts / from member_bootstrap. */
   seatKind?: SeatKind;
   cutoffMinutes?: number;
+  /** Decision 100 (c) (2): "Booking closed at {time}" inside the booking
+   *  cut-off (studio time), else null. */
+  bookingClosedLabel?: string | null;
   /** Decision 103(c): a reservation hold (a pending_payment comp seat) on this
    *  class — "Payment pending", never booked. The member's own booking is null
    *  while a hold is live, so this is how the page knows. */
@@ -384,6 +388,17 @@ export default function ClassDetailBody({
               </>
             )}
           </>
+        ) : bookingClosedLabel ? (
+          // Decision 100 (c) (2): inside the booking cut-off the button says so
+          // before the tap, with the time it closed in studio time.
+          <div>
+            <button type="button" disabled aria-disabled="true"
+                    className="m-action flex w-full cursor-default items-center justify-center rounded-xl text-[16px] font-semibold"
+                    style={{ background: "var(--line)", color: "var(--ink-2)" }}>
+              {BOOKING_CLOSED_LABEL}
+            </button>
+            <p className="m-sub mt-1.5 text-center text-ink-2" data-testid="booking-closed-line">{bookingClosedLabel}</p>
+          </div>
         ) : route === "free" && reservationFeeLabel ? (
           // Decision 103: a reservation fee holds the free seat. Route to the
           // reservation checkout rather than booking at zero.

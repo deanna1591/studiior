@@ -276,10 +276,10 @@ select expect_text('88 (e): a desk booking of an unpaid drop-in is still booked 
   'booked');
 
 -- ---- 7. The public surface ---------------------------------------------------
-select expect_num('anon surface is exactly fifteen',
+select expect_num('anon surface is exactly sixteen',
   (select count(*) from pg_proc p join pg_namespace ns on ns.oid = p.pronamespace
     where ns.nspname = 'public' and has_function_privilege('anon', p.oid, 'execute')
-      and p.proname not like 'expect\_%' and p.proname not like 's88\_%'), 15);
+      and p.proname not like 'expect\_%' and p.proname not like 's88\_%'), 16);
 select expect_true('the Step 14c functions are not anon',
   not has_function_privilege('anon', 'checkout_hold_class(uuid,uuid)', 'execute')
   and not has_function_privilege('anon', 'checkout_link_hold(uuid,uuid)', 'execute'));

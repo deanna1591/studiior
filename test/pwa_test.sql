@@ -1,6 +1,6 @@
 -- =============================================================================
 -- Decision 51 — studio_by_slug returns the two new branding fields, and the
--- anon surface is still correct (now FIFTEEN after Decision 50). UUID space 9a51, checked free.
+-- anon surface is still correct (now SIXTEEN after Decision 50). UUID space 9a51, checked free.
 -- Run after `supabase db reset`.
 -- =============================================================================
 \set ON_ERROR_STOP on
@@ -54,13 +54,13 @@ select expect_num('studio_by_slug returns exactly 24 columns',
    where n.nspname='public' and p.proname='studio_by_slug'
      and a not in ('p_slug', 'p_with_plans'))::bigint, 24);
 
--- THE ANON SURFACE IS EXACTLY FIFTEEN (Decision 50 added unsubscribe_marketing) — the drop+recreate of studio_by_slug (one
+-- THE ANON SURFACE IS EXACTLY SIXTEEN (Decision 50 added unsubscribe_marketing) — the drop+recreate of studio_by_slug (one
 -- of them) must not have lost or widened its anon grant. The suite's own
 -- expect_* helpers are anon-executable on LOCAL (the documented local tell), so
 -- they are excluded here; the migration asserts the clean 12 at apply.
-select expect_num('anon surface is exactly fifteen (suite helpers excluded)',
+select expect_num('anon surface is exactly sixteen (suite helpers excluded)',
   (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname='public' and has_function_privilege('anon', p.oid, 'execute')
-      and p.proname not like 'expect%')::bigint, 15);
+      and p.proname not like 'expect%')::bigint, 16);
 
 select 'pwa suite finished' as done;

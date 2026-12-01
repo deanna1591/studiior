@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { bookingClosedLabelFor } from "@/lib/booking-closed-label";
 import { notFound } from "next/navigation";
 import { memberScreen } from "@/lib/member";
 import MemberShell from "@/components/member/shell";
@@ -87,7 +88,8 @@ export default async function ClassDetail({ params, searchParams }: { params: { 
                        opensBeforeMin={settings.checkinOpensBefore} closesAfterMin={settings.checkinClosesAfter}
                        unpaid={data.unpaid} group={data.group} covered={data.covered}
                        waiverBlocked={waiverBlocked}
-                       seatKind={data.seatKind} cutoffMinutes={settings.cancellationCutoff} duplicateHold={data.duplicateHold} holdTime={data.holdTime}
+                       seatKind={data.seatKind} cutoffMinutes={settings.cancellationCutoff}
+                       bookingClosedLabel={bookingClosedLabelFor(data.occ.starts_at, settings.bookingCutoff, ctx.timeZone, ctx.timeFormat)} duplicateHold={data.duplicateHold} holdTime={data.holdTime}
                        deskPayAvailable={ctx.bootstrap?.desk_pay_available ?? true}
                        reservationHold={data.reservationHold} checkoutHold={data.checkoutHold} due={data.due}
                        reservationFeeLabel={settings.memberFeeCents > 0 ? formatMoney(settings.memberFeeCents, settings.currency) : null}

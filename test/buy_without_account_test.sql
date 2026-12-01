@@ -392,12 +392,12 @@ select expect_true('the tenth for the studio is allowed', current_setting('t.ten
 select expect_text('the eleventh for the studio is refused', current_setting('t.eleventh'), 'ERR:PT429');
 
 -- =============================================================================
--- 12. The anon surface is EXACTLY FIFTEEN functions; purchases are not readable.
+-- 12. The anon surface is EXACTLY SIXTEEN functions; purchases are not readable.
 -- =============================================================================
-select expect_num('anon surface is exactly fifteen (suite helpers excluded)',
+select expect_num('anon surface is exactly sixteen (suite helpers excluded)',
   (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'public' and has_function_privilege('anon', p.oid, 'execute')
-      and p.proname not like 'expect\_%' and p.proname not like 't\_%'), 15);
+      and p.proname not like 'expect\_%' and p.proname not like 't\_%'), 16);
 select expect_true('plan_buy_begin is the new one',
   has_function_privilege('anon', 'plan_buy_begin(uuid, uuid, text, text, text, text, boolean)', 'execute'));
 select expect_true('xendit_purchases keeps row level security (anon reads no rows)',

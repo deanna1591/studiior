@@ -5712,6 +5712,7 @@ export type Database = {
           last_message_at: string | null
           last_staff_read_at: string | null
           member_id: string
+          reply_token: string
           studio_id: string
         }
         Insert: {
@@ -5721,6 +5722,7 @@ export type Database = {
           last_message_at?: string | null
           last_staff_read_at?: string | null
           member_id: string
+          reply_token?: string
           studio_id: string
         }
         Update: {
@@ -5730,6 +5732,7 @@ export type Database = {
           last_message_at?: string | null
           last_staff_read_at?: string | null
           member_id?: string
+          reply_token?: string
           studio_id?: string
         }
         Relationships: [
@@ -7488,6 +7491,54 @@ export type Database = {
         }
         Relationships: []
       }
+      public_schedule_checks: {
+        Row: {
+          at: string
+          error: string | null
+          id: number
+          mode: string | null
+          ms: number | null
+          ok: boolean
+          slow: boolean
+          studio_id: string
+        }
+        Insert: {
+          at: string
+          error?: string | null
+          id?: number
+          mode?: string | null
+          ms?: number | null
+          ok: boolean
+          slow?: boolean
+          studio_id: string
+        }
+        Update: {
+          at?: string
+          error?: string | null
+          id?: number
+          mode?: string | null
+          ms?: number | null
+          ok?: boolean
+          slow?: boolean
+          studio_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "public_schedule_checks_studio_id_fkey"
+            columns: ["studio_id"]
+            isOneToOne: false
+            referencedRelation: "studio_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "public_schedule_checks_studio_id_fkey"
+            columns: ["studio_id"]
+            isOneToOne: false
+            referencedRelation: "studios"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       public_schedule_dirty: {
         Row: {
           marked_at: string
@@ -7505,6 +7556,8 @@ export type Database = {
       }
       public_schedule_health: {
         Row: {
+          alerted: boolean
+          bad_streak: number
           failing: boolean
           failing_since: string | null
           last_alert_at: string | null
@@ -7515,6 +7568,8 @@ export type Database = {
           studio_id: string
         }
         Insert: {
+          alerted?: boolean
+          bad_streak?: number
           failing?: boolean
           failing_since?: string | null
           last_alert_at?: string | null
@@ -7525,6 +7580,8 @@ export type Database = {
           studio_id: string
         }
         Update: {
+          alerted?: boolean
+          bad_streak?: number
           failing?: boolean
           failing_since?: string | null
           last_alert_at?: string | null
@@ -8595,6 +8652,7 @@ export type Database = {
           waitlist_enabled: boolean
           waitlist_offer_window_minutes: number
           waiver_text: string | null
+          website_chat_enabled: boolean
           week_confirm_ask_dow: number
           week_confirm_enabled: boolean
           week_confirm_escalate_days: number
@@ -8747,6 +8805,7 @@ export type Database = {
           waitlist_enabled?: boolean
           waitlist_offer_window_minutes?: number
           waiver_text?: string | null
+          website_chat_enabled?: boolean
           week_confirm_ask_dow?: number
           week_confirm_enabled?: boolean
           week_confirm_escalate_days?: number
@@ -8899,6 +8958,7 @@ export type Database = {
           waitlist_enabled?: boolean
           waitlist_offer_window_minutes?: number
           waiver_text?: string | null
+          website_chat_enabled?: boolean
           week_confirm_ask_dow?: number
           week_confirm_enabled?: boolean
           week_confirm_escalate_days?: number
@@ -9099,9 +9159,14 @@ export type Database = {
           attachment_path: string | null
           body: string
           created_at: string
+          given_email: string | null
+          given_name: string | null
+          given_phone: string | null
           id: string
+          page_url: string | null
           sender_kind: Database["public"]["Enums"]["message_sender_kind"]
           sender_user_id: string | null
+          source: string
           studio_id: string
           thread_id: string
         }
@@ -9112,9 +9177,14 @@ export type Database = {
           attachment_path?: string | null
           body: string
           created_at?: string
+          given_email?: string | null
+          given_name?: string | null
+          given_phone?: string | null
           id?: string
+          page_url?: string | null
           sender_kind: Database["public"]["Enums"]["message_sender_kind"]
           sender_user_id?: string | null
+          source?: string
           studio_id: string
           thread_id: string
         }
@@ -9125,9 +9195,14 @@ export type Database = {
           attachment_path?: string | null
           body?: string
           created_at?: string
+          given_email?: string | null
+          given_name?: string | null
+          given_phone?: string | null
           id?: string
+          page_url?: string | null
           sender_kind?: Database["public"]["Enums"]["message_sender_kind"]
           sender_user_id?: string | null
+          source?: string
           studio_id?: string
           thread_id?: string
         }
@@ -9446,6 +9521,45 @@ export type Database = {
           },
           {
             foreignKeyName: "waiver_versions_studio_id_fkey"
+            columns: ["studio_id"]
+            isOneToOne: false
+            referencedRelation: "studios"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      website_chat_checks: {
+        Row: {
+          at: string
+          email: string | null
+          id: number
+          ip_hash: string | null
+          studio_id: string
+        }
+        Insert: {
+          at?: string
+          email?: string | null
+          id?: number
+          ip_hash?: string | null
+          studio_id: string
+        }
+        Update: {
+          at?: string
+          email?: string | null
+          id?: number
+          ip_hash?: string | null
+          studio_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "website_chat_checks_studio_id_fkey"
+            columns: ["studio_id"]
+            isOneToOne: false
+            referencedRelation: "studio_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "website_chat_checks_studio_id_fkey"
             columns: ["studio_id"]
             isOneToOne: false
             referencedRelation: "studios"
@@ -11184,6 +11298,7 @@ export type Database = {
         Returns: Database["public"]["Enums"]["membership_status"]
       }
       import_rollback: { Args: { p_import_id: string }; Returns: Json }
+      inbound_reply_body: { Args: { p_text: string }; Returns: string }
       insight_threshold: {
         Args: { p_key: string; p_studio_id: string }
         Returns: number
@@ -12527,6 +12642,10 @@ export type Database = {
           p_ok: boolean
           p_studio_id: string
         }
+        Returns: Json
+      }
+      public_schedule_checks_recent: {
+        Args: { p_studio_id: string }
         Returns: Json
       }
       public_schedule_rebuild_run: {
@@ -13879,6 +13998,7 @@ export type Database = {
       }
       sweep_growth_insights_all: { Args: { p_now?: string }; Returns: Json }
       sweep_guest_waivers: { Args: never; Returns: Json }
+      sweep_inbound_replies: { Args: never; Returns: Json }
       sweep_instructor_class_reminders: {
         Args: { p_now?: string }
         Returns: Json
@@ -13995,6 +14115,19 @@ export type Database = {
         Returns: boolean
       }
       warm_public_schedules: { Args: never; Returns: Json }
+      website_message_begin: {
+        Args: {
+          p_email: string
+          p_first_name: string
+          p_honeypot: string
+          p_message: string
+          p_page_url: string
+          p_phone: string
+          p_slug: string
+        }
+        Returns: Json
+      }
+      website_message_refusal: { Args: { p_reason: string }; Returns: string }
       withdraw_application: { Args: { p_occurrence_id: string }; Returns: Json }
       withdraw_cover_request: { Args: { p_request_id: string }; Returns: Json }
       withdraw_free_fee_notices_run: {

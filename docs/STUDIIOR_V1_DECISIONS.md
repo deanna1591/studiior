@@ -1072,6 +1072,150 @@ Today (STEP 0, 30 Nov): sales_history and member_plan_overview mark any plan wit
 
 ---
 
+## 125 — Website chat widget that lands in Messages (recorded 1 Dec 2026)
+
+A visitor on the studio's own website can send the studio a message from a chat button on every page. The message lands in the studio's Decision 89 Messages, staff reply exactly as today, and the person gets the reply by email.
+
+- **1. The widget.**
+  - It is one copy-paste embed block for Webflow, built by scripts/build-embed.mjs beside the schedule embed. It follows the schedule embed's rules: every rule is scoped under the mount id, every descendant is reset, the studio's accent and logo are read live, there is no Studiior branding and no third-party script.
+  - A round chat button sits fixed at the bottom right of every page. A config flag puts it at the bottom left; the default is right.
+  - Tapping it opens a small panel titled "Message {studio_name}" with these fields:
+    - First name, required.
+    - Email, required and validated.
+    - Phone, optional.
+    - Message, required, 1 to 2000 characters.
+    - A hidden honeypot field.
+    - A "Send" button.
+  - On success the panel reads "Thanks, {first_name}! We've got your message and will reply by email." When the email matched a member, it adds "You can also see our reply in the app."
+  - On failure it reads "That didn't send. Please try again or email {contact_email}."
+  - Reduced motion is respected and the panel works at 360 px.
+  - The button colour is the measured accent pair (solid and on-solid), so its icon clears 3:1 on any accent.
+- **2. website_message_begin, the one new anon function.**
+  - Inputs: studio slug, first name, email, phone, message, page URL, honeypot.
+  - It refuses with a plain sentence when:
+    - messages are off for the studio, or the widget is off;
+    - the honeypot is filled;
+    - the rate limit is exceeded;
+    - the input is bad.
+  - The rate limit is per IP hash and per email, the plan_buy_begin pattern. plan_buy_begin limits per studio and per email; the IP hash is new. It is a sha256 of the first x-forwarded-for address, which PostgREST passes in request.headers. Only the hash is stored, never the address.
+  - The email is normalised as Decision 118 (normalize_email_key: lower case, Gmail dots and plus tags).
+  - If it matches exactly one live member of the studio, the message goes into that member's thread.
+  - Otherwise it creates a member as a lead (source website_chat, with the name, email and phone given) and a thread for them.
+  - The message is stored with sender_kind member, source website, the page URL, and the email and phone as given.
+  - It never returns member data. It returns ok, plus whether the email matched a member with an app login (needed for the second success line), or a refusal sentence.
+- **3. Staff side.**
+  - The Messages list shows a "From website" chip on a thread whose latest member message came from the site, and gains a "Website" filter.
+  - The thread shows the name, email, phone and page above the first website message.
+  - Staff reply exactly as today, and the unread pill counts website messages.
+  - The staff alert is email. STEP 0 found there is no web push anywhere in the product: push_subscriptions has no writer, and there are no VAPID keys and no push sender. The existing message_to_studio email to the owner login carries "New website message from {first_name}" as its subject for a website message. Push to desk-up staff waits for a push decision.
+- **4. Replies by email.**
+  - A staff reply is also emailed in full, as template website_message_reply, when either holds:
+    - the thread's member has no app login;
+    - the thread's latest member message came from the website or by email.
+  - The email: subject "Re: your message to {studio_name}", a one-line intro, the reply, and a sign-off in RPC voice for Reform.
+  - In that case it is sent instead of message_to_member, whose "Open message" button is useless to somebody without a login.
+  - Reply-To carries two addresses:
+    - the studio's contact_email (Decision 65), so the studio's own inbox always gets the answer;
+    - a per-thread reply address, reply+{thread_token}@{inbound domain}.
+  - An email reply from the person comes into the thread through the existing Resend webhook route: a new email.received event type, Svix-verified, inserted into resend_webhook_inbox, then applied by a service sweep. The sweep matches the token in the To address, falling back to the In-Reply-To message id, and stores the reply as a member message with source email. Quoted history below the reply is cut.
+  - STEP 0 found that resend_webhook_inbox today receives only delivery events (delivered, bounced, complained). Inbound mail needs, outside this build:
+    - an inbound subdomain with MX records pointed at Resend;
+    - receiving turned on in Resend;
+    - the email.received event added to the existing webhook.
+  - Until that is set up, the reply address is not added and replies reach the studio's inbox only. The code is built and tested to work the day it is turned on (notification_config inbound_reply_domain, null = off).
+- **5. Settings.**
+  - Under "Members can message the studio" in Settings → Studio, a second switch, "Website chat widget" (studio_settings.website_chat_enabled, default off, registered). Reform turns it on.
+  - A "Copy embed code" button shows the block with the studio's slug and the publishable key filled in.
+  - The widget refuses when either switch is off.
+- **6. Anon surface: exactly sixteen functions plus resend_webhook_inbox.**
+  - The sixteenth is website_message_begin.
+  - Every script and suite that asserts fifteen asserts sixteen in the same build, naming it.
+  - Recorded in the style of 113 (a): the inbox table stays the one public table surface beside the sixteen functions.
+
+Today (STEP 0, 1 Dec):
+
+- **Messages.**
+  - message_threads is keyed unique (studio_id, member_id). thread_messages holds sender_kind, body and the attachment columns.
+  - The RPCs are member_messages and member_send_message (member), staff_message_threads, staff_message_thread, staff_send_message and staff_mark_thread_read (staff). All are authenticated and studio-scoped.
+  - Every staff reply queues message_to_member (subject "New message from {studio_name}", an "Open message" button to the app), on the per-email switch. Every member message queues message_to_studio to the owner login.
+  - The unread pill is staff_bootstrap's unread_messages.
+  - At Reform messages_enabled is true, with 24 threads and 52 messages.
+- **Rate limits and refusals.**
+  - plan_buy_begin limits per studio and per email in 1 minute, raises PT429 "too many right now, try again in a minute", and checks the email shape in SQL.
+  - Nothing in the product hashes an IP today.
+- **Mail.**
+  - Reform's contact_email is rpcstudiomanila@gmail.com.
+  - Studio mail sends from notifications@studiior.app. Campaigns send from mail.studiior.app.
+
+Build note (Step 17): the website alert to the owner is its own template key, website_message_to_studio, beside message_to_studio, so its subject can name the visitor without changing the member template's subject. An email reply's alert to the owner reuses message_to_studio.
+
+**Status:** settled, to build in Step 17. **Amends:** Decision 89 (a website source, a reply email for people with no app login), Decision 113 (a) (sixteen). **Reuses:** Decision 65 (contact_email), Decision 118 (normalize_email_key, the plan_buy_begin begin pattern), Decision 123 (the embed build). Deanna, 1 Dec 2026.
+
+---
+
+## 123 (b) — The alarm emails only for a real outage (amendment, recorded 1 Dec 2026)
+
+1. **Every check is recorded.** The 15-minute check keeps running at :07, :22, :37 and :52. It records each result (time, ok or failed or slow, duration, error) for 7 days.
+2. **An alert means about 45 minutes down.**
+   - An alert email (public_schedule_alert, subject "Your website schedule is down") is sent only when three consecutive checks have failed or gone over the 2-second threshold.
+   - It is sent once per outage and never repeated hourly.
+   - A single slow or failed check is recorded and never emailed.
+3. **One recovery email per outage.** One recovery email (public_schedule_recovered, subject "Your website schedule is back") is sent when a check passes after an alert was sent. A blip that never alerted sends no recovery.
+4. **Settings shows the checks.** Settings → Studio shows the last 7 days of checks (time in the studio clock, result, duration), so a blip can be seen without an email.
+5. **Voice.** Both emails go to the owner, in the studio's voice, with a platform default and a Reform override.
+
+Deanna, 1 Dec 2026: "I only want a message when it is really down and needs an urgent fix."
+
+Today (STEP 0, 1 Dec): the rule sends an alert on the first check that errors or takes over 2 s, at most one an hour while it keeps failing, and a recovery on the first good check. Since 29 Nov Reform got 8 alerts and 7 recoveries (Manila time):
+
+| Alert | Cause | Recovered |
+|---|---|---|
+| 30 Nov 16:00 | 2.1 s | 16:30 |
+| 30 Nov 17:15 | 3.1 s | 17:30 |
+| 30 Nov 21:30 | 2.5 s | 22:00 |
+| 1 Dec 01:45 | 3.0 s | 02:00 |
+| 1 Dec 03:15 | 3.1 s | 03:30 |
+| 1 Dec 04:15 | 2.7 s | 04:30 |
+| 1 Dec 05:15 | 3.8 s | 05:22 |
+| 1 Dec 14:07 | 4.7 s | still failing at the time of this STEP 0 |
+
+- Every one was slow. None was an error.
+- No run reached three bad checks in a row, so under this rule none would have emailed.
+- The checks themselves are not kept today. Only the latest state is, in public_schedule_health.
+
+**Status:** settled, to build in Step 17. **Amends:** Decision 123 (5) and 123 (a) (3). Deanna, 1 Dec 2026.
+
+---
+
+## 100 (c) — Staff never hit the booking cut-off, and members see it before they tap (amendment, recorded 1 Dec 2026)
+
+1. **Staff bypass the cut-off.**
+   - staff_book_member (the roster "Book a member" and the profile "Book a class") and the instructor desk booking add a member inside booking_cutoff_minutes, up to the class start.
+   - This works as a late add already does: the studiior.late_add bypass in book_class rule 2.1.3. The class start guard and every other rule are unchanged.
+   - It writes the normal audit row, booking.booked_by_staff, with inside_cutoff true.
+   - Members, the checkout hold and the waitlist promotion keep the cut-off.
+   - This amends Decision 100's "cut-off applies exactly as for the member's own booking".
+2. **Members see the cut-off before they tap.**
+   - Inside the cut-off, the Book button on the Book list, the week view and the class page reads "Booking closed" and is disabled. Beside it is the line "Booking closed at {time}" in studio time, worked out from the settings.bookingCutoff the app already loads.
+   - A cut-off of 0 shows nothing.
+   - Settings → Booking help text under "Booking closes" reads "0 lets members book until the class starts. Staff can always add someone from the roster."
+
+Today (STEP 0, 1 Dec):
+
+- **Reform's setting.** booking_cutoff_minutes is 0 on hosted now. It was 120 earlier on 1 Dec, when "Booking has closed" refused Armie from the staff roster and members on the same day.
+- **Paths that apply the cut-off:**
+  - book_class rule 2.1.3, for a member booking and for staff_book_member before the class starts. staff_book_member sets studiior.late_add only after the start, so before it the cut-off applied to staff.
+  - The checkout hold (book_class as the member).
+  - The waitlist promotion (respond_to_offer calls book_class as the member).
+  - book_first_free.
+- **The one path that already bypassed it:** the instructor desk add_walk_in, which inserts the seat itself and never read the cut-off.
+- **Refusals:** a refusal is not stored anywhere.
+- **The app:** nothing in the app reads settings.bookingCutoff.
+
+**Status:** settled, to build in Step 17. **Amends:** Decision 100. Deanna, 1 Dec 2026.
+
+---
+
 ## 122 — Members see every live plan, and intro offers expire (recorded 29 Nov 2026)
 
 A member who holds more than one plan sees all of them, and a plan whose validity has passed ends whatever its status.

@@ -467,9 +467,9 @@ select expect_text('...with the full-or-past subject',
 -- =============================================================================
 -- 8. The anon surface.
 -- =============================================================================
-select expect_num('the anon surface is exactly fifteen',
+select expect_num('the anon surface is exactly sixteen',
   (select count(*) from pg_proc p join pg_namespace ns on ns.oid = p.pronamespace
     where ns.nspname = 'public' and has_function_privilege('anon', p.oid, 'execute')
-      and p.proname not like 'expect\_%' and p.proname not like 't\_%' and p.proname <> 'call_jsonb'), 15);
+      and p.proname not like 'expect\_%' and p.proname not like 't\_%' and p.proname <> 'call_jsonb'), 16);
 
 select 'step13_test PASS';

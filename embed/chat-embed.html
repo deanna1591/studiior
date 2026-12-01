@@ -1,0 +1,319 @@
+<!--
+  Studiior chat widget (Decision 125).
+
+  Paste this ONE block into your site's footer code (Webflow: Site settings ->
+  Custom code -> Footer code) so the chat button shows on every page. Fill in
+  the CONFIG values below: the same Supabase URL and publishable key the member
+  app uses (public by design), your studio's slug, and the email shown if a
+  message cannot be sent. Settings -> Studio -> "Copy embed code" fills them in.
+
+  A round chat button sits at the bottom right of every page (set POSITION to
+  "left" for the bottom left). It opens a small panel where a visitor sends your
+  studio a message; it lands in Messages in your staff app and you reply from
+  there. Your own accent and logo are read live. There is no Studiior branding
+  and no third-party script.
+-->
+<div id="studiior-chat" data-studiior></div>
+<script>
+(function () {
+  // ---- CONFIG -------------------------------------------------------------
+  var SUPABASE_URL      = "https://YOUR-PROJECT.supabase.co";
+  var SUPABASE_ANON_KEY = "YOUR-PUBLISHABLE-KEY";
+  var STUDIO_SLUG       = "your-studio-slug";
+  var CONTACT_EMAIL     = "";          // shown if a message cannot be sent
+  var POSITION          = "right";     // "right" or "left"
+  // -------------------------------------------------------------------------
+
+  var mount = document.getElementById("studiior-chat");
+  if (!mount || mount.getAttribute("data-sc-init")) return;  // never render twice
+  mount.setAttribute("data-sc-init", "1");
+
+  // @@chat-widget begin
+// Decision 125: the website chat widget's pure parts, written in plain ES5
+// because this block is copied verbatim into the website embed
+// (scripts/build-embed.mjs); test/chat-widget.test.mjs proves the copy and this
+// file are the same text.
+//
+// The server (website_message_begin) is the real check; these only save a
+// visitor a round trip, and use the same limits and the same sentences.
+var CHAT_MAX = 2000;
+function chatValidate(f) {
+  var first = String((f && f.firstName) || "").trim();
+  var email = String((f && f.email) || "").trim();
+  var phone = String((f && f.phone) || "").trim();
+  var message = String((f && f.message) || "").trim();
+  var errors = {};
+  if (!first || first.length > 80) errors.firstName = "Please add your first name.";
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || email.length > 254) errors.email = "Please check your email address.";
+  if (phone && (phone.length > 40 || !/^[0-9+() .-]+$/.test(phone))) errors.phone = "Please check your phone number.";
+  if (!message) errors.message = "Please write a message.";
+  else if (message.length > CHAT_MAX) errors.message = "Keep your message to 2000 characters or fewer.";
+  var ok = true;
+  for (var k in errors) { if (errors.hasOwnProperty(k)) ok = false; }
+  return { ok: ok, errors: errors, value: { firstName: first, email: email, phone: phone, message: message } };
+}
+function chatSuccessLines(firstName, appLogin) {
+  var lines = ["Thanks, " + firstName + "! We've got your message and will reply by email."];
+  if (appLogin) lines.push("You can also see our reply in the app.");
+  return lines;
+}
+function chatFailureLine(contactEmail) {
+  return contactEmail
+    ? "That didn't send. Please try again or email " + contactEmail + "."
+    : "That didn't send. Please try again.";
+}
+function chatRgb(hex) {
+  var m = /^#?([0-9a-f]{6})$/i.exec(String(hex || "").trim());
+  if (!m) return null;
+  var n = parseInt(m[1], 16);
+  return [n >> 16, (n >> 8) & 255, n & 255];
+}
+function chatLum(c) {
+  var s = c.map(function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+  return 0.2126 * s[0] + 0.7152 * s[1] + 0.0722 * s[2];
+}
+function chatRatio(a, b) { var x = chatLum(a) + 0.05, y = chatLum(b) + 0.05; return x > y ? x / y : y / x; }
+function chatHex(c) {
+  return "#" + c.map(function (v) { var h = Math.max(0, Math.min(255, Math.round(v))).toString(16); return h.length < 2 ? "0" + h : h; }).join("").toUpperCase();
+}
+// The button and Send fill with the text that sits on it, a measured pair: the
+// accent as it is when dark ink or white clears 4.5:1 on it, otherwise the
+// accent darkened step by step until white does.
+function chatButtonColors(accent) {
+  var ink = [22, 19, 17], white = [255, 255, 255];
+  var c = chatRgb(accent) || [22, 19, 17];
+  if (chatRatio(c, white) >= 4.5) return { fill: chatHex(c), ink: "#FFFFFF" };
+  if (chatRatio(c, ink) >= 4.5) return { fill: chatHex(c), ink: "#161311" };
+  var d = c.slice();
+  while (chatRatio(d, white) < 4.5 && (d[0] + d[1] + d[2]) > 12) {
+    d = [d[0] * 0.92, d[1] * 0.92, d[2] * 0.92];
+  }
+  return { fill: chatHex(d), ink: "#FFFFFF" };
+}
+// @@chat-widget end
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+
+  // Scoped styles. THE WIDGET LANDS IN SOMEBODY ELSE'S STYLESHEET and must
+  // inherit nothing: every rule is hard-scoped under the mount's id, and a full
+  // reset neutralises what a host page commonly sets on every descendant.
+  var FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
+  var SIDE = POSITION === "left" ? "left" : "right";
+  if (!document.getElementById("sc-styles")) {
+    var css = document.createElement("style");
+    css.id = "sc-styles";
+    var P = "#studiior-chat ";
+    css.textContent = [
+      "#studiior-chat,#studiior-chat *,#studiior-chat *::before,#studiior-chat *::after{",
+        "box-sizing:border-box;margin:0;padding:0;border:0;background:none;box-shadow:none;float:none;",
+        "font-family:" + FONT + ";font-size:15px;font-weight:400;font-style:normal;line-height:1.4;",
+        "letter-spacing:normal;text-transform:none;text-decoration:none;text-align:left;color:#161311;",
+        "min-width:0;max-width:none;width:auto;height:auto;}",
+      P + ".sc-fab{position:fixed;bottom:20px;" + SIDE + ":20px;z-index:2147483000;width:58px;height:58px;",
+        "border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;",
+        "background:var(--sc-fill);color:var(--sc-ink);box-shadow:0 6px 20px rgba(0,0,0,.22),0 1px 3px rgba(0,0,0,.18);}",
+      P + ".sc-fab svg{width:26px;height:26px;display:block;}",
+      P + ".sc-fab:focus-visible,#studiior-chat .sc-btn:focus-visible,#studiior-chat .sc-x:focus-visible{outline:3px solid var(--sc-fill);outline-offset:3px;}",
+      P + ".sc-panel{position:fixed;bottom:88px;" + SIDE + ":16px;z-index:2147483000;width:360px;max-width:calc(100vw - 24px);",
+        "max-height:calc(100vh - 110px);overflow:auto;background:#fff;border-radius:18px;",
+        "box-shadow:0 18px 50px rgba(0,0,0,.25),0 2px 6px rgba(0,0,0,.12);display:none;}",
+      P + ".sc-panel[data-open='1']{display:block;}",
+      "@media (prefers-reduced-motion:no-preference){" + P + ".sc-panel[data-open='1']{animation:sc-in .18s ease-out;}",
+        "@keyframes sc-in{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:none;}}}",
+      "@media (max-width:420px){" + P + ".sc-panel{" + SIDE + ":12px;bottom:84px;width:calc(100vw - 24px);}}",
+      P + ".sc-head{display:flex;align-items:center;gap:10px;padding:14px 14px 12px 16px;border-bottom:1px solid #EEE9E4;}",
+      P + ".sc-logo{width:32px;height:32px;border-radius:8px;object-fit:contain;background:#fff;flex:0 0 auto;}",
+      P + ".sc-title{flex:1 1 auto;font-size:16px;font-weight:700;line-height:1.25;color:#161311;}",
+      P + ".sc-x{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;color:#57534E;font-size:22px;line-height:1;}",
+      P + ".sc-x:hover{background:#F5F2EF;}",
+      P + ".sc-body{padding:14px 16px 16px;}",
+      P + ".sc-lab{display:block;font-size:13px;font-weight:600;color:#3B3632;margin:10px 0 4px;}",
+      P + ".sc-lab span{font-weight:400;color:#57534E;}",
+      P + ".sc-in{display:block;width:100%;font-size:16px;color:#161311;background:#fff;border:1px solid #CFC8C1;",
+        "border-radius:10px;padding:10px 12px;line-height:1.35;}",
+      P + "textarea.sc-in{min-height:96px;resize:vertical;}",
+      P + ".sc-in:focus{outline:none;border-color:var(--sc-fill);box-shadow:0 0 0 3px color-mix(in srgb,var(--sc-fill) 25%,transparent);}",
+      P + ".sc-err{display:block;font-size:13px;color:#9F2A0C;margin-top:4px;}",
+      P + ".sc-count{display:block;font-size:12px;color:#57534E;text-align:right;margin-top:3px;}",
+      P + ".sc-hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden;}",
+      P + ".sc-btn{display:block;width:100%;margin-top:14px;border-radius:999px;padding:12px 16px;cursor:pointer;",
+        "font-size:15px;font-weight:700;text-align:center;background:var(--sc-fill);color:var(--sc-ink);}",
+      P + ".sc-btn[disabled]{opacity:.6;cursor:default;}",
+      P + ".sc-note{font-size:14px;line-height:1.45;color:#161311;margin-top:6px;}",
+      P + ".sc-fail{font-size:14px;line-height:1.45;color:#9F2A0C;margin-top:10px;}"
+    ].join("");
+    document.head.appendChild(css);
+  }
+
+  var REST = SUPABASE_URL.replace(/\/+$/, "") + "/rest/v1/rpc/";
+  function rpc(name, body) {
+    return fetch(REST + name, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", apikey: SUPABASE_ANON_KEY,
+                 Authorization: "Bearer " + SUPABASE_ANON_KEY },
+      body: JSON.stringify(body)
+    }).then(function (r) {
+      if (!r.ok) throw new Error("http " + r.status);
+      return r.json();
+    });
+  }
+
+  var studioName = "us";
+  var colors = chatButtonColors("#161311");
+  mount.style.setProperty("--sc-fill", colors.fill);
+  mount.style.setProperty("--sc-ink", colors.ink);
+
+  var CHAT_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.9A8 8 0 1 1 21 12z"/></svg>';
+
+  var fab = el("button", "sc-fab");
+  fab.type = "button";
+  fab.innerHTML = CHAT_ICON;
+  fab.setAttribute("aria-label", "Send us a message");
+  fab.setAttribute("aria-expanded", "false");
+
+  var panel = el("div", "sc-panel");
+  panel.setAttribute("role", "dialog");
+  panel.setAttribute("aria-label", "Send a message");
+  var head = el("div", "sc-head");
+  var logo = el("img", "sc-logo");
+  logo.alt = "";
+  logo.style.display = "none";
+  var title = el("div", "sc-title", "Message us");
+  var x = el("button", "sc-x", "×");
+  x.type = "button";
+  x.setAttribute("aria-label", "Close");
+  head.appendChild(logo); head.appendChild(title); head.appendChild(x);
+  var body = el("div", "sc-body");
+  panel.appendChild(head); panel.appendChild(body);
+  mount.appendChild(panel);
+  mount.appendChild(fab);
+
+  var uid = "sc" + Math.random().toString(36).slice(2, 8);
+  function field(name, label, opt, type) {
+    var wrap = el("div");
+    var lab = el("label", "sc-lab", label);
+    if (opt) lab.appendChild(el("span", null, " (optional)"));
+    var input = type === "textarea" ? el("textarea", "sc-in") : el("input", "sc-in");
+    if (type !== "textarea") input.type = type || "text";
+    input.id = uid + name;
+    input.name = name;
+    lab.htmlFor = input.id;
+    var err = el("span", "sc-err");
+    err.id = uid + name + "e";
+    input.setAttribute("aria-describedby", err.id);
+    wrap.appendChild(lab); wrap.appendChild(input); wrap.appendChild(err);
+    return { wrap: wrap, input: input, err: err };
+  }
+
+  var form, fFirst, fEmail, fPhone, fMsg, hp, send, fail, count;
+  function renderForm() {
+    body.innerHTML = "";
+    form = el("form");
+    form.noValidate = true;
+    fFirst = field("firstName", "First name", false, "text");
+    fFirst.input.autocomplete = "given-name";
+    fEmail = field("email", "Email", false, "email");
+    fEmail.input.autocomplete = "email";
+    fPhone = field("phone", "Phone", true, "tel");
+    fPhone.input.autocomplete = "tel";
+    fMsg = field("message", "Message", false, "textarea");
+    fMsg.input.maxLength = CHAT_MAX;
+    count = el("span", "sc-count", "0 / " + CHAT_MAX);
+    fMsg.wrap.appendChild(count);
+    fMsg.input.addEventListener("input", function () { count.textContent = fMsg.input.value.length + " / " + CHAT_MAX; });
+    // The honeypot: hidden from people and screen readers, filled by bots.
+    var hpWrap = el("div", "sc-hp");
+    hpWrap.setAttribute("aria-hidden", "true");
+    hp = el("input");
+    hp.type = "text"; hp.name = "website"; hp.tabIndex = -1; hp.autocomplete = "off";
+    hpWrap.appendChild(hp);
+    send = el("button", "sc-btn", "Send");
+    send.type = "submit";
+    fail = el("p", "sc-fail");
+    fail.setAttribute("role", "alert");
+    [fFirst, fEmail, fPhone, fMsg].forEach(function (f) { form.appendChild(f.wrap); });
+    form.appendChild(hpWrap);
+    form.appendChild(send);
+    form.appendChild(fail);
+    body.appendChild(form);
+    form.addEventListener("submit", onSend);
+  }
+
+  function onSend(e) {
+    e.preventDefault();
+    fail.textContent = "";
+    var v = chatValidate({ firstName: fFirst.input.value, email: fEmail.input.value,
+                           phone: fPhone.input.value, message: fMsg.input.value });
+    var map = { firstName: fFirst, email: fEmail, phone: fPhone, message: fMsg };
+    var firstBad = null;
+    for (var k in map) {
+      var msg = v.errors[k] || "";
+      map[k].err.textContent = msg;
+      map[k].input.setAttribute("aria-invalid", msg ? "true" : "false");
+      if (msg && !firstBad) firstBad = map[k].input;
+    }
+    if (!v.ok) { firstBad.focus(); return; }
+    send.disabled = true;
+    send.textContent = "Sending…";
+    rpc("website_message_begin", {
+      p_slug: STUDIO_SLUG, p_first_name: v.value.firstName, p_email: v.value.email,
+      p_phone: v.value.phone || null, p_message: v.value.message,
+      p_page_url: String(location.href).slice(0, 500), p_honeypot: hp.value || null
+    }).then(function (res) {
+      if (res && res.ok) {
+        body.innerHTML = "";
+        chatSuccessLines(v.value.firstName, !!res.app_login).forEach(function (line) {
+          body.appendChild(el("p", "sc-note", line));
+        });
+        var again = el("button", "sc-btn", "Close");
+        again.type = "button";
+        again.addEventListener("click", function () { close(); renderForm(); });
+        body.appendChild(again);
+        again.focus();
+      } else {
+        fail.textContent = (res && res.reason) ? res.reason : chatFailureLine(CONTACT_EMAIL);
+        send.disabled = false; send.textContent = "Send";
+      }
+    }).catch(function () {
+      fail.textContent = chatFailureLine(CONTACT_EMAIL);
+      send.disabled = false; send.textContent = "Send";
+    });
+  }
+
+  function open() {
+    panel.setAttribute("data-open", "1");
+    fab.setAttribute("aria-expanded", "true");
+    var first = panel.querySelector("input,textarea,button.sc-btn");
+    if (first) first.focus();
+  }
+  function close() {
+    panel.removeAttribute("data-open");
+    fab.setAttribute("aria-expanded", "false");
+    fab.focus();
+  }
+  fab.addEventListener("click", function () { panel.getAttribute("data-open") ? close() : open(); });
+  x.addEventListener("click", close);
+  panel.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+
+  renderForm();
+
+  // Branding, read live: the studio's name, logo and accent.
+  rpc("studio_by_slug", { p_slug: STUDIO_SLUG }).then(function (rows) {
+    var s = rows && rows[0];
+    if (!s) return;
+    studioName = s.name || studioName;
+    title.textContent = "Message " + studioName;
+    fab.setAttribute("aria-label", "Message " + studioName);
+    panel.setAttribute("aria-label", "Message " + studioName);
+    colors = chatButtonColors(s.accent_color);
+    mount.style.setProperty("--sc-fill", colors.fill);
+    mount.style.setProperty("--sc-ink", colors.ink);
+    if (s.logo_url) { logo.src = s.logo_url; logo.style.display = "block"; }
+  }).catch(function () { /* the widget still works with the neutral colours */ });
+})();
+</script>

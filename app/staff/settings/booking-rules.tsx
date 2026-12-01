@@ -73,8 +73,9 @@ export default function BookingRulesPanel({
           Booking closes
         </label>
         <p className="mt-0.5 text-[12px] leading-[18px] text-ink-3">
-          After this point members can&rsquo;t book or join the waitlist for that class.
-          0 means they can book until it starts.
+          After this point members can&rsquo;t book or join the waitlist for that class, and the
+          Book button reads &ldquo;Booking closed&rdquo;. 0 lets members book until the class
+          starts. Staff can always add someone from the roster.
         </p>
         <div className="mt-2 flex items-center gap-2">
           <input id="booking_cutoff_minutes" name="booking_cutoff_minutes" type="number"

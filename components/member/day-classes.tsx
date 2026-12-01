@@ -11,6 +11,7 @@ import { formatMoney } from "@/lib/plans";
 import { heldUntilLine, HOLDING_LABEL } from "@/lib/checkout";
 import { needsPayOnline, PAY_ONLINE_LABEL } from "@/lib/book-row-route";
 import { haptic } from "@/lib/haptics";
+import { BOOKING_CLOSED_LABEL } from "@/lib/booking-closed";
 import type { BookResult, ActionResult, CheckInResult } from "@/app/member/actions";
 
 /**
@@ -73,7 +74,7 @@ export type Row = {
   /** Decision 22(f): the flex state chip input, or null (core, or no flex). */
   flexState?: import("@/components/member/flex-chip").FlexChipInput | null;
   /** The resolved state the server computed for this row. */
-  base: "none" | "booked" | "waiting" | "holding" | "reservationHold" | "full" | "past" | "peakBlocked" | "future";
+  base: "none" | "booked" | "waiting" | "holding" | "reservationHold" | "full" | "past" | "peakBlocked" | "future" | "closed";
   /** Decision 103(c): a reservation HOLD (pending_payment comp) expires at this
    *  instant; the row shows "Payment pending" with the minutes left. */
   holdUntil: string | null;
@@ -102,6 +103,9 @@ export type Row = {
   /** Decision 30 / booking window: for a class too far ahead to book yet, the
    *  date it opens for booking — shown instead of a Book button. */
   opensOn: string | null;
+  /** Decision 100 (c) (2): inside the booking cut-off, "Booking closed at
+   *  {time}" in studio time; null otherwise. */
+  closedLine?: string | null;
 };
 
 type Override = "booked" | "waiting" | "cancelled" | null;
@@ -207,6 +211,7 @@ export default function DayClasses({
           : state === "holding" ? HOLDING_LABEL
           : state === "waiting" ? <>You&rsquo;re #<span className="num">{r.waitlistPosition}</span> on the list</>
           : state === "past" ? "This one has started"
+          : state === "closed" ? (r.closedLine ?? "Booking closed")
           : state === "full"
             ? (r.heldSeats > 0
                 ? <>Full · <span className="num">{r.heldSeats}</span> on hold</>
@@ -242,6 +247,17 @@ export default function DayClasses({
         // not free-bookable for an eligible member (→ a muted note below).
         let freeNote = false;
         if (state === "past") action = null;
+        else if (state === "closed") {
+          // Decision 100 (c) (2): the cut-off has passed; the button says so
+          // and cannot be tapped. The status line carries the time it closed.
+          action = (
+            <button type="button" disabled aria-disabled="true"
+                    className={`m-tap ${btnW} cursor-default rounded-full px-4 text-[13px] font-bold`}
+                    style={{ background: "var(--line)", color: "var(--ink-2)" }}>
+              {BOOKING_CLOSED_LABEL}
+            </button>
+          );
+        }
         else if (state === "reservationHold") {
           // Decision 103(c): a reservation hold is "Payment pending", never
           // booked — Finish paying reopens the payment page, Cancel releases it.

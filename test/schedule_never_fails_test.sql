@@ -23,6 +23,12 @@ begin
   if coalesce(actual,false) then raise notice 'PASS  %', label;
   else raise exception 'FAIL  %  expected true, got %', label, coalesce(actual::text,'null'); end if;
 end $$;
+create or replace function expect_text(label text, actual text, want text)
+returns void language plpgsql as $$
+begin
+  if actual is not distinct from want then raise notice 'PASS  %  (got %)', label, coalesce(actual,'null');
+  else raise exception 'FAIL  %  expected %, got %', label, coalesce(want,'null'), coalesce(actual,'null'); end if;
+end $$;
 create or replace function expect_raises(label text, sql text, code text)
 returns void language plpgsql as $$
 begin
@@ -92,34 +98,59 @@ select expect_true('the rebuild refilled A',
 select expect_num('and cleared the mark', (select count(*) from public_schedule_dirty where slug = 'warm-a'), 0);
 
 -- =============================================================================
--- 3. The alarm: once an hour while failing, once on recovery.
+-- 3. The alarm (123 (b)): an email only for a real outage. Three bad checks in
+--    a row send one alert, never repeated; one recovery after an alert; a blip
+--    sends nothing; every check is recorded for 7 days.
 -- =============================================================================
 create temp table t0 as select now() as at;
+create or replace function alerts(s uuid) returns bigint language sql as $f$
+  select count(*) from notifications where studio_id = s and template_key = 'public_schedule_alert' $f$;
+create or replace function recoveries(s uuid) returns bigint language sql as $f$
+  select count(*) from notifications where studio_id = s and template_key = 'public_schedule_recovered' $f$;
 select public_schedule_alarm_record_run(:A, false, null, 'it timed out', 'http', (select at from t0)) as _;
-select expect_num('first failure: one alert',
-  (select count(*) from notifications where studio_id = :A and template_key = 'public_schedule_alert'), 1);
+select expect_num('one bad check: nothing sent', alerts(:A), 0);
 select public_schedule_alarm_record_run(:A, true, 2600, null, 'http', (select at from t0) + interval '15 minutes') as _;
-select expect_num('still failing (slow) 15 minutes later: no second alert',
-  (select count(*) from notifications where studio_id = :A and template_key = 'public_schedule_alert'), 1);
+select expect_num('two bad checks (one slow): still nothing', alerts(:A), 0);
+select public_schedule_alarm_record_run(:A, false, null, 'it timed out', 'http', (select at from t0) + interval '30 minutes') as _;
+select expect_num('the third bad check in a row sends one alert', alerts(:A), 1);
 select public_schedule_alarm_record_run(:A, false, null, 'it timed out', 'http', (select at from t0) + interval '45 minutes') as _;
-select expect_num('45 minutes in: still one alert',
-  (select count(*) from notifications where studio_id = :A and template_key = 'public_schedule_alert'), 1);
-select public_schedule_alarm_record_run(:A, false, null, 'it timed out', 'http', (select at from t0) + interval '61 minutes') as _;
-select expect_num('an hour in: a second alert',
-  (select count(*) from notifications where studio_id = :A and template_key = 'public_schedule_alert'), 2);
-select public_schedule_alarm_record_run(:A, true, 300, null, 'http', (select at from t0) + interval '75 minutes') as _;
-select expect_num('back to normal: one recovery email',
-  (select count(*) from notifications where studio_id = :A and template_key = 'public_schedule_recovered'), 1);
-select public_schedule_alarm_record_run(:A, true, 280, null, 'http', (select at from t0) + interval '90 minutes') as _;
-select expect_num('still fine: no second recovery email',
-  (select count(*) from notifications where studio_id = :A and template_key = 'public_schedule_recovered'), 1);
+select public_schedule_alarm_record_run(:A, false, null, 'it timed out', 'http', (select at from t0) + interval '95 minutes') as _;
+select public_schedule_alarm_record_run(:A, true, 3100, null, 'http', (select at from t0) + interval '150 minutes') as _;
+select expect_num('further bad checks send nothing, not even hourly', alerts(:A), 1);
+select expect_num('no recovery while it is down', recoveries(:A), 0);
+select public_schedule_alarm_record_run(:A, true, 300, null, 'http', (select at from t0) + interval '165 minutes') as _;
+select expect_num('the first good check after an alert sends one recovery', recoveries(:A), 1);
+select public_schedule_alarm_record_run(:A, true, 280, null, 'http', (select at from t0) + interval '180 minutes') as _;
+select expect_num('still fine: no second recovery', recoveries(:A), 1);
+-- A blip: one or two bad checks, then good, send nothing at all.
+select public_schedule_alarm_record_run(:A, true, 4700, null, 'http', (select at from t0) + interval '195 minutes') as _;
+select public_schedule_alarm_record_run(:A, true, 250, null, 'http', (select at from t0) + interval '210 minutes') as _;
+select public_schedule_alarm_record_run(:A, false, null, 'no answer', 'http', (select at from t0) + interval '225 minutes') as _;
+select public_schedule_alarm_record_run(:A, false, null, 'no answer', 'http', (select at from t0) + interval '240 minutes') as _;
+select public_schedule_alarm_record_run(:A, true, 260, null, 'http', (select at from t0) + interval '255 minutes') as _;
+select expect_num('a blip sends no alert', alerts(:A), 1);
+select expect_num('and no recovery', recoveries(:A), 1);
 select expect_true('the alert goes to the owner''s login',
   (select bool_and(user_id = '12300000-0000-0000-0000-0000000000f1') from notifications
     where studio_id = :A and template_key in ('public_schedule_alert','public_schedule_recovered')));
-select expect_true('health is not failing now', (select not failing from public_schedule_health where studio_id = :A));
+select expect_true('the alert reads "Your website schedule is down" and the recovery "is back"',
+  (select bool_and(case n.template_key when 'public_schedule_alert' then o.subject = 'Your website schedule is down'
+                                       else o.subject = 'Your website schedule is back' end)
+     from notifications n, render_notification(n.id) o
+    where n.studio_id = :A and n.template_key in ('public_schedule_alert','public_schedule_recovered')));
+select expect_true('health is not failing now', (select not failing and bad_streak = 0 and not alerted
+                                                  from public_schedule_health where studio_id = :A));
+select expect_num('every check is recorded', (select count(*) from public_schedule_checks where studio_id = :A), 13);
+select expect_text('the 7-day reader says ok, slow and failed',
+  (select string_agg(distinct x ->> 'result', ',' order by x ->> 'result')
+     from jsonb_array_elements(public_schedule_checks_recent(:A)) x), 'failed,ok,slow');
+select public_schedule_alarm_record_run(:A, true, 200, null, 'http', (select at from t0) + interval '8 days') as _;
+select expect_num('checks older than 7 days are dropped',
+  (select count(*) from public_schedule_checks where studio_id = :A), 1);
 -- Over 2 s counts as a failure even with HTTP 200.
 select public_schedule_alarm_record_run(:B, true, 2100, null, 'http') as _;
 select expect_true('over 2 s is a failure', (select failing from public_schedule_health where studio_id = :B));
+select expect_num('but one slow check emails nobody', alerts(:B), 0);
 
 -- Rendered with nothing left over.
 do $$
@@ -140,18 +171,20 @@ select expect_true('the sweep checks in the database when no key is stored',
 select expect_true('and records a mode', (select last_mode = 'sql' from public_schedule_health where studio_id = :A));
 
 -- =============================================================================
--- 4. Every job is service-only; anon stays fifteen.
+-- 4. Every job is service-only; anon is sixteen (Decision 125).
 -- =============================================================================
 set role authenticated;
 select set_config('request.jwt.claims', '{"sub":"12300000-0000-0000-0000-0000000000f1","role":"authenticated"}', false);
 select expect_raises('a signed-in user cannot run the warm job', 'select warm_public_schedules()', '42501');
 select expect_raises('a signed-in user cannot run the alarm', 'select sweep_public_schedule_alarm()', '42501');
+select expect_raises('a signed-in user cannot read the checks of a studio they do not run',
+  $q$select public_schedule_checks_recent('12300000-0000-0000-0000-000000000002')$q$, 'PT403');
 select expect_raises('a signed-in user cannot rebuild a studio', $q$select public_schedule_rebuild_run('warm-a')$q$, '42501');
 reset role;
 select set_config('request.jwt.claims', '', false);
-select expect_num('anon surface is exactly fifteen',
+select expect_num('anon surface is exactly sixteen',
   (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'public' and has_function_privilege('anon', p.oid, 'execute')
-      and p.proname not like 'expect\_%'), 15);
+      and p.proname not like 'expect\_%' and p.proname not in ('alerts','recoveries')), 16);
 
 select 'schedule_never_fails_test: ALL PASSED' as result;

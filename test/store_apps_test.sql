@@ -124,7 +124,7 @@ begin
 end $$;
 reset role;
 
--- === Anon surface is still EXACTLY FIFTEEN ==================================
+-- === Anon surface is still EXACTLY SIXTEEN ==================================
 do $$
 declare n int;
 begin
@@ -132,7 +132,7 @@ begin
    where ns.nspname = 'public'
      and has_function_privilege('anon', p.oid, 'execute')
      and p.proname not like 'expect\_%';
-  perform expect_num('anon surface is exactly fifteen', n::bigint, 15);
+  perform expect_num('anon surface is exactly sixteen', n::bigint, 16);
   perform expect_true('studio_by_slug is still anon',
     has_function_privilege('anon','studio_by_slug(text, boolean)','execute'));
 end $$;

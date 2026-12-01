@@ -1,4 +1,5 @@
 import { memberScreen } from "@/lib/member";
+import { bookingClosedLabelFor } from "@/lib/booking-closed-label";
 import Sheet from "@/components/member/sheet";
 import ClassDetailBody from "@/components/member/class-detail-body";
 import { loadClassDetail } from "@/app/member/class/[id]/load";
@@ -36,7 +37,8 @@ export default async function ClassSheet({ params, searchParams }: { params: { i
                        opensBeforeMin={settings.checkinOpensBefore} closesAfterMin={settings.checkinClosesAfter}
                        unpaid={data.unpaid} group={data.group} covered={data.covered}
                        waiverBlocked={waiverBlocked}
-                       seatKind={data.seatKind} cutoffMinutes={settings.cancellationCutoff} duplicateHold={data.duplicateHold} holdTime={data.holdTime}
+                       seatKind={data.seatKind} cutoffMinutes={settings.cancellationCutoff}
+                       bookingClosedLabel={bookingClosedLabelFor(data.occ.starts_at, settings.bookingCutoff, ctx.timeZone, ctx.timeFormat)} duplicateHold={data.duplicateHold} holdTime={data.holdTime}
                        deskPayAvailable={deskPayAvailable}
                        reservationHold={data.reservationHold} checkoutHold={data.checkoutHold} due={data.due}
                        reservationFeeLabel={settings.memberFeeCents > 0 ? formatMoney(settings.memberFeeCents, settings.currency) : null}

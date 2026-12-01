@@ -72,18 +72,52 @@ export async function POST(request: NextRequest) {
   }
 
   const type = event.type ?? "";
-  if (!["email.delivered", "email.bounced", "email.complained"].includes(type)) {
-    return NextResponse.json({ ok: true, ignored: type }); // other event types: nothing to do
-  }
-
-  const to = event.data?.to;
-  const email = Array.isArray(to) ? to[0] ?? null : to ?? null;
 
   const supabase = createServerClient<Database>(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     { cookies: { getAll: () => [], setAll: () => {} } },
   );
+
+  // Decision 125 (4): an email reply to a reply+{token}@ address. Off until the
+  // inbound domain and Resend receiving exist; when they do, the verified event
+  // is stored and sweep_inbound_replies puts it in its thread (matched by the
+  // token, from the member's own address, the quoted history cut).
+  if (type === "email.received") {
+    const d = (event as { data?: Record<string, unknown> }).data ?? {};
+    let text = typeof d.text === "string" ? d.text : null;
+    const emailId = typeof d.email_id === "string" ? d.email_id : null;
+    if (text == null && emailId && process.env.RESEND_API_KEY) {
+      try {
+        const r = await fetch(`https://api.resend.com/emails/receiving/${encodeURIComponent(emailId)}`,
+          { headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}` }, cache: "no-store" });
+        if (r.ok) {
+          const full = (await r.json()) as { text?: string };
+          text = typeof full.text === "string" ? full.text : null;
+        }
+      } catch { /* stored without a body; the sweep drops it */ }
+    }
+    const headers = (d.headers ?? {}) as Record<string, unknown>;
+    const { error } = await supabase.from("resend_webhook_inbox").insert({
+      event_type: "email.received",
+      provider_message_id: emailId,
+      email: typeof d.from === "string" ? d.from.slice(0, 320) : null,
+      raw: { type, data: {
+        from: d.from ?? null, to: d.to ?? null, subject: d.subject ?? null,
+        text: text ? text.slice(0, 20000) : null,
+        in_reply_to: (headers["in-reply-to"] as string | undefined) ?? (d.in_reply_to as string | undefined) ?? null,
+      } } as unknown as Database["public"]["Tables"]["resend_webhook_inbox"]["Insert"]["raw"],
+    });
+    if (error) return NextResponse.json({ error: "store failed" }, { status: 500 });
+    return NextResponse.json({ ok: true });
+  }
+
+  if (!["email.delivered", "email.bounced", "email.complained"].includes(type)) {
+    return NextResponse.json({ ok: true, ignored: type }); // other event types: nothing to do
+  }
+
+  const to = event.data?.to;
+  const email = Array.isArray(to) ? to[0] ?? null : to ?? null;
 
   const { error } = await supabase.from("resend_webhook_inbox").insert({
     event_type: type,

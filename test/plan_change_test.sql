@@ -352,9 +352,9 @@ begin
 end $$;
 
 -- The anon surface is untouched.
-select expect_num('anon surface is exactly fifteen',
+select expect_num('anon surface is exactly sixteen',
   (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'public' and has_function_privilege('anon', p.oid, 'execute')
-      and p.proname not like 'expect\_%' and p.proname not in ('as_user','msid')), 15);
+      and p.proname not like 'expect\_%' and p.proname not in ('as_user','msid')), 16);
 
 select 'plan_change_test: ALL PASSED' as result;

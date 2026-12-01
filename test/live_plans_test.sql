@@ -274,9 +274,9 @@ select expect_true('expire_lapsed_memberships_run is service-only',
   not has_function_privilege('authenticated', 'expire_lapsed_memberships_run(text,boolean)', 'execute'));
 select expect_true('member_live_plans is not anon',
   not has_function_privilege('anon', 'member_live_plans(uuid)', 'execute'));
-select expect_num('anon surface is exactly fifteen',
+select expect_num('anon surface is exactly sixteen',
   (select count(*) from pg_proc p join pg_namespace ns on ns.oid = p.pronamespace
     where ns.nspname = 'public' and has_function_privilege('anon', p.oid, 'execute')
-      and p.proname not like 'expect\_%'), 15);
+      and p.proname not like 'expect\_%'), 16);
 
 do $$ begin raise notice 'live_plans_test: all assertions passed'; end $$;

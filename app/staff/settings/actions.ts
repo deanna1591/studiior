@@ -887,6 +887,27 @@ export async function saveMessages(_prev: PlainState, fd: FormData): Promise<Pla
   };
 }
 
+export async function saveWebsiteChat(_prev: PlainState, fd: FormData): Promise<PlainState> {
+  const ctx = await getStaffContext();
+  if (!ctx) return { ok: false, message: "You are not signed in." };
+  const on = String(fd.get("website_chat_enabled") ?? "") === "on";
+  const supabase = createClient();
+  const { data, error } = await supabase.from("studio_settings")
+    .update({ website_chat_enabled: on })
+    .eq("studio_id", ctx.studioId).select("studio_id, messages_enabled");
+  if (error) return { ok: false, message: error.message };
+  if (!data?.length) return { ok: false, message: "Nothing was saved. Owners and managers only." };
+  revalidatePath("/settings/studio");
+  return {
+    ok: true,
+    message: on
+      ? (data[0].messages_enabled
+          ? "On. Paste the embed code into your website's footer and the chat button appears."
+          : "On, but member messages are off, so the widget will refuse messages until you turn them on.")
+      : "Off. The widget on your website now refuses messages.",
+  };
+}
+
 export async function saveBookingAlerts(_prev: PlainState, fd: FormData): Promise<PlainState> {
   const ctx = await getStaffContext();
   if (!ctx) return { ok: false, message: "You are not signed in." };
