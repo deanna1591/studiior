@@ -15,6 +15,7 @@ import { freeEligibleSet, whichView, nearestEligibleDay } from "@/lib/free-first
 import { formatMoney } from "@/lib/plans";
 import { listBookRoute } from "@/lib/book-row-route";
 import PhoneSheet from "@/components/member/phone-sheet";
+import SheetData from "@/components/member/sheet-data";
 
 export const dynamic = "force-dynamic";
 
@@ -30,7 +31,7 @@ export default async function Book({
 }: {
   searchParams: { d?: string; type?: string; instructor?: string; v?: string; all?: string };
 }) {
-  const { ctx, supabase, studioName, logoUrl, preset, accent, settings , openOffers, memberName, avatarUrl} = await memberScreen();
+  const { ctx, supabase, studioName, logoUrl, preset, accent, settings , openOffers, memberName, avatarUrlPromise } = await memberScreen({ deferAvatar: true });
 
   // ?d= is a day. Internally it is an OFFSET from today, which is what every
   // in-app link builds (qs() below). But a link from outside the app — a shared
@@ -105,113 +106,30 @@ export default async function Book({
   const winFrom = dayStart(new Date(), ctx.timeZone, gridFromOffset);
   const winTo = addDays(winFrom, loadWindowLen);
 
-  const [{ data: occurrences }, { data: week }, { data: types }, { data: instructors }, { data: mine },
-         { data: closures }, { data: peak }, { data: horizonRaw }, { data: holds }, { data: freeElig },
-         { data: announceRaw }, { data: freeListRaw }, { data: checkinRows }, { data: pendingRows },
-         { data: dueRows }, { data: flexRows }, { data: coverageRaw }] =
-    await Promise.all([
-      supabase
-        .from("class_occurrences")
-        .select("id, name, starts_at, ends_at, capacity, booked_count, waitlist_count, class_type_id, instructor_id, guarantee_tier, flex, instructors!instructor_id(display_name, avatar_url), class_types(image_url), class_series(guarantee_tier, flex), rooms(name), locations(latitude, longitude, self_checkin_requires_location)")
-        // A flex class the cutoff turned off is GONE here — not shown cancelled,
-        // not struck through, absent. occ_member_read already hides it from a
-        // member who never booked it; this closes the own-read path for one who
-        // did, so a not-running class leaves no trace in the bookable list.
-        .eq("status", "scheduled")
-        .gte("starts_at", winFrom.toISOString())
-        .lt("starts_at", winTo.toISOString())
-        .order("starts_at"),
-      // Just enough to put a dot under a day. Ids and times only — the strip
-      // shows presence, not counts, so nothing else is worth fetching.
-      supabase
-        .from("class_occurrences")
-        .select("id, starts_at")
-        .gte("starts_at", weekStartDay.toISOString())
-        .lt("starts_at", weekEndDay.toISOString()),
-      supabase.from("class_types").select("id, name").eq("status", "active").order("name"),
-      supabase.from("instructors").select("id, display_name").eq("status", "active").order("display_name"),
-      supabase.from("bookings")
-        .select("id, status, occurrence_id, waitlist_position")
-        .eq("member_id", ctx.memberId)
-        // Decision 68: 'attended' is still "mine" — a booking the member checked
-        // in to keeps its row so the button reads "Checked in", not "Book".
-        .in("status", ["booked", "waitlisted", "attended"]),
-      // In the same batch: "we are closed" is a different fact from "nothing is
-      // on", and a member has to be able to tell. `closures_member_read` makes
-      // the row readable — there is nothing on it a member may not see.
-      supabase.from("studio_closures")
-        .select("starts_on, ends_on, starts_at_time, ends_at_time, reason")
-        .lte("starts_on", weekEndKey).gte("ends_on", weekStartKey),
-      // Decision 24. Which of these classes are peak, and how many peak classes
-      // are left in EACH ONE'S period — both resolved in SQL, because peak-ness
-      // is a half-open comparison against a table of wall times and a period is
-      // a fixed week from the studio's own week start. A TypeScript copy of
-      // either would agree until the first studio whose week starts on Sunday.
-      //
-      // In the same batch, never a second round trip: this screen is two hops
-      // deep and has to stay that way.
-      supabase.rpc("member_peak_slots", {
-        p_studio_id: ctx.studioId,
-        p_from: winFrom.toISOString(),
-        p_to: winTo.toISOString(),
-      }),
-      // Decision 25. How far the published timetable runs. {enabled:false} for
-      // every studio that does not publish, so nothing below draws for them.
-      // In the same batch — this screen stays two hops deep.
-      supabase.rpc("timetable_horizon", { p_studio_id: ctx.studioId }),
-      // §4.2. How many seats a live waitlist offer is holding, per class. Only
-      // classes with a hold come back, so this is nothing for almost every
-      // studio. Without it a held seat shows as a free space and the row would
-      // say "Book" while book_class quietly sends the member to the waitlist.
-      // Same batch — this screen stays two hops deep.
-      supabase.rpc("occurrence_holds", {
-        p_studio_id: ctx.studioId,
-        p_from: winFrom.toISOString(),
-        p_to: winTo.toISOString(),
-      }),
-      // Decision 30. Is this member owed a free first class — so the list can
-      // say so up top, where they decide. Same batch, no extra hop.
-      supabase.rpc("free_first_eligibility", { p_studio_id: ctx.studioId, p_member_id: ctx.memberId }),
-      // Decision 27 on /book: the studio's BANNER announcements as a compact
-      // strip (the amendment — kind='banner', not pinned). Same batch.
-      supabase.rpc("member_announcements", { p_studio_id: ctx.studioId }),
-      // Decision 30 amendment: the free booker's list — only eligible classes,
-      // fullest first, with the capped ones marked. Same batch, no extra hop.
-      supabase.rpc("free_first_class_list", { p_studio_id: ctx.studioId }),
-      // Decision 68: the member's own check-ins on this day (self RLS —
-      // `checkins_self_read`, no new reader), so a booked row that was checked
-      // in — at the door, by a scan, or here — reads "Checked in". A check-in is
-      // stamped at class time, so this day's window catches it. Same batch.
-      supabase.from("check_ins")
-        .select("occurrence_id")
-        .eq("member_id", ctx.memberId)
-        .gte("checked_in_at", winFrom.toISOString())
-        .lt("checked_in_at", winTo.toISOString()),
-      // Decision 21: a booked flex class still awaiting its cutoff reads
-      // "Waiting for confirmation", not "Reserved". Decision 103(c): the same
-      // call now carries a reservation HOLD (pending_payment comp) with its
-      // expiry, so the row shows "Payment pending" rather than booked. Same
-      // batch, no extra hop.
-      supabase.rpc("member_pending_bookings", { p_studio_id: ctx.studioId }),
-      // Decision 103(d) pay-to-keep: existing free bookings that owe the fee.
-      supabase.rpc("member_reservation_dues", { p_studio_id: ctx.studioId }),
-      // Decision 22(f): each flex class's state (the count the running latch
-      // uses), so a row reads "Spots open", "{n} more to go" or "✓ Class confirmed" (22 (h)).
-      // Only flex classes come back. Same batch, no extra hop.
-      supabase.rpc("member_flex_states", {
-        p_studio_id: ctx.studioId,
-        p_from: winFrom.toISOString(),
-        p_to: winTo.toISOString(),
-      }),
-      // Decision 88 (f): which loaded classes this member is NOT covered for
-      // (member_covers_occurrence per class, in SQL) and whether they are at
-      // max_unpaid_bookings. One call for the whole window, same batch.
-      supabase.rpc("member_coverage_window", {
-        p_studio_id: ctx.studioId,
-        p_from: winFrom.toISOString(),
-        p_to: winTo.toISOString(),
-      }),
-    ]);
+  // Decision 126 item 4: ONE read for the whole list. member_book_list runs the
+  // seventeen reads this page used to make (classes, the week's dots, filters,
+  // the member's bookings and check-ins, closures, peak slots, the horizon,
+  // holds, free class eligibility and list, banners, pending, dues, flex states
+  // and coverage) inside one call, under the member's own row security, and
+  // each studio location once. The photo signing runs beside it, in the same wave.
+  const [{ data: listRaw }, avatarUrl] = await Promise.all([
+    supabase.rpc("member_book_list", {
+      p_studio_id: ctx.studioId, p_member_id: ctx.memberId,
+      p_from: winFrom.toISOString(), p_to: winTo.toISOString(),
+      p_week_from: weekStartDay.toISOString(), p_week_to: weekEndDay.toISOString(),
+      p_week_start: weekStartKey, p_week_end: weekEndKey,
+    }),
+    avatarUrlPromise,
+  ]);
+  const L = (listRaw ?? {}) as unknown as BookList;
+  const locs = L.locations ?? {};
+  const occurrences = L.occurrences
+    ? L.occurrences.map((o) => ({ ...o, locations: o.location_id ? locs[o.location_id] ?? null : null }))
+    : null;
+  const week = L.week, types = L.types, instructors = L.instructors, mine = L.mine, closures = L.closures;
+  const peak = L.peak, horizonRaw = L.horizon, holds = L.holds, freeElig = L.free_elig;
+  const announceRaw = L.announcements, freeListRaw = L.free_list, checkinRows = L.checkins;
+  const pendingRows = L.pending, dueRows = L.dues, flexRows = L.flex, coverageRaw = L.coverage;
   // Decision 88 (f). If the read fails, nothing is marked uncovered and the
   // list behaves as today (book_class remains the decision; the refusal line
   // still offers "Pay online").
@@ -500,6 +418,10 @@ export default async function Book({
       durationLabel: mins ? `${mins} min` : "",
       instructor: o.instructors?.display_name ?? null,
       coachAvatar: o.instructors?.avatar_url ?? null,
+      // Decision 126: what the class sheet paints from on the tap.
+      capacity: o.capacity, bookedCount: o.booked_count, waitlistCount: o.waitlist_count ?? null,
+      imageUrl: o.class_types?.image_url ?? null,
+      imageFocusX: o.class_types?.image_focus_x ?? null, imageFocusY: o.class_types?.image_focus_y ?? null,
       room: o.rooms?.name ?? null,
       isPeak,
       // Decision 22 amendment: a core (or always-runs) class is tinted with an
@@ -640,6 +562,11 @@ export default async function Book({
           ← Back to your free class
         </Link>
       )}
+      {/* Decision 126: the clock the sheet paints in, and the member's last
+          action (a change drops every cached sheet); the list refreshes in place
+          when the app comes back after a minute or more in the background. */}
+      <SheetData timeZone={ctx.timeZone} timeFormat={ctx.timeFormat}
+                 waitlistEnabled={settings.waitlistEnabled} version={L.last_action ?? null} />
       <BookWeek
         bundles={bundles}
         initialOffset={offset}
@@ -670,3 +597,36 @@ export default async function Book({
     </MemberShell>
   );
 }
+
+/** Decision 126: what member_book_list returns (the shapes the seventeen reads had). */
+type BookOcc = {
+  id: string; name: string; starts_at: string; ends_at: string | null; capacity: number;
+  booked_count: number; waitlist_count: number | null; class_type_id: string | null;
+  instructor_id: string | null; guarantee_tier: string | null; flex: boolean | null;
+  location_id: string | null;
+  instructors: { display_name: string; avatar_url: string | null } | null;
+  class_types: { image_url: string | null; image_focus_x: number | null; image_focus_y: number | null } | null;
+  class_series: { guarantee_tier: string | null; flex: boolean | null } | null;
+  rooms: { name: string | null } | null;
+};
+type BookList = {
+  occurrences: BookOcc[] | null;
+  locations: Record<string, { latitude: number | null; longitude: number | null; self_checkin_requires_location: boolean }> | null;
+  week: { id: string; starts_at: string }[] | null;
+  types: { id: string; name: string }[] | null;
+  instructors: { id: string; display_name: string }[] | null;
+  mine: { id: string; status: string; occurrence_id: string; waitlist_position: number | null }[] | null;
+  closures: { starts_on: string; ends_on: string; starts_at_time: string | null; ends_at_time: string | null; reason: string }[] | null;
+  peak: { occurrence_id: string; is_peak: boolean; remaining: number | null; allowance: number; period_start: string; period_end: string }[] | null;
+  horizon: unknown;
+  holds: { occurrence_id: string; held: number }[] | null;
+  free_elig: unknown;
+  announcements: unknown;
+  free_list: unknown;
+  checkins: { occurrence_id: string }[] | null;
+  pending: unknown;
+  dues: unknown;
+  flex: unknown;
+  coverage: unknown;
+  last_action: string | null;
+};

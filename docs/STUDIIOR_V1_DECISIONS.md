@@ -1153,6 +1153,103 @@ Build note (Step 17): the website alert to the owner is its own template key, we
 
 ---
 
+## 126 — The member app opens a class instantly (recorded 1 Dec 2026)
+
+Tapping a class in the member app opens its sheet at once, on the first tap, from anywhere on the card. The detail that needs the server fills in behind it, in one call. The Book list, Home and My plan each load in at most two requests. Nothing a member sees changes except the speed.
+
+- **0. The whole card opens the class.**
+  - Today only the card's outer margin (about 31% of it) opens the class. The block holding the time, name, coach and photo sits on top of the link and swallows the tap, so a member tapping the class name gets nothing and taps again.
+  - The text block no longer takes taps. The whole card opens the class, and the Book, Reserved and Check in buttons on the card keep working as buttons.
+  - A node test proves the link covers the card everywhere except the action button.
+- **1. Optimistic sheet.**
+  - Tapping a class opens the sheet at once from data the list already has: name, time, coach, chip, places left, class photo, and the "Book this class" area as a placeholder. There is no server round trip before first paint.
+  - The detail that needs the server (the member's booking state, free class, guest, holds, dues, waiver, coverage) fills in when it arrives.
+  - Until then the primary button is disabled with a quiet "Checking your booking…" line. There is never a spinner over the whole sheet.
+  - A second tap while loading never duplicates work.
+  - A deep link or refresh of /class/{id} renders the full page from the server, as today.
+- **2. One call for the sheet.**
+  - loadClassDetail's 15 reads, current_waiver and the bootstrap fields the sheet uses become one RPC, member_class_sheet(p_occurrence_id).
+  - It is SECURITY DEFINER for the signed-in member only, never anon. It answers only for the caller's own member row in the occurrence's studio and returns nothing for a class the member cannot see (the same answer for "not found" and "not visible", as today).
+  - It returns one JSON with everything the sheet needs.
+  - It skips branches that cannot apply:
+    - no free first class eligibility for a member with a live plan;
+    - no group lookup unless the member holds a group plan;
+    - no guest lookup when guests are off.
+  - Its answers come from the same functions the 15 reads use (member_covers_occurrence, flex_deadline_for, free_first_eligibility, member_pending_bookings, member_reservation_dues, member_flex_states, current_waiver), called inside, so the sheet and book_class cannot disagree.
+  - Target: under 150 ms server time on hosted for a Reform member.
+- **3. Cache.**
+  - The sheet payload for a class is kept on the client for the session, keyed by occurrence id and the member's last action.
+  - It is dropped on any booking, cancel, hold or purchase.
+  - The sheet's optimistic first paint reuses the Book list's own data, so going back and tapping another class is instant.
+- **4. The Book list and week view in two requests.**
+  - member_bootstrap and one list read, member_book_list(p_from, p_to), are the only server calls per render. member_book_list returns the classes, the member's bookings, check-ins, holds, flex states, peak slots, coverage (88 (f)'s batched read), the free class list, closures, the horizon and banners, in one JSON.
+  - The list sends only what a row draws. The studio's location and coordinates are sent once, not once per class.
+  - The coach photo signing joins the same wave rather than running before it.
+- **5. Row security costs one lookup, not one per row.**
+  - Today a member's read of their own rows costs about 40 to 50 ms each on hosted. Each staff write rule written as a FOR ALL policy (members_desk_write, bookings_desk_write, occ_manager_write and the like) is also a read rule, so is_desk_up or is_manager_up runs once for every row of the table. Each member-self rule then looks the member up through members' own rules, which scans every member.
+  - Every such rule is rewritten in the auth_staff_studios() shape so it is worked out once per query, not per row:
+    - is_manager_up(studio_id) becomes studio_id in (select auth_manager_studios());
+    - is_desk_up(studio_id) becomes studio_id in (select auth_desk_studios());
+    - member_id in (select id from members where user_id = auth.uid()) becomes member_id in (select auth_member_ids()).
+  - Each rule lets through exactly the same rows as today. A parity test compares the rows a member, an instructor, front desk, a manager and a stranger can read, table by table, before and after.
+  - The new helpers are SECURITY DEFINER, closed to anon, and null-safe (an empty set, never null).
+- **6. Home and My plan.**
+  - Home's "next classes" read (about 340 ms on hosted today, almost all row security) and My plan's catalogue read get the 5 fix and nothing else.
+  - Home and My plan keep their screens and their single wave of reads. No new RPC for either in this step.
+- **7. Resume.**
+  - In standalone mode, coming back from the background never reloads the route. The last Book list stays on screen and only the list data refreshes in place.
+  - Today nothing in the app reloads on resume (STEP 0): the page stays, and the only request is the version check. A full reload on resume happens only when the phone itself has dropped the page from memory, and then the whole route is fetched and rendered on the server.
+  - So the fix for that case is 4 and 5: the cold Book list is two requests with row security worked out once. The service worker keeps Decision 82's rule that no navigation or personal data is ever cached.
+  - On resume the Book list refreshes its data in place (the list read only, never the route) when it has been in the background for more than 60 seconds.
+- **8. Bundle.**
+  - The class sheet route loads no module it does not use.
+  - The class photo is served sized for the sheet.
+  - Nothing above 200 KB gzipped loads on the Book route. Today it is 111 KB.
+- **9. Performance guard.**
+  - The Decision 123 performance suite gains three checks as authenticated on the realistic studio:
+    - member_class_sheet under 150 ms;
+    - member_book_list under 300 ms;
+    - a member's read of their own bookings under 20 ms (the 5 fix).
+  - A node test on the sheet component proves first paint needs no fetched data.
+  - A node test proves the class card's link covers the card.
+  - scripts/live-check.sh also times member_class_sheet on hosted for one Reform class: as a Reform member inside a rolled-back transaction (no member password is used), under 400 ms wall from the Mac.
+- **10. Targets, measured the same way as STEP 0.**
+  - Tap to first paint under 100 ms on Fast 4G and Slow 4G.
+  - Book button enabled under 1.0 s on Fast 4G and under 2.0 s on Slow 4G.
+  - Resume to interactive under 1.0 s.
+  - Before and after are reported side by side. A target that is missed is reported with the reason, never lowered.
+- **11. Nothing else changes.**
+  - Same sheet, same words, same chips, same buttons.
+  - No new anon function: the anon surface stays sixteen.
+
+Today (STEP 0, 1 Dec):
+
+- **The card.** On every class card the text block sits above the link that opens the class. Sampling each card on a 4 px grid, 31 to 32% of the card opens the class; the time, name, coach and photo open nothing. That is the "several taps". It has been so since the card was last reshaped (Step 6, gift cards).
+- **One tap today, as a Reform member on hosted (rolled back):**
+  - Three serial waves before the sheet can render: member_bootstrap (plus the photo signing), then 15 reads in parallel, then current_waiver.
+  - Warm server time for each read: bootstrap 3 to 5 ms; occurrence 3 to 5; booking 40 to 44; payments-paid 83 to 88; free first eligibility 31 to 33; holds 2 to 5; every other read under 2 ms. The parallel wave is as slow as its slowest read, about 85 ms. Cold, the first pass sums to 538 ms (bootstrap 127, free first eligibility 179).
+  - The booking and payment reads are slow because of row security, not data: a member's lookup of their own member row costs about 50 ms under row security against 0.05 ms without it (is_desk_up runs for every one of Reform's 291 members). 31 member-self rules on 29 tables pay it, and each FOR ALL staff rule adds is_desk_up or is_manager_up per row.
+- **The Book list today:** member_bootstrap, the photo signing, then 17 reads in one parallel wave. Warm, the slowest are the class read (414 to 424 ms for 326 classes over 120 days, 292 KB of JSON) and the flex states (288 to 295 ms), then the week dots (176 ms) and coverage (61 ms). Nearly all of the class read is row security: occ_member_own_read joins members once per class.
+- **Home today:** bootstrap, then 16 reads, then reservation dues. The "next classes" read takes 338 to 345 ms for 3 rows (row security over 960 rows); the rest are under 95 ms. **My plan today:** bootstrap, then 12 reads, then plan_sold_states. Slowest: the catalogue (80 ms), memberships (40 ms), free first eligibility (31 ms).
+- **Tap to sheet, headless Chrome at 390 px, 4x CPU slowdown, standalone display mode, local production build against the local seed** (tapping the part of the card that works). Fast 4G: first paint cold min 233, median 238, max 260 ms; warm 227, 233, 281 ms. Slow 4G: cold 638, 642, 649 ms; warm 635, 642, 668 ms. The Book button appears in the same frame as the sheet, because the sheet waits for the server. These numbers leave out hosted's server time (the waves above, plus the Vercel to Ohio hops), which a member on the real app also waits for.
+- **Book list interactive (cold load):** Fast 4G 795 ms, Slow 4G 3,031 ms.
+- **Resume:** frozen for 2 minutes and resumed, the page did not navigate. The only requests were the version check (540 bytes) and a card was tappable in 13 to 14 ms. A full reload, which is what the phone does if it has dropped the page, became interactive in 328 ms (Fast 4G) and 721 ms (Slow 4G) locally, plus hosted's server time.
+- **Bundles (gzipped):** Book route 111 KB, class sheet 102 KB, Home 103 KB, My plan 102 KB. 84 KB of each is the shared React and Next framework. The largest page chunk is Book's own at 11 KB. Nothing near 200 KB; the class sheet loads nothing it does not use beyond the shared member chunks.
+
+Build notes (Step 18, 1 Dec 2026):
+
+- **2, free first class eligibility.** The skip runs only when the answer is certain: the studio has the free first class on and the member holds no booking or attendance there. A member with a live plan but no booking is still eligible under free_first_eligibility_run today, so skipping on "has a live plan" alone would have changed what that member sees, against item 11. Every plan holder who has booked anything is skipped.
+- **4, member_book_list(studio, member, from, to, week from, week to, week start, week end)** is SECURITY INVOKER. Every read inside it runs under the member's own row security, exactly as the seventeen separate reads did, and each function it calls keeps its own guard.
+- **4b, the flex states in one query.** member_flex_states called occurrence_guarantee_run, occurrence_paid_count_run and occurrence_member_visible_run once per class: about 290 ms on hosted for the Book list's 326 classes, and 66 of member_book_list's 170 ms locally. It is now one set-based query: same signature, guard, filters and output, with the studio settings read once. test/schedule_perf_test.sql asserts the batched states equal occurrence_flex_state_run for every class in a 120-day range, with plan seats, paid and unpaid drop-ins, a flex series, core and flex overrides, the latch and commit stamps, and hidden unstaffed classes. Dropping the unpaid drop-in rule makes that check fail. On the 300-member test studio the flex read fell from 66 to about 17 ms, and member_book_list for 120 days runs at 108 to 118 ms, under its 300 ms bar.
+- **The reservation fee fixture.** test/reservation_fee_test.sql put five classes on a literal date, 5 December 2026, in the rooms its "now + 3 days" classes use. On 1 December the two met. They are anchored to the studio's own day + 10 now (test only).
+- **5.** 146 rules on 97 tables were rewritten, generated from pg_policies (local and hosted carried the identical 222 rules). test/rls_parity_test.sql reads all 97 tables as eight people (a member, a second member, a member of another studio, an instructor, front desk, a manager, an owner and a stranger) and runs 18 writes as each, under the new rules and then the old ones put back. All 776 reads and 144 writes match. Widening one helper by one role makes it fail with 22 differences.
+- **8.** Class photos are already shrunk to at most 800 px when uploaded (the 27 Oct egress fix), so the sheet's photo is already sized for it. The sheet's code loads while the browser is idle after the page is up, not with the page.
+- **9, live check.** The class sheet is timed as server time, as a Reform member inside a rolled-back transaction, under 400 ms. A wall time from the Mac needs a member's own token over HTTP, which the check does not hold, so it is not measured.
+
+**Status:** built in Step 18. **Amends:** Decision 22 (h) (the class card), 88 (f) (coverage comes with the list), 82 (the service worker), 123 (the performance suite and the live check). Deanna, 1 Dec 2026.
+
+---
+
 ## 123 (b) — The alarm emails only for a real outage (amendment, recorded 1 Dec 2026)
 
 1. **Every check is recorded.** The 15-minute check keeps running at :07, :22, :37 and :52. It records each result (time, ok or failed or slow, duration, error) for 7 days.

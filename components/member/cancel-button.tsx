@@ -1,4 +1,5 @@
 "use client";
+import { memberChanged } from "@/lib/member-changed";
 
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -61,7 +62,7 @@ export default function CancelButton({
       setDone(res);
       haptic(res.ok ? "success" : "warning");
       // Let the sentence land, then bring the view in line.
-      if (res.ok) setTimeout(() => router.refresh(), 1900);
+      if (res.ok) setTimeout(() => (memberChanged(), router.refresh()), 1900);
     });
   }
 

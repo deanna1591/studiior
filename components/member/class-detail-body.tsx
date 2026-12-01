@@ -19,6 +19,7 @@ import { fmtTime, fmtDayLong, fmtDeadlineShort } from "@/lib/time";
 import { heldUntilLine, HOLDING_LABEL } from "@/lib/checkout";
 import { BOOKING_CLOSED_LABEL } from "@/lib/booking-closed";
 import { HoldCountdown, PaymentPendingActions } from "@/components/member/payment-pending";
+import { CHECKING_LINE } from "@/lib/sheet-seed";
 
 /**
  * One class, in full — the body shared by the full page (`/class/[id]`) and the
@@ -61,6 +62,7 @@ export default function ClassDetailBody({
   unpaid = false, group = null, deskPayAvailable = true, covered = true, waiverBlocked = false,
   seatKind = "unlimited", cutoffMinutes = 720, bookingClosedLabel = null, duplicateHold = false, holdTime = null,
   reservationFeeLabel = null, creditCoversFee = false, reservationHold = null, checkoutHold = null, due = null,
+  checking = false,
 }: {
   occ: DetailOccurrence;
   type: DetailType;
@@ -125,6 +127,10 @@ export default function ClassDetailBody({
   /** Decision 103(d) pay-to-keep: this booked free seat owes the fee. Shows
    *  "Booked, {fee} due by {deadline}" + a Pay button, above the flex line. */
   due?: { feeCents: number } | null;
+  /** Decision 126: the sheet opened from the list's own data and the member's
+   *  booking state has not arrived yet. The action card shows a disabled
+   *  button with a quiet "Checking your booking…" line; nothing else waits. */
+  checking?: boolean;
 }) {
   const spaces = occ.capacity - occ.booked_count;
   const full = spaces <= 0;
@@ -230,7 +236,16 @@ export default function ClassDetailBody({
         </p>
       )}
 
-      {reservationHold ? (
+      {checking ? (
+        <div className="m-card mt-4 p-4" data-testid="sheet-checking">
+          <p className="m-sub mb-3 text-ink-2">{CHECKING_LINE}</p>
+          <button type="button" disabled aria-disabled="true"
+                  className="m-action flex w-full cursor-default items-center justify-center rounded-xl text-[16px] font-semibold"
+                  style={{ ...accentSolid(), opacity: 0.55 }}>
+            Book this class
+          </button>
+        </div>
+      ) : reservationHold ? (
         /* Decision 103(c): a reservation hold is "Payment pending", never
            booked. The seat holds while the member pays the fee; Finish paying
            reopens the payment page, Cancel releases it at once. When the sweep
@@ -460,7 +475,7 @@ export default function ClassDetailBody({
 
       {/* Decision 98: a free class re-flagged as a duplicate — the paid-or-lose
           line + checkout button, with its own deadline. */}
-      {duplicateHold && !past && (
+      {!checking && duplicateHold && !past && (
         <DuplicateHold occurrenceId={occ.id} className={occ.name} holdTime={holdTime} />
       )}
 
@@ -468,7 +483,7 @@ export default function ClassDetailBody({
           (Decision 73b's /account/plan path is replaced by it), where buying any
           plan settles this held booking through the Xendit rail on activation;
           "pay at the desk" is informational. */}
-      {unpaid && !past && (
+      {!checking && unpaid && !past && (
         <div className="m-card mt-3 p-4">
           <p className="text-[15px] font-medium leading-5 text-ink">This booking isn&rsquo;t paid yet</p>
           <p className="m-sub mt-1 text-ink-2">
@@ -503,7 +518,7 @@ export default function ClassDetailBody({
         </Link>
       )}
 
-      {guest?.enabled && !past && !isWaitlisted && (
+      {!checking && guest?.enabled && !past && !isWaitlisted && (
         <GuestInvite occurrenceId={occ.id} canInvite={guest.canInvite} />
       )}
 

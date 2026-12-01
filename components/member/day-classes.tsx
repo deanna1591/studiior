@@ -1,4 +1,5 @@
 "use client";
+import type { SheetSeed } from "@/lib/sheet-seed";
 
 import { Fragment, useState, useTransition } from "react";
 import Link from "next/link";
@@ -67,6 +68,13 @@ export type Row = {
   instructor: string | null;
   coachAvatar?: string | null;
   room: string | null;
+  /** Decision 126: the sheet paints from these the moment the card is tapped. */
+  capacity?: number;
+  bookedCount?: number;
+  waitlistCount?: number | null;
+  imageUrl?: string | null;
+  imageFocusX?: number | null;
+  imageFocusY?: number | null;
   isPeak: boolean;
   /** Decision 22 amendment: a core (or always-runs) class, tinted with an
    *  "Always runs" chip, only when the studio runs guarantees. */
@@ -445,6 +453,7 @@ export default function DayClasses({
               alwaysRuns={r.alwaysRuns}
               flexState={r.flexState ?? null}
               spots={state === "past" ? null : r.spaces}
+              seed={seedOf(r)}
             />
             {freeNote && (
               <li className="m-micro list-none px-3 pb-1 pt-0.5 text-ink-3" aria-hidden>
@@ -456,4 +465,15 @@ export default function DayClasses({
       })}
     </ul>
   );
+}
+
+/** Decision 126: a row as the class sheet's first paint. */
+function seedOf(r: Row): SheetSeed {
+  return {
+    id: r.id, name: r.name, starts_at: r.startsAt, ends_at: r.endsAt,
+    capacity: r.capacity ?? 0, booked_count: r.bookedCount ?? 0, waitlist_count: r.waitlistCount ?? null,
+    room: r.room, instructor: r.instructor, coach_avatar: r.coachAvatar ?? null,
+    image_url: r.imageUrl ?? null, image_focus_x: r.imageFocusX ?? null, image_focus_y: r.imageFocusY ?? null,
+    always_runs: r.alwaysRuns, flex_state: r.flexState ?? null,
+  };
 }

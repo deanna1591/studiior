@@ -1,4 +1,5 @@
-import Link from "next/link";
+import SheetLink from "@/components/member/sheet-link";
+import type { SheetSeed } from "@/lib/sheet-seed";
 import Avatar from "@/components/member/avatar";
 import { ChipView, classChipFor, type FlexChipInput } from "@/components/member/flex-chip";
 
@@ -27,8 +28,11 @@ export default function ClassCard({
   href, startLabel, endLabel, durationLabel, name, instructor, room,
   statusLabel, statusTone = "quiet", action, dimmed = false, booked = false, tag = null,
   alwaysRuns = false, stackAction = false, extraLine = null, coachAvatar = null, flexState = null, spots = null,
+  seed = null,
 }: {
   href: string;
+  /** Decision 126: what the sheet paints from the moment this card is tapped. */
+  seed?: SheetSeed | null;
   /** "06:30" — the start alone, in the studio's zone. */
   startLabel: string;
   /** "07:20" — the end, set small beneath it. The mockup puts AM/PM here;
@@ -89,11 +93,13 @@ export default function ClassCard({
       <span aria-hidden
             className="pointer-events-none absolute inset-y-0 left-0 w-1 rounded-r"
             style={{ background: muted ? "var(--line-2)" : "var(--accent-solid)" }} />
-      <Link href={href} className="absolute inset-0" aria-label={`Open ${name}`}>
+      <SheetLink href={href} seed={seed} label={`Open ${name}`}>
         <span className="sr-only">Open {name}</span>
-      </Link>
+      </SheetLink>
 
-      <div className="relative flex items-start gap-3">
+      {/* Decision 126 item 0: the text block takes no taps, so a tap anywhere on
+          the card reaches the link underneath; the action keeps its own layer. */}
+      <div className="pointer-events-none relative flex items-start gap-3">
         <div className="pointer-events-none min-w-0 flex-1">
           {/* The time on its own line, growing with the text. */}
           <p className="num m-time-lg text-ink">

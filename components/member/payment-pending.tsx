@@ -1,4 +1,5 @@
 "use client";
+import { memberChanged } from "@/lib/member-changed";
 
 import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
@@ -53,7 +54,7 @@ export function PaymentPendingActions({
       const fd = new FormData();
       fd.set("booking_id", bookingId);
       await cancelBooking(null as unknown as ActionResult, fd);
-      router.refresh();
+      (memberChanged(), router.refresh());
     });
   }
   return (

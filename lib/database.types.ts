@@ -10108,7 +10108,11 @@ export type Database = {
         }
         Returns: string
       }
+      auth_desk_studios: { Args: never; Returns: string[] }
       auth_instructor_id: { Args: { target: string }; Returns: string }
+      auth_manager_studios: { Args: never; Returns: string[] }
+      auth_member_ids: { Args: never; Returns: string[] }
+      auth_member_live_studios: { Args: never; Returns: string[] }
       auth_member_studios: { Args: never; Returns: string[] }
       auth_participates_in: {
         Args: { p_challenge_id: string }
@@ -11681,6 +11685,19 @@ export type Database = {
       }
       member_announcements: { Args: { p_studio_id: string }; Returns: Json }
       member_app_domain: { Args: never; Returns: string }
+      member_book_list: {
+        Args: {
+          p_from: string
+          p_member_id: string
+          p_studio_id: string
+          p_to: string
+          p_week_end: string
+          p_week_from: string
+          p_week_start: string
+          p_week_to: string
+        }
+        Returns: Json
+      }
       member_booking_window_days: {
         Args: { p_member_id: string }
         Returns: number
@@ -11763,6 +11780,7 @@ export type Database = {
         Returns: Json
       }
       member_class_ics: { Args: { p_occurrence_id: string }; Returns: string }
+      member_class_sheet: { Args: { p_occurrence_id: string }; Returns: Json }
       member_coaches: {
         Args: { p_studio_id: string }
         Returns: {

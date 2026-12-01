@@ -33,8 +33,12 @@ test("the reservation sentences and fallback are the recorded ones, with no em d
 });
 
 test("every member surface that picks free-or-reserve reads memberFeeCents, never the studio fee alone", () => {
-  for (const f of ["app/member/book/page.tsx", "app/member/class/[id]/page.tsx",
-                   "app/member/@modal/(.)class/[id]/page.tsx", "app/member/page.tsx",
+  // Decision 126: the class page and the class sheet build their props in ONE
+  // place, lib/class-sheet-data.ts, which applies memberFeeCents itself.
+  const sheet = readFileSync(new URL("../lib/class-sheet-data.ts", import.meta.url), "utf8");
+  assert.match(sheet, /const feeCents = memberFeeCents\(\{ reservationFeeCents: b\.free_first_reservation_fee_cents/);
+  assert.match(sheet, /reservationFeeLabel: feeCents > 0 \? formatMoney\(feeCents/);
+  for (const f of ["app/member/book/page.tsx", "app/member/page.tsx",
                    "app/member/reserve/[occurrenceId]/page.tsx"]) {
     const s = readFileSync(new URL("../" + f, import.meta.url), "utf8");
     assert.ok(s.includes("settings.memberFeeCents"), f + " reads memberFeeCents");

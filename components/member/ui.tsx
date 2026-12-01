@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
+import { memberChanged } from "@/lib/member-changed";
 import { accentSolid } from "@/lib/accent-pair";
 import { useFormState, useFormStatus } from "react-dom";
 import type { ActionResult, BookResult } from "@/app/member/actions";
@@ -145,6 +146,8 @@ export function BookForm({
   confirm?: string;
 }) {
   const [state, run] = useFormState<BookResult, FormData>(action, null);
+  // Decision 126: a booking made here drops the cached class sheet.
+  useEffect(() => { if (state?.ok) memberChanged(); }, [state]);
   return (
     <form
       action={run}

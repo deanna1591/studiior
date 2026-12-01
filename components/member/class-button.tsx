@@ -1,4 +1,5 @@
 "use client";
+import { memberChanged } from "@/lib/member-changed";
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { accentSolid } from "@/lib/accent-pair";
@@ -118,7 +119,7 @@ export default function ClassButton({
         setMsg(res.message);
         haptic("warning");
       } else {
-        router.refresh();
+        (memberChanged(), router.refresh());
         setOptimistic(null);
       }
     });
@@ -131,7 +132,7 @@ export default function ClassButton({
       if (r?.ok) {
         setOptimistic("checked_in");
         haptic("success");
-        router.refresh();
+        (memberChanged(), router.refresh());
       } else {
         busy.current = false;
         setMsg(r?.message ?? "You couldn't be checked in. Show your code at the desk.");

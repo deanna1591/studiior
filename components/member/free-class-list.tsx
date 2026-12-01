@@ -211,6 +211,11 @@ export default function FreeClassList({
                 alwaysRuns={tier.alwaysRuns}
                 flexState={tier.flexState}
                 spots={c.free_bookable && !isBooked ? left : null}
+                seed={{ id: c.occurrence_id, name: c.name, starts_at: c.starts_at, ends_at: end,
+                        capacity: c.capacity, booked_count: c.headcount, waitlist_count: null,
+                        room: c.room_name, instructor: c.instructor_first, coach_avatar: c.instructor_avatar,
+                        image_url: null, image_focus_x: null, image_focus_y: null,
+                        always_runs: tier.alwaysRuns, flex_state: tier.flexState }}
               />
             );
           })}

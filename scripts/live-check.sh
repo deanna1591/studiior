@@ -59,5 +59,33 @@ commit;" 2>/dev/null | python3 -c 'import re,sys; m=re.findall(r"Execution Time[
   echo "call $i (cold, cache cleared): HTTP $code in ${t}s, found=$found, new connections=$conns, TLS done at ${tls}s"
   if [ "$code" != "200" ] || [ "$found" != "True" ] || ! lt "$t" "$WALL_LIMIT_S"; then fail=1; fi
 done
+
+# Decision 126 (9): the class sheet's one call, timed on hosted for one Reform
+# class, as a Reform member, inside a transaction that is rolled back (no member
+# password or token is used; the role and claims are set in the transaction).
+# The bar is 400 ms of server time. A wall time from the Mac needs a member's
+# own token over HTTP, which this check does not hold, so it is not measured.
+SHEET_LIMIT_MS="400"
+for i in 1 2; do
+  sms=$(supabase db query --linked --output-format json "
+begin;
+select set_config('request.jwt.claims', json_build_object('sub', m.user_id, 'role', 'authenticated')::text, true)
+  from members m join studios s on s.id = m.studio_id
+ where s.slug = '$SLUG' and m.user_id is not null and m.deleted_at is null
+   and not exists (select 1 from studio_staff ss where ss.user_id = m.user_id)
+ order by m.created_at limit 1;
+select set_config('sheet.occ', (select o.id::text from class_occurrences o join studios s on s.id = o.studio_id
+  where s.slug = '$SLUG' and o.status = 'scheduled' and not o.is_private and o.starts_at > now()
+  order by o.starts_at limit 1), true);
+set local role authenticated;
+set local statement_timeout = '8s';
+explain (analyze, format json) select member_class_sheet(current_setting('sheet.occ')::uuid);
+rollback;" 2>/dev/null | python3 -c 'import re,sys; m=re.findall(r"Execution Time[^0-9]*([0-9.]+)", sys.stdin.read()); print(m[0] if m else "")')
+  if [ -z "$sms" ]; then echo "sheet $i: could not time member_class_sheet"; fail=1;
+  else
+    echo "sheet $i (member_class_sheet as a Reform member, server): ${sms} ms"
+    lt "$sms" "$SHEET_LIMIT_MS" || fail=1
+  fi
+done
 if [ $fail -ne 0 ]; then echo "LIVE CHECK FAILED: STOP and report."; exit 1; fi
-echo "LIVE CHECK OK (server < ${SERVER_LIMIT_MS} ms, wall < ${WALL_LIMIT_S} s)"
+echo "LIVE CHECK OK (server < ${SERVER_LIMIT_MS} ms, wall < ${WALL_LIMIT_S} s, class sheet < ${SHEET_LIMIT_MS} ms)"

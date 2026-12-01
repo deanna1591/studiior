@@ -6,6 +6,7 @@ import { currentSlug } from "@/lib/tenant";
 import { accentRamp, neutralAccent, type PresetKey } from "@/lib/theme";
 import { iconVersion } from "@/lib/pwa";
 import RegisterSW from "@/components/member/register-sw";
+import ClassSheetHost from "@/components/member/class-sheet-host-lazy";
 import type { Database } from "@/lib/database.types";
 
 /**
@@ -77,7 +78,7 @@ export async function generateViewport(): Promise<Viewport> {
   return { themeColor: accentRamp(accent, preset).fill };
 }
 
-export default function MemberLayout({
+export default async function MemberLayout({
   children, modal,
 }: {
   children: React.ReactNode;
@@ -87,6 +88,11 @@ export default function MemberLayout({
       page and this slot is its `default` (null). */
   modal: React.ReactNode;
 }) {
+  // Decision 126: the class sheet is drawn here, themed as the studio, so a tap
+  // paints it at once. studioForSlug is the same cached read the metadata made.
+  const slug = currentSlug();
+  const studio = slug ? await studioForSlug(slug) : null;
+  const preset = ((studio?.theme_preset ?? "warm") as PresetKey);
   return (
     <>
       {/* Decision 82: the member-host service worker — member + instructor pages
@@ -94,6 +100,7 @@ export default function MemberLayout({
       <RegisterSW />
       {children}
       {modal}
+      <ClassSheetHost preset={preset} accent={studio?.accent_color ?? null} />
     </>
   );
 }

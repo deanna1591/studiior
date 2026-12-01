@@ -37,7 +37,7 @@ select ('123f0000-0000-0000-0000-0000000001' || lpad(i::text, 2, '0'))::uuid, :S
 insert into members (id, studio_id, first_name, last_name, email, status, user_id)
 select ('123f0000-0000-0000-0000-00000000a' || lpad(i::text, 3, '0'))::uuid, :S, 'Member', i::text,
        '123f-' || i || '@example.com', 'active', case when i = 1 then :UM::uuid end
-  from generate_series(1, 40) i;
+  from generate_series(1, 300) i;  -- Decision 126: about as many members as Reform (291)
 insert into membership_plans (id, studio_id, name, type, price_cents, currency, billing_interval, visibility, status)
 values ('123f0000-0000-0000-0000-000000000201',:S,'Unlimited','recurring',900000,'PHP','month','public','active');
 select activate_purchase(:S, '123f0000-0000-0000-0000-00000000a001', '123f0000-0000-0000-0000-000000000201', 900000, 'PHP') as _;
@@ -141,6 +141,11 @@ select perf_time('Book list: the member''s bookings', $q$
 select perf_time('Book list: member_peak_slots', $q$select * from member_peak_slots('123f0000-0000-0000-0000-000000000001', now(), now() + interval '7 days')$q$);
 select perf_time('Book list: occurrence_holds', $q$select * from occurrence_holds('123f0000-0000-0000-0000-000000000001', now(), now() + interval '7 days')$q$);
 select perf_time('Book list: member_flex_states', $q$select * from member_flex_states('123f0000-0000-0000-0000-000000000001', now(), now() + interval '7 days')$q$);
+-- Decision 126: the one sheet call, the one list call, and a member's read of
+-- their own rows (row security worked out once, not once per member).
+select perf_time('member_class_sheet', $q$select member_class_sheet((select id from class_occurrences where studio_id = '123f0000-0000-0000-0000-000000000001' and starts_at > now() + interval '1 day' and not is_private and not hidden_from_members order by starts_at limit 1))$q$, 150);
+select perf_time('member_book_list (120 days)', $q$select member_book_list('123f0000-0000-0000-0000-000000000001', '123f0000-0000-0000-0000-00000000a001', now(), now() + interval '120 days', now() - interval '28 days', now() + interval '56 days', current_date - 28, current_date + 56)$q$, 300);
+select perf_time('a member reads their own bookings', $q$select id, status from bookings where member_id = '123f0000-0000-0000-0000-00000000a001'$q$, 20);
 commit;
 
 begin;
@@ -150,5 +155,82 @@ select set_config('request.jwt.claims', '{"sub":"123f0000-0000-0000-0000-0000000
 select set_config('request.jwt.claim.sub', '123f0000-0000-0000-0000-0000000000f1', true);
 select perf_time('schedule_range for a week (staff)', $q$select * from schedule_range('123f0000-0000-0000-0000-000000000001', current_date, current_date + 6)$q$);
 commit;
+
+-- ---- 3. Decision 126: the batched flex states equal the per-class function ----
+-- member_flex_states is one set-based query; occurrence_flex_state_run is the
+-- per-class definition the chips have always used. Vary every rule first: paid
+-- seats (a plan seat, a paid drop-in), a series that is flex, an occurrence
+-- override to core and to flex, the latch and commit stamps, an unstaffed class
+-- the studio hides unless the member holds it.
+insert into class_series (id, studio_id, location_id, name, capacity, duration_minutes, rrule, starts_on,
+                          time_of_day, status, flex, minimum_bookings)
+values ('123f0000-0000-0000-0000-0000000005e1', :S, '123f0000-0000-0000-0000-00000000000a', 'Flex Series', 8, 50,
+        'FREQ=WEEKLY;BYDAY=MO', current_date, '06:00', 'ended', true, 2);
+with c as (select id, row_number() over (order by starts_at) rn from class_occurrences
+            where studio_id = :S and starts_at > now() and not flex)
+update class_occurrences o set series_id = '123f0000-0000-0000-0000-0000000005e1'
+  from c where c.id = o.id and c.rn % 17 = 0;
+with c as (select id, row_number() over (order by starts_at) rn from class_occurrences
+            where studio_id = :S and starts_at > now() and flex)
+update class_occurrences o set guarantee_tier = 'core' from c where c.id = o.id and c.rn % 11 = 0;
+with c as (select id, row_number() over (order by starts_at) rn from class_occurrences
+            where studio_id = :S and starts_at > now() and not flex)
+update class_occurrences o set guarantee_tier = 'flex', minimum_bookings = 4 from c where c.id = o.id and c.rn % 13 = 0;
+with c as (select id, row_number() over (order by starts_at) rn from class_occurrences
+            where studio_id = :S and starts_at > now())
+update class_occurrences o set flex_reached_minimum_at = now() from c where c.id = o.id and c.rn % 7 = 0;
+with c as (select id, row_number() over (order by starts_at) rn from class_occurrences
+            where studio_id = :S and starts_at > now())
+update class_occurrences o set committed_at = now() from c where c.id = o.id and c.rn % 9 = 0;
+with c as (select id, row_number() over (order by occurrence_id, id) rn from bookings where studio_id = :S)
+update bookings b set payment_source = 'class_pack' from c where c.id = b.id and c.rn % 4 = 0;
+insert into payments (studio_id, member_id, booking_id, amount_cents, currency, status)
+select :S, b.member_id, b.id, 50000, 'PHP', 'succeeded'
+  from (select id, member_id, row_number() over (order by occurrence_id, id) rn from bookings
+         where studio_id = :S and payment_source = 'drop_in') b
+ where b.rn % 5 = 0;
+-- Hide unstaffed classes; open some, and book the member into one of them.
+update studio_settings set hide_unstaffed_from_members = true where studio_id = :S;
+with c as (select id, row_number() over (order by starts_at) rn from class_occurrences
+            where studio_id = :S and starts_at > now() and flex and not is_private and not hidden_from_members)
+update class_occurrences o set instructor_id = null from c where c.id = o.id and c.rn % 6 = 0;
+insert into bookings (studio_id, member_id, occurrence_id, status, payment_source)
+select :S, '123f0000-0000-0000-0000-00000000a001', o.id, 'booked', 'drop_in'
+  from class_occurrences o
+ where o.studio_id = :S and o.staffing <> 'assigned' and o.starts_at > now()
+   and not exists (select 1 from bookings b where b.occurrence_id = o.id and b.member_id = '123f0000-0000-0000-0000-00000000a001')
+ order by o.starts_at limit 1;
+
+create temp table flex_batched as select * from member_flex_states(:S, now(), now()) limit 0;
+grant all on flex_batched to authenticated;
+begin;
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"123f0000-0000-0000-0000-0000000000e1","role":"authenticated"}', true);
+select set_config('request.jwt.claim.sub', '123f0000-0000-0000-0000-0000000000e1', true);
+insert into flex_batched select * from member_flex_states(:S, now(), now() + interval '120 days');
+commit;
+
+create temp table flex_per_class as
+select o.id as occurrence_id, (f->>'paid_count')::int as paid_count, (f->>'min_bookings')::int as min_bookings,
+       (f->>'reached_minimum')::boolean as reached_minimum, (f->>'committed')::boolean as committed
+  from class_occurrences o
+  cross join lateral occurrence_flex_state_run(o.id) f
+ where o.studio_id = :S and o.starts_at >= now() and o.starts_at < now() + interval '120 days'
+   and o.status = 'scheduled' and not o.hidden_from_members and not coalesce(o.is_private, false)
+   and (f->>'flex')::boolean
+   and occurrence_member_visible_run(o.id, '123f0000-0000-0000-0000-00000000a001');
+
+select expect_true('flex parity: the range has flex classes to compare', (select count(*) > 100 from flex_per_class));
+select expect_true('flex parity: some classes hidden as unstaffed are left out',
+  (select count(*) > 0 from class_occurrences o cross join lateral occurrence_flex_state_run(o.id) f
+    where o.studio_id = :S and o.starts_at > now() and (f->>'flex')::boolean
+      and not occurrence_member_visible_run(o.id, '123f0000-0000-0000-0000-00000000a001')));
+select expect_true('flex parity: paid counts vary (plan seats, paid drop-ins)',
+  (select count(distinct paid_count) > 1 from flex_per_class));
+select expect_true('flex parity: the batched states equal occurrence_flex_state_run for every class in range',
+  not exists ((select * from flex_batched except select * from flex_per_class)
+              union all
+              (select * from flex_per_class except select * from flex_batched)));
+select expect_true('flex parity: same row count', (select count(*) from flex_batched) = (select count(*) from flex_per_class));
 
 select 'schedule_perf_test: ALL PASSED' as result;

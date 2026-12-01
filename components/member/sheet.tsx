@@ -20,9 +20,12 @@ import { themeVars, neutralAccent, type PresetKey } from "@/lib/theme";
  * body scrolls on its own and only a deliberate pull on the top dismisses.
  */
 export default function Sheet({
-  children, preset = "warm", accent,
+  children, preset = "warm", accent, onClose,
 }: {
   children: ReactNode;
+  /** Decision 126: the class sheet can be open before the URL has moved, so
+   *  its host decides what closing means (back, or simply close). */
+  onClose?: () => void;
   // The sheet renders in the @modal slot, OUTSIDE MemberShell, so the studio's
   // theme vars are not on an ancestor — they must be applied here or the panel
   // falls back to Studiior's lime. Custom properties inherit through the DOM to
@@ -42,7 +45,7 @@ export default function Sheet({
     setClosing(true);
     haptic("tap");
     // Let the down-animation play, then step back out of the intercepted route.
-    window.setTimeout(() => router.back(), 190);
+    window.setTimeout(() => (onClose ? onClose() : router.back()), 190);
   }
 
   // Escape closes, and the body behind the sheet is locked from scrolling while

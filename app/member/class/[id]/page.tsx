@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { bookingClosedLabelFor } from "@/lib/booking-closed-label";
 import { notFound } from "next/navigation";
 import { memberScreen } from "@/lib/member";
 import MemberShell from "@/components/member/shell";
@@ -22,7 +21,7 @@ export default async function ClassDetail({ params, searchParams }: { params: { 
   const { ctx, supabase, studioName, logoUrl, preset, accent, settings, openOffers, memberName, avatarUrl } =
     await memberScreen();
 
-  const data = await loadClassDetail(supabase, ctx.memberId, ctx.studioId, params.id, settings.guestPassesEnabled, searchParams?.t ?? null, settings.canInviteGuest, settings.guaranteesEnabled);
+  const data = await loadClassDetail(supabase, params.id);
   if (!data) notFound();
 
   // Decision 103: the reservation return states. After the Xendit return (?reserved=1)
@@ -58,11 +57,6 @@ export default async function ClassDetail({ params, searchParams }: { params: { 
     }
   }
 
-  // Decision 35 amendment: waiver at the door. current_waiver is member-callable
-  // and mirrors the service-only member_waiver_current.
-  const { data: cw } = await supabase.rpc("current_waiver", { p_studio_id: ctx.studioId });
-  const w = cw as { exists?: boolean; require_waiver?: boolean; signed?: boolean } | null;
-  const waiverBlocked = !!(w?.require_waiver && w.exists && !w.signed);
 
   return (
     <MemberShell openOffers={openOffers} memberName={memberName} avatarUrl={avatarUrl}
@@ -82,18 +76,7 @@ export default async function ClassDetail({ params, searchParams }: { params: { 
             </div>
       )}
 
-      <ClassDetailBody occ={data.occ} type={data.type} booking={data.booking}
-                       timeZone={ctx.timeZone} timeFormat={ctx.timeFormat} waitlistEnabled={settings.waitlistEnabled} guest={data.guest} alwaysRuns={data.alwaysRuns} flexState={data.flexState} freeFirst={data.freeFirst} pending={data.pending}
-                       checkedIn={data.checkedIn} checkedInAt={data.checkedInAt} selfCheckinAvailable={data.selfCheckinAvailable}
-                       opensBeforeMin={settings.checkinOpensBefore} closesAfterMin={settings.checkinClosesAfter}
-                       unpaid={data.unpaid} group={data.group} covered={data.covered}
-                       waiverBlocked={waiverBlocked}
-                       seatKind={data.seatKind} cutoffMinutes={settings.cancellationCutoff}
-                       bookingClosedLabel={bookingClosedLabelFor(data.occ.starts_at, settings.bookingCutoff, ctx.timeZone, ctx.timeFormat)} duplicateHold={data.duplicateHold} holdTime={data.holdTime}
-                       deskPayAvailable={ctx.bootstrap?.desk_pay_available ?? true}
-                       reservationHold={data.reservationHold} checkoutHold={data.checkoutHold} due={data.due}
-                       reservationFeeLabel={settings.memberFeeCents > 0 ? formatMoney(settings.memberFeeCents, settings.currency) : null}
-                       creditCoversFee={settings.memberFeeCents > 0 && settings.reservationCreditCents >= settings.memberFeeCents} />
+      <ClassDetailBody {...data} />
     </MemberShell>
   );
 }

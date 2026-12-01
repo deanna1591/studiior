@@ -1,6 +1,8 @@
 "use client";
 
 import { useFormState, useFormStatus } from "react-dom";
+import { useEffect } from "react";
+import { memberChanged } from "@/lib/member-changed";
 import { accentSolid } from "@/lib/accent-pair";
 import { bringFriend } from "@/app/member/actions";
 import type { BookResult } from "@/app/member/actions";
@@ -27,6 +29,7 @@ const field = "m-tap w-full rounded-xl border border-line bg-surface px-3 py-2.5
  */
 export default function GuestInvite({ occurrenceId, canInvite = true }: { occurrenceId: string; canInvite?: boolean }) {
   const [state, action] = useFormState<BookResult, FormData>(bringFriend, null);
+  useEffect(() => { if (state?.ok) memberChanged(); }, [state]);
 
   return (
     <details className="m-card mt-3 overflow-hidden" data-testid="add-guest">

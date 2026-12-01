@@ -14,7 +14,7 @@ import { planBreakdown, type BreakdownRow, type LivePlanRow } from "@/lib/plan-b
  * is row-level, so a read policy on studio_settings would also hand over every
  * fee, the morning brief time and the onboarding state.
  */
-export async function memberScreen() {
+export async function memberScreen(opts: { deferAvatar?: boolean } = {}) {
   const ctx = await getMemberContext();
   if (!ctx) {
     // Decision 41 amendment — distinguish "no session" from "signed in but no
@@ -38,7 +38,10 @@ export async function memberScreen() {
   // The photograph is the one thing that still needs its own request, because
   // signing is a Storage call rather than a query. It no longer waits for a
   // batch to finish first — the path came back with the member.
-  const avatarUrl = await signAvatar(supabase, b?.avatar_path);
+  // Decision 126: a screen that has its own read to make can take the signing
+  // as a promise and await it beside that read, in the same wave.
+  const avatarUrlPromise = signAvatar(supabase, b?.avatar_path);
+  const avatarUrl = opts.deferAvatar ? null : await avatarUrlPromise;
 
   const displayName = b?.preferred_name?.trim() || b?.first_name || "";
 
@@ -53,6 +56,7 @@ export async function memberScreen() {
     memberName: displayName,
     memberFullName: [b?.first_name, b?.last_name].filter(Boolean).join(" "),
     avatarUrl,
+    avatarUrlPromise,
     settings: {
       checkinOpensBefore: b?.checkin_opens_minutes_before ?? 60,
       checkinClosesAfter: b?.checkin_closes_minutes_after ?? 30,

@@ -459,19 +459,23 @@ insert into instructors (id, studio_id, staff_id, display_name, status) values
 
 -- wv1 and wv2 booking slots + the instructor's three closure classes, all on a
 -- future day inside the booking window, staggered so a room never overlaps.
+-- Anchored to the studio-local day + 10: a literal date collided with the
+-- now() + 3 days classes above in the same rooms once the calendar caught up
+-- with it (1 Dec 2026), and would later have fallen into the past.
+select set_config('t.fday', (((now() at time zone 'Asia/Manila')::date) + 10)::text, false);
 insert into class_occurrences (id, studio_id, class_type_id, room_id, location_id, name, instructor_id,
                                starts_at, ends_at, capacity, status, staffing)
 values
   ('d1030000-0000-0000-0000-00000d103a01','d1030000-0000-0000-0000-000000000001','d1030000-0000-0000-0000-0000000cf001','d1030000-0000-0000-0000-00000000b001','d1030000-0000-0000-0000-00000000000a','Reformer Flow',null,
-   (date '2026-12-05' + time '07:00') at time zone 'Asia/Manila', (date '2026-12-05' + time '07:50') at time zone 'Asia/Manila', 20, 'scheduled','open'),
+   (current_setting('t.fday')::date + time '07:00') at time zone 'Asia/Manila', (current_setting('t.fday')::date + time '07:50') at time zone 'Asia/Manila', 20, 'scheduled','open'),
   ('d1030000-0000-0000-0000-00000d103a02','d1030000-0000-0000-0000-000000000001','d1030000-0000-0000-0000-0000000cf001','d1030000-0000-0000-0000-00000000b001','d1030000-0000-0000-0000-00000000000a','Reformer Flow',null,
-   (date '2026-12-05' + time '09:00') at time zone 'Asia/Manila', (date '2026-12-05' + time '09:50') at time zone 'Asia/Manila', 20, 'scheduled','open'),
+   (current_setting('t.fday')::date + time '09:00') at time zone 'Asia/Manila', (current_setting('t.fday')::date + time '09:50') at time zone 'Asia/Manila', 20, 'scheduled','open'),
   ('d1030000-0000-0000-0000-00000d103b01','d1030000-0000-0000-0000-000000000001','d1030000-0000-0000-0000-0000000cf001','d1030000-0000-0000-0000-00000000b002','d1030000-0000-0000-0000-00000000000a','Barre','d1030000-0000-0000-0000-00000d103c01',
-   (date '2026-12-05' + time '10:00') at time zone 'Asia/Manila', (date '2026-12-05' + time '10:50') at time zone 'Asia/Manila', 20, 'scheduled','assigned'),
+   (current_setting('t.fday')::date + time '10:00') at time zone 'Asia/Manila', (current_setting('t.fday')::date + time '10:50') at time zone 'Asia/Manila', 20, 'scheduled','assigned'),
   ('d1030000-0000-0000-0000-00000d103b02','d1030000-0000-0000-0000-000000000001','d1030000-0000-0000-0000-0000000cf001','d1030000-0000-0000-0000-00000000b002','d1030000-0000-0000-0000-00000000000a','Mat Pilates','d1030000-0000-0000-0000-00000d103c01',
-   (date '2026-12-05' + time '12:00') at time zone 'Asia/Manila', (date '2026-12-05' + time '12:50') at time zone 'Asia/Manila', 20, 'scheduled','assigned'),
+   (current_setting('t.fday')::date + time '12:00') at time zone 'Asia/Manila', (current_setting('t.fday')::date + time '12:50') at time zone 'Asia/Manila', 20, 'scheduled','assigned'),
   ('d1030000-0000-0000-0000-00000d103b03','d1030000-0000-0000-0000-000000000001','d1030000-0000-0000-0000-0000000cf001','d1030000-0000-0000-0000-00000000b002','d1030000-0000-0000-0000-00000000000a','Reformer Sculpt','d1030000-0000-0000-0000-00000d103c01',
-   (date '2026-12-05' + time '14:00') at time zone 'Asia/Manila', (date '2026-12-05' + time '14:50') at time zone 'Asia/Manila', 20, 'scheduled','assigned');
+   (current_setting('t.fday')::date + time '14:00') at time zone 'Asia/Manila', (current_setting('t.fday')::date + time '14:50') at time zone 'Asia/Manila', 20, 'scheduled','assigned');
 
 update studio_settings set free_first_reservation_fee_cents = 15000,
        free_first_reservation_from = (now() at time zone 'Asia/Manila')::date
@@ -616,7 +620,7 @@ select expect_true('closure_card_html renders a bordered card',
   closure_card_html('Reformer Flow','Mon 5 Dec, 07:00') like '%border:1px solid #E7E5E4;border-radius:8px%');
 set role authenticated; select set_config('request.jwt.claim.sub','d1030000-0000-0000-0000-0000000000a1',false);
 select closure_instructor_test('d1030000-0000-0000-0000-000000000001','Closed','We are closed for a day',
-   date '2026-12-05', date '2026-12-05', date '2026-12-06');
+   current_setting('t.fday')::date, current_setting('t.fday')::date, (current_setting('t.fday')::date + 1));
 select set_config('request.jwt.claim.sub','',false); reset role;
 select expect_num('closure notice: three classes render as three cards',
   (select (length(payload->>'class_list_html')
