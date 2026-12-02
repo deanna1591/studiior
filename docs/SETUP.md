@@ -1,6 +1,6 @@
 # Adding these files to the repo
 
-Unpack into `~/Desktop/studiior-dev`, keeping the folder structure:
+Unpack into `~/Code/studiior-dev`, keeping the folder structure:
 
     CLAUDE.md              -> repo root
     docs/*.md              -> new docs/ folder
