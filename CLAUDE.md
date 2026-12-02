@@ -1,5 +1,19 @@
 Read with: `docs/STUDIIOR_V1_DECISIONS.md` (settled decisions, canonical), `docs/BUILD_LOG.md` (every build note and history, newest first), `docs/REFERENCE.md` (the suite table, test commands, engineering notes, known issues) and the session handoff. Repo: `~/Code/studiior-dev`.
 
+## Standing rules from Deanna
+
+- Secrets never in chat, prompts or commits. Never ask Deanna for the service-role key, any password, the Resend or Xendit secrets, or the Anthropic key, and never print them. Environment variables are set by Deanna in Vercel or Supabase, not pasted here.
+- Hosted is read-only. Any write to production data happens only inside a prompt that begins "Authorised by Deanna, <date> — one-off hosted write", does exactly what that prompt says, and writes an audit row. DDL reaches hosted only through supabase db push at the gate.
+- Decisions before code. Every behaviour change is recorded in docs/STUDIIOR_V1_DECISIONS.md first (house style: dash headings, no em dashes in bodies), the git diff of that file is shown, and the build waits for Deanna's Go. Decision 18 never changes.
+- One build at a time. Never start a build while run-suites is running. Read-only checks and authorised one-off hosted writes are fine during a run.
+- Every flag or setting read is wrapped in coalesce so a null never changes behaviour. Functions are re-issued byte-faithfully from the newest definition; _run twins are kept.
+- The member app and the Webflow schedule embed always match. Any member-facing class change ships to both in the same build, and the report says whether the embed must be re-pasted, with the full code if so.
+- Every build ends with scripts/live-check.sh reformcollective: cache cleared by slug, HTTP 200 twice, server cold build under 1.0 s, wall under 2.5 s.
+- Member email voice: warm, no em dashes, a blank line between paragraphs and between the two sign-off lines ("See you at the reformer!🎀" then "RPC Studio"; coaches get "Thank you!" then "RPC Studio"). Prices come from tokens, never typed.
+- The instructor term sheet (claude/RPC_INSTRUCTOR_TERM_SHEET_2026.md in the project; the pay ladder is 1 to 2 pax ₱900, 3 ₱975, 4 ₱1,050, 5 ₱1,125, 6 ₱1,400 total, holding fee ₱400, privates ₱1,000 / ₱1,400 / ₱1,600) is the truth for instructor pay. Check every pay change against it.
+- "Pays at the studio" is staff only (owner, manager, front desk), never members or guests. Any reservation fee paid online or at the studio returns as credit on attendance. A no-show always consumes the credit and keeps the reservation fee. A valid plan books any open class up to its start.
+- The repo lives at ~/Code/studiior-dev. The session handoff lives in the Cowork project as claude/HANDOFF_2026-10-28.md, not on disk.
+
 # Studiior
 
 Multi-tenant SaaS for boutique fitness studios (Pilates, yoga, barre). Supabase + Next.js. Six-month V1, public launch 2 March 2027, ten design partners first.
