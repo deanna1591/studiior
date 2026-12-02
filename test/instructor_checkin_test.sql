@@ -63,9 +63,9 @@ insert into studio_staff (id, studio_id, user_id, email, role) values
 insert into instructors (id, studio_id, staff_id, display_name, status) values
   ('9a4d9a4d-0000-0000-0000-0000000d0001','9a4d9a4d-0000-0000-0000-000000000001','9a4d9a4d-0000-0000-0000-0000000aa0d1','Ins A','active'),
   ('9a4d9a4d-0000-0000-0000-0000000d0002','9a4d9a4d-0000-0000-0000-000000000002','9a4d9a4d-0000-0000-0000-0000000aa0d2','Ins B','active');
-insert into instructor_rate_versions (studio_id, instructor_id, effective_from, currency, base_rate_cents) values
-  ('9a4d9a4d-0000-0000-0000-000000000001','9a4d9a4d-0000-0000-0000-0000000d0001', current_date - 30, 'USD', 5000),
-  ('9a4d9a4d-0000-0000-0000-000000000002','9a4d9a4d-0000-0000-0000-0000000d0002', current_date - 30, 'USD', 6000);
+insert into instructor_rate_versions (studio_id, instructor_id, effective_from, currency, base_rate_cents, full_house_total_cents) values
+  ('9a4d9a4d-0000-0000-0000-000000000001','9a4d9a4d-0000-0000-0000-0000000d0001', current_date - 30, 'USD', 5000, 5000),
+  ('9a4d9a4d-0000-0000-0000-000000000002','9a4d9a4d-0000-0000-0000-0000000d0002', current_date - 30, 'USD', 6000, 6000);
 insert into class_types (id, studio_id, name, duration_minutes, default_capacity) values
   ('9a4d9a4d-0000-0000-0000-0000000cc001','9a4d9a4d-0000-0000-0000-000000000001','Reformer',50,8),
   ('9a4d9a4d-0000-0000-0000-0000000cc002','9a4d9a4d-0000-0000-0000-000000000002','Reformer',50,8);

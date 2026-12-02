@@ -50,9 +50,9 @@ insert into rooms (id,studio_id,location_id,name,capacity) values
   ('0b710b71-0000-0000-0000-0000000ee003','0b710b71-0000-0000-0000-000000000003','0b710b71-0000-0000-0000-00000000000c','R',6);
 -- OFF_RATE and ON_FLAT have rate versions; OFF_NORATE has NONE. ON_FLAT sets
 -- ONLY base — per_head, threshold, full_house and the private rates default 0/null.
-insert into instructor_rate_versions (studio_id,instructor_id,effective_from,currency,base_rate_cents) values
-  ('0b710b71-0000-0000-0000-000000000002','0b710b71-0000-0000-0000-0000000d0002', current_date-10,'PHP',90000),
-  ('0b710b71-0000-0000-0000-000000000003','0b710b71-0000-0000-0000-0000000d0003', current_date-10,'PHP',90000);
+insert into instructor_rate_versions (studio_id,instructor_id,effective_from,currency,base_rate_cents, full_house_total_cents) values
+  ('0b710b71-0000-0000-0000-000000000002','0b710b71-0000-0000-0000-0000000d0002', current_date-10,'PHP',90000, 90000),
+  ('0b710b71-0000-0000-0000-000000000003','0b710b71-0000-0000-0000-0000000d0003', current_date-10,'PHP',90000, 90000);
 
 -- =============================================================================
 -- Optionality: a cancelled class generates NO pay record at a studio that uses

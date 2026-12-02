@@ -550,8 +550,7 @@ insert into members (id, studio_id, first_name, last_name, email) values
   ('a543a543-0000-0000-0000-00000003e0a1','a543a543-0000-0000-0000-000000000001','Mem','A','a543-mem-a@example.com');
 -- A base rate for D1 + guarantees ON so the studio_fault cancel writes pay
 -- (tg_record_class_pay gates the cancel path on guarantees/flex, migration 139).
-insert into instructor_rate_versions (studio_id, instructor_id, effective_from, currency, base_rate_cents)
-  values ('a543a543-0000-0000-0000-000000000001','a543a543-0000-0000-0000-00000000d1aa', current_date - 30, 'CZK', 90000);
+insert into instructor_rate_versions (studio_id, instructor_id, effective_from, currency, base_rate_cents, full_house_total_cents) values ('a543a543-0000-0000-0000-000000000001','a543a543-0000-0000-0000-00000000d1aa', current_date - 30, 'CZK', 90000, 90000);
 update studio_settings set guarantees_enabled = true where studio_id='a543a543-0000-0000-0000-000000000001';
 
 -- A Mon+Thu series (5005) with two Mondays + two Thursdays in month m, so the

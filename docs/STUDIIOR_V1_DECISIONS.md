@@ -1250,6 +1250,80 @@ Build notes (Step 18, 1 Dec 2026):
 
 ---
 
+## 125 (a) — An email reply keeps only what the person wrote (amendment, recorded 2 Dec 2026)
+
+When a person replies by email, the thread stores only the lines they typed. The mail client's attribution and everything after it are cut.
+
+- **What is cut.**
+  - Gmail's "On {date} {name} <{address}> wrote:", including when it is wrapped across two or three lines. Gmail often breaks the line inside the angle brackets, as in "RPC Pilates Studio <" then "notifications@studiior.app> wrote:" on the next line.
+  - Apple Mail's "On {date}, at {time}, {name} <{address}> wrote:", wrapped or not.
+  - Outlook's header block: a line of underscores or "-----Original Message-----", then "From:", "Sent:", "To:" and "Subject:" lines.
+  - Any line starting with ">", as today.
+- **How.**
+  - Wrapped lines are joined before matching: a line that ends inside an open angle bracket, or an "On" line with no "wrote:" yet, is read together with the next one or two lines.
+  - The cut starts at the attribution, or at the first quoted or header line, whichever comes first.
+  - Everything above it is kept as typed, and trailing blank lines are trimmed.
+- **Tests.** The cut is tested with:
+  - the exact text Gmail sent on 2 Dec;
+  - one Apple Mail sample;
+  - one Outlook sample.
+
+Today (STEP 0, 2 Dec):
+
+- **inbound_reply_body.** It stops at a line that by itself matches "On … wrote:", a ">" line, an "Original Message" line, or a "From:" line. Gmail's wrapped attribution matches none of these, so the first live reply was stored as "test mailbox" followed by "On Tue, Dec 1, 2026 at 5:56 PM RPC Pilates Studio <" and "notifications@studiior.app> wrote:".
+- **No backfill.** That reply's thread (913c8231) was deleted by the owner with "Delete conversation" at 02:44 UTC on 2 Dec. Hosted holds no message with source email, so there is nothing to re-cut.
+
+**Status:** built in Step 17b (migration 20260833880000). **Amends:** Decision 125 (the quoted history cut). Deanna, 2 Dec 2026.
+
+---
+
+## 75 (n) — The pay card speaks in the term sheet's words (amendment, recorded 2 Dec 2026)
+
+The full-house figure the app shows and takes is the full-house TOTAL, what a full class pays. It is never the old bonus on top.
+
+- **Every screen that shows or sets a rate.**
+  - **The instructor's pay card** on the staff instructor page reads "Full house ₱1,400".
+  - **The rate history lines** read "full house ₱1,400 total". An old card that has no total reads "full house: ₱1,400 on top (old card)".
+  - **"Set a new rate."**
+    - The box is "Full house ({currency})", helper text "What a 6-bed class pays in total", and it writes the total.
+    - The "6" is the studio's largest active room capacity.
+  - **"Copy this rate to all"** copies the total.
+  - **The instructor list** shows no rate today, so nothing changes there.
+- **The old bonus field.**
+  - It is no longer shown or settable from the app, and new cards always store bonus 0.
+  - set_instructor_rate takes the total and refuses one that is missing.
+  - A database rule refuses any new card, from any path, whose total is empty after the existing carry-forward from the instructor's previous card.
+  - Cards already on file are untouched, and their classes keep the pay they were priced at.
+- **The standard card.**
+  - The form opens pre-filled with the studio's standard card: the numbers most active instructors' current cards carry, ties going to the newest.
+  - For Reform that is ₱900, ₱75 above 2, ₱1,400, ₱1,000, ₱1,400 and ₱1,600, so a new instructor is one click.
+  - An instructor who already has a card sees their own card's numbers instead.
+- **The worked line.**
+  - The pay card carries "1 to 2 pax ₱900 · 3 ₱975 · 4 ₱1,050 · 5 ₱1,125 · 6 ₱1,400".
+  - It is computed from the card the same way pay is: base up to the per-head count, then each extra head, and at the largest room's capacity the full-house total.
+  - It is one pure function, node-tested against the term sheet.
+- **Tests.**
+  - A card made through the form prices 6 heads at ₱1,400.
+  - A card with no total is refused.
+  - Copy to all copies the total.
+  - The worked line for the standard card matches the term sheet.
+  - Suites that build a bonus-on-top card give it a total. The old-card pricing path keeps one test, on a card written before the rule as a fixture.
+
+Today (STEP 0, 2 Dec):
+
+- **The form and Copy to all.**
+  - The "Full house (PHP)" box on "Set a new rate" (app/staff/instructors/[id]/rate-panel.tsx) posts full_house_bonus.
+  - set_instructor_rate (migration 20260830920000) has no total parameter.
+  - Copy to all (rate-actions.ts) copies full_house_bonus_cents only.
+  - The pay card and history lines print full_house_bonus_cents. On every current card that is ₱0, so the card reads "Full house ₱0".
+  - The carry-forward trigger (75 (l)) fills a missing total only from the instructor's earlier card. A first card has none.
+- **Elaine and Szelca.** They were added through the form on 2 Dec with a ₱1,400 bonus and no total, so a full house would have paid ₱2,600. Both cards were corrected by the authorised one-off write that day, and all eleven active instructors now price 6, 4 and 1 heads at ₱1,400, ₱1,050 and ₱900. No backfill.
+- **Elsewhere.** The instructor list and the coach's own My pay show no rate card. The pay statement reads only the full-house flag from each line, which is unchanged.
+
+**Status:** built in Step 17b (migration 20260833880000). **Amends:** Decision 75 (l), Decision 22 (the rate card). Deanna, 2 Dec 2026.
+
+---
+
 ## 123 (b) — The alarm emails only for a real outage (amendment, recorded 1 Dec 2026)
 
 1. **Every check is recorded.** The 15-minute check keeps running at :07, :22, :37 and :52. It records each result (time, ok or failed or slow, duration, error) for 7 days.

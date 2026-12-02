@@ -60,8 +60,7 @@ insert into studio_staff (id, studio_id, user_id, email, role) values
 insert into instructors (id, studio_id, staff_id, display_name) values
   ('14f00000-0000-0000-0000-0000000000c1','14f00000-0000-0000-0000-000000000001','14f00000-0000-0000-0000-0000000005a3','Kai Coach');
 insert into instructor_rate_versions (studio_id, instructor_id, effective_from, currency, base_rate_cents,
-                                      per_head_rate_cents, per_head_threshold)
-values ('14f00000-0000-0000-0000-000000000001','14f00000-0000-0000-0000-0000000000c1', current_date - 30, 'PHP', 90000, 7500, 2);
+                                      per_head_rate_cents, per_head_threshold, full_house_total_cents) values ('14f00000-0000-0000-0000-000000000001','14f00000-0000-0000-0000-0000000000c1', current_date - 30, 'PHP', 90000, 7500, 2, 140000);
 
 insert into members (id, studio_id, first_name, last_name, email, status)
 select ('14f00000-0000-0000-0000-0000000000' || lpad(n::text, 2, '0'))::uuid,

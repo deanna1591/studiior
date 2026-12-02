@@ -3,6 +3,7 @@
 import { useFormState, useFormStatus } from "react-dom";
 import { formatMoney } from "@/lib/plans";
 import { Notice, buttonQuietClass } from "@/components/ui";
+import { workedLine } from "@/lib/pay-card";
 import { saveRate, copyRateToAll, type RateState } from "./rate-actions";
 
 export type RateVersion = {
@@ -11,10 +12,18 @@ export type RateVersion = {
   per_head_rate_cents: number;
   per_head_threshold: number;
   full_house_bonus_cents: number;
+  full_house_total_cents: number | null;
   private_rate_cents: number | null;
   duo_rate_cents: number | null;
   trio_rate_cents: number | null;
   pay_tier: string | null;
+};
+
+/** Decision 75 (n): the studio's standard card, the form's pre-fill. */
+export type StandardCard = {
+  base_rate_cents: number; per_head_rate_cents: number; per_head_threshold: number;
+  full_house_total_cents: number; private_rate_cents: number | null;
+  duo_rate_cents: number | null; trio_rate_cents: number | null;
 };
 
 const field = "rounded border border-line-2 bg-surface px-3 py-2 text-[14px] text-ink outline-none";
@@ -30,13 +39,23 @@ function fmtDate(iso: string) {
 }
 
 export default function RatePanel(
-  { instructorId, currency, current, history, activeCount, tomorrow, today }:
+  { instructorId, currency, current, history, activeCount, tomorrow, today, standard, fullHouseAt }:
   { instructorId: string; currency: string; current: RateVersion | null;
-    history: RateVersion[]; activeCount: number; tomorrow: string; today: string },
+    history: RateVersion[]; activeCount: number; tomorrow: string; today: string;
+    standard: StandardCard | null; fullHouseAt: number },
 ) {
   const [state, action] = useFormState<RateState, FormData>(saveRate, null);
   const [copyState, copyAction] = useFormState<RateState, FormData>(copyRateToAll, null);
   const m = (c: number | null) => (c === null ? "—" : formatMoney(c, currency));
+  // Decision 75 (n): full house is the TOTAL a full class pays. An old card with
+  // no total still says what it paid: the bonus on top.
+  const fullHouse = (v: RateVersion) => v.full_house_total_cents != null
+    ? `${m(v.full_house_total_cents)} total`
+    : `${m(v.full_house_bonus_cents)} on top (old card)`;
+  // The form opens on this instructor's own card when it carries a total, else
+  // on the studio's standard card, so a new instructor is one click.
+  const pre = current && current.full_house_total_cents != null ? current : standard;
+  const whole = (c: number | null | undefined) => (c == null ? "" : Math.round(c / 100));
 
   return (
     <div className="max-w-xl">
@@ -51,9 +70,12 @@ export default function RatePanel(
           <div className="mt-2 grid grid-cols-2 gap-x-6 gap-y-1">
             <span>Base <span className="font-medium text-ink">{m(current.base_rate_cents)}</span></span>
             <span>Per head above {current.per_head_threshold} <span className="font-medium text-ink">{m(current.per_head_rate_cents)}</span></span>
-            <span>Full house <span className="font-medium text-ink">{m(current.full_house_bonus_cents)}</span></span>
+            <span>Full house <span className="font-medium text-ink">{current.full_house_total_cents != null ? m(current.full_house_total_cents) : fullHouse(current)}</span></span>
             <span>Private / duo / trio <span className="font-medium text-ink">{m(current.private_rate_cents)} / {m(current.duo_rate_cents)} / {m(current.trio_rate_cents)}</span></span>
           </div>
+          <p className="mt-2 font-mono text-[12px] tabular-nums text-ink-2" data-testid="worked-line">
+            {workedLine(current, fullHouseAt, (c) => formatMoney(c, currency))}
+          </p>
         </div>
       ) : (
         <div className="rounded border border-coral-tint bg-surface p-4 text-[13px]" style={{ borderColor: "var(--coral)" }}>
@@ -79,7 +101,7 @@ export default function RatePanel(
           <ul className="mt-1 text-[13px] text-ink-2">
             {history.map((h) => (
               <li key={h.effective_from} className="border-t border-line py-1.5">
-                From {fmtDate(h.effective_from)}: base {m(h.base_rate_cents)}, per head {m(h.per_head_rate_cents)} above {h.per_head_threshold}, full house {m(h.full_house_bonus_cents)}
+                From {fmtDate(h.effective_from)}: base {m(h.base_rate_cents)}, per head {m(h.per_head_rate_cents)} above {h.per_head_threshold}, full house {fullHouse(h)}
                 {h.pay_tier ? ` · ${h.pay_tier}` : ""}
               </li>
             ))}
@@ -107,19 +129,20 @@ export default function RatePanel(
         <div className="mt-3 grid grid-cols-2 gap-3">
           <label className="block">
             <span className="mb-1 block text-[13px] font-medium text-ink">Base ({currency})</span>
-            <input name="base" type="number" min={0} step="1" defaultValue={current ? Math.round(current.base_rate_cents / 100) : ""} className={field} />
+            <input name="base" type="number" min={0} step="1" defaultValue={whole(pre?.base_rate_cents)} className={field} />
           </label>
           <label className="block">
             <span className="mb-1 block text-[13px] font-medium text-ink">Per head ({currency})</span>
-            <input name="per_head_rate" type="number" min={0} step="1" defaultValue={current ? Math.round(current.per_head_rate_cents / 100) : ""} className={field} />
+            <input name="per_head_rate" type="number" min={0} step="1" defaultValue={whole(pre?.per_head_rate_cents)} className={field} />
           </label>
           <label className="block">
             <span className="mb-1 block text-[13px] font-medium text-ink">Per head above (count)</span>
-            <input name="per_head_threshold" type="number" min={0} step="1" defaultValue={current ? current.per_head_threshold : 0} className={field} />
+            <input name="per_head_threshold" type="number" min={0} step="1" defaultValue={pre ? pre.per_head_threshold : 0} className={field} />
           </label>
           <label className="block">
             <span className="mb-1 block text-[13px] font-medium text-ink">Full house ({currency})</span>
-            <input name="full_house_bonus" type="number" min={0} step="1" defaultValue={current ? Math.round(current.full_house_bonus_cents / 100) : ""} className={field} />
+            <input name="full_house_total" type="number" min={0} step="1" required defaultValue={whole(pre?.full_house_total_cents)} className={field} />
+            <span className="mt-1 block text-[12px] text-ink-3">What a {fullHouseAt}-bed class pays in total</span>
           </label>
         </div>
 
@@ -127,15 +150,15 @@ export default function RatePanel(
         <div className="mt-1 grid grid-cols-3 gap-3">
           <label className="block">
             <span className="mb-1 block text-[12px] text-ink-2">Private ({currency})</span>
-            <input name="private_rate" type="number" min={0} step="1" defaultValue={current?.private_rate_cents != null ? Math.round(current.private_rate_cents / 100) : ""} className={field} />
+            <input name="private_rate" type="number" min={0} step="1" defaultValue={whole(pre?.private_rate_cents)} className={field} />
           </label>
           <label className="block">
             <span className="mb-1 block text-[12px] text-ink-2">Duo ({currency})</span>
-            <input name="duo_rate" type="number" min={0} step="1" defaultValue={current?.duo_rate_cents != null ? Math.round(current.duo_rate_cents / 100) : ""} className={field} />
+            <input name="duo_rate" type="number" min={0} step="1" defaultValue={whole(pre?.duo_rate_cents)} className={field} />
           </label>
           <label className="block">
             <span className="mb-1 block text-[12px] text-ink-2">Trio ({currency})</span>
-            <input name="trio_rate" type="number" min={0} step="1" defaultValue={current?.trio_rate_cents != null ? Math.round(current.trio_rate_cents / 100) : ""} className={field} />
+            <input name="trio_rate" type="number" min={0} step="1" defaultValue={whole(pre?.trio_rate_cents)} className={field} />
           </label>
         </div>
 

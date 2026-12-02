@@ -195,8 +195,8 @@ select expect_num('no free-first ledger row (host-null guest pass) exists',
 -- put a rate on file, and the SAME kind of cancellation now writes a record —
 -- so every zero above was the opt-in being off, not an empty studio.
 -- =============================================================================
-insert into instructor_rate_versions (studio_id,instructor_id,effective_from,currency,base_rate_cents) values
-  (:'S','0ff00ff0-0000-0000-0000-0000000d0001', current_date-10,'USD',90000);
+insert into instructor_rate_versions (studio_id,instructor_id,effective_from,currency,base_rate_cents, full_house_total_cents) values
+  (:'S','0ff00ff0-0000-0000-0000-0000000d0001', current_date-10,'USD',90000, 90000);
 update studio_settings set guarantees_enabled = true where studio_id = :'S';
 insert into class_occurrences (id,studio_id,location_id,class_type_id,room_id,instructor_id,name,starts_at,ends_at,capacity,booked_count,status) values
   ('0ff00ff0-0000-0000-0000-00000000c009',:'S','0ff00ff0-0000-0000-0000-00000000000a','0ff00ff0-0000-0000-0000-0000000cc001','0ff00ff0-0000-0000-0000-0000000ee001','0ff00ff0-0000-0000-0000-0000000d0001','Teeth', now()+interval '5 days', now()+interval '5 days'+interval '50 min',8,0,'scheduled');

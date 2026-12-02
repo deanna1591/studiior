@@ -66,10 +66,10 @@ insert into instructors (id, studio_id, display_name, status) values
   ('75d075d0-0000-0000-0000-0000000a00f0','75d075d0-0000-0000-0000-000000000002','Coach O','active');
 
 insert into instructor_rate_versions (studio_id, instructor_id, effective_from, currency,
-         base_rate_cents, per_head_rate_cents, per_head_threshold, full_house_bonus_cents, private_rate_cents) values
-  ('75d075d0-0000-0000-0000-000000000001','75d075d0-0000-0000-0000-0000000a00a1', current_date - 60, 'PHP', 90000, 7500, 2, 0, 50000),
-  ('75d075d0-0000-0000-0000-000000000001','75d075d0-0000-0000-0000-0000000a00b2', current_date - 60, 'PHP', 90000, 7500, 2, 0, 50000),
-  ('75d075d0-0000-0000-0000-000000000002','75d075d0-0000-0000-0000-0000000a00f0', current_date - 60, 'PHP', 90000, 7500, 2, 0, 50000);
+         base_rate_cents, per_head_rate_cents, per_head_threshold, full_house_bonus_cents, private_rate_cents, full_house_total_cents) values
+  ('75d075d0-0000-0000-0000-000000000001','75d075d0-0000-0000-0000-0000000a00a1', current_date - 60, 'PHP', 90000, 7500, 2, 0, 50000, 140000),
+  ('75d075d0-0000-0000-0000-000000000001','75d075d0-0000-0000-0000-0000000a00b2', current_date - 60, 'PHP', 90000, 7500, 2, 0, 50000, 140000),
+  ('75d075d0-0000-0000-0000-000000000002','75d075d0-0000-0000-0000-0000000a00f0', current_date - 60, 'PHP', 90000, 7500, 2, 0, 50000, 140000);
 
 insert into members (id, studio_id, first_name, last_name, email, waiver_signed_at)
 select ('75d075d0-0000-0000-0000-0000000d000'||n)::uuid, '75d075d0-0000-0000-0000-000000000001', 'M', 'N'||n,

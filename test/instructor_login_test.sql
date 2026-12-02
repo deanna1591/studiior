@@ -84,8 +84,8 @@ insert into class_occurrences (id, studio_id, location_id, class_type_id, room_i
   ('64096409-0000-0000-0000-00000000c001',:A,'64096409-0000-0000-0000-00000000000a','64096409-0000-0000-0000-0000000cc0a1','64096409-0000-0000-0000-0000000ee0a1','64096409-0000-0000-0000-00000000d001','Reformer',10,0, now()+interval '8 days', now()+interval '8 days'+interval '50 min','scheduled');
 insert into instructor_availability (id, studio_id, instructor_id, day_of_week, starts_at_time, ends_at_time, approval_status) values
   ('64096409-0000-0000-0000-00000000a001',:A,'64096409-0000-0000-0000-00000000d001',1,'09:00','17:00','approved');
-insert into instructor_rate_versions (studio_id, instructor_id, effective_from, currency, base_rate_cents, per_head_rate_cents, per_head_threshold, full_house_bonus_cents) values
-  (:A,'64096409-0000-0000-0000-00000000d001', current_date, 'CZK', 90000, 0, 0, 0);
+insert into instructor_rate_versions (studio_id, instructor_id, effective_from, currency, base_rate_cents, per_head_rate_cents, per_head_threshold, full_house_bonus_cents, full_house_total_cents) values
+  (:A,'64096409-0000-0000-0000-00000000d001', current_date, 'CZK', 90000, 0, 0, 0, 90000);
 insert into studio_invites (studio_id, email, token_hash, expires_at, created_by, role, instructor_id) values
   (:A,'6409-i1@example.com', encode(digest('tok6409','sha256'),'hex'), now()+interval '14 days',
    '64096409-0000-0000-0000-0000000000a1','instructor','64096409-0000-0000-0000-00000000d001');

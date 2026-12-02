@@ -89,7 +89,7 @@ insert into members (id, studio_id, first_name, last_name, email, status, waiver
 select set_config('request.jwt.claim.sub','c061c061-0000-0000-0000-0000000000a1',false);
 set role authenticated;
 select set_instructor_rate('c061c061-0000-0000-0000-00000000d1a1', current_date - 60,
-  80000, 7500, 2, 20000, 150000, 200000, 250000, 'senior');
+  80000, 7500, 2, 130000, 150000, 200000, 250000, 'senior');
 reset role;
 
 -- Two identical future occurrences for the booking/pay comparison.

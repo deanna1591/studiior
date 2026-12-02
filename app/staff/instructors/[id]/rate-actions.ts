@@ -29,6 +29,10 @@ export async function saveRate(_prev: RateState, fd: FormData): Promise<RateStat
   const instructorId = String(fd.get("instructor_id") ?? "");
   const effectiveFrom = String(fd.get("effective_from") ?? "").trim();
   if (!effectiveFrom) return { ok: false, message: "Pick an effective date." };
+  // Decision 75 (n): the full house is the TOTAL a full class pays, and a card
+  // without one is refused.
+  const total = cents(fd.get("full_house_total"), null);
+  if (total === null) return { ok: false, message: "Enter the full house: what a full class pays in total." };
 
   const supabase = createClient();
   const { data, error } = await supabase.rpc("set_instructor_rate", {
@@ -37,7 +41,7 @@ export async function saveRate(_prev: RateState, fd: FormData): Promise<RateStat
     p_base_rate_cents: cents(fd.get("base"), 0)!,
     p_per_head_rate_cents: cents(fd.get("per_head_rate"), 0)!,
     p_per_head_threshold: intOf(fd.get("per_head_threshold"), 0),
-    p_full_house_bonus_cents: cents(fd.get("full_house_bonus"), 0)!,
+    p_full_house_total_cents: total,
     p_private_rate_cents: cents(fd.get("private_rate"), null) ?? undefined,
     p_duo_rate_cents: cents(fd.get("duo_rate"), null) ?? undefined,
     p_trio_rate_cents: cents(fd.get("trio_rate"), null) ?? undefined,
@@ -63,9 +67,12 @@ export async function copyRateToAll(_prev: RateState, fd: FormData): Promise<Rat
   const supabase = createClient();
 
   const { data: src } = await supabase.from("instructor_rate_versions")
-    .select("effective_from, base_rate_cents, per_head_rate_cents, per_head_threshold, full_house_bonus_cents, private_rate_cents, duo_rate_cents, trio_rate_cents, pay_tier")
+    .select("effective_from, base_rate_cents, per_head_rate_cents, per_head_threshold, full_house_total_cents, private_rate_cents, duo_rate_cents, trio_rate_cents, pay_tier")
     .eq("instructor_id", sourceId).order("effective_from", { ascending: false }).limit(1).maybeSingle();
   if (!src) return { ok: false, message: "This instructor has no rate to copy yet." };
+  if (src.full_house_total_cents == null) {
+    return { ok: false, message: "This card has no full-house total. Set a new rate for this instructor first, then copy it." };
+  }
 
   const { data: others } = await supabase.from("instructors")
     .select("id").eq("studio_id", ctx.studioId).eq("status", "active").neq("id", sourceId);
@@ -79,7 +86,7 @@ export async function copyRateToAll(_prev: RateState, fd: FormData): Promise<Rat
       p_base_rate_cents: src.base_rate_cents,
       p_per_head_rate_cents: src.per_head_rate_cents,
       p_per_head_threshold: src.per_head_threshold,
-      p_full_house_bonus_cents: src.full_house_bonus_cents,
+      p_full_house_total_cents: src.full_house_total_cents,
       p_private_rate_cents: src.private_rate_cents ?? undefined,
       p_duo_rate_cents: src.duo_rate_cents ?? undefined,
       p_trio_rate_cents: src.trio_rate_cents ?? undefined,

@@ -29,6 +29,20 @@ The seven modules — Scheduling & Booking · Member CRM · Memberships & Paymen
 
 **Step 15 (Decisions 123 and 124) ACCEPTED, 30 Nov 2026.** The first live check missed the old 1.5 s wall-time bar once (1.567 s). Re-run three times from the US: all six cold calls HTTP 200, wall 0.72–1.24 s, each a new TLS connection (every curl is its own process). Server-side cold builds of `public_schedule` as anon with the 3 s timeout: 342, 365, 303 ms. `scripts/live-check.sh` now gates on HTTP 200 twice, a server-side cold build under 1.0 s (measured as anon), and wall time under 2.5 s.
 
+**Step 17b (Decisions 125 (a) and 75 (n)), 2 Dec 2026.** Migration 376 (`20260833880000`).
+- **Inbound email is live on hosted.** `notification_config inbound_reply_domain = 'reply.studiior.app'` (authorised one-off, 2 Dec). Resend receiving and the `email.received` webhook work; the Vercel `RESEND_API_KEY` fetches the reply text. A reply lands in its thread as a member message with source email.
+- **125 (a):** `inbound_reply_body` joins a wrapped "On … wrote:" attribution (Gmail breaks it inside the angle brackets) before matching, and cuts Outlook's underscore separator and "From:/Sent:" block. No backfill: the one stored reply's thread was deleted on 2 Dec.
+- **75 (n): the full house on a rate card is the TOTAL.**
+  - `set_instructor_rate`'s 6th argument is now `p_full_house_total_cents`, where the bonus used to be. The bonus is stored 0, and a missing total raises PT422.
+  - The trigger `tg_rate_version_require_total` refuses any new card whose total is still empty after the carry-forward. It runs after `tg_rate_version_carry_total`, in name order.
+  - `studio_standard_rate(studio)`, manager-up, returns the most common current card; the form pre-fills it.
+  - **A suite that needs an old bonus-on-top card disables that trigger around its fixture insert**, as `guarantee_pay_test` does. Every other fixture gives its card a total.
+  - The staff instructor page's Pay card shows "Full house ₱1,400" and a worked line from `lib/pay-card.mjs` `workedLine` ("1 to 2 pax ₱900 · 3 ₱975 · 4 ₱1,050 · 5 ₱1,125 · 6 ₱1,400", up to the largest active room).
+  - The history reads "₱1,400 total", or "₱… on top (old card)" for an old card.
+  - Copy to all copies the total.
+- **Tests:** new `test/step17b_test.sql` (space `17b0`) and node `pay-card`.
+- **Hosted pay cards, 2 Dec (authorised one-off):** Elaine's and Szelca's 3 Dec cards were corrected to the standard card in one transaction with the immutability guard lifted and restored, with one audit row each. All eleven active instructors price 6, 4 and 1 heads at ₱1,400, ₱1,050 and ₱900.
+
 **Step 18 (Decision 126), 1 Dec 2026: the member app opens a class instantly.** Migration 375 (`20260833870000`).
 - **The cause of "several taps":** on every class card the text block sat above the link, so only about 31% of the card opened the class. The text block is `pointer-events-none` now (about 90% opens it; the rest is the action button).
 - **Row security as one lookup.** Each FOR ALL staff rule ran `is_desk_up`/`is_manager_up` once per row, and every member-self rule looked the member up through members' own rules (about 50 ms each on hosted). 146 rules on 97 tables now read `auth_member_ids()`, `auth_manager_studios()`, `auth_desk_studios()` or `auth_member_live_studios()`, worked out once per query. **Any new rule uses these helpers, never `is_manager_up(studio_id)` / `is_desk_up(studio_id)` / a members subquery.** `test/rls_parity_test.sql` (the hard gate) proves the same rows: 97 tables x 8 people, under the new and the old rules.

@@ -59,8 +59,8 @@ insert into instructor_class_types (studio_id, instructor_id, class_type_id)
 select '10ad0000-0000-0000-0000-0000000000a0', i, '10ad0000-0000-0000-0000-0000000cc001'::uuid
   from unnest(array['10ad0000-0000-0000-0000-0000000a00c1','10ad0000-0000-0000-0000-0000000a00d2','10ad0000-0000-0000-0000-0000000a00e3']::uuid[]) i;
 insert into instructor_rate_versions (studio_id, instructor_id, effective_from, currency,
-         base_rate_cents, per_head_rate_cents, per_head_threshold, full_house_bonus_cents, private_rate_cents) values
-  ('10ad0000-0000-0000-0000-0000000000a0','10ad0000-0000-0000-0000-0000000a00c1', current_date - 60, 'PHP', 90000, 7500, 2, 0, 50000);
+         base_rate_cents, per_head_rate_cents, per_head_threshold, full_house_bonus_cents, private_rate_cents, full_house_total_cents) values
+  ('10ad0000-0000-0000-0000-0000000000a0','10ad0000-0000-0000-0000-0000000a00c1', current_date - 60, 'PHP', 90000, 7500, 2, 0, 50000, 140000);
 
 insert into members (id, studio_id, first_name, last_name, email, status, waiver_signed_at)
 select ('10ad0000-0000-0000-0000-0000000d00'||lpad(n::text,2,'0'))::uuid, '10ad0000-0000-0000-0000-0000000000a0',

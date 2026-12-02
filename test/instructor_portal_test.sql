@@ -411,7 +411,7 @@ select expect_num('...in force from its own effective date',
 select expect_num('...while the day before still pays the earlier rate',
   (instructor_rate_at('beefbeef-0000-0000-0000-00000000e001', date '2026-11-30')).base_rate_cents, 90000);
 select expect_raises('a second version on the SAME date is refused — a version is history',
-  $$ select set_instructor_rate('beefbeef-0000-0000-0000-00000000e001', date '2026-12-01', 111111) $$, 'PT409');
+  $$ select set_instructor_rate('beefbeef-0000-0000-0000-00000000e001', date '2026-12-01', 111111, 0, 0, 140000) $$, 'PT409');
 select set_config('request.jwt.claim.sub','beefbeef-0000-0000-0000-0000000000a2',false);  -- front desk
 select expect_raises('front desk cannot set a rate',
   $$ select set_instructor_rate('beefbeef-0000-0000-0000-00000000e001', date '2027-01-01', 90000) $$, 'PT403');

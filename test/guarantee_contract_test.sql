@@ -53,10 +53,10 @@ insert into instructors (id, studio_id, staff_id, display_name, status) values
   ('9c079c07-0000-0000-0000-0000000d0002','9c079c07-0000-0000-0000-000000000002',null,'Ben B','active'),
   ('9c079c07-0000-0000-0000-0000000d0003','9c079c07-0000-0000-0000-000000000003','9c079c07-0000-0000-0000-0000000aa0d3','Cid C','active');
 -- Reform's ladder: base 900, +75/head above two, full-house bonus at capacity.
-insert into instructor_rate_versions (studio_id, instructor_id, effective_from, currency, base_rate_cents, per_head_rate_cents, per_head_threshold, full_house_bonus_cents) values
-  ('9c079c07-0000-0000-0000-000000000001','9c079c07-0000-0000-0000-0000000d0001', current_date-30,'PHP',90000,7500,2,20000),
-  ('9c079c07-0000-0000-0000-000000000002','9c079c07-0000-0000-0000-0000000d0002', current_date-30,'PHP',90000,7500,2,20000),
-  ('9c079c07-0000-0000-0000-000000000003','9c079c07-0000-0000-0000-0000000d0003', current_date-30,'PHP',90000,7500,2,20000);
+insert into instructor_rate_versions (studio_id, instructor_id, effective_from, currency, base_rate_cents, per_head_rate_cents, per_head_threshold, full_house_bonus_cents, full_house_total_cents) values
+  ('9c079c07-0000-0000-0000-000000000001','9c079c07-0000-0000-0000-0000000d0001', current_date-30,'PHP',90000,7500,2,20000, 140000),
+  ('9c079c07-0000-0000-0000-000000000002','9c079c07-0000-0000-0000-0000000d0002', current_date-30,'PHP',90000,7500,2,20000, 140000),
+  ('9c079c07-0000-0000-0000-000000000003','9c079c07-0000-0000-0000-0000000d0003', current_date-30,'PHP',90000,7500,2,20000, 140000);
 insert into class_types (id, studio_id, name, duration_minutes, default_capacity) values
   ('9c079c07-0000-0000-0000-0000000cc001','9c079c07-0000-0000-0000-000000000001','Reformer',50,6),
   ('9c079c07-0000-0000-0000-0000000cc002','9c079c07-0000-0000-0000-000000000002','Reformer',50,6),

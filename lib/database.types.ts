@@ -13587,7 +13587,7 @@ export type Database = {
           p_base_rate_cents?: number
           p_duo_rate_cents?: number
           p_effective_from: string
-          p_full_house_bonus_cents?: number
+          p_full_house_total_cents?: number
           p_instructor_id: string
           p_note?: string
           p_pay_tier?: string
@@ -13944,6 +13944,7 @@ export type Database = {
         Returns: number
       }
       studio_setup_state: { Args: { p_studio_id: string }; Returns: Json }
+      studio_standard_rate: { Args: { p_studio_id: string }; Returns: Json }
       studio_team: {
         Args: { p_studio_id: string }
         Returns: {

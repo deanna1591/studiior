@@ -6,7 +6,7 @@ import ArchiveControls from "@/app/staff/archive-form";
 import InstructorForm from "../form";
 import PhotoUpload from "@/components/instructor/photo-upload";
 import { uploadInstructorPhoto, removeInstructorPhoto } from "../actions";
-import RatePanel, { type RateVersion } from "./rate-panel";
+import RatePanel, { type RateVersion, type StandardCard } from "./rate-panel";
 import LoginPanel from "./login-panel";
 import BudgetPanel from "./budget-panel";
 import { availabilityLine, type SubmissionStatus } from "@/lib/availability-line";
@@ -33,16 +33,22 @@ export default async function EditInstructor({ params }: { params: { id: string 
 
   // The Pay section only exists for a studio that runs payroll (Decision 22) —
   // a studio paying in its own books sees nothing of it.
-  const [{ data: usesPayroll }, { data: versions }, { count: activeCount }, { data: cycle }] = await Promise.all([
+  const [{ data: usesPayroll }, { data: versions }, { count: activeCount }, { data: cycle },
+         { data: standard }, { data: roomRows }] = await Promise.all([
     supabase.rpc("studio_uses_payroll", { p_studio_id: ctx.studioId }),
     supabase.from("instructor_rate_versions")
-      .select("effective_from, base_rate_cents, per_head_rate_cents, per_head_threshold, full_house_bonus_cents, private_rate_cents, duo_rate_cents, trio_rate_cents, pay_tier")
+      .select("effective_from, base_rate_cents, per_head_rate_cents, per_head_threshold, full_house_bonus_cents, full_house_total_cents, private_rate_cents, duo_rate_cents, trio_rate_cents, pay_tier")
       .eq("instructor_id", params.id).order("effective_from", { ascending: false }),
     supabase.from("instructors").select("id", { count: "exact", head: true })
       .eq("studio_id", ctx.studioId).eq("status", "active"),
     // Decision 46: the collected month's availability state for this instructor.
     supabase.rpc("availability_cycle", { p_studio_id: ctx.studioId }),
+    // Decision 75 (n): the studio's standard card pre-fills "Set a new rate",
+    // and the largest room is the head count a full house is read at.
+    supabase.rpc("studio_standard_rate", { p_studio_id: ctx.studioId }),
+    supabase.from("rooms").select("capacity").eq("studio_id", ctx.studioId).eq("status", "active"),
   ]);
+  const fullHouseAt = Math.max(0, ...((roomRows ?? []) as { capacity: number | null }[]).map((r) => r.capacity ?? 0)) || 6;
   // Decision 46 follow-up: same line as the Instructors list, same helper — a
   // standing pattern (entered admin-side, no submission) is not "nothing yet".
   const cyc = cycle as {
@@ -129,7 +135,8 @@ export default async function EditInstructor({ params }: { params: { id: string 
           <SectionLabel>Pay</SectionLabel>
           <div className="mt-3">
             <RatePanel instructorId={i.id} currency={ctx.currency} current={current}
-                       history={history} activeCount={activeCount ?? 0} tomorrow={tomorrow} today={today} />
+                       history={history} activeCount={activeCount ?? 0} tomorrow={tomorrow} today={today}
+                       standard={(standard ?? null) as StandardCard | null} fullHouseAt={fullHouseAt} />
           </div>
         </div>
       )}

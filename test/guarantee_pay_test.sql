@@ -95,15 +95,20 @@ update studio_settings set
   core_unmet_pay_pct = 25, flex_enabled = false
  where studio_id = '9a179a17-0000-0000-0000-000000000002';
 
-select set_config('request.jwt.claim.sub','9a179a17-0000-0000-0000-0000000000a1',false);
-set role authenticated;
-select set_instructor_rate('9a179a17-0000-0000-0000-00000000d101', current_date - 60,
-  80000, 7500, 2, 20000, 150000, 200000, 250000, 'senior');
-reset role;
+-- Decision 75 (n): the old bonus-on-top card is kept here as a fixture, written
+-- past the new-card rule, so the old-card pricing path keeps its tests.
+alter table instructor_rate_versions disable trigger tg_rate_version_require_total;
+insert into instructor_rate_versions (studio_id, instructor_id, effective_from, currency, pay_tier,
+    base_rate_cents, per_head_rate_cents, per_head_threshold, full_house_bonus_cents,
+    private_rate_cents, duo_rate_cents, trio_rate_cents, created_by)
+select i.studio_id, i.id, current_date - 60, s.currency, 'senior', 80000, 7500, 2, 20000, 150000, 200000, 250000,
+       '9a179a17-0000-0000-0000-0000000000a1'
+  from instructors i join studios s on s.id = i.studio_id where i.id = '9a179a17-0000-0000-0000-00000000d101';
+alter table instructor_rate_versions enable trigger tg_rate_version_require_total;
 select set_config('request.jwt.claim.sub','9a179a17-0000-0000-0000-0000000000a2',false);
 set role authenticated;
 select set_instructor_rate('9a179a17-0000-0000-0000-00000000d102', current_date - 60,
-  50000, 0, 0, 0, null, null, null, 'standard');
+  50000, 0, 0, 50000, null, null, null, 'standard');
 reset role;
 
 -- =============================================================================
@@ -471,7 +476,7 @@ select set_config('t.paid_before',
 select set_config('request.jwt.claim.sub','9a179a17-0000-0000-0000-0000000000a1',false);
 set role authenticated;
 select set_instructor_rate('9a179a17-0000-0000-0000-00000000d101', current_date + 1,
-  200000, 20000, 1, 50000, 300000, 400000, 500000, 'senior', 'a big rise');
+  200000, 20000, 1, 300000, 300000, 400000, 500000, 'senior', 'a big rise');
 select expect_raises('a rate version cannot be edited',
   $$update instructor_rate_versions set base_rate_cents = 1
      where instructor_id = '9a179a17-0000-0000-0000-00000000d101'$$, 'PT409');
@@ -479,7 +484,7 @@ select expect_raises('...nor deleted',
   $$delete from instructor_rate_versions
      where instructor_id = '9a179a17-0000-0000-0000-00000000d101'$$, 'PT409');
 select expect_raises('...nor written twice for one date',
-  $$select set_instructor_rate('9a179a17-0000-0000-0000-00000000d101', current_date + 1, 1)$$, 'PT409');
+  $$select set_instructor_rate('9a179a17-0000-0000-0000-00000000d101', current_date + 1, 1, 0, 0, 1)$$, 'PT409');
 reset role;
 select expect_num('a rate rise leaves an existing record exactly as it was',
   (select amount_cents from instructor_pay_records
@@ -825,11 +830,16 @@ insert into members (id, studio_id, first_name, last_name, email, status) values
   ('9a179a17-0000-0000-0000-0000000b1005','9a179a17-0000-0000-0000-000000000001','Suki','Five','gp-d32-m5@example.com','active'),
   ('9a179a17-0000-0000-0000-0000000b1006','9a179a17-0000-0000-0000-000000000001','Tomas','Six','gp-d32-m6@example.com','active');
 
-select set_config('request.jwt.claim.sub','9a179a17-0000-0000-0000-0000000000a1',false);
-set role authenticated;
-select set_instructor_rate('9a179a17-0000-0000-0000-00000000d104', current_date - 60,
-  80000, 7500, 2, 20000, null, null, null, 'd32');
-reset role;
+-- Decision 75 (n): the old bonus-on-top card is kept here as a fixture, written
+-- past the new-card rule, so the old-card pricing path keeps its tests.
+alter table instructor_rate_versions disable trigger tg_rate_version_require_total;
+insert into instructor_rate_versions (studio_id, instructor_id, effective_from, currency, pay_tier,
+    base_rate_cents, per_head_rate_cents, per_head_threshold, full_house_bonus_cents,
+    private_rate_cents, duo_rate_cents, trio_rate_cents, created_by)
+select i.studio_id, i.id, current_date - 60, s.currency, 'd32', 80000, 7500, 2, 20000, null, null, null,
+       '9a179a17-0000-0000-0000-0000000000a1'
+  from instructors i join studios s on s.id = i.studio_id where i.id = '9a179a17-0000-0000-0000-00000000d104';
+alter table instructor_rate_versions enable trigger tg_rate_version_require_total;
 
 -- Committed (record written at insert), started, with a chosen cutoff snapshot.
 insert into class_occurrences (id, studio_id, location_id, class_type_id, name,
@@ -1108,11 +1118,16 @@ insert into instructors (id, studio_id, staff_id, display_name) values
  ('9a179a17-0000-0000-0000-0000810bd181','9a179a17-0000-0000-0000-000000000001', null, '81b Coach');
 insert into rooms (id, studio_id, location_id, name, capacity) values
  ('9a179a17-0000-0000-0000-0000810bee8b','9a179a17-0000-0000-0000-000000000001','9a179a17-0000-0000-0000-00000000000c','81b Room',6);
-select set_config('request.jwt.claim.sub','9a179a17-0000-0000-0000-0000000000a1',false);
-set role authenticated;
-select set_instructor_rate('9a179a17-0000-0000-0000-0000810bd181', current_date - 60,
-  80000, 7500, 2, 20000, 150000, 200000, 250000, 'senior');
-reset role;
+-- Decision 75 (n): the old bonus-on-top card is kept here as a fixture, written
+-- past the new-card rule, so the old-card pricing path keeps its tests.
+alter table instructor_rate_versions disable trigger tg_rate_version_require_total;
+insert into instructor_rate_versions (studio_id, instructor_id, effective_from, currency, pay_tier,
+    base_rate_cents, per_head_rate_cents, per_head_threshold, full_house_bonus_cents,
+    private_rate_cents, duo_rate_cents, trio_rate_cents, created_by)
+select i.studio_id, i.id, current_date - 60, s.currency, 'senior', 80000, 7500, 2, 20000, 150000, 200000, 250000,
+       '9a179a17-0000-0000-0000-0000000000a1'
+  from instructors i join studios s on s.id = i.studio_id where i.id = '9a179a17-0000-0000-0000-0000810bd181';
+alter table instructor_rate_versions enable trigger tg_rate_version_require_total;
 select set_config('request.jwt.claim.sub', null, false);
 
 insert into members (id, studio_id, first_name, last_name, email, status) values

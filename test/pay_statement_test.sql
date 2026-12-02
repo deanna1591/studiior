@@ -69,8 +69,8 @@ insert into instructors (id, studio_id, staff_id, display_name, status) values
   ('b252b252-0000-0000-0000-0000000a00b2','b252b252-0000-0000-0000-000000000001','b252b252-0000-0000-0000-0000000005b2','Coach B','active');
 
 insert into instructor_rate_versions (studio_id, instructor_id, effective_from, currency,
-         base_rate_cents, per_head_rate_cents, per_head_threshold, full_house_bonus_cents) values
-  ('b252b252-0000-0000-0000-000000000001','b252b252-0000-0000-0000-0000000a00a1', current_date - 60, 'USD', 9000, 750, 2, 0);
+         base_rate_cents, per_head_rate_cents, per_head_threshold, full_house_bonus_cents, full_house_total_cents) values
+  ('b252b252-0000-0000-0000-000000000001','b252b252-0000-0000-0000-0000000a00a1', current_date - 60, 'USD', 9000, 750, 2, 0, 12000);
 
 insert into locations (id, studio_id, name, is_primary) values
   ('b252b252-0000-0000-0000-00000000100c','b252b252-0000-0000-0000-000000000001','S', true);

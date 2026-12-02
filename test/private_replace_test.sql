@@ -96,8 +96,7 @@ insert into instructors (id, studio_id, staff_id, display_name, status, teaches_
   ('d16a0000-0000-0000-0000-0000000001c3','d16a0000-0000-0000-0000-000000000001',null,'Pat Pattern','active',false),
   ('d16a0000-0000-0000-0000-0000000001c4','d16a0000-0000-0000-0000-000000000001',null,'Kim Nextmonth','active',false);
 insert into instructor_rate_versions (studio_id, instructor_id, effective_from, currency, base_rate_cents,
-     per_head_rate_cents, per_head_threshold, full_house_bonus_cents)
-values ('d16a0000-0000-0000-0000-000000000001','d16a0000-0000-0000-0000-0000000001c2', current_date - 30, 'PHP', 90000, 7500, 2, 0);
+     per_head_rate_cents, per_head_threshold, full_house_bonus_cents, full_house_total_cents) values ('d16a0000-0000-0000-0000-000000000001','d16a0000-0000-0000-0000-0000000001c2', current_date - 30, 'PHP', 90000, 7500, 2, 0, 140000);
 insert into members (id, studio_id, user_id, first_name, last_name, email, status) values
   ('d16a0000-0000-0000-0000-0000000000f1','d16a0000-0000-0000-0000-000000000001','d16a0000-0000-0000-0000-0000000000e1','Maria','Booker','d16a-e1@example.com','active'),
   ('d16a0000-0000-0000-0000-0000000000f2','d16a0000-0000-0000-0000-000000000001','d16a0000-0000-0000-0000-0000000000e2','Nina','Racer','d16a-e2@example.com','active'),
