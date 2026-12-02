@@ -4,7 +4,7 @@ Reference material moved byte for byte from CLAUDE.md on 2 Dec 2026. The standin
 
 ## Test suites
 
-Seventy-six suites, all passing — run them with **`scripts/run-suites.sh`** (one `db reset` per suite; the older single-reset loop let cross-suite leftovers flip the anon-surface and global-count assertions, and once raced its own reset):
+Seventy-six suites, all passing — run them with **`scripts/run-suites.sh`** (each suite on its own clean database: since Step 19 one `db reset` builds a template database and each suite runs on its own `CREATE DATABASE ... TEMPLATE` copy, 4 in parallel, with `booking_concurrency_test.sql` serial on a full reset and `--full-reset` to force the old one-reset-per-suite path; the gate takes about 3 minutes; the older single-reset loop let cross-suite leftovers flip the anon-surface and global-count assertions, and once raced its own reset):
 
 | Suite | Asserts | Covers |
 |---|---|---|

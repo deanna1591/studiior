@@ -126,13 +126,20 @@ supabase start                 # local stack
 supabase db reset              # drop, replay all migrations, run supabase/seed.sql
 ```
 
-Run every suite the honest way — one `db reset` per suite, waiting for schema
-readiness so it cannot race the reset (exits non-zero if any suite fails). This
-is the gate before every push:
+Run every suite the honest way — each on its own clean database (exits non-zero
+if any suite fails). Since Step 19, one `db reset` (waited on for schema
+readiness) builds a template database, each suite runs on its own
+`CREATE DATABASE ... TEMPLATE` copy, 4 in parallel, and the copy is dropped.
+`booking_concurrency_test.sql` runs serially after them on a full reset (its
+workers hardcode `/postgres`). A copy that fails to create is retried once. If
+the template build fails it falls back to a full reset per suite; `--full-reset`
+forces that old path. The gate takes about 3 minutes. This is the gate before
+every push:
 
 ```bash
-./scripts/run-suites.sh                          # all suites, own reset each
+./scripts/run-suites.sh                          # all suites, template copies, 4 at once
 ./scripts/run-suites.sh test/free_first_test.sql # or just the named ones
+./scripts/run-suites.sh --full-reset             # the old path: own db reset each
 ```
 
 
