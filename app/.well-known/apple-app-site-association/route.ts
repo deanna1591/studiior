@@ -1,5 +1,5 @@
-import { tenantStore } from "@/lib/store-verify";
-import { aasaFor } from "@/lib/well-known";
+import { lookupStore } from "@/lib/store-verify";
+import { storeFileResponse } from "@/lib/store-route";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -7,15 +7,9 @@ export const runtime = "nodejs";
 /**
  * Decision 52a — Apple App Site Association, per tenant, on the member host.
  * Served at /.well-known/apple-app-site-association (NO extension),
- * application/json, no redirect. 404 until the studio has a Team ID + bundle id.
+ * application/json, no redirect. 404 until the studio has a Team ID + bundle id;
+ * every 404 logs one line saying why (Decision 127 note, 3 Dec 2026).
  */
 export async function GET(req: Request) {
-  const t = await tenantStore(req);
-  if (!t) return new Response("Not found", { status: 404 });
-  const body = aasaFor({ teamId: t.teamId, bundleId: t.bundleId });
-  if (!body) return new Response("Not found", { status: 404 });
-  return new Response(JSON.stringify(body), {
-    status: 200,
-    headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=300" },
-  });
+  return storeFileResponse("aasa", req, lookupStore, (line) => console.warn(line));
 }

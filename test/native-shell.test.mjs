@@ -93,6 +93,17 @@ test("nothing secret is committed under native/", () => {
   assert.ok(gradle.includes("STUDIIOR_UPLOAD_PROPERTIES"), "signing comes from a file outside the repo");
 });
 
+test("iOS declares standard HTTPS only (ITSAppUsesNonExemptEncryption false)", () => {
+  const plist = read("native/ios/App/App/Info.plist");
+  assert.match(plist, /<key>ITSAppUsesNonExemptEncryption<\/key>\s*<false\/>/);
+});
+
+test("the offline page says Reconnect to book right under its heading", () => {
+  const html = read("native/www/offline.html");
+  assert.match(html, /<h1 id="title">You're offline<\/h1>\s*<p id="reconnect">Reconnect to book<\/p>/);
+  assert.ok(!read("native/www/offline.mjs").includes("reconnect"), "offline.mjs never rewrites it");
+});
+
 // ---------------------------------------------------------- 2. deep links
 
 // The member screen a member-host path lands on: the app/member route folder.

@@ -12,6 +12,7 @@ body.offline main { padding: calc(20px + env(safe-area-inset-top, 0px)) 16px cal
 .offline header { text-align: center; margin-bottom: 16px; }
 .mini-icon { width: 64px; height: 64px; border-radius: 22%; }
 .offline h1 { font-size: 22px; margin: 10px 0 6px; }
+.offline #reconnect { font-weight: 600; margin: 0 0 6px; }
 .offline #lead { color: var(--ink-2); margin: 0 0 14px; }
 #retry { appearance: none; border: 0; border-radius: 999px; background: var(--ink); color: #fff;
   font: inherit; font-weight: 600; padding: 12px 22px; }
