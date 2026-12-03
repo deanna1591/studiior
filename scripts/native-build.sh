@@ -128,8 +128,12 @@ if [ "$want_ios" -eq 1 ]; then
           -destination "generic/platform=iOS" -archivePath "$archive"
           MARKETING_VERSION="$version" CURRENT_PROJECT_VERSION="$build")
   if [ -n "${STUDIIOR_IOS_TEAM:-}" ]; then
+    # Sign the archive for distribution straight away. Automatic signing would
+    # otherwise sign it for development first, and a development profile needs a
+    # registered iPhone; an App Store profile needs none (Decision 127 note).
     xcodebuild "${common[@]}" -allowProvisioningUpdates \
-      DEVELOPMENT_TEAM="$STUDIIOR_IOS_TEAM" CODE_SIGN_STYLE=Automatic archive -quiet
+      DEVELOPMENT_TEAM="$STUDIIOR_IOS_TEAM" CODE_SIGN_STYLE=Automatic \
+      CODE_SIGN_IDENTITY="Apple Distribution" archive -quiet
     echo "native-build: iOS archive (signed) $archive"
     opts="$out/ExportOptions.plist"
     dest="export"; [ "$upload_ios" -eq 1 ] && dest="upload"

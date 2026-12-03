@@ -1355,6 +1355,7 @@ A native app for iPhone and Android that wraps the existing member app for one s
   - scripts/native-build.sh syncs the shell from studio.json, then produces a signed iOS archive (.xcarchive and exported .ipa) for TestFlight and an Android App Bundle (.aab) for Play internal testing.
   - Signing comes from Deanna's Xcode account (automatic signing, her team) and her Play Console (Play App Signing on). The Android upload key is generated once by the script into ~/.studiior-keys/, outside the repo. The script reports its location, never its contents or password.
   - native/README.md lists the exact steps Deanna runs once in Xcode, App Store Connect and Play Console.
+  - Note, 2 Dec 2026: the iOS archive is signed with Apple Distribution, not development. Automatic signing signs an archive for development first, and a development profile needs a registered iPhone; the team had none, so the first upload failed with "Your team has no devices". An App Store profile needs no device, and it is the profile TestFlight uses.
 - **8. Not in this step.**
   - Push notifications are Step 20b. The iOS app declares no push capability yet.
   - No native screens. Every screen is the member web app.
