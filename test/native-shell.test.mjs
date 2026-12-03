@@ -250,7 +250,9 @@ test("the member app asks for push only inside the native app, after a booking",
   assert.ok(bridge.includes("Turn on notifications so we can tell you when your class is confirmed, changed or about to start."));
   assert.match(bridge, />\s*Turn on\s*</);
   assert.match(bridge, />\s*Not now\s*</);
-  assert.ok(read("lib/push-native.ts").includes("isNativePlatform?.()"), "no-op outside the shell");
+  // Decision 127 (a): the shell check lives in the one shared helper.
+  assert.ok(read("lib/push-native.ts").includes("return nativeShell<Cap>(window);"), "no-op outside the shell");
+  assert.ok(read("lib/native-shell.mjs").includes("c.isNativePlatform() === true"), "no-op outside the shell");
   assert.ok(read("app/member/layout.tsx").includes("<PushBridge />"));
   assert.ok(read("app/member/account/profile/page.tsx").includes("<PushSwitch />"));
   assert.ok(read("components/member/push-switch.tsx").includes("Push notifications"));

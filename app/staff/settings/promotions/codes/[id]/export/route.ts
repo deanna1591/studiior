@@ -3,6 +3,8 @@ import { getStaffContext, isManagerUp } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
+export const fetchCache = "force-no-store";
+export const revalidate = 0;
 
 const cell = (v: unknown) => {
   const s = v == null ? "" : String(v);
@@ -21,6 +23,6 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
     .concat(rows.map((r) => [r.code, r.state, r.used_by, r.used_email, r.used_at, r.plan,
       r.amount_off_cents ? (Number(r.amount_off_cents) / 100).toFixed(2) : ""].map(cell).join(",")));
   return new NextResponse(lines.join("\n") + "\n", {
-    headers: { "content-type": "text/csv; charset=utf-8", "content-disposition": `attachment; filename="discount-codes-${params.id.slice(0, 8)}.csv"` },
+    headers: { "content-type": "text/csv; charset=utf-8", "cache-control": "private, no-store", "content-disposition": `attachment; filename="discount-codes-${params.id.slice(0, 8)}.csv"` },
   });
 }

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState, useTransition } from "react";
 import { dismissInstallCard } from "@/app/member/actions";
+import { isNativeShell, showInstallHint } from "@/lib/native-shell";
 
 /**
  * Decision 51 — the one-time "Add {studio} to your home screen" card on Home.
@@ -10,6 +11,8 @@ import { dismissInstallCard } from "@/app/member/actions";
  * AND hidden when the app is already running standalone (installed), via the
  * display-mode media query — which only the client can read, so the card mounts
  * hidden and reveals itself after that check to avoid a flash in the installed app.
+ * Decision 127 (a): never inside the native app (the Capacitor shell), whether or
+ * not it was dismissed; the shell is detected as the push code detects it.
  */
 export default function InstallCard({ studioName, dismissed }: {
   studioName: string; dismissed: boolean;
@@ -18,12 +21,12 @@ export default function InstallCard({ studioName, dismissed }: {
   const [, start] = useTransition();
 
   useEffect(() => {
-    if (dismissed) return;
     const standalone =
       window.matchMedia?.("(display-mode: standalone)").matches ||
       // iOS Safari's own installed-app flag.
       (window.navigator as unknown as { standalone?: boolean }).standalone === true;
-    if (!standalone) setShow(true);
+    // Decision 127 (a): never inside the native app, dismissed or not.
+    setShow(showInstallHint({ native: isNativeShell(window), dismissed, standalone }));
   }, [dismissed]);
 
   if (!show) return null;

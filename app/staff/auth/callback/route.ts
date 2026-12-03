@@ -15,6 +15,8 @@ import { safeNext } from "@/lib/auth-redirect";
 // Middleware rewrites /auth/callback -> /staff/auth/callback without the
 // session refresh, so this handler owns the cookie write (a Route Handler can).
 export const dynamic = "force-dynamic";
+export const fetchCache = "force-no-store";
+export const revalidate = 0;
 
 export async function GET(request: NextRequest): Promise<NextResponse> {
   const url = new URL(request.url);

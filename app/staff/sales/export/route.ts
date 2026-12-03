@@ -2,6 +2,11 @@ import { createClient } from "@/lib/supabase/server";
 import { getStaffContext, isManagerUp } from "@/lib/auth";
 import { studioToday } from "@/lib/dashboard";
 
+// Decision 126 (a): never Next's Data Cache, whatever this route reads first.
+export const dynamic = "force-dynamic";
+export const fetchCache = "force-no-store";
+export const revalidate = 0;
+
 /**
  * Decision 49 — the filtered Sales table as a CSV.
  *
@@ -58,6 +63,7 @@ export async function GET(req: Request) {
   return new Response(lines.join("\n"), {
     headers: {
       "content-type": "text/csv; charset=utf-8",
+      "cache-control": "private, no-store",
       "content-disposition": `attachment; filename="sales-${ym}.csv"`,
     },
   });

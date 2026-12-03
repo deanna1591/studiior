@@ -9,6 +9,8 @@ import { createClient } from "@/lib/supabase/server";
 // Served at {slug}.studiior.app/feed/{token} (the middleware rewrites the member
 // host to /member/*). Subscribed as webcal://{slug}.studiior.app/feed/{token}.
 export const dynamic = "force-dynamic";
+export const fetchCache = "force-no-store";
+export const revalidate = 0;
 
 export async function GET(_req: Request, { params }: { params: { token: string } }) {
   const supabase = createClient();

@@ -19,6 +19,8 @@ import { resolveHost } from "@/lib/tenant";
 // it ({slug}.studiior.app/auth/callback -> /member/auth/callback), and the
 // middleware lets it through without a session (there is none yet).
 export const dynamic = "force-dynamic";
+export const fetchCache = "force-no-store";
+export const revalidate = 0;
 
 export async function GET(request: NextRequest): Promise<NextResponse> {
   const url = new URL(request.url);

@@ -1,6 +1,11 @@
 import { createClient } from "@/lib/supabase/server";
 import { getStaffContext } from "@/lib/auth";
 
+// Decision 126 (a): never Next's Data Cache, whatever this route reads first.
+export const dynamic = "force-dynamic";
+export const fetchCache = "force-no-store";
+export const revalidate = 0;
+
 type Row = { instructor_name: string; date: string; time: string | null; name: string | null;
   status: string | null; headcount: number | null; rate_version_id: string | null;
   amount_cents: number; category: string };
@@ -33,6 +38,7 @@ export async function GET(_req: Request, { params }: { params: { periodId: strin
   return new Response(lines.join("\n"), {
     headers: {
       "content-type": "text/csv; charset=utf-8",
+      "cache-control": "private, no-store",
       "content-disposition": `attachment; filename="payroll-${e.starts_on}-to-${e.ends_on}.csv"`,
     },
   });

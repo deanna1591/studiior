@@ -1,5 +1,10 @@
 import { createClient } from "@/lib/supabase/server";
 
+// Decision 126 (a): never Next's Data Cache, whatever this route reads first.
+export const dynamic = "force-dynamic";
+export const fetchCache = "force-no-store";
+export const revalidate = 0;
+
 // Add-to-calendar for one of the instructor's own classes. instructor_class_ics
 // is guarded to that class's instructor (or a manager); the .ics carries the
 // headcount in its body.
@@ -11,6 +16,7 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
   return new Response(data as string, {
     headers: {
       "content-type": "text/calendar; charset=utf-8",
+      "cache-control": "private, no-store",
       "content-disposition": `attachment; filename="class-${params.id}.ics"`,
     },
   });

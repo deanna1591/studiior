@@ -7,6 +7,8 @@
  * this exists and every helper here is a no-op.
  */
 
+import { nativeShell } from "@/lib/native-shell";
+
 export { shouldAsk, ASK_AGAIN_MS } from "@/lib/push-ask";
 
 type Listener = { remove(): Promise<void> | void };
@@ -27,10 +29,10 @@ type Cap = {
   Plugins?: { PushNotifications?: PushPlugin; App?: { getInfo(): Promise<{ version: string }> } };
 };
 
+// Decision 127 (a): the one shell check, shared with the install hints.
 function cap(): Cap | null {
   if (typeof window === "undefined") return null;
-  const c = (window as unknown as { Capacitor?: Cap }).Capacitor;
-  return c?.isNativePlatform?.() ? c : null;
+  return nativeShell<Cap>(window);
 }
 
 export function pushPlugin(): PushPlugin | null {

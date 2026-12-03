@@ -1250,6 +1250,47 @@ Build notes (Step 18, 1 Dec 2026):
 
 ---
 
+## 126 (a) — No stale GET routes (amendment, recorded 3 Dec 2026)
+
+Every GET route handler that reads Supabase answers from the database on every request, never from Next's Data Cache. The trap that kept the apple-app-site-association on an old row (Decision 127, note of 3 Dec 2026) cannot recur on any of them, and a new route is caught by a test when it is written.
+
+- **0. The rule, read from Next 14.2.15's own code.**
+  - A fetch with no cache option of its own is stored in the Data Cache for as long as the request's revalidate allows, which is forever unless something set it (patch-fetch.js, the "auto cache" branch).
+  - export const dynamic = "force-dynamic" does not set it. It only sets forceDynamic, which that branch does not read. That is why the AASA route was cached although it declared force-dynamic.
+  - Calling cookies() or headers() does set it: both set the request's revalidate to 0 (dynamic-rendering.js, trackDynamicDataAccessed), and every later fetch inherits 0 and is never stored. A route that also exports POST gets revalidate 0 the same way.
+  - createClient() in lib/supabase/server.ts reads cookies() before it builds the client, so every route that reads through it is uncached. The AASA lookup used a cookie-less client and read nothing from the request, so its studio_by_slug POST was stored for a year.
+- **1. The audit.** Every route handler under app/, with its verdict.
+
+| Route | Reads Supabase through | Verdict |
+|---|---|---|
+| /class/[id]/ics (a member's class .ics) | createClient (cookies) | Uncached. No response cache header today; gains private, no-store. |
+| /instructor/ics/class/[id] | createClient (cookies) | Uncached. Gains private, no-store. |
+| /instructor/ics/month/[month] | createClient (cookies) | Uncached. Gains private, no-store. |
+| /feed/[token] (the subscribable calendar) | createClient (cookies) | Uncached. Keeps its deliberate public, max-age=300: the calendar app polls it, the SQL side caches 5 minutes too, and the token in the URL is the whole credential, so only its holder asks for it. |
+| /receipts/[id] | createClient (cookies) | Uncached, already private, no-store. |
+| /icon/[size] | anonStudio (cookie-less) | Uncached today only because currentSlug() reads headers() before the call. Fixed (part 2). Keeps its one-year immutable header: the URL carries ?v= from the logo, so a new logo is a new URL. |
+| /giftcard/[id]/[code]/[amount] | anonStudio (cookie-less) | Same as the icon. Fixed. Keeps its one-year immutable header: the image is fixed by its URL. |
+| /manifest.webmanifest, /instructor/manifest.webmanifest | anonStudio, through buildManifest | Same as the icon. Fixed. Keeps public, max-age=300. |
+| /.well-known/apple-app-site-association, /.well-known/assetlinks.json | lookupStore (cookie-less, no-store) | Fixed on 3 Dec 2026. No change. |
+| /auth/callback (member and staff) | own client reading cookies() | Uncached; answers a redirect. |
+| /staff/settings/stripe/callback | createClient (cookies) | Uncached; answers a redirect. |
+| /staff/pay/[periodId]/export, /staff/sales/export, /staff/settings/promotions/codes/[id]/export | createClient (cookies) | Uncached. They carry pay, revenue and codes with no response cache header today; each gains private, no-store. |
+| /api/version, /api/warm, /sw.js | no Supabase | Not affected. |
+| POST only: the Stripe, Xendit and Resend webhooks, /api/push/dispatch, the brand kit and schedule post routes | not a GET | Not GET. A POST route has revalidate 0 by Next's own rule. |
+
+- **2. The fix.**
+  - anonStudio (lib/anon-studio.ts) fetches with cache: "no-store", the way the store lookup does, so the icon, gift card and both manifests no longer depend on reading headers first.
+  - Every GET route handler that reads Supabase also declares fetchCache = "force-no-store", revalidate = 0 and dynamic = "force-dynamic", the store routes' shape. For the routes already uncached this changes nothing today; it keeps them uncached if a later edit stops reading cookies first.
+  - The response cache headers change only where the table says so.
+- **3. Tests.**
+  - A node test walks every route handler under app/. Any GET handler that reads Supabase (createClient, anonStudio, buildManifest or lookupStore) must declare fetchCache = "force-no-store" and revalidate = 0, so the next route is caught when it is written. It also pins each route's Cache-Control to its verdict in the table.
+  - A node test proves anonStudio's client passes cache: "no-store" on every fetch.
+  - A one-off local proof, the same one as for the AASA fix: next build and next start, call every GET route above, and confirm .next/cache/fetch-cache gains no entry.
+
+**Status:** built in Step 20c, 3 Dec 2026. App only, no migration, no new anon surface (sixteen plus resend_webhook_inbox). Local proof: every GET route above called twice on a production build, no fetch-cache entry from any of them (the one entry seen was the deliberate force-cache JWKS check in lib/auth.ts, assertAsymmetricSigning, which only decides whether to log a warning). **Amends:** Decision 126, the Decision 127 note of 3 Dec 2026. Deanna, 3 Dec 2026.
+
+---
+
 ## 125 (a) — An email reply keeps only what the person wrote (amendment, recorded 2 Dec 2026)
 
 When a person replies by email, the thread stores only the lines they typed. The mail client's attribution and everything after it are cut.
@@ -1447,6 +1488,32 @@ A native app for iPhone and Android that wraps the existing member app for one s
 - CLAUDE.md's Stack line still says "Member PWA ... no app store". It was already out of date after Decision 52 and is left for a docs pass.
 
 **Status:** to build in Step 20a. No migration, no new anon surface (the count stays sixteen). **Amends:** Decision 52. **Reuses:** Decision 52a, Decision 69, Decision 82, Decision 123. Deanna, 2 Dec 2026.
+
+---
+
+## 127 (a) — No "Add to home screen" inside the native app (amendment, recorded 3 Dec 2026)
+
+Inside RPC Pilates Studio, the native shell, the member app never suggests installing itself. On the web nothing changes.
+
+- **0. Today.**
+  - The Home card "Add {studio} to your home screen" (Decision 51, components/member/install-card.tsx) hides only once dismissed or when the page runs in display-mode standalone. The Capacitor webview is neither, so a member who opens the native app sees the card on Home until they dismiss it.
+  - Two more install hints reach the shell. Settings has a "Your app" section with "Add {studio} to your home screen →". The /install and /instructor/install pages show the Add to Home Screen steps.
+- **1. One shell check.**
+  - The shell is detected the way the push bridge already detects it: window.Capacitor exists and isNativePlatform() is true. Display mode is not used, because the webview reports "browser".
+  - The check moves into one pure helper that both the push code and the install hints call, so the two can never disagree.
+- **2. What hides in the shell.**
+  - The Home card never renders in the shell, whether or not the member has dismissed it before. Nothing is written to member_dismissals, so the same member on the web still sees the card there until they dismiss it.
+  - The Settings "Your app" section does not render in the shell.
+  - /install and /instructor/install render as today on the web. In the shell they replace the steps with one line, "You're already in the {studio} app.", and a link to Home. No link in the shell leads there any more.
+  - The card and the Settings section mount hidden and reveal themselves only after the check passes on the web, as the card's standalone check does today, so nothing flashes in the shell.
+- **3. Tests.**
+  - A node test: the one rule shows the card on the web for a fresh member (not dismissed, not standalone), hides it once dismissed or standalone, and hides it under the shell flag in every combination, including never dismissed.
+  - A node test: the shell check is true only for a window whose Capacitor reports isNativePlatform() true. It is false with no Capacitor and false for Capacitor on the web.
+  - A source test: the Home card, the Settings section and the install view all call the one rule, and the push code calls the same shell check.
+  - The member app is checked in the browser preview with and without a stubbed shell flag.
+  - After the deploy, Deanna opens the installed 1.1.0 and confirms there is no card. No new store build: the shell loads the hosted member app.
+
+**Status:** built in Step 20c, 3 Dec 2026. App only, no migration, no new anon surface (sixteen plus resend_webhook_inbox), no store build. The website embed is not touched. **Amends:** Decision 51 (the install card), Decision 127. Deanna, 3 Dec 2026.
 
 ---
 

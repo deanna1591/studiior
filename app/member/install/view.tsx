@@ -6,6 +6,8 @@ import { currentMemberOrigin } from "@/lib/tenant";
 import { installWelcome } from "@/lib/pwa";
 import { themeVars, accentRamp, neutralAccent, type PresetKey } from "@/lib/theme";
 import InstallActions from "@/components/member/install-actions";
+import { InstallSteps } from "@/components/member/install-hint";
+import Link from "next/link";
 
 /**
  * Decision 51 + Decision 54 — the public Install page, for a website's
@@ -135,42 +137,52 @@ export default async function InstallView({ which }: { which: "member" | "instru
           )}
         </span>
         <h1 className="m-title mt-4 text-ink">{appLabel}</h1>
-        <p className="m-body mt-2 max-w-[34ch] text-ink-2">{welcome}</p>
-
-        {/* Desktop only: the QR of this page, for the visitor to scan with a phone. */}
-        {qrSvg && (
+        {/* Decision 127 (a): inside the native app, one line instead of the steps. */}
+        <InstallSteps inShell={
           <>
-            <div className="mt-6 rounded-2xl bg-white p-3 shadow-[0_2px_10px_rgb(0_0_0_/_0.08)]">
-              <div className="h-40 w-40 [&>svg]:h-full [&>svg]:w-full"
-                   aria-label="QR code to this page"
-                   dangerouslySetInnerHTML={{ __html: qrSvg }} />
-            </div>
-            <p className="m-micro mt-2 text-ink-3">Scan to open this page on your phone.</p>
+            <p className="m-body mt-2 max-w-[34ch] text-ink-2">You&rsquo;re already in the {studio.name} app.</p>
+            <Link href={appPath} className="m-sub mt-4 font-medium" style={{ color: "var(--lime-text)" }}>
+              Go to Home →
+            </Link>
           </>
-        )}
+        }>
+          <p className="m-body mt-2 max-w-[34ch] text-ink-2">{welcome}</p>
 
-        {/* An in-app webview can't install — tell them how to escape it. */}
-        {(inApp || !isDesktop) && (
-          <p className="mt-5 w-full rounded-xl px-3 py-2.5 text-left text-[13px] leading-[19px] text-ink"
-             style={{ background: "var(--coral-tint)" }}>
-            If you opened this in Instagram or Facebook, tap <DotsHorizIcon /> and
-            {" "}<span className="font-medium">&lsquo;Open in browser&rsquo;</span> first.
-          </p>
-        )}
+          {/* Desktop only: the QR of this page, for the visitor to scan with a phone. */}
+          {qrSvg && (
+            <>
+              <div className="mt-6 rounded-2xl bg-white p-3 shadow-[0_2px_10px_rgb(0_0_0_/_0.08)]">
+                <div className="h-40 w-40 [&>svg]:h-full [&>svg]:w-full"
+                     aria-label="QR code to this page"
+                     dangerouslySetInnerHTML={{ __html: qrSvg }} />
+              </div>
+              <p className="m-micro mt-2 text-ink-3">Scan to open this page on your phone.</p>
+            </>
+          )}
 
-        {/* The viewer's own platform's steps; the other folded away. Desktop
-            shows both since they'll finish on a phone. */}
-        <div className="mt-6 w-full space-y-3 text-left">
-          {isIOS && <>{Ios}{other("Using an Android phone?", Android)}</>}
-          {isAndroid && <>{Android}{other("Using an iPhone?", Ios)}</>}
-          {isDesktop && <>{Ios}{Android}</>}
-        </div>
+          {/* An in-app webview can't install — tell them how to escape it. */}
+          {(inApp || !isDesktop) && (
+            <p className="mt-5 w-full rounded-xl px-3 py-2.5 text-left text-[13px] leading-[19px] text-ink"
+               style={{ background: "var(--coral-tint)" }}>
+              If you opened this in Instagram or Facebook, tap <DotsHorizIcon /> and
+              {" "}<span className="font-medium">&lsquo;Open in browser&rsquo;</span> first.
+            </p>
+          )}
 
-        {/* The native Install prompt: only on Android where beforeinstallprompt fires. */}
-        <div className="w-full">
-          <InstallActions appUrl={appUrl} android={isAndroid}
-                          accentFill={ramp.fill} accentOnSolid={ramp.onSolid} />
-        </div>
+          {/* The viewer's own platform's steps; the other folded away. Desktop
+              shows both since they'll finish on a phone. */}
+          <div className="mt-6 w-full space-y-3 text-left">
+            {isIOS && <>{Ios}{other("Using an Android phone?", Android)}</>}
+            {isAndroid && <>{Android}{other("Using an iPhone?", Ios)}</>}
+            {isDesktop && <>{Ios}{Android}</>}
+          </div>
+
+          {/* The native Install prompt: only on Android where beforeinstallprompt fires. */}
+          <div className="w-full">
+            <InstallActions appUrl={appUrl} android={isAndroid}
+                            accentFill={ramp.fill} accentOnSolid={ramp.onSolid} />
+          </div>
+        </InstallSteps>
       </div>
     </div>
   );

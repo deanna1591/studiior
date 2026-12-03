@@ -13,6 +13,8 @@ import {
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+export const fetchCache = "force-no-store";
+export const revalidate = 0;
 
 // Decision 88 (c) — the download for a member's own payment. When the studio
 // has filled Settings → Studio → Invoice details it is a BIR Service Invoice

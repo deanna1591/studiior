@@ -17,7 +17,12 @@ export async function anonStudio(): Promise<AnonStudio | null> {
   const anon = createServerClient<Database>(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    { cookies: { getAll: () => [], setAll: () => {} } },
+    {
+      cookies: { getAll: () => [], setAll: () => {} },
+      // Decision 126 (a): never Next's Data Cache. A cookie-less client is only
+      // uncached while something read headers() first; this makes it so on its own.
+      global: { fetch: (input, init) => fetch(input, { ...init, cache: "no-store" }) },
+    },
   );
   const { data } = await anon.rpc("studio_by_slug", { p_slug: slug });
   const studio = Array.isArray(data) ? data[0] : data;
