@@ -10,6 +10,8 @@ type Line = {
   type: string; occurrence_id?: string | null; date: string; time: string | null; name: string;
   status: string | null; booked: number | null; checked_in: number | null; heads_paid?: number | null;
   finalised: boolean | null; headcount_note: string | null;
+  /** Decision 129: a held-open class's final cut-off (its pay cut-off), formatted. */
+  held_open_until?: string | null;
   from_previous_period: boolean; first_class_on: string | null;
   amount_cents: number; confirmed: boolean; payable: boolean; note: string | null;
   basis?: { full_house?: boolean; holding_fee?: boolean } | null;
@@ -86,6 +88,11 @@ export default function PayStatementView({ s, contactEmail, rosterBase = null }:
                     {l.date}{l.time ? ` · ${l.time}` : ""} · {detail}
                     {l.from_previous_period && <> · <span className="text-ink-2">from the previous period</span></>}
                   </span>
+                  {l.held_open_until && (
+                    <span className="block text-[11px] leading-4 text-ink-3" data-testid="pay-line-held-open">
+                      Held open till {l.held_open_until}{l.booked != null ? `, ${l.booked} at the final cut-off` : ""}
+                    </span>
+                  )}
                   {l.headcount_note && <span className="block text-[11px] leading-4 text-ink-3">{l.headcount_note}</span>}
                 </span>
                 <span className="shrink-0 text-right">

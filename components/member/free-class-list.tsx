@@ -15,7 +15,7 @@ type FreeClass = {
   headcount: number; capacity: number; free_bookable: boolean;
   /** Decision 22(f): the flex state, for the chip beside the time. */
   occ_flex?: boolean; occ_paid_count?: number | null; occ_min?: number | null;
-  occ_reached_minimum?: boolean | null; occ_committed?: boolean | null;
+  occ_reached_minimum?: boolean | null; occ_committed?: boolean | null; occ_book_by?: string | null;
 };
 
 /**

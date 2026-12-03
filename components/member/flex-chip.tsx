@@ -12,6 +12,8 @@ import { memberClassChip, type MemberChip } from "@/lib/flex-state";
 export type FlexChipInput = {
   tier: string | null | undefined; paid?: number | null; min?: number | null;
   reached?: boolean | null; committed?: boolean | null; isPrivate?: boolean; hidden?: boolean;
+  /** Decision 129: a held-open class's final cut-off, formatted ("10:00 AM"). */
+  bookBy?: string | null;
 };
 
 export function ChipView({ chip, className = "" }: { chip: MemberChip | null; className?: string }) {
@@ -33,7 +35,7 @@ export function classChipFor({ alwaysRuns = false, flexState = null, spots = nul
   const tier = alwaysRuns ? "core" : flexState ? (flexState.tier ?? "flex") : null;
   return memberClassChip({
     tier, paid: flexState?.paid ?? 0, min: flexState?.min ?? 0,
-    reached: flexState?.reached, committed: flexState?.committed,
+    reached: flexState?.reached, committed: flexState?.committed, bookBy: flexState?.bookBy ?? null,
     isPrivate: flexState?.isPrivate, hidden: flexState?.hidden, spots, short,
   });
 }

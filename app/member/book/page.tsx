@@ -139,7 +139,7 @@ export default async function Book({
   const deskPayAvailable = ctx.bootstrap?.desk_pay_available !== false;
   const flexMap = new Map(((flexRows ?? []) as {
     occurrence_id: string; paid_count: number; min_bookings: number | null;
-    reached_minimum: boolean; committed: boolean;
+    reached_minimum: boolean; committed: boolean; book_by?: string | null;
   }[]).map((f) => [f.occurrence_id, f]));
   const freeFirstEligible = (freeElig as { ok?: boolean } | null)?.ok === true;
   const freeList = ((freeListRaw ?? []) as unknown as {
@@ -147,7 +147,7 @@ export default async function Book({
     instructor_first: string | null; instructor_avatar: string | null;
     headcount: number; capacity: number; free_bookable: boolean;
     occ_flex?: boolean; occ_paid_count?: number | null; occ_min?: number | null;
-    occ_reached_minimum?: boolean | null; occ_committed?: boolean | null;
+    occ_reached_minimum?: boolean | null; occ_committed?: boolean | null; occ_book_by?: string | null;
   }[]);
   // Decision 55 follow-up: the Book tab is the free-class picker while the member
   // is eligible and has eligible classes (unless they asked for the full
@@ -438,6 +438,7 @@ export default async function Book({
         min: flexMap.get(o.id)!.min_bookings,
         reached: flexMap.get(o.id)!.reached_minimum,
         committed: flexMap.get(o.id)!.committed,
+        bookBy: flexMap.get(o.id)!.book_by ?? null,
       } : null,
       base,
       spaces,

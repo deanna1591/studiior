@@ -24,6 +24,7 @@ export default function BookingRulesPanel({
   bookingCutoffMinutes, maxFutureBookings, maxUnpaidBookings, waitlistEnabled,
   deskPayMode = "earned",
   finaliseAttendance, finaliseDaysAfter,
+  lateFlexCutoffMinutes = 60,
 }: {
   windowDays: number;
   cutoffMinutes: number;
@@ -38,6 +39,7 @@ export default function BookingRulesPanel({
   deskPayMode?: DeskPayMode;
   finaliseAttendance: boolean;
   finaliseDaysAfter: number;
+  lateFlexCutoffMinutes?: number;
 }) {
   const [state, action] = useFormState<PlainState, FormData>(saveBookingRules, null);
   const parts = cutoffParts(cutoffMinutes);
@@ -80,6 +82,22 @@ export default function BookingRulesPanel({
         <div className="mt-2 flex items-center gap-2">
           <input id="booking_cutoff_minutes" name="booking_cutoff_minutes" type="number"
                  min={0} max={1440} step={1} defaultValue={bookingCutoffMinutes} className={num} />
+          <span className="text-[13px] text-ink-2">minutes before the class starts</span>
+        </div>
+      </div>
+
+      {/* Decision 129: late flex cut-off — late_flex_cutoff_minutes (0 = off) */}
+      <div className="rounded border border-line bg-surface px-3.5 py-3">
+        <label className="block text-[13px] font-medium text-ink" htmlFor="late_flex_cutoff_minutes">
+          Late flex cut-off (minutes)
+        </label>
+        <p className="mt-0.5 text-[12px] leading-[18px] text-ink-3">
+          Flex classes right after a running class by the same coach stay bookable until this
+          many minutes before they start. 0 turns this off.
+        </p>
+        <div className="mt-2 flex items-center gap-2">
+          <input id="late_flex_cutoff_minutes" name="late_flex_cutoff_minutes" type="number"
+                 min={0} max={720} step={1} defaultValue={lateFlexCutoffMinutes} className={num} />
           <span className="text-[13px] text-ink-2">minutes before the class starts</span>
         </div>
       </div>

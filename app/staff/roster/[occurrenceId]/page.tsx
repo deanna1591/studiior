@@ -42,7 +42,7 @@ export default async function Roster({ params, searchParams }: { params: { occur
 
   const { data: occ } = await supabase
     .from("class_occurrences")
-    .select("id, name, starts_at, ends_at, class_type_id, capacity, booked_count, waitlist_count, status, staffing, instructor_id, assignment_requested_at, assignment_confirmed_at, flex, minimum_bookings, committed_at, guarantee_tier, hidden_from_members, unrecorded_resolved_at, unrecorded_resolved_by, attendance_finalised_at, unrecorded_resolved_choice, instructors!instructor_id(display_name), rooms(name)")
+    .select("id, name, starts_at, ends_at, class_type_id, capacity, booked_count, waitlist_count, status, staffing, instructor_id, assignment_requested_at, assignment_confirmed_at, flex, minimum_bookings, committed_at, guarantee_tier, held_open_until, booked_at_cutoff, hidden_from_members, unrecorded_resolved_at, unrecorded_resolved_by, attendance_finalised_at, unrecorded_resolved_choice, instructors!instructor_id(display_name), rooms(name)")
     .eq("id", params.occurrenceId)
     .maybeSingle();
   if (!occ) notFound();
@@ -289,6 +289,17 @@ export default async function Roster({ params, searchParams }: { params: { occur
         <span className="num text-ink">{occ.booked_count}/{occ.capacity}</span> booked
         {inCount > 0 && <>, <span className="num text-ink">{inCount}</span> checked in</>}
         {occ.status === "cancelled" && " · this class is cancelled"}
+        {/* Decision 129: held open behind a running class; its heads at the
+            final cut-off once decided. */}
+        {occ.held_open_until && (
+          <>
+            {" · Held open till "}
+            <span className="num text-ink">{fmtTime(occ.held_open_until, ctx.timeZone, ctx.timeFormat)}</span>
+            {(occ.committed_at || occ.status === "cancelled") && occ.booked_at_cutoff != null && (
+              <>, <span className="num text-ink">{occ.booked_at_cutoff}</span> at the final cut-off</>
+            )}
+          </>
+        )}
         {/* Decision 91: hidden from the member side (set on the Schedule popup). */}
         {occ.hidden_from_members && (
           <span className="ml-1 inline-flex items-center rounded-full border px-1.5 text-[11px] font-medium leading-[16px] align-middle"

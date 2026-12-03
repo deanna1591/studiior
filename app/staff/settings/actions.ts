@@ -1058,6 +1058,8 @@ export async function saveBookingRules(_prev: PlainState, fd: FormData): Promise
       // per-member forward cap (blank = null = no limit, else 1..100 — matching
       // the CHECKs in migration 20260832400000), and the waitlist toggle.
       booking_cutoff_minutes: Math.min(1440, clampInt(fd.get("booking_cutoff_minutes"), 30)),
+      // Decision 129: the late flex cut-off, 0..720 (the CHECK); 0 turns it off.
+      late_flex_cutoff_minutes: Math.min(720, clampInt(fd.get("late_flex_cutoff_minutes"), 60)),
       max_future_bookings: (() => {
         const raw = String(fd.get("max_future_bookings") ?? "").trim();
         if (raw === "") return null;

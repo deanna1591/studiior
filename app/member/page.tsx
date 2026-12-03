@@ -145,12 +145,13 @@ export default async function MemberHome() {
   };
   const flexMap = new Map(((flexRows ?? []) as {
     occurrence_id: string; paid_count: number; min_bookings: number | null;
-    reached_minimum: boolean; committed: boolean;
+    reached_minimum: boolean; committed: boolean; book_by?: string | null;
   }[]).map((f) => [f.occurrence_id, f]));
   const flexChipFor = (id: string) => {
     const f = flexMap.get(id);
     return f ? <FlexChip state={{ tier: "flex", paid: f.paid_count, min: f.min_bookings,
-                                  reached: f.reached_minimum, committed: f.committed }} /> : null;
+                                  reached: f.reached_minimum, committed: f.committed,
+                                  bookBy: f.book_by ?? null }} /> : null;
   };
   const hasShop = Array.isArray(shopItems) && (shopItems as unknown[]).length > 0;
   // Decision 98: held free-class-duplicate bookings — the line + checkout button.

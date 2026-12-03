@@ -1628,6 +1628,8 @@ export type Database = {
           flex_reached_minimum_at: string | null
           free_first_override: string | null
           guarantee_tier: Database["public"]["Enums"]["guarantee_tier"] | null
+          held_open_anchor_id: string | null
+          held_open_until: string | null
           hidden_from_members: boolean
           id: string
           instructor_checked_in_at: string | null
@@ -1687,6 +1689,8 @@ export type Database = {
           flex_reached_minimum_at?: string | null
           free_first_override?: string | null
           guarantee_tier?: Database["public"]["Enums"]["guarantee_tier"] | null
+          held_open_anchor_id?: string | null
+          held_open_until?: string | null
           hidden_from_members?: boolean
           id?: string
           instructor_checked_in_at?: string | null
@@ -1746,6 +1750,8 @@ export type Database = {
           flex_reached_minimum_at?: string | null
           free_first_override?: string | null
           guarantee_tier?: Database["public"]["Enums"]["guarantee_tier"] | null
+          held_open_anchor_id?: string | null
+          held_open_until?: string | null
           hidden_from_members?: boolean
           id?: string
           instructor_checked_in_at?: string | null
@@ -1790,6 +1796,13 @@ export type Database = {
             columns: ["class_type_id"]
             isOneToOne: false
             referencedRelation: "class_types"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "class_occurrences_held_open_anchor_id_fkey"
+            columns: ["held_open_anchor_id"]
+            isOneToOne: false
+            referencedRelation: "class_occurrences"
             referencedColumns: ["id"]
           },
           {
@@ -8781,6 +8794,7 @@ export type Database = {
           keep_sequence_enabled: boolean
           late_cancel_consumes_credit: boolean
           late_cancel_fee_cents: number
+          late_flex_cutoff_minutes: number
           max_bookings_per_day: number | null
           max_future_bookings: number | null
           max_unpaid_bookings: number | null
@@ -8934,6 +8948,7 @@ export type Database = {
           keep_sequence_enabled?: boolean
           late_cancel_consumes_credit?: boolean
           late_cancel_fee_cents?: number
+          late_flex_cutoff_minutes?: number
           max_bookings_per_day?: number | null
           max_future_bookings?: number | null
           max_unpaid_bookings?: number | null
@@ -9087,6 +9102,7 @@ export type Database = {
           keep_sequence_enabled?: boolean
           late_cancel_consumes_credit?: boolean
           late_cancel_fee_cents?: number
+          late_flex_cutoff_minutes?: number
           max_bookings_per_day?: number | null
           max_future_bookings?: number | null
           max_unpaid_bookings?: number | null
@@ -11273,6 +11289,7 @@ export type Database = {
           instructor_avatar: string
           instructor_first: string
           name: string
+          occ_book_by: string
           occ_committed: boolean
           occ_flex: boolean
           occ_min: number
@@ -11313,6 +11330,7 @@ export type Database = {
           instructor_avatar: string
           instructor_first: string
           name: string
+          occ_book_by: string
           occ_committed: boolean
           occ_flex: boolean
           occ_min: number
@@ -11815,6 +11833,28 @@ export type Database = {
         }[]
       }
       late_cancel_seat_kind: { Args: { p_booking_id: string }; Returns: string }
+      late_flex_anchor_run: {
+        Args: { p_occurrence_id: string }
+        Returns: string
+      }
+      late_flex_book_by_run: {
+        Args: { p_occurrence_id: string }
+        Returns: string
+      }
+      late_flex_collapse_run: { Args: { p_studio_id: string }; Returns: number }
+      late_flex_hold_anchor_run: {
+        Args: { p_occurrence_id: string }
+        Returns: string
+      }
+      late_flex_notice_run: {
+        Args: { p_occurrence_id: string; p_on: boolean }
+        Returns: string
+      }
+      late_flex_running_run: {
+        Args: { p_occurrence_id: string }
+        Returns: boolean
+      }
+      late_flex_words: { Args: { p_items: string[] }; Returns: string }
       mark_assignment_confirmed: {
         Args: { p_occurrence_id: string }
         Returns: Json
@@ -11957,6 +11997,7 @@ export type Database = {
       }
       member_chip: {
         Args: {
+          p_book_by?: string
           p_committed: boolean
           p_min: number
           p_paid: number
@@ -12012,6 +12053,7 @@ export type Database = {
           p_to: string
         }
         Returns: {
+          book_by: string
           committed: boolean
           min_bookings: number
           occurrence_id: string
@@ -12673,6 +12715,8 @@ export type Database = {
           flex_reached_minimum_at: string | null
           free_first_override: string | null
           guarantee_tier: Database["public"]["Enums"]["guarantee_tier"] | null
+          held_open_anchor_id: string | null
+          held_open_until: string | null
           hidden_from_members: boolean
           id: string
           instructor_checked_in_at: string | null
@@ -14247,6 +14291,7 @@ export type Database = {
         Returns: Json
       }
       sweep_instructor_confirmations: { Args: never; Returns: Json }
+      sweep_late_flex: { Args: never; Returns: Json }
       sweep_membership_expiring: { Args: never; Returns: Json }
       sweep_membership_periods: { Args: never; Returns: Json }
       sweep_no_shows: { Args: never; Returns: Json }

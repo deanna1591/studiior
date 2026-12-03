@@ -212,7 +212,8 @@ commit;
 
 create temp table flex_per_class as
 select o.id as occurrence_id, (f->>'paid_count')::int as paid_count, (f->>'min_bookings')::int as min_bookings,
-       (f->>'reached_minimum')::boolean as reached_minimum, (f->>'committed')::boolean as committed
+       (f->>'reached_minimum')::boolean as reached_minimum, (f->>'committed')::boolean as committed,
+       f->>'book_by' as book_by  -- Decision 129
   from class_occurrences o
   cross join lateral occurrence_flex_state_run(o.id) f
  where o.studio_id = :S and o.starts_at >= now() and o.starts_at < now() + interval '120 days'

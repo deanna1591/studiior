@@ -38,7 +38,7 @@ export type ClassSheetPayload = {
   held_dup: { hold_until: string | null } | null;
   pend_rows: { occurrence_id: string; booking_id: string | null; status: string; hold_until: string | null }[] | null;
   due_rows: { occurrence_id: string; fee_cents: number }[] | null;
-  flex_rows: { paid_count: number; min_bookings: number | null; reached_minimum: boolean; committed: boolean }[] | null;
+  flex_rows: { paid_count: number; min_bookings: number | null; reached_minimum: boolean; committed: boolean; book_by?: string | null }[] | null;
   waiver: { exists?: boolean; require_waiver?: boolean; signed?: boolean } | null;
   boot: Record<string, unknown> | null;
   member_id: string;
@@ -127,7 +127,8 @@ export function classSheetProps(p: ClassSheetPayload | null):
     }),
     flexState: flexRows[0] ? {
       tier: "flex", paid: flexRows[0].paid_count, min: flexRows[0].min_bookings,
-      reached: flexRows[0].reached_minimum, committed: flexRows[0].committed } : null,
+      reached: flexRows[0].reached_minimum, committed: flexRows[0].committed,
+      bookBy: flexRows[0].book_by ?? null } : null,
     freeFirst: { eligible: p.elig?.ok === true, isFreeBooking: freeCount > 0 },
     checkedIn: p.checkin != null || bk?.status === "attended",
     checkedInAt: p.checkin?.checked_in_at ?? null,

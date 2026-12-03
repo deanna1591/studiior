@@ -13,5 +13,9 @@
   { "name": "core, full",              "tier": "core", "paid": 0, "min": 0, "reached": false, "committed": false, "spots": 0, "label": "Always runs",       "tone": "core" },
   { "name": "flex confirmed, full",    "tier": "flex", "paid": 6, "min": 2, "reached": true,  "committed": true,  "spots": 0, "label": "✓ Class confirmed", "tone": "confirmed" },
   { "name": "no tier, last spot",      "tier": null,   "paid": 0, "min": 0, "reached": false, "committed": false, "spots": 1, "label": "Last spot",         "tone": "scarce" },
-  { "name": "no tier, 3 left",         "tier": null,   "paid": 0, "min": 0, "reached": false, "committed": false, "spots": 3, "label": null,                "tone": null }
+  { "name": "no tier, 3 left",         "tier": null,   "paid": 0, "min": 0, "reached": false, "committed": false, "spots": 3, "label": null,                "tone": null },
+  { "name": "flex held open, 0 booked",  "tier": "flex", "paid": 0, "min": 1, "reached": false, "committed": false, "spots": 6, "bookBy": "10:00 AM", "label": "Spots open · book by 10:00 AM", "tone": "open" },
+  { "name": "flex held open, 24-hour",   "tier": "flex", "paid": 0, "min": 1, "reached": false, "committed": false, "spots": 6, "bookBy": "18:00", "label": "Spots open · book by 18:00", "tone": "open" },
+  { "name": "flex held open, 1 booked",  "tier": "flex", "paid": 1, "min": 1, "reached": true,  "committed": false, "spots": 5, "bookBy": "10:00 AM", "label": "✓ Class confirmed", "tone": "confirmed" },
+  { "name": "flex held open, 2 left",    "tier": "flex", "paid": 0, "min": 1, "reached": false, "committed": false, "spots": 2, "bookBy": "10:00 AM", "label": "Spots open · book by 10:00 AM", "tone": "open" }
 ]

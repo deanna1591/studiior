@@ -1365,6 +1365,70 @@ Today (STEP 0, 2 Dec):
 
 ---
 
+## 129 — Coach is in: flex classes after a running class stay open late (recorded 3 Dec 2026)
+
+When a class runs, the flex classes straight after it with the same coach stay bookable instead of being cancelled at their flex cut-off, because the coach is already in the room. They run if somebody books before a final cut-off an hour before the class, and are cancelled at that final cut-off if nobody does.
+
+- **0. Today.**
+  - Reform's flex cut-off is a fixed time the night before: 8 PM (flex_deadline_mode previous_day_at, 20:00), flex minimum 2. Core classes are decided 12 hours before they start.
+  - At the flex cut-off sweep_commitments (every 15 minutes) cancels a flex class under its minimum as "minimum not met", flex pay ₱0, and the coach hears in the instructor_daily_digest.
+  - Where the brief says "the 12-hour decision" or "the 12-hour mark", this decision means the flex class's normal flex cut-off in whatever shape the studio uses. For Reform that is 8 PM the night before.
+- **1. Held open.**
+  - At its normal flex cut-off, a flex class with no paid bookings is held open instead of cancelled when the class immediately before it is running.
+  - At the same cut-off, a flex class after a running class that has one or more paid bookings but is under its minimum is confirmed then, as if its minimum were 1 (Deanna, 3 Dec 2026). Its members get the ordinary "confirmed" email and the coach is paid on the heads at that cut-off.
+  - The class immediately before it (its anchor) is the latest class with the same instructor in the same studio that ends at or before this class starts, where this class starts no more than 15 minutes after the anchor ends. The 15 minutes is fixed, not a setting, and is separate from the 90-minute adjacency setting.
+  - Running means scheduled and one of: effective tier core, always-runs, a flex class that is confirmed (committed or at its minimum), or a flex class that is itself held open.
+  - After only: a flex class before a running class is never held open by it.
+  - Chains run through any running class. Classes are decided in start order in each pass, so 10 AM core holds 11 AM open, and the held-open 11 AM holds 12 PM open.
+  - A held-open class gets a final cut-off: its start minus the new studio setting late_flex_cutoff_minutes (default 60, read in coalesce; 0 turns the whole rule off). The final cut-off and the anchor are stamped on the class when it is held open. If the final cut-off is already past at the normal cut-off, the class is not held open and is decided as today.
+- **2. Until the final cut-off.**
+  - The class stays bookable like any open class. For a held-open class the minimum is 1.
+  - The first paid booking confirms it at once: the chip turns to "✓ Class confirmed" with the pop as today, and the member gets the ordinary booking confirmation, never "we'll confirm by". An unpaid drop-in does not count (Decision 81b).
+  - If every paid booking is cancelled before the final cut-off, the class is held open again (21 (f) (1)).
+- **3. At the final cut-off.**
+  - One or more paid bookings: the class is committed through the normal guarantee run. Heads are counted at this cut-off ("booked at the cutoff" under 75 (l)), normal flex pay, and Decision 32's greater-of with the start count still applies. Members already told it is confirmed get no second email.
+  - No bookings: the class is cancelled as "minimum not met", flex pay ₱0, nothing owed.
+- **4. A chain collapses together.**
+  - An empty held-open class whose anchor is cancelled is cancelled at the same moment as "minimum not met", ₱0.
+  - When the sweep cancels the anchor (a core class at its cut-off, or a held-open anchor at its final cut-off), its followers are cancelled in the same pass. Any other cancellation of the anchor (by staff, or a closure) is picked up within a minute.
+  - So 10 → 11 → 12 with 11 and 12 empty both end at 11's final cut-off, and the coach is never kept waiting on a maybe.
+  - A follower that already has a booking is confirmed, not held open, and runs whatever happens to its anchor.
+- **5. Members and the website.**
+  - A held-open class with no paid bookings reads "Spots open · book by {time}", in the studio's clock format (Reform's is 12-hour), with the existing grey "open" tone and no animation. It never shows a count.
+  - lib/flex-state.mjs and its SQL mirror member_chip stay in step, both tested against test/chip-states.json. The Webflow embed draws chip text from public_schedule and styles it by tone, so it needs no new CSS and no re-paste.
+  - The Book list, the class page and public_schedule treat a held-open class as open.
+  - The 21 (h) warning ("Switching to Flex cancels it now") does not fire for a class that would be held open. Before its final cut-off such a switch holds it open instead of cancelling it.
+- **6. The coach.**
+  - The night-before digest (instructor_daily_digest) lists held-open classes under Running, after the confirmed ones, in one line: "11:00 AM and 12:00 PM stay open for late bookings; you will know by 10:00 AM and 11:00 AM." The digest keeps its delivery time: the day's last normal cut-off. A final cut-off never delays it.
+  - At each final cut-off one notice per class, by email and push through the existing queue (queue_shift_notice, push templates per Decision 128):
+    - "11:00 AM is on, 2 pax" when it runs, with the heads at the final cut-off.
+    - "11:00 AM did not fill; you are done after 10:50 AM." when it does not, where 10:50 AM is the end of the coach's last running class before it.
+  - Each notice is queued once per class (deduped on the class) and signs off "Thank you!" then "RPC Studio".
+- **7. Staff.**
+  - Settings, Booking rules gains "Late flex cut-off (minutes)" with the helper "Flex classes right after a running class by the same coach stay bookable until this many minutes before they start. 0 turns this off." Manager-up, audited like the other guarantee settings.
+  - The roster and the pay page show "Held open till {time}" on a held-open class, and the heads at its final cut-off once decided.
+  - Decision 75 (l) note: for a held-open class the pay cut-off is its final cut-off. Deanna will add this to the term sheet.
+- **8. Cron.**
+  - Holding open happens inside the existing commitment sweep (sweep_commitments), at the flex cut-off.
+  - Final cut-offs and chain collapses are checked every minute by a new step in the existing notifications group. No new cron job, so the spread rule (123 (a)) holds.
+- **9. Worked example.** Saturday, one coach: 10 AM core with 3 booked, 11 AM and 12 PM flex with nobody booked, 50-minute classes.
+  - Friday 8 PM: 11 AM is held open till 10:00 AM (its anchor is the 10 AM core), then 12 PM is held open till 11:00 AM (its anchor is the held-open 11 AM). Members see "Spots open · book by 10:00 AM" and "Spots open · book by 11:00 AM".
+  - Friday 10 PM: 10 AM core commits with 3. The digest lists 10:00 AM under Running with "11:00 AM and 12:00 PM stay open for late bookings; you will know by 10:00 AM and 11:00 AM."
+  - If two members book 11 AM on Saturday morning: it confirms at the first booking. At 10:00 AM it commits with 2 heads, and the coach gets "11:00 AM is on, 2 pax". 12 PM stays held open till 11:00 AM and is decided then.
+  - If nobody books: at 10:00 AM, 11 AM is cancelled, and 12 PM is cancelled in the same pass because its anchor is gone. The coach gets "11:00 AM did not fill; you are done after 10:50 AM." and "12:00 PM did not fill; you are done after 10:50 AM." Pay: 10 AM core at 3 heads (₱975), 11 AM and 12 PM ₱0.
+- **10. Tests.**
+  - The flex cut-off holds a class open after a core, an always-runs, a confirmed flex and a held-open flex anchor, and confirms a class after a running class with one paid booking under a minimum of 2. It does not after a class with a different coach, after a gap of more than 15 minutes, before the running class, or when the setting is 0.
+  - At the final cut-off one booking confirms and none cancels. A chain collapses together. Pay heads are taken at the final cut-off.
+  - The chip text is the same in both mirrors (test/chip-states.json gains the held-open rows). The 21 (h) warning is suppressed. Each coach notice is queued once. public_schedule shows the class as open.
+- **Said out loud.**
+  - The brief's "12-hour" is Reform's 8 PM night-before flex cut-off. Core classes are the ones decided 12 hours out.
+  - Reform's flex minimum is 2. Without the second bullet of part 1, a flex class after a running class with one paid booking at 8 PM would be cancelled while an empty one is held open and would run on one booking. Deanna chose to confirm it at the cut-off (3 Dec 2026).
+  - The chip time follows the studio's clock format instead of always 12-hour, so a 24-hour studio does not get a mixed screen. Reform reads 12-hour either way.
+
+**Status:** built in Step 21 (3 Dec 2026), migration 378 (`20260833900000_decision129_late_flex.sql`). One migration: two class_occurrences columns (the final cut-off and the anchor), one studio_settings column (late_flex_cutoff_minutes, default 60). Re-issued byte-faithfully, _run twins kept: occurrence_guarantee_run, evaluate_commitment, sweep_commitments, instructor_digest_block, member_chip, public_schedule, member_flex_states, the member readers' booking-pending flag, set_occurrence_day_tier_run and the push templates list. One new service-only step for the minute group. No new anon surface (sixteen plus resend_webhook_inbox). The embed does not need a re-paste. **Amends:** Decision 21, 21 (f), 21 (h), 22 (h), 75 (l), Decision 101 (the digest). **Reuses:** Decision 22, Decision 32, Decision 81b, Decision 123 (a), Decision 128. Deanna, 3 Dec 2026.
+
+---
+
 ## 128 — Push notifications for the native app (recorded 3 Dec 2026)
 
 Push is a second delivery channel beside email, for notifications the queue already sends. No new notification types, no marketing push. The same member preferences and the same per-studio template switches decide whether anything is sent, because push is written at the same moment as the email and only when the email is.

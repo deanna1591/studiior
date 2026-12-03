@@ -28,7 +28,8 @@ declare st jsonb; c jsonb; n int := 0;
 begin
   for st in select jsonb_array_elements(current_setting('t.states')::jsonb) loop
     c := member_chip(st ->> 'tier', (st ->> 'paid')::int, (st ->> 'min')::int,
-                     (st ->> 'reached')::boolean, (st ->> 'committed')::boolean, (st ->> 'spots')::int);
+                     (st ->> 'reached')::boolean, (st ->> 'committed')::boolean, (st ->> 'spots')::int,
+                     st ->> 'bookBy');
     if (c ->> 'label') is distinct from (st ->> 'label') or (c ->> 'tone') is distinct from (st ->> 'tone') then
       raise exception 'FAIL  1 % : expected %/%, got %/%', st ->> 'name', st ->> 'label', st ->> 'tone',
         c ->> 'label', c ->> 'tone';
@@ -94,7 +95,7 @@ begin
     v_app := member_chip(case when (c ->> 'flex')::boolean then 'flex' else c ->> 'tier' end,
                          coalesce((c ->> 'paid_count')::int, 0), coalesce((c ->> 'min_bookings')::int, 0),
                          coalesce((c ->> 'reached_minimum')::boolean, false), coalesce((c ->> 'committed')::boolean, false),
-                         (c ->> 'spaces_left')::int);
+                         (c ->> 'spaces_left')::int, c ->> 'book_by');
     if (c ->> 'chip') is distinct from (v_app ->> 'label') then
       raise exception 'FAIL  2 % : public chip % but the app reads %', c ->> 'class_name', c ->> 'chip', v_app ->> 'label';
     end if;
@@ -118,6 +119,6 @@ select expect_text('2 the tone travels too',
 select expect_true('2 public_schedule is still anon-reachable',
   has_function_privilege('anon', 'public_schedule(text, integer)', 'execute'));
 select expect_true('2 member_chip is not anon-reachable',
-  not has_function_privilege('anon', 'member_chip(text, integer, integer, boolean, boolean, integer)', 'execute'));
+  not has_function_privilege('anon', 'member_chip(text, integer, integer, boolean, boolean, integer, text)', 'execute'));
 
 \echo 'chip_public_test: all assertions passed'
