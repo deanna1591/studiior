@@ -46,6 +46,18 @@ accepted (`sdkmanager --licenses`).
    the Apple Developer account that will own the app. Select the team and note
    its **Team ID** (10 characters, shown under Membership on
    developer.apple.com).
+   **Register one iPhone on the team.** Plug the iPhone into the Mac with Xcode
+   open, unlock it and tap Trust (Window > Devices and Simulators shows it).
+   On the iPhone turn on Settings > Privacy & Security > Developer Mode, restart
+   and confirm. Then, in `native/`, build once for the phone with registration
+   allowed (it adds the phone to the team and makes the development certificate):
+   `xcodebuild -project ios/App/App.xcodeproj -scheme App -destination "id=<UDID>"
+   -allowProvisioningUpdates -allowProvisioningDeviceRegistration
+   DEVELOPMENT_TEAM=<TeamID> CODE_SIGN_STYLE=Automatic build` (the UDID is in
+   `xcrun devicectl list devices`).
+   Automatic signing signs an archive for development first, and a development
+   profile needs at least one registered device; without one the build stops
+   with "Your team has no devices".
 2. **The bundle id.** developer.apple.com > Certificates, Identifiers & Profiles >
    Identifiers > +. App IDs, App. Description "RPC Pilates Studio", Bundle ID
    (explicit) `app.studiior.reformcollective`. Tick **Associated Domains**.
