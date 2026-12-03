@@ -40,6 +40,7 @@ test("AASA: reformcollective.studiior.app answers 200 application/json with team
   const res = await storeFileResponse("aasa", req({ host: "reformcollective.studiior.app" }), lookup, log);
   assert.equal(res.status, 200);
   assert.equal(res.headers.get("content-type"), "application/json");
+  assert.equal(res.headers.get("cache-control"), "no-store");
   assert.deepEqual(asked, ["reformcollective"]);
   assert.deepEqual(await res.json(), {
     applinks: { apps: [], details: [{ appID: "4K92SXJUZT.app.studiior.reformcollective", paths: ["*"] }] },
@@ -77,6 +78,21 @@ test("the middleware and lib/tenant.ts use the same resolveHost as the routes", 
     const src = readFileSync(new URL(`../app/.well-known/${r}/route.ts`, import.meta.url), "utf8");
     assert.match(src, /storeFileResponse\(/, r);
   }
+});
+
+test("nothing on the path is cached: no Data Cache fetch, dynamic routes, no-store responses", async () => {
+  // Next 14.2 caches a route handler's supabase-js POST for a year even under
+  // force-dynamic; the live AASA served a row from before the Store apps save.
+  const verify = readFileSync(new URL("../lib/store-verify.ts", import.meta.url), "utf8");
+  assert.match(verify, /global: \{ fetch: \(input, init\) => fetch\(input, \{ \.\.\.init, cache: "no-store" \}\) \}/);
+  for (const r of ["apple-app-site-association", "assetlinks.json"]) {
+    const src = readFileSync(new URL(`../app/.well-known/${r}/route.ts`, import.meta.url), "utf8");
+    assert.match(src, /export const dynamic = "force-dynamic";/, r);
+    assert.match(src, /export const fetchCache = "force-no-store";/, r);
+    assert.match(src, /export const revalidate = 0;/, r);
+  }
+  const res = await storeFileResponse("aasa", req({ host: "app.studiior.com" }), async () => ({ row: null }), () => {});
+  assert.equal(res.headers.get("cache-control"), "no-store", "a 404 is not cached either");
 });
 
 test("every 404 logs exactly one line saying why, with the host and slug and no key", async () => {

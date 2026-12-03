@@ -2,6 +2,8 @@ import { lookupStore } from "@/lib/store-verify";
 import { storeFileResponse } from "@/lib/store-route";
 
 export const dynamic = "force-dynamic";
+export const fetchCache = "force-no-store";
+export const revalidate = 0;
 export const runtime = "nodejs";
 
 /**

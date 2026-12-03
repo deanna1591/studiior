@@ -15,7 +15,14 @@ export async function lookupStore(
   const anon = createServerClient<Database>(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    { cookies: { getAll: () => [], setAll: () => {} } },
+    {
+      cookies: { getAll: () => [], setAll: () => {} },
+      // Never Next's Data Cache. In Next 14.2 a route handler's force-dynamic
+      // does not stop a fetch from being cached, and this POST was cached for a
+      // year: the live AASA kept a row from before the Store apps save
+      // (Decision 127 note, 3 Dec 2026).
+      global: { fetch: (input, init) => fetch(input, { ...init, cache: "no-store" }) },
+    },
   );
   const { data, error } = await anon.rpc("studio_by_slug", { p_slug: slug });
   const s = (Array.isArray(data) ? data[0] : data) as StoreRow | null | undefined;
