@@ -1324,6 +1324,87 @@ Today (STEP 0, 2 Dec):
 
 ---
 
+## 128 — Push notifications for the native app (recorded 3 Dec 2026)
+
+Push is a second delivery channel beside email, for notifications the queue already sends. No new notification types, no marketing push. The same member preferences and the same per-studio template switches decide whether anything is sent, because push is written at the same moment as the email and only when the email is.
+
+- **1. Which events push.** Each is an existing email template, queued today through queue_notification (members) or queue_shift_notice (staff). The push has a short fixed title and, as its body, the template's own rendered subject for this studio (overrides included). In the push body a spaced em dash in a subject becomes a colon, so the member's screen carries no em dash.
+
+  | Event | Templates | Push title | Opens |
+  |---|---|---|---|
+  | Booking confirmed | booking_confirmed, flex_booking_pending | You're booked | the class (its manage link) |
+  | Flex or free class confirmed | flex_booking_confirmed, free_booking_confirmed | Class confirmed | the class |
+  | Class cancelled | class_cancelled, flex_booking_not_confirmed | Class cancelled | Book |
+  | A place opened | waitlist_offer | A place has opened | the class |
+  | Class reminder | class_reminder, at the email's own scheduled time | Class reminder | the class |
+  | Plan or pack ending | credit_expiry, membership_expiring | Your plan ends soon | Account |
+  | Payment received | plan_purchased, product_order_paid | Payment received | Account |
+  | Staff: a member messaged the studio | message_to_studio | New message | the staff reply link, in the browser |
+  | Staff: a website message | website_message_to_studio | New website message | the staff reply link, in the browser |
+
+  - A place opening: the waitlist already exists (waitlist_offer, sent immediately on promotion by sweep_waitlist), so it is in.
+  - flex_booking_pending is the booking confirmation for a flex class not yet decided (it replaces booking_confirmed), and flex_booking_not_confirmed replaces class_cancelled when a flex class misses its minimum. Both are included so a flex member hears the same moments as anyone else.
+  - Staff pushes go to the user the email goes to (today the studio's first active owner), on any device where that user is signed in to the app.
+  - credit_expiry and membership_expiring have sent nothing on hosted yet. Push follows whatever the email does.
+- **2. Device tokens.**
+  - New table device_tokens: id, user_id, studio_id, platform (ios or android), token (unique), app_version, last_seen_at, created_at, revoked_at.
+  - RLS: a signed-in user selects and updates only their own rows (user_id = auth.uid()). Staff cannot read members' tokens, and no policy lets anyone read another user's. Writes go through two RPCs granted to authenticated only:
+    - register_device_token(studio, platform, token, app_version), called by the member app inside the shell on sign-in, on every launch while signed in, and on token refresh. A token already held by another user moves to the caller, so a shared phone never pushes to the previous person.
+    - revoke_device_token(token), called by the app before sign-out and by the Profile switch.
+  - delete_my_account (Decision 69) is re-issued to revoke every token of the user.
+  - Anon stays exactly sixteen functions plus resend_webhook_inbox; the migration asserts it.
+- **3. Asking permission.**
+  - Never at launch. After the member's first successful booking in the app, a sheet says one line: "Turn on notifications so we can tell you when your class is confirmed, changed or about to start." Its buttons are Turn on and Not now. Turn on shows the iOS or Android system prompt.
+  - Not now is remembered on the device and asked again only after another booking 30 days later.
+  - Profile gets a "Push notifications" switch for this device: on registers (asking the system first if needed), off revokes this device's token.
+  - Outside the native app (a browser, the installed PWA) neither the sheet nor the switch appears.
+- **4. Outbox and deliveries.**
+  - New table push_outbox: one row per event per recipient user, written inside queue_notification and queue_shift_notice in the same statement block as the email row, only for the templates in part 1, only when the email row was actually written (so a preference or studio switch that stops the email stops the push), with the same scheduled time and a dedupe key of the email's key plus ":push".
+  - New table push_deliveries: one row per outbox row per device, unique on the pair, so one event reaches one device at most once. Status sent, failed or coalesced, with the provider's reason.
+  - Coalescing: a push to the same device with the same collapse key (template plus class or plan) within 60 seconds of one already sent is not sent; its delivery row says coalesced. The providers' own collapse id carries the same key.
+  - There is no notification history screen in Settings today (only the member timeline's rescue emails and the Retention page's email failures). So Settings, Store apps, gains a Push notifications panel: connected or not, the number of devices signed in, the last 50 deliveries (when, who, event, status, reason), and a "Send a test push to my devices" button for the owner.
+- **5. Sending.**
+  - The existing one-minute notifications cron gains two steps: dispatch_push claims due outbox rows with the recipient's live tokens and posts them, at most 100 per request, with pg_net to https://app.studiior.com/api/push/dispatch; reconcile_push_sends reads each response and writes the delivery rows.
+  - The route sends to APNs over HTTP/2 with token auth (an ES256 JWT, reused for up to 50 minutes) and to FCM HTTP v1 (an OAuth token from the service account). It answers with one result per device and writes nothing to the database itself.
+  - A provider answer that the token is dead (APNs 410 Unregistered, 400 BadDeviceToken or DeviceTokenNotForTopic; FCM UNREGISTERED or NOT_FOUND) revokes that token in the reconcile step.
+  - A request that gets no answer is not retried, so nobody receives the same push twice; its rows are marked failed with "no response".
+  - APNs uses the production gateway, which serves TestFlight and App Store builds. A debug build run from Xcode does not receive pushes.
+- **6. Authenticating the dispatch call: a per-studio dispatch key, derived and signed.**
+  - The route needs no new secret. It derives each studio's dispatch key with HKDF-SHA256 from the INTEGRATIONS_ENCRYPTION_KEY it already holds (salt "studiior-push-dispatch", info the studio id).
+  - The database gets that key once: on the Store apps page the owner presses Connect push notifications. The server action derives the key in the Vercel runtime and hands it to an owner-only RPC that stores it in Supabase Vault. It is never shown, never returned by any function, and never in chat or the repo.
+  - Every dispatch request carries the studio id, a timestamp and an HMAC-SHA256 of timestamp plus body made in SQL with pgcrypto from the Vault key.
+  - The route recomputes it, compares in constant time, and refuses with 401 (sending nothing) when the signature is missing or wrong or the timestamp is more than 120 seconds from now. A wrong key in one studio cannot sign for another.
+  - Rotating INTEGRATIONS_ENCRYPTION_KEY means pressing Connect again.
+  - Chosen over a shared key pasted into Vercel because nothing new has to be copied anywhere. Chosen over a database callback because that would need a seventeenth anon function.
+- **7. Environment (Vercel only, names only).** APNS_KEY_P8, APNS_KEY_ID, APNS_TEAM_ID, FCM_SERVICE_ACCOUNT_JSON, and the existing INTEGRATIONS_ENCRYPTION_KEY. Never in the repo, never printed. A missing variable fails that platform's sends with the reason "not configured" and leaves the other platform working.
+- **8. The native shell (version 1.1.0).**
+  - Capacitor Push Notifications plugin on both platforms.
+  - iOS: the Push Notifications capability (aps-environment production) in the entitlements, and the AppDelegate hands the device token to Capacitor.
+  - Android: native/google-services.json moves to native/android/app/ and is committed. It is a client config (project studiior-b12f4, package app.studiior.reformcollective), not a secret. The POST_NOTIFICATIONS permission for Android 13 and later, a white notification icon made from the RPC icon's shape, and the accent colour #F2BFCD (Reform's own accent in Settings, read by sync-config).
+  - Tapping a push opens its link through the existing deep link rule (https, exactly the member host); a staff reply link opens in the browser.
+- **9. Tests.**
+  - device_tokens RLS parity: a member cannot read or revoke another member's tokens. A caller with no staff row is refused, and so is staff of another studio.
+  - An outbox row is written alongside each email event in part 1 and not for any other template, nor when a preference or studio switch stops the email.
+  - A provider dead-token answer revokes the token.
+  - Duplicates within 60 seconds are coalesced.
+  - One node test per push type checks its deep link.
+  - The route refuses an unsigned, a wrongly signed and a stale request with 401 and calls no provider.
+  - Providers are mocked in every test.
+- **10. The test push and what Deanna does once.**
+  - In Apple Developer, create an APNs key (Keys, +, Apple Push Notifications service). Set APNS_KEY_P8, APNS_KEY_ID and APNS_TEAM_ID in Vercel. In Firebase, create a service account key for studiior-b12f4 and set FCM_SERVICE_ACCOUNT_JSON in Vercel. Press Connect push notifications in Store apps.
+  - The test push is sent by Deanna pressing "Send a test push to my devices" on the Store apps page. That is an ordinary owner action in the app, not a hosted write by Claude, so Claude stays read-only and then reads back the delivery row.
+
+**Said out loud.**
+- The brief said "visible in the existing notification history in Settings". There is no such history, so part 4 adds the Push notifications panel to Store apps instead.
+- "A new member or website message" is read as two message alerts: a member messaging the studio, and a website chat message. There is no new-member-joined email today, so no such push.
+- Payment received covers plans and shop orders paid online. A desk payment sends no email today, so no push.
+- Email subjects carry em dashes. The push body replaces a spaced em dash with a colon, and the email itself is unchanged.
+- A staff push opens the staff app in the browser, because the native app is the member app.
+
+**Status:** built in Step 20b, 3 Dec 2026 (migration 377, `20260833890000`; app 1.1.0). One migration (device_tokens, push_outbox, push_deliveries, the hooks in queue_notification and queue_shift_notice, the dispatch and reconcile steps on the existing cron, delete_my_account re-issued). No new anon surface (exactly sixteen plus resend_webhook_inbox). App 1.1.0. **Amends:** Decision 127 (part 8). **Reuses:** migration 030 (the notification worker), Decision 52a (Store apps), Decision 69 (account deletion), Decision 89, Decision 125. Deanna, 3 Dec 2026.
+
+---
+
 ## 127 — RPC Pilates Studio native app: one Capacitor shell per studio (recorded 2 Dec 2026)
 
 A native app for iPhone and Android that wraps the existing member app for one studio per build. The first build is Reform Collective, shown in the stores as "RPC Pilates Studio", bundle and package id app.studiior.reformcollective. The shell opens the hosted member app for that studio, so every web deploy reaches the app with no store release. Nothing changes for members on the web.

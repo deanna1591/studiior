@@ -7,6 +7,7 @@ import { accentRamp, neutralAccent, type PresetKey } from "@/lib/theme";
 import { iconVersion } from "@/lib/pwa";
 import RegisterSW from "@/components/member/register-sw";
 import ClassSheetHost from "@/components/member/class-sheet-host-lazy";
+import PushBridge from "@/components/member/push-bridge";
 import type { Database } from "@/lib/database.types";
 
 /**
@@ -101,6 +102,8 @@ export default async function MemberLayout({
       {children}
       {modal}
       <ClassSheetHost preset={preset} accent={studio?.accent_color ?? null} />
+      {/* Decision 128: push, inside the native app only (renders nothing elsewhere). */}
+      <PushBridge />
     </>
   );
 }

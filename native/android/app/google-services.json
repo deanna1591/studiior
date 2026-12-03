@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "890731535111",
+    "project_id": "studiior-b12f4",
+    "storage_bucket": "studiior-b12f4.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:890731535111:android:4e1de9fbc4423da0ad43a2",
+        "android_client_info": {
+          "package_name": "app.studiior.reformcollective"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAQ1nyCQsawXijpMAS9N4wVg7-lMN4Cv7k"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

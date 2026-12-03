@@ -12,7 +12,8 @@ if it differs from what `studio.json` produces.
 
 | File | What it is |
 |---|---|
-| `studio.json` | slug, display name, app id, version, background colour, icon |
+| `studio.json` | slug, display name, app id, version, background colour, accent (the Android notification colour), icon |
+| `android/app/google-services.json` | the Firebase client config for push (project studiior-b12f4). Not a secret; the service account lives only in Vercel |
 | `lib/shell.mjs` | the rules: config from studio.json, which links open in the app |
 | `www/index.html` | the first page: looks like the splash, saves the public timetable, opens the member app |
 | `www/offline.html` | shown when the member app cannot load: the last saved timetable and Try again |
@@ -122,3 +123,19 @@ the member host, so they open the app. The three files are
 Paste each into the hosted dashboard: Authentication > Email Templates >
 Confirm signup, Reset password, Change email address. Keep the subjects as they
 are.
+
+## Push notifications (Decision 128, from 1.1.0)
+
+- The app uses the Capacitor Push Notifications plugin. iOS signs with the
+  Push Notifications capability (`aps-environment` production, written by
+  `sync-config`), so TestFlight and App Store builds receive pushes and a debug
+  build run from Xcode does not. Automatic signing adds Push to the App ID.
+- Android: `POST_NOTIFICATIONS`, the white `ic_stat_notify` icon (made from the
+  studio icon's shape by `make-assets`) and the accent colour from
+  `studio.json`, written by `sync-config`.
+- The member app asks once, after the first booking, and Profile has a Push
+  notifications switch for the phone. Outside the app neither appears.
+- Sending happens on the server: the four Vercel variables `APNS_KEY_P8`,
+  `APNS_KEY_ID`, `APNS_TEAM_ID`, `FCM_SERVICE_ACCOUNT_JSON`, then the owner
+  presses Connect push notifications in Settings > Store apps, and Send a test
+  push to my devices.

@@ -8,6 +8,8 @@
 		<string>applinks:reformcollective.studiior.app</string>
 		<string>webcredentials:reformcollective.studiior.app</string>
 	</array>
+	<key>aps-environment</key>
+	<string>production</string>
 	<!-- studiior:applinks end -->
 </dict>
 </plist>

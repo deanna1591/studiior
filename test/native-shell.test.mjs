@@ -18,6 +18,7 @@ import {
 } from "../native/lib/shell.mjs";
 import { buildAuthCallback } from "../lib/auth-redirect.mjs";
 import { isDeleteConfirmed } from "../lib/account-delete.mjs";
+import { shouldAsk, ASK_AGAIN_MS } from "../lib/push-ask.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (p) => readFileSync(join(root, p), "utf8");
@@ -208,4 +209,64 @@ test("Delete my account is gated: signed in, typed DELETE, staff refused", () =>
   assert.match(action, /supabase\.rpc\("delete_my_account"\)/, "the existing soft-delete path (Decision 69)");
   assert.equal(isDeleteConfirmed(""), false);
   assert.equal(isDeleteConfirmed("delete"), true);
+});
+
+// ------------------------------------------------- 4. push (Decision 128)
+
+test("1.1.0 carries push on both platforms, configured from studio.json", () => {
+  assert.equal(studio.version, "1.1.0");
+  assert.equal(studio.accent, "#F2BFCD", "Reform's accent from Settings");
+  assert.throws(() => validateStudio({ ...studio, accent: "pink" }), /accent/);
+  assert.throws(() => validateStudio({ ...studio, version: "1.1" }), /version/);
+  const pkg = JSON.parse(read("native/package.json"));
+  assert.match(pkg.dependencies["@capacitor/push-notifications"], /^8\./);
+  assert.deepEqual(shellConfig(studio).plugins.PushNotifications.presentationOptions, ["alert", "sound"]);
+
+  // iOS: the entitlement, and the AppDelegate hands the token to Capacitor.
+  assert.match(read("native/ios/App/App/App.entitlements"), /<key>aps-environment<\/key>\s*<string>production<\/string>/);
+  const delegate = read("native/ios/App/App/AppDelegate.swift");
+  assert.match(delegate, /didRegisterForRemoteNotificationsWithDeviceToken[\s\S]{0,200}\.capacitorDidRegisterForRemoteNotifications/);
+  assert.match(delegate, /didFailToRegisterForRemoteNotificationsWithError[\s\S]{0,200}\.capacitorDidFailToRegisterForRemoteNotifications/);
+
+  // Android: the Firebase client config is committed beside the app module, for this app.
+  const gs = JSON.parse(read("native/android/app/google-services.json"));
+  assert.ok(gs.client.some((c) => c.client_info.android_client_info.package_name === studio.appId));
+  assert.ok(!existsSync(join(root, "native/google-services.json")), "moved, not copied");
+  assert.ok(!JSON.stringify(gs).includes("private_key"), "a client config, not a service account");
+  assert.match(read("native/android/app/build.gradle"), /apply plugin: 'com\.google\.gms\.google-services'/);
+  const manifest = read("native/android/app/src/main/AndroidManifest.xml");
+  assert.ok(manifest.includes('<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />'));
+  assert.ok(manifest.includes('android:name="com.google.firebase.messaging.default_notification_icon" android:resource="@drawable/ic_stat_notify"'));
+  assert.ok(manifest.includes('android:name="com.google.firebase.messaging.default_notification_color" android:resource="@color/studiior_notify_accent"'));
+  assert.ok(read("native/android/app/src/main/res/values/studiior_push.xml")
+    .includes(`<color name="studiior_notify_accent">${studio.accent}</color>`));
+  for (const d of ["mdpi", "hdpi", "xhdpi", "xxhdpi", "xxxhdpi"]) {
+    assert.ok(existsSync(join(root, `native/android/app/src/main/res/drawable-${d}/ic_stat_notify.png`)), d);
+  }
+});
+
+test("the member app asks for push only inside the native app, after a booking", () => {
+  const bridge = read("components/member/push-bridge.tsx");
+  assert.ok(bridge.includes("Turn on notifications so we can tell you when your class is confirmed, changed or about to start."));
+  assert.match(bridge, />\s*Turn on\s*</);
+  assert.match(bridge, />\s*Not now\s*</);
+  assert.ok(read("lib/push-native.ts").includes("isNativePlatform?.()"), "no-op outside the shell");
+  assert.ok(read("app/member/layout.tsx").includes("<PushBridge />"));
+  assert.ok(read("app/member/account/profile/page.tsx").includes("<PushSwitch />"));
+  assert.ok(read("components/member/push-switch.tsx").includes("Push notifications"));
+  const signOut = read("components/member/sign-out.tsx");
+  assert.ok(signOut.indexOf("revokePushToken") < signOut.indexOf("await signOut()"), "revoked while still signed in");
+});
+
+test("the permission sheet: after the first booking, then 30 days and a new booking after Not now", () => {
+  const day = 24 * 60 * 60 * 1000;
+  const t = 1764720000000;
+  assert.equal(shouldAsk(0, t, null, false), false, "never before a booking");
+  assert.equal(shouldAsk(1, t, null, false), true, "after the first booking");
+  assert.equal(shouldAsk(5, t, null, true), false, "never while the Profile switch is off");
+  const notNow = JSON.stringify({ at: t, bookings: 1 });
+  assert.equal(shouldAsk(1, t + 40 * day, notNow, false), false, "30 days alone is not enough");
+  assert.equal(shouldAsk(2, t + 10 * day, notNow, false), false, "a new booking alone is not enough");
+  assert.equal(shouldAsk(2, t + 30 * day, notNow, false), true, "another booking 30 days later");
+  assert.equal(ASK_AGAIN_MS, 30 * day);
 });

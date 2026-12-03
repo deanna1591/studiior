@@ -2,6 +2,8 @@
 
 import { useTransition } from "react";
 import { signOut } from "@/app/member/actions";
+import { revokePushToken } from "@/app/member/push-actions";
+import { currentToken, store, KEY_TOKEN } from "@/lib/push-native";
 
 /**
  * Sign out and land in the RIGHT building.
@@ -31,6 +33,13 @@ export function SignOut({
       style={style}
       onClick={() =>
         start(async () => {
+          // Decision 128: inside the app, this phone stops getting the
+          // signed-out person's pushes (revoked while the session still exists).
+          const token = currentToken();
+          if (token) {
+            await revokePushToken(token).catch(() => false);
+            store(KEY_TOKEN, null);
+          }
           await signOut();
           window.location.assign(to);
         })

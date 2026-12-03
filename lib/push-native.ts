@@ -1,0 +1,82 @@
+"use client";
+
+/**
+ * Decision 128: the member app's side of push, inside the native shell only.
+ * The remote member site runs in the Capacitor webview, which exposes the
+ * native plugins on window.Capacitor; in a browser or the installed PWA none of
+ * this exists and every helper here is a no-op.
+ */
+
+export { shouldAsk, ASK_AGAIN_MS } from "@/lib/push-ask";
+
+type Listener = { remove(): Promise<void> | void };
+export type PushPlugin = {
+  checkPermissions(): Promise<{ receive: "granted" | "denied" | "prompt" | "prompt-with-rationale" }>;
+  requestPermissions(): Promise<{ receive: "granted" | "denied" | "prompt" | "prompt-with-rationale" }>;
+  register(): Promise<void>;
+  addListener(event: "registration", fn: (t: { value: string }) => void): Promise<Listener>;
+  addListener(event: "registrationError", fn: (e: unknown) => void): Promise<Listener>;
+  addListener(
+    event: "pushNotificationActionPerformed",
+    fn: (a: { notification: { data?: Record<string, unknown> } }) => void,
+  ): Promise<Listener>;
+};
+type Cap = {
+  isNativePlatform?: () => boolean;
+  getPlatform?: () => string;
+  Plugins?: { PushNotifications?: PushPlugin; App?: { getInfo(): Promise<{ version: string }> } };
+};
+
+function cap(): Cap | null {
+  if (typeof window === "undefined") return null;
+  const c = (window as unknown as { Capacitor?: Cap }).Capacitor;
+  return c?.isNativePlatform?.() ? c : null;
+}
+
+export function pushPlugin(): PushPlugin | null {
+  return cap()?.Plugins?.PushNotifications ?? null;
+}
+
+export function nativePlatform(): "ios" | "android" | null {
+  const p = cap()?.getPlatform?.();
+  return p === "ios" || p === "android" ? p : null;
+}
+
+export async function appVersion(): Promise<string> {
+  try {
+    return (await cap()?.Plugins?.App?.getInfo())?.version ?? "";
+  } catch {
+    return "";
+  }
+}
+
+// Device-local memory. The token is this phone's; "off" is the Profile switch;
+// "notnow" is the sheet's dismissal ({ at, bookings }).
+export const KEY_TOKEN = "studiior.push.token";
+export const KEY_OFF = "studiior.push.off";
+export const KEY_NOTNOW = "studiior.push.notnow";
+export function store(key: string, value: string | null) {
+  try {
+    if (value == null) localStorage.removeItem(key); else localStorage.setItem(key, value);
+  } catch { /* private mode: nothing remembered */ }
+}
+export function recall(key: string): string | null {
+  try { return localStorage.getItem(key); } catch { return null; }
+}
+
+/** Where a tapped push goes: the member host stays in the app; anything else
+ *  (a staff reply link) opens in the browser. Only https is followed. */
+export function openPushUrl(raw: unknown) {
+  if (typeof raw !== "string") return;
+  let u: URL;
+  try { u = new URL(raw); } catch { return; }
+  if (u.protocol !== "https:") return;
+  if (u.host === window.location.host) window.location.assign(u.toString());
+  else window.open(u.toString(), "_blank");
+}
+
+/** Called before sign-out: this phone stops receiving the signed-out person's
+ *  pushes. Safe outside the app. */
+export function currentToken(): string | null {
+  return pushPlugin() ? recall(KEY_TOKEN) : null;
+}

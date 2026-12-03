@@ -35,6 +35,12 @@
       "backgroundColor": "#FAD5E4",
       "overlaysWebView": false
     },
+    "PushNotifications": {
+      "presentationOptions": [
+        "alert",
+        "sound"
+      ]
+    },
     "StudiiorShell": {
       "slug": "reformcollective",
       "memberHost": "reformcollective.studiior.app"

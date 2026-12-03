@@ -2380,6 +2380,57 @@ export type Database = {
           },
         ]
       }
+      device_tokens: {
+        Row: {
+          app_version: string | null
+          created_at: string
+          id: string
+          last_seen_at: string
+          platform: string
+          revoked_at: string | null
+          studio_id: string
+          token: string
+          user_id: string
+        }
+        Insert: {
+          app_version?: string | null
+          created_at?: string
+          id?: string
+          last_seen_at?: string
+          platform: string
+          revoked_at?: string | null
+          studio_id: string
+          token: string
+          user_id: string
+        }
+        Update: {
+          app_version?: string | null
+          created_at?: string
+          id?: string
+          last_seen_at?: string
+          platform?: string
+          revoked_at?: string | null
+          studio_id?: string
+          token?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "device_tokens_studio_id_fkey"
+            columns: ["studio_id"]
+            isOneToOne: false
+            referencedRelation: "studio_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "device_tokens_studio_id_fkey"
+            columns: ["studio_id"]
+            isOneToOne: false
+            referencedRelation: "studios"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       discount_code_batches: {
         Row: {
           cancelled_at: string | null
@@ -7647,6 +7698,141 @@ export type Database = {
           },
         ]
       }
+      push_deliveries: {
+        Row: {
+          collapse_key: string
+          created_at: string
+          device_token_id: string
+          finished_at: string | null
+          id: string
+          net_request_id: number | null
+          outbox_id: string
+          reason: string | null
+          status: string
+          studio_id: string
+        }
+        Insert: {
+          collapse_key: string
+          created_at?: string
+          device_token_id: string
+          finished_at?: string | null
+          id?: string
+          net_request_id?: number | null
+          outbox_id: string
+          reason?: string | null
+          status: string
+          studio_id: string
+        }
+        Update: {
+          collapse_key?: string
+          created_at?: string
+          device_token_id?: string
+          finished_at?: string | null
+          id?: string
+          net_request_id?: number | null
+          outbox_id?: string
+          reason?: string | null
+          status?: string
+          studio_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "push_deliveries_device_token_id_fkey"
+            columns: ["device_token_id"]
+            isOneToOne: false
+            referencedRelation: "device_tokens"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "push_deliveries_outbox_id_fkey"
+            columns: ["outbox_id"]
+            isOneToOne: false
+            referencedRelation: "push_outbox"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "push_deliveries_studio_id_fkey"
+            columns: ["studio_id"]
+            isOneToOne: false
+            referencedRelation: "studio_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "push_deliveries_studio_id_fkey"
+            columns: ["studio_id"]
+            isOneToOne: false
+            referencedRelation: "studios"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      push_outbox: {
+        Row: {
+          created_at: string
+          dedupe_key: string
+          done_at: string | null
+          id: string
+          notification_id: string | null
+          payload: Json
+          scheduled_for: string
+          skip_reason: string | null
+          status: string
+          studio_id: string
+          template_key: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          dedupe_key: string
+          done_at?: string | null
+          id?: string
+          notification_id?: string | null
+          payload?: Json
+          scheduled_for?: string
+          skip_reason?: string | null
+          status?: string
+          studio_id: string
+          template_key: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          dedupe_key?: string
+          done_at?: string | null
+          id?: string
+          notification_id?: string | null
+          payload?: Json
+          scheduled_for?: string
+          skip_reason?: string | null
+          status?: string
+          studio_id?: string
+          template_key?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "push_outbox_notification_id_fkey"
+            columns: ["notification_id"]
+            isOneToOne: false
+            referencedRelation: "notifications"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "push_outbox_studio_id_fkey"
+            columns: ["studio_id"]
+            isOneToOne: false
+            referencedRelation: "studio_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "push_outbox_studio_id_fkey"
+            columns: ["studio_id"]
+            isOneToOne: false
+            referencedRelation: "studios"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       push_subscriptions: {
         Row: {
           auth: string
@@ -10921,6 +11107,7 @@ export type Database = {
         Returns: boolean
       }
       dismiss_task: { Args: { p_task_id: string }; Returns: Json }
+      dispatch_push: { Args: never; Returns: Json }
       earth_distance_m: {
         Args: { lat1: number; lat2: number; lng1: number; lng2: number }
         Returns: number
@@ -12121,6 +12308,7 @@ export type Database = {
           type_name: string
         }[]
       }
+      my_push_state: { Args: { p_slug: string }; Returns: Json }
       name_last_part: { Args: { p: string }; Returns: string }
       narrative_covers_days: { Args: { p_facts: Json }; Returns: number }
       narrative_numbers: { Args: { p_text: string }; Returns: string[] }
@@ -12688,6 +12876,27 @@ export type Database = {
         Args: { p_confirm?: boolean; p_studio_id: string }
         Returns: Json
       }
+      push_dispatch_key: { Args: { p_studio_id: string }; Returns: string }
+      push_enqueue_run: {
+        Args: {
+          p_dedupe: string
+          p_member_id: string
+          p_notification_id: string
+          p_payload: Json
+          p_scheduled_for: string
+          p_studio_id: string
+          p_template: string
+          p_user_id: string
+        }
+        Returns: undefined
+      }
+      push_sign: {
+        Args: { p_body: string; p_key_hex: string; p_ts: number }
+        Returns: string
+      }
+      push_status: { Args: { p_studio_id: string }; Returns: Json }
+      push_templates: { Args: never; Returns: string[] }
+      push_test_send: { Args: { p_studio_id: string }; Returns: number }
       queue_all_credit_expiries: { Args: never; Returns: Json }
       queue_assignment_request: {
         Args: { p_occurrence_id: string }
@@ -12851,6 +13060,7 @@ export type Database = {
       }
       reconcile_dashboard_narratives: { Args: never; Returns: Json }
       reconcile_notification_sends: { Args: never; Returns: Json }
+      reconcile_push_sends: { Args: never; Returns: Json }
       record_ai_draft: {
         Args: {
           p_input_tokens: number
@@ -13003,6 +13213,15 @@ export type Database = {
           p_reference?: string
         }
         Returns: Json
+      }
+      register_device_token: {
+        Args: {
+          p_app_version: string
+          p_platform: string
+          p_studio_id: string
+          p_token: string
+        }
+        Returns: undefined
       }
       release_hold: { Args: { p_booking_id: string }; Returns: Json }
       release_provisional_seats_run: {
@@ -13174,6 +13393,7 @@ export type Database = {
         Args: { p_kind: string; p_studio_id: string }
         Returns: Json
       }
+      revoke_device_token: { Args: { p_token: string }; Returns: number }
       roster_carry_due: {
         Args: { p_month: string; p_studio_id: string }
         Returns: string[]
@@ -13633,6 +13853,10 @@ export type Database = {
       set_publication_enabled: {
         Args: { p_enabled: boolean; p_studio_id: string }
         Returns: Json
+      }
+      set_push_dispatch_key: {
+        Args: { p_key_hex: string; p_studio_id: string }
+        Returns: undefined
       }
       set_series_flex: {
         Args: {

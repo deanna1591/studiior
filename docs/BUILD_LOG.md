@@ -4,6 +4,17 @@ Every build note and the history behind it, moved byte for byte from CLAUDE.md o
 
 ## Current state
 
+**Step 20b (Decision 128), 3 Dec 2026: push notifications.** Migration 377 (`20260833890000`). App 1.1.0.
+- **Tables:** `device_tokens` (member-self select only, writes through `register_device_token` / `revoke_device_token`, a token moves to whoever signs in on that phone), `push_outbox` and `push_deliveries` (no client grants).
+- **Same path as the email:** `queue_notification` and `queue_shift_notice` call `push_enqueue_run` only when the email row was written, for the fourteen templates in part 1, with the email's dedupe key plus `:push`. `delete_member_run` revokes the member's tokens, so `delete_my_account` does too.
+- **Sending:** the one-minute notifications cron gains `dispatch_push` (batches of 100, signed, `pg_net` to `/api/push/dispatch`) and `reconcile_push_sends` (reads the `pg_net` answers, writes sent/failed, revokes a dead token; no answer in 10 minutes is "no response", never retried). Same device and collapse key within 60 s is coalesced.
+- **Dispatch auth:** a per-studio key, HKDF-SHA256 from `INTEGRATIONS_ENCRYPTION_KEY`, stored in Vault by the owner's Connect push notifications; HMAC-SHA256 of timestamp and body, 120 s skew. No new secret, no seventeenth anon function.
+- **Route:** `app/api/push/dispatch` over `lib/push-dispatch.mjs` and `lib/push.mjs` (APNs HTTP/2 ES256, FCM v1 RS256 OAuth, `lib/push-transport.ts`). Writes nothing to the database. Reads only `INTEGRATIONS_ENCRYPTION_KEY`, `APNS_KEY_P8`, `APNS_KEY_ID`, `APNS_TEAM_ID`, `FCM_SERVICE_ACCOUNT_JSON`.
+- **Staff:** Settings, Store apps, Push notifications panel: connected or not, devices, the last 50 deliveries, Connect and Send a test push (owner).
+- **Member app (native only):** `components/member/push-bridge.tsx` registers on launch when allowed, asks once after the first booking (`lib/push-ask.mjs`), opens a tapped push; Profile gets the Push notifications switch; sign-out revokes the phone's token first.
+- **Native 1.1.0:** `@capacitor/push-notifications` 8.1.3, `aps-environment` production, AppDelegate token hand-off, `google-services.json` in `native/android/app/`, `POST_NOTIFICATIONS`, `ic_stat_notify` from the icon's shape, accent `#F2BFCD`.
+- **Tests:** new `test/push_test.sql` (space `128`), node `push` and `native-shell` push cases.
+
 **Step 17b (Decisions 125 (a) and 75 (n)), 2 Dec 2026.** Migration 376 (`20260833880000`).
 - **Inbound email is live on hosted.** `notification_config inbound_reply_domain = 'reply.studiior.app'` (authorised one-off, 2 Dec). Resend receiving and the `email.received` webhook work; the Vercel `RESEND_API_KEY` fetches the reply text. A reply lands in its thread as a member message with source email.
 - **125 (a):** `inbound_reply_body` joins a wrapped "On … wrote:" attribution (Gmail breaks it inside the angle brackets) before matching, and cuts Outlook's underscore separator and "From:/Sent:" block. No backfill: the one stored reply's thread was deleted on 2 Dec.

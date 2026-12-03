@@ -2,8 +2,9 @@
   "slug": "reformcollective",
   "displayName": "RPC Pilates Studio",
   "appId": "app.studiior.reformcollective",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "background": "#FAD5E4",
+  "accent": "#F2BFCD",
   "statusBarText": "dark",
   "icon": "../brand/rpc-app-icon-1024.png"
 }

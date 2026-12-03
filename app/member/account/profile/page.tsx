@@ -3,6 +3,7 @@ import { memberScreen } from "@/lib/member";
 import MemberShell from "@/components/member/shell";
 import { Icon } from "@/components/member/icons";
 import ProfileForm from "./form";
+import PushSwitch from "@/components/member/push-switch";
 
 export const dynamic = "force-dynamic";
 
@@ -44,6 +45,9 @@ export default async function Profile() {
         emergencyPhone={ec.phone ?? ""}
         marketingOptIn={me?.marketing_opt_in ?? false}
       />
+
+      {/* Decision 128: this phone's push switch, inside the native app only. */}
+      <PushSwitch />
 
       {/* Decision 69: self-service account deletion, muted, at the very bottom. */}
       <div className="mt-8 border-t border-line pt-4">

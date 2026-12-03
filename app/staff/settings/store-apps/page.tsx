@@ -3,6 +3,7 @@ import { isManagerUp } from "@/lib/auth";
 import { AppShell, Denied, SectionLabel } from "@/components/ui";
 import SettingsBack from "../back";
 import StoreAppsForm from "./form";
+import PushPanel, { type PushDelivery } from "./push-panel";
 import { staffMemberOrigin } from "@/lib/member-urls-server";
 import { parseFingerprints, assetlinksFor, aasaFor } from "@/lib/well-known";
 
@@ -31,6 +32,9 @@ export default async function StoreAppsSettings() {
     fingerprints: parseFingerprints(data?.android_sha256_fingerprints ?? "").valid,
   }) != null;
   const aasaOk = aasaFor({ teamId: data?.ios_team_id ?? null, bundleId: data?.ios_bundle_id ?? null }) != null;
+
+  const { data: push } = await supabase.rpc("push_status", { p_studio_id: ctx.studioId });
+  const pushState = (push ?? {}) as { connected?: boolean; devices?: number; deliveries?: PushDelivery[] };
 
   const urls: { url: string; ok: boolean }[] = [
     { url: `${origin}/.well-known/assetlinks.json`, ok: assetlinksOk },
@@ -75,6 +79,14 @@ export default async function StoreAppsSettings() {
           ))}
         </ul>
       </div>
+
+      <PushPanel
+        isOwner={ctx.role === "owner"}
+        connected={pushState.connected === true}
+        devices={Number(pushState.devices ?? 0)}
+        deliveries={pushState.deliveries ?? []}
+        timeZone={ctx.timeZone}
+      />
     </AppShell>
   );
 }

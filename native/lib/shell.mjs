@@ -26,6 +26,8 @@ export function validateStudio(s) {
   if (!APP_ID.test(s.appId ?? "")) throw new Error("studio.json appId must be reverse-DNS, e.g. app.studiior.reformcollective");
   if (!HEX.test(s.background ?? "")) throw new Error("studio.json background must be #RRGGBB (upper case)");
   if (s.statusBarText !== "dark" && s.statusBarText !== "light") throw new Error('studio.json statusBarText must be "dark" or "light"');
+  if (s.accent != null && !HEX.test(s.accent)) throw new Error("studio.json accent must be #RRGGBB (upper case)");
+  if (s.version != null && !/^\d+\.\d+\.\d+$/.test(s.version)) throw new Error("studio.json version must be MAJOR.MINOR.PATCH");
   if (s.memberDomain != null && !/^[a-z0-9.-]+\.[a-z]{2,}$/.test(s.memberDomain)) throw new Error("studio.json memberDomain is not a domain");
   return s;
 }
@@ -85,6 +87,10 @@ export function shellConfig(studio) {
         style: s.statusBarText === "dark" ? "LIGHT" : "DARK",
         backgroundColor: s.background,
         overlaysWebView: false,
+      },
+      // Decision 128: a push that arrives while the app is open still shows.
+      PushNotifications: {
+        presentationOptions: ["alert", "sound"],
       },
       // Read by the native deep-link handlers, so neither names a studio.
       StudiiorShell: {
