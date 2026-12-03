@@ -1324,6 +1324,49 @@ Today (STEP 0, 2 Dec):
 
 ---
 
+## 127 — RPC Pilates Studio native app: one Capacitor shell per studio (recorded 2 Dec 2026)
+
+A native app for iPhone and Android that wraps the existing member app for one studio per build. The first build is Reform Collective, shown in the stores as "RPC Pilates Studio", bundle and package id app.studiior.reformcollective. The shell opens the hosted member app for that studio, so every web deploy reaches the app with no store release. Nothing changes for members on the web.
+
+- **0. One studio per build, from one file.**
+  - native/studio.json holds the slug, the display name, the bundle and package id, the splash background and the status bar colours. For this build: reformcollective, "RPC Pilates Studio", app.studiior.reformcollective.
+  - The Capacitor config (server URL https://{slug}.studiior.app, app id, app name, splash, status bar, allowed hosts) is generated from studio.json and never typed by hand. A node test proves the config follows the file.
+  - The iOS and Android projects live under native/ and are committed. Nothing secret is committed: no signing certificate, no provisioning profile, no keystore, no password.
+- **1. Signed in across launches.**
+  - The shell keeps the web view's cookies and storage between launches, so a member who signed in stays signed in, exactly as in the browser.
+  - Sign out in the member app signs out of the shell.
+- **2. Email links land back in the app.**
+  - There is no magic-link sign-in today: members sign in with email and password. The email links that sign a member in are the signup confirmation, the password reset, the email change and the claim link.
+  - Each of them opens the app, not the browser, through Universal Links (iOS) and App Links (Android) on the member host. The verification files already exist (Decision 52a, /.well-known/apple-app-site-association and /.well-known/assetlinks.json), filled from Settings, Store apps.
+  - Today the confirmation, reset and email change links point at the Supabase verify address, a different domain, and only redirect to the member host afterwards. A redirect does not reliably open the app. The three email templates change to link straight to the member host callback, which already accepts token_hash and type. On the web the link signs the member in exactly as before. Deanna pastes the three changed templates into the hosted Supabase dashboard once (the templates are one per project).
+  - A node test proves each link shape resolves to the right member screen: the callback, the reset page, the claim page, /class/{id}, the purchase page and /account.
+- **3. The Xendit return lands back in the app.**
+  - Checkout opens inside the app. When a wallet (GCash, Maya) hands off to its own app and back, the Xendit success address on the member host (/?paid=1, /account?paid=1, /purchase/{id}) opens the shell through the same Universal and App Links, and the member sees the same confirmation as on the web.
+- **4. Splash and status bar in RPC's colours.**
+  - The icon and splash sets are generated from brand/rpc-app-icon-1024.png (the file in the repo; the brief named it app-icon-1024.png). The splash is the icon centred on the icon's own blush background, the colour read from the icon's corner pixel and stored in studio.json.
+  - The status bar uses the same blush with dark text.
+- **5. Offline.**
+  - The member app has no last-good schedule of its own: its service worker (Decision 82) passes every page and data request straight to the network. The last-good copy that exists is the public timetable's server cache (Decision 123).
+  - So the shell carries one small bundled offline page. Each time the app opens online, the shell saves the studio's public timetable from the same public_schedule endpoint the website embed uses (Decision 123, no personal data, no new anon surface). With no connection, the offline page shows that saved timetable with "You're offline. This is the timetable as of {time}." and a Try again button. Booking waits for a connection.
+- **6. Delete my account.**
+  - It already exists (Decision 69): Profile, Delete my account, /account/delete, type DELETE to confirm, the soft-delete scrub. The shell adds no second path.
+  - A node test proves the Profile link is present for a signed-in member, the action refuses without the typed confirmation, and a staff or instructor login is refused.
+- **7. Build and sign.**
+  - scripts/native-build.sh syncs the shell from studio.json, then produces a signed iOS archive (.xcarchive and exported .ipa) for TestFlight and an Android App Bundle (.aab) for Play internal testing.
+  - Signing comes from Deanna's Xcode account (automatic signing, her team) and her Play Console (Play App Signing on). The Android upload key is generated once by the script into ~/.studiior-keys/, outside the repo. The script reports its location, never its contents or password.
+  - native/README.md lists the exact steps Deanna runs once in Xcode, App Store Connect and Play Console.
+- **8. Not in this step.**
+  - Push notifications are Step 20b. The iOS app declares no push capability yet.
+  - No native screens. Every screen is the member web app.
+
+**Said out loud.**
+- This replaces part of Decision 52. 52a planned Android as a Trusted Web Activity built in PWABuilder and never committed; Android is now a Capacitor project committed under native/. 52b planned the iOS project generated locally and gitignored; it is now committed, still with nothing secret in it. 52a's verification routes and the Settings, Store apps fields are kept and reused.
+- CLAUDE.md's Stack line still says "Member PWA ... no app store". It was already out of date after Decision 52 and is left for a docs pass.
+
+**Status:** to build in Step 20a. No migration, no new anon surface (the count stays sixteen). **Amends:** Decision 52. **Reuses:** Decision 52a, Decision 69, Decision 82, Decision 123. Deanna, 2 Dec 2026.
+
+---
+
 ## 123 (b) — The alarm emails only for a real outage (amendment, recorded 1 Dec 2026)
 
 1. **Every check is recorded.** The 15-minute check keeps running at :07, :22, :37 and :52. It records each result (time, ok or failed or slow, duration, error) for 7 days.

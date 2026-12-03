@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">RPC Pilates Studio</string>
+    <string name="title_activity_main">RPC Pilates Studio</string>
+    <string name="package_name">app.studiior.reformcollective</string>
+    <string name="custom_url_scheme">app.studiior.reformcollective</string>
+</resources>

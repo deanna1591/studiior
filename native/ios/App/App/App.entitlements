@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- studiior:applinks start -->
+	<key>com.apple.developer.associated-domains</key>
+	<array>
+		<string>applinks:reformcollective.studiior.app</string>
+		<string>webcredentials:reformcollective.studiior.app</string>
+	</array>
+	<!-- studiior:applinks end -->
+</dict>
+</plist>

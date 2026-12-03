@@ -1,0 +1,21 @@
+{
+  "name": "studiior-native-shell",
+  "private": true,
+  "description": "Decision 127: the Capacitor shell that wraps one studio's member app. Built with scripts/native-build.sh.",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "sync-config": "node scripts/sync-config.mjs"
+  },
+  "dependencies": {
+    "@capacitor/android": "8.6.2",
+    "@capacitor/app": "8.1.2",
+    "@capacitor/core": "8.6.2",
+    "@capacitor/ios": "8.6.2",
+    "@capacitor/splash-screen": "8.0.2",
+    "@capacitor/status-bar": "8.0.4"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "3.0.5",
+    "@capacitor/cli": "8.6.2"
+  }
+}

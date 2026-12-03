@@ -1,0 +1,25 @@
+/* Decision 127: the shell's two bundled pages. The background matches the
+   splash (studio.json "background"); text is the member app's ink. */
+:root { --bg: #FAD5E4; --ink: #2B2326; --ink-2: #6B5A61; --card: #FFFFFF; --accent: #D6266E; }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--ink);
+  font: 16px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+
+body.launch { height: 100vh; display: flex; align-items: center; justify-content: center; }
+.launch-icon { width: 46vmin; max-width: 280px; height: auto; border-radius: 22%; }
+
+body.offline main { padding: calc(20px + env(safe-area-inset-top, 0px)) 16px calc(24px + env(safe-area-inset-bottom, 0px)); max-width: 560px; margin: 0 auto; }
+.offline header { text-align: center; margin-bottom: 16px; }
+.mini-icon { width: 64px; height: 64px; border-radius: 22%; }
+.offline h1 { font-size: 22px; margin: 10px 0 6px; }
+.offline #lead { color: var(--ink-2); margin: 0 0 14px; }
+#retry { appearance: none; border: 0; border-radius: 999px; background: var(--ink); color: #fff;
+  font: inherit; font-weight: 600; padding: 12px 22px; }
+.offline h2 { font-size: 15px; margin: 18px 0 8px; color: var(--ink-2); font-weight: 600; }
+.offline ul { list-style: none; margin: 0; padding: 0; background: var(--card); border-radius: 14px; overflow: hidden; }
+.offline li { display: flex; gap: 10px; align-items: baseline; padding: 12px 14px; border-top: 1px solid #F3E3EA; }
+.offline li:first-child { border-top: 0; }
+.offline .t { font-variant-numeric: tabular-nums; font-weight: 600; min-width: 58px; }
+.offline .n { flex: 1; min-width: 0; }
+.offline .s { color: var(--ink-2); font-size: 14px; white-space: nowrap; }
+.offline .empty { text-align: center; color: var(--ink-2); }

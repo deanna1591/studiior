@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Offline</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="config.js"></script>
+</head>
+<body class="offline">
+  <!-- Decision 127 part 5: shown by Capacitor (server.errorPath) whenever the
+       member app cannot load. It shows the public timetable the app last saved,
+       never anything personal, and waits for a connection to book. -->
+  <main>
+    <header>
+      <img class="mini-icon" src="icon.png" alt="">
+      <h1 id="title">You're offline</h1>
+      <p id="lead">We'll open the app again as soon as you're connected.</p>
+      <button id="retry" type="button">Try again</button>
+    </header>
+    <section id="timetable" aria-live="polite"></section>
+  </main>
+  <script type="module" src="offline.mjs"></script>
+</body>
+</html>

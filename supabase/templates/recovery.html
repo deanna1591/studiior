@@ -11,6 +11,13 @@
   sender is set separately (accounts@studiior.app); this file is only the body.
   The hosted copy must be pasted into the dashboard once — see CLAUDE.md / the
   Decision 84 manual steps.
+
+  Decision 127: the button links STRAIGHT to the studio's own member host
+  callback ({{ .RedirectTo }} is that callback, built per request with ?next=),
+  carrying the one-time token_hash, instead of {{ .ConfirmationURL }} on the
+  Supabase domain. A link on the member host opens the studio's app when it
+  is installed (Universal Links / App Links); in a browser the callback
+  verifies the token (verifyOtp, type=recovery) exactly as before.
 -->
 <!doctype html>
 <html lang="en">
@@ -45,7 +52,7 @@
             </tr>
             <tr>
               <td style="padding:24px 32px 8px;">
-                <a href="{{ .ConfirmationURL }}"
+                <a href="{{ .RedirectTo }}&amp;token_hash={{ .TokenHash }}&amp;type=recovery"
                    style="display:block;text-align:center;background:#1a1a1a;color:#ffffff;
                           text-decoration:none;font-size:16px;font-weight:600;
                           padding:14px 20px;border-radius:12px;">
@@ -59,13 +66,13 @@
                   If the button doesn't work, copy and paste this link into your browser:
                 </p>
                 <p style="margin:8px 0 0;font-size:13px;line-height:20px;color:#8a8a8a;word-break:break-all;">
-                  {{ .ConfirmationURL }}
+                  {{ .RedirectTo }}&token_hash={{ .TokenHash }}&type=recovery
                 </p>
                 <p style="margin:20px 0 0;font-size:13px;line-height:20px;color:#8a8a8a;">
                   This link expires in 1 hour.
                 </p>
                 <p style="margin:8px 0 0;font-size:13px;line-height:20px;color:#8a8a8a;">
-                  If you didn't ask for this, you can ignore this email — your password stays the same.
+                  If you didn't ask for this, you can ignore this email. Your password stays the same.
                 </p>
                 <p style="margin:24px 0 0;font-size:12px;line-height:18px;color:#b0b0b0;">
                   studiior.com

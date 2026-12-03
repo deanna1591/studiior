@@ -1,0 +1,43 @@
+{
+  "appId": "app.studiior.reformcollective",
+  "appName": "RPC Pilates Studio",
+  "webDir": "www",
+  "appendUserAgent": "StudiiorApp/1 (reformcollective)",
+  "server": {
+    "androidScheme": "https",
+    "errorPath": "offline.html",
+    "allowNavigation": [
+      "reformcollective.studiior.app",
+      "checkout.xendit.co",
+      "checkout-staging.xendit.co"
+    ]
+  },
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#FAD5E4"
+  },
+  "android": {
+    "backgroundColor": "#FAD5E4"
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 1200,
+      "launchAutoHide": true,
+      "launchFadeOutDuration": 200,
+      "backgroundColor": "#FAD5E4",
+      "showSpinner": false,
+      "androidScaleType": "CENTER_INSIDE",
+      "splashFullScreen": false,
+      "splashImmersive": false
+    },
+    "StatusBar": {
+      "style": "LIGHT",
+      "backgroundColor": "#FAD5E4",
+      "overlaysWebView": false
+    },
+    "StudiiorShell": {
+      "slug": "reformcollective",
+      "memberHost": "reformcollective.studiior.app"
+    }
+  }
+}
