@@ -1,0 +1,32 @@
+export type ImportRow = {
+  line: number; name: string; email: string | null; instagram_handle: string | null; instagram_raw: string | null;
+  follower_count: number | null; sample_link: string | null; collab_style: string | null; notes: string | null;
+  applied_at: string | null; needs_review: boolean; review_reason: string | null;
+};
+export type ImportReport = {
+  rows: ImportRow[];
+  duplicates: { line: number; name: string; kept_line: number; by: "email" | "handle" }[];
+  review: { line: number; name: string; reason: string | null }[];
+  total: number;
+};
+export function parseCsvText(text: string): string[][];
+export const IMPORT_FIELDS: { key: string; label: string; headers: string[] }[];
+export const IGNORED_HEADERS: string[];
+export function autoMap(headers: string[]): Record<string, number>;
+export function normaliseHandle(raw: string | null | undefined): { handle: string | null; flag: string | null };
+export function isValidEmail(e: string | null | undefined): boolean;
+export function buildImport(table: string[][], mapping: Record<string, number>): ImportReport;
+export function monthName(ymd: string): string;
+export function dayMonth(ymd: string): string;
+export function addDays(ymd: string, n: number): string;
+export function localDate(iso: string, timeZone: string): string;
+export type Round = { month: string; cap: number; taken: number; opens_on: string };
+export function roundView(rounds: Round[], today: string): { months: string[]; lines: string[] };
+export type CreatorStep = { key: string; label: string; done: boolean; when: string | null };
+export function creatorSteps(c: {
+  booking: { status: string; starts_at: string } | null;
+  posting_days?: number; insights_days?: number; selection_day?: number;
+}, timeZone: string): CreatorStep[];
+export function ordinal(n: number): string;
+export const STATUS_LABEL: Record<string, string>;
+export const CREATOR_REASONS: Record<string, string>;

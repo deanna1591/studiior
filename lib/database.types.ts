@@ -1680,6 +1680,7 @@ export type Database = {
           core_min_bookings: number | null
           core_reached_minimum_at: string | null
           created_at: string
+          creator_campaign_id: string | null
           day_tier_saved: Json | null
           description: string | null
           ends_at: string
@@ -1742,6 +1743,7 @@ export type Database = {
           core_min_bookings?: number | null
           core_reached_minimum_at?: string | null
           created_at?: string
+          creator_campaign_id?: string | null
           day_tier_saved?: Json | null
           description?: string | null
           ends_at: string
@@ -1804,6 +1806,7 @@ export type Database = {
           core_min_bookings?: number | null
           core_reached_minimum_at?: string | null
           created_at?: string
+          creator_campaign_id?: string | null
           day_tier_saved?: Json | null
           description?: string | null
           ends_at?: string
@@ -1858,6 +1861,13 @@ export type Database = {
             columns: ["class_type_id"]
             isOneToOne: false
             referencedRelation: "class_types"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "class_occurrences_creator_campaign_id_fkey"
+            columns: ["creator_campaign_id"]
+            isOneToOne: false
+            referencedRelation: "creator_campaigns"
             referencedColumns: ["id"]
           },
           {
@@ -2247,6 +2257,323 @@ export type Database = {
           },
           {
             foreignKeyName: "cover_requests_studio_id_fkey"
+            columns: ["studio_id"]
+            isOneToOne: false
+            referencedRelation: "studios"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      creator_applicants: {
+        Row: {
+          applied_at: string | null
+          campaign_id: string
+          collab_style: string | null
+          created_at: string
+          decision: string | null
+          decision_at: string | null
+          decision_by: string | null
+          decision_round: string | null
+          eligibility_override: boolean | null
+          eligibility_reason: string | null
+          email: string | null
+          follower_count: number | null
+          id: string
+          instagram_handle: string | null
+          instagram_raw: string | null
+          invite_count: number
+          invited_at: string | null
+          invited_by: string | null
+          member_id: string | null
+          name: string
+          needs_review: boolean
+          notes: string | null
+          review_reason: string | null
+          sample_link: string | null
+          studio_id: string
+          tryout_membership_id: string | null
+        }
+        Insert: {
+          applied_at?: string | null
+          campaign_id: string
+          collab_style?: string | null
+          created_at?: string
+          decision?: string | null
+          decision_at?: string | null
+          decision_by?: string | null
+          decision_round?: string | null
+          eligibility_override?: boolean | null
+          eligibility_reason?: string | null
+          email?: string | null
+          follower_count?: number | null
+          id?: string
+          instagram_handle?: string | null
+          instagram_raw?: string | null
+          invite_count?: number
+          invited_at?: string | null
+          invited_by?: string | null
+          member_id?: string | null
+          name?: string
+          needs_review?: boolean
+          notes?: string | null
+          review_reason?: string | null
+          sample_link?: string | null
+          studio_id: string
+          tryout_membership_id?: string | null
+        }
+        Update: {
+          applied_at?: string | null
+          campaign_id?: string
+          collab_style?: string | null
+          created_at?: string
+          decision?: string | null
+          decision_at?: string | null
+          decision_by?: string | null
+          decision_round?: string | null
+          eligibility_override?: boolean | null
+          eligibility_reason?: string | null
+          email?: string | null
+          follower_count?: number | null
+          id?: string
+          instagram_handle?: string | null
+          instagram_raw?: string | null
+          invite_count?: number
+          invited_at?: string | null
+          invited_by?: string | null
+          member_id?: string | null
+          name?: string
+          needs_review?: boolean
+          notes?: string | null
+          review_reason?: string | null
+          sample_link?: string | null
+          studio_id?: string
+          tryout_membership_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "creator_applicants_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: false
+            referencedRelation: "creator_campaigns"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "creator_applicants_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "member_quick_view"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "creator_applicants_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "creator_applicants_studio_id_fkey"
+            columns: ["studio_id"]
+            isOneToOne: false
+            referencedRelation: "studio_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "creator_applicants_studio_id_fkey"
+            columns: ["studio_id"]
+            isOneToOne: false
+            referencedRelation: "studios"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "creator_applicants_tryout_membership_id_fkey"
+            columns: ["tryout_membership_id"]
+            isOneToOne: false
+            referencedRelation: "memberships"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      creator_campaigns: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          deliverables: string[]
+          free_classes: number
+          id: string
+          insights_days: number
+          judge_user_ids: string[]
+          monthly_cap: number
+          name: string
+          not_selected_promo_id: string | null
+          posting_days: number
+          prize_classes: number
+          prize_validity_days: number
+          rights_text: string | null
+          rubric: Json
+          selection_day: number
+          status: string
+          studio_id: string
+          tryout_plan_id: string | null
+          updated_at: string
+          winners_per_round: number
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          deliverables?: string[]
+          free_classes?: number
+          id?: string
+          insights_days?: number
+          judge_user_ids?: string[]
+          monthly_cap?: number
+          name: string
+          not_selected_promo_id?: string | null
+          posting_days?: number
+          prize_classes?: number
+          prize_validity_days?: number
+          rights_text?: string | null
+          rubric?: Json
+          selection_day?: number
+          status?: string
+          studio_id: string
+          tryout_plan_id?: string | null
+          updated_at?: string
+          winners_per_round?: number
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          deliverables?: string[]
+          free_classes?: number
+          id?: string
+          insights_days?: number
+          judge_user_ids?: string[]
+          monthly_cap?: number
+          name?: string
+          not_selected_promo_id?: string | null
+          posting_days?: number
+          prize_classes?: number
+          prize_validity_days?: number
+          rights_text?: string | null
+          rubric?: Json
+          selection_day?: number
+          status?: string
+          studio_id?: string
+          tryout_plan_id?: string | null
+          updated_at?: string
+          winners_per_round?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "creator_campaigns_not_selected_promo_id_fkey"
+            columns: ["not_selected_promo_id"]
+            isOneToOne: false
+            referencedRelation: "promo_codes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "creator_campaigns_studio_id_fkey"
+            columns: ["studio_id"]
+            isOneToOne: false
+            referencedRelation: "studio_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "creator_campaigns_studio_id_fkey"
+            columns: ["studio_id"]
+            isOneToOne: false
+            referencedRelation: "studios"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "creator_campaigns_tryout_plan_id_fkey"
+            columns: ["tryout_plan_id"]
+            isOneToOne: false
+            referencedRelation: "membership_plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      creator_invite_tokens: {
+        Row: {
+          applicant_id: string
+          created_at: string
+          studio_id: string
+          token_sha256: string
+        }
+        Insert: {
+          applicant_id: string
+          created_at?: string
+          studio_id: string
+          token_sha256: string
+        }
+        Update: {
+          applicant_id?: string
+          created_at?: string
+          studio_id?: string
+          token_sha256?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "creator_invite_tokens_applicant_id_fkey"
+            columns: ["applicant_id"]
+            isOneToOne: false
+            referencedRelation: "creator_applicants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "creator_invite_tokens_studio_id_fkey"
+            columns: ["studio_id"]
+            isOneToOne: false
+            referencedRelation: "studio_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "creator_invite_tokens_studio_id_fkey"
+            columns: ["studio_id"]
+            isOneToOne: false
+            referencedRelation: "studios"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      creator_rounds: {
+        Row: {
+          campaign_id: string
+          cap: number | null
+          month: string
+          studio_id: string
+        }
+        Insert: {
+          campaign_id: string
+          cap?: number | null
+          month: string
+          studio_id: string
+        }
+        Update: {
+          campaign_id?: string
+          cap?: number | null
+          month?: string
+          studio_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "creator_rounds_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: false
+            referencedRelation: "creator_campaigns"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "creator_rounds_studio_id_fkey"
+            columns: ["studio_id"]
+            isOneToOne: false
+            referencedRelation: "studio_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "creator_rounds_studio_id_fkey"
             columns: ["studio_id"]
             isOneToOne: false
             referencedRelation: "studios"
@@ -11104,6 +11431,65 @@ export type Database = {
         }
         Returns: Json
       }
+      creator_applicant_rows: { Args: { p_campaign_id: string }; Returns: Json }
+      creator_applicant_update: {
+        Args: { p_applicant_id: string; p_fields: Json }
+        Returns: Json
+      }
+      creator_campaign_overview: {
+        Args: { p_campaign_id: string }
+        Returns: Json
+      }
+      creator_campaign_save: {
+        Args: { p_fields: Json; p_id: string; p_studio_id: string }
+        Returns: Json
+      }
+      creator_campaign_set_status: {
+        Args: { p_campaign_id: string; p_status: string }
+        Returns: Json
+      }
+      creator_campaign_validate_run: {
+        Args: { p_fields: Json; p_studio_id: string }
+        Returns: Json
+      }
+      creator_claim: { Args: { p_token: string }; Returns: Json }
+      creator_eligible_run: {
+        Args: { p_applicant_id: string }
+        Returns: boolean
+      }
+      creator_home: { Args: { p_studio_id: string }; Returns: Json }
+      creator_import: {
+        Args: { p_campaign_id: string; p_rows: Json }
+        Returns: Json
+      }
+      creator_invite: {
+        Args: { p_applicant_ids: string[]; p_resend?: boolean }
+        Returns: Json
+      }
+      creator_round_set_cap: {
+        Args: { p_campaign_id: string; p_cap: number; p_month: string }
+        Returns: Json
+      }
+      creator_round_taken_run: {
+        Args: { p_campaign_id: string; p_month: string }
+        Returns: number
+      }
+      creator_session_state: {
+        Args: { p_occurrence_id: string }
+        Returns: Json
+      }
+      creator_set_decision: {
+        Args: {
+          p_applicant_ids: string[]
+          p_decision: string
+          p_round?: string
+        }
+        Returns: Json
+      }
+      creator_set_followers: {
+        Args: { p_applicant_id: string; p_count: number }
+        Returns: Json
+      }
       credit_add: {
         Args: {
           p_amount: number
@@ -12992,6 +13378,7 @@ export type Database = {
           core_min_bookings: number | null
           core_reached_minimum_at: string | null
           created_at: string
+          creator_campaign_id: string | null
           day_tier_saved: Json | null
           description: string | null
           ends_at: string
@@ -14090,6 +14477,10 @@ export type Database = {
       set_class_type_instructors: {
         Args: { p_class_type_id: string; p_instructor_ids: string[] }
         Returns: number
+      }
+      set_creator_session: {
+        Args: { p_campaign_id: string; p_occurrence_id: string }
+        Returns: Json
       }
       set_free_fee_choice: {
         Args: { p_booking_id: string; p_choice: string; p_note?: string }

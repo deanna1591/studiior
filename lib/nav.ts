@@ -79,6 +79,8 @@ export function railGroups(
               { href: "/imports", label: "Import" },
               // Decision 27. A basic studio tool, always available to managers.
               { href: "/announcements", label: "What’s on" },
+              // Decision 134. Creator Collab campaigns and applicants.
+              { href: "/creators", label: "Creators" },
             ]
           : []),
       ],

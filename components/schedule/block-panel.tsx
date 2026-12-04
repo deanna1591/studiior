@@ -9,6 +9,7 @@ import RunAnyway from "@/components/staff/run-anyway";
 import type { AssignCandidate } from "@/lib/assign";
 import FreeFirstCard, { type FreeFirstCardState } from "@/components/schedule/free-first";
 import VisibilityCard from "@/components/schedule/visibility";
+import CreatorSessionCard from "@/components/schedule/creator-session";
 
 export type BlockFacts = {
   id: string;
@@ -90,6 +91,10 @@ export default function BlockPanel({
   const [live, setLive] = useState<CurrentStaffing | null>(null);
   // Decision 46: under the switch, a not-available entry reads "(not available)".
   const [requiresAvail, setRequiresAvail] = useState(false);
+  // Decision 134: while the class is a creator session its visibility is fixed
+  // (hidden), so the Visible card is not offered; the creator card says why.
+  const [creatorOn, setCreatorOn] = useState<{ id: string; on: boolean } | null>(null);
+  const isCreator = creatorOn?.id === facts.id && creatorOn.on;
   const eff = {
     instructorId: live ? live.instructorId : facts.instructorId,
     instructorName: live ? live.instructorName : facts.instructorName,
@@ -363,9 +368,15 @@ export default function BlockPanel({
         )}
 
         {/* Decision 91: take this class off the member side without cancelling. */}
-        {canManage && !facts.cancelled && !facts.isPrivate && (
+        {canManage && !facts.cancelled && !facts.isPrivate && !isCreator && (
           <VisibilityCard occurrenceId={facts.id} hidden={!!facts.hidden}
                           isCore={!!facts.isCore} onChange={onVisibilityChange} />
+        )}
+
+        {/* Decision 134: a creator session (shows only when the studio has a campaign). */}
+        {canManage && !facts.cancelled && !facts.isPrivate && (
+          <CreatorSessionCard occurrenceId={facts.id} onChange={onVisibilityChange}
+                              onState={(on) => setCreatorOn({ id: facts.id, on })} />
         )}
 
         <div className="mt-3 border-t border-line pt-3">

@@ -285,6 +285,15 @@ content_path = "./supabase/templates/confirmation.html"
 subject = "Reset your password for your studio's booking app"
 content_path = "./supabase/templates/recovery.html"
 
+# Decision 134: the Magic Link email (Creator Collab "Send my sign-in link").
+# Project-wide like the others, no studio tokens; links straight to the
+# studio's /auth/callback with the token_hash (type=magiclink). The hosted copy
+# must be pasted into the dashboard once (Authentication -> Email Templates ->
+# Magic Link).
+[auth.email.template.magic_link]
+subject = "Your sign-in link for your studio's booking app"
+content_path = "./supabase/templates/magic_link.html"
+
 # Housekeeping (task 12): the change-email confirmation, mirroring the committed
 # recovery/confirm frame (project-wide, Studiior-branded, no studio tokens). The
 # hosted copy must be pasted into the dashboard once (Authentication -> Email

@@ -1,0 +1,198 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { createClient } from "@/lib/supabase/server";
+import { getStaffContext } from "@/lib/auth";
+import { autoMap, buildImport, parseCsvText, type ImportReport } from "@/lib/creator";
+
+/**
+ * Decision 134 (Creator Collab, Build A): the staff actions. Every one calls a
+ * definer function that checks manager-up itself; nothing here is the boundary.
+ */
+
+export type CreatorState = { ok: boolean; message: string } | null;
+
+function sentence(error: { code?: string; message: string } | null, fallback = "That could not be done."): string {
+  if (!error) return fallback;
+  if (error.code === "PT403") return "Creator Collab is the owner's or a manager's to run.";
+  if (["PT400", "PT404", "PT409"].includes(error.code ?? "")) return error.message;
+  return fallback;
+}
+
+export async function createCampaign(_prev: CreatorState, fd: FormData): Promise<CreatorState & { id?: string }> {
+  const ctx = await getStaffContext();
+  if (!ctx) return { ok: false, message: "Not signed in." };
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("creator_campaign_save", {
+    p_studio_id: ctx.studioId, p_id: null as unknown as string,
+    p_fields: { name: String(fd.get("name") ?? "") },
+  });
+  if (error) return { ok: false, message: sentence(error) };
+  revalidatePath("/creators");
+  return { ok: true, message: "Campaign created.", id: (data as { id?: string })?.id };
+}
+
+const NUM = ["free_classes", "monthly_cap", "selection_day", "posting_days", "insights_days",
+             "winners_per_round", "prize_classes", "prize_validity_days"] as const;
+
+export async function saveSettings(_prev: CreatorState, fd: FormData): Promise<CreatorState> {
+  const ctx = await getStaffContext();
+  if (!ctx) return { ok: false, message: "Not signed in." };
+  const id = String(fd.get("campaign_id") ?? "");
+  const fields: Record<string, unknown> = { name: String(fd.get("name") ?? "") };
+  for (const k of NUM) {
+    const v = String(fd.get(k) ?? "").trim();
+    fields[k] = v === "" ? null : Number(v);
+  }
+  fields.deliverables = fd.getAll("deliverables").map(String);
+  fields.judge_user_ids = fd.getAll("judge_user_ids").map(String);
+  fields.rights_text = String(fd.get("rights_text") ?? "");
+  fields.not_selected_promo_id = String(fd.get("not_selected_promo_id") ?? "");
+  const labels = fd.getAll("rubric_label").map(String);
+  const weights = fd.getAll("rubric_weight").map(String);
+  fields.rubric = labels
+    .map((label, i) => ({ key: label.trim().toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, ""),
+                          label: label.trim(), weight: Number(weights[i]) }))
+    .filter((r) => r.label !== "");
+  const supabase = createClient();
+  const { error } = await supabase.rpc("creator_campaign_save", {
+    p_studio_id: ctx.studioId, p_id: id, p_fields: fields as never,
+  });
+  if (error) return { ok: false, message: sentence(error) };
+  revalidatePath(`/creators/${id}`);
+  return { ok: true, message: "Saved." };
+}
+
+export async function setCampaignStatus(_prev: CreatorState, fd: FormData): Promise<CreatorState> {
+  const id = String(fd.get("campaign_id") ?? "");
+  const status = String(fd.get("status") ?? "");
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("creator_campaign_set_status", { p_campaign_id: id, p_status: status });
+  if (error) return { ok: false, message: sentence(error) };
+  revalidatePath(`/creators/${id}`);
+  revalidatePath("/creators");
+  const ended = Number((data as { tryouts_ended?: number })?.tryouts_ended ?? 0);
+  return { ok: true, message: status === "closed"
+    ? `Closed. ${ended} unused free ${ended === 1 ? "class ends" : "classes end"} today.`
+    : status === "paused" ? "Paused. No new invites or bookings until you reopen it." : "Open." };
+}
+
+export async function setRoundCap(_prev: CreatorState, fd: FormData): Promise<CreatorState> {
+  const id = String(fd.get("campaign_id") ?? "");
+  const supabase = createClient();
+  const { error } = await supabase.rpc("creator_round_set_cap", {
+    p_campaign_id: id, p_month: String(fd.get("month") ?? ""), p_cap: Number(fd.get("cap") ?? 0),
+  });
+  if (error) return { ok: false, message: sentence(error) };
+  revalidatePath(`/creators/${id}`);
+  return { ok: true, message: "Cap saved." };
+}
+
+export type ImportState =
+  | { ok: true; message: string; report: Omit<ImportReport, "rows"> & { added: number; skipped: number } }
+  | { ok: false; message: string }
+  | null;
+
+/** Parse and map the CSV here (lib/creator.mjs), then hand the rows to creator_import. */
+export async function importCsv(_prev: ImportState, fd: FormData): Promise<ImportState> {
+  const id = String(fd.get("campaign_id") ?? "");
+  const file = fd.get("file");
+  if (!(file instanceof File) || file.size === 0) return { ok: false, message: "Choose a CSV file." };
+  if (file.size > 5_000_000) return { ok: false, message: "That file is over 5 MB." };
+  const table = parseCsvText(await file.text());
+  if (table.length < 2) return { ok: false, message: "That file has no rows under the header." };
+  const mapping = autoMap(table[0]);
+  // A column chosen on the form wins over the automatic match.
+  for (const [k, v] of fd.entries()) {
+    if (!k.startsWith("map_") || String(v) === "") continue;
+    if (String(v) === "-") delete mapping[k.slice(4)];
+    else mapping[k.slice(4)] = Number(v);
+  }
+  if (mapping.email == null && mapping.instagram == null) {
+    return { ok: false, message: "We could not find an Email or Instagram column. Check the header row." };
+  }
+  const built = buildImport(table, mapping);
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("creator_import", { p_campaign_id: id, p_rows: built.rows as never });
+  if (error) return { ok: false, message: sentence(error) };
+  const r = data as { added: number; skipped: number; needs_review: number };
+  revalidatePath(`/creators/${id}`);
+  return {
+    ok: true,
+    message: `${r.added} added, ${r.skipped} already here, ${built.duplicates.length} duplicate${built.duplicates.length === 1 ? "" : "s"} in the file, ${built.review.length} to review.`,
+    report: { duplicates: built.duplicates, review: built.review, total: built.total, added: r.added, skipped: r.skipped },
+  };
+}
+
+export type BulkState = { ok: boolean; message: string; skipped?: { name: string; reason: string }[] } | null;
+
+export async function bulkAction(_prev: BulkState, fd: FormData): Promise<BulkState> {
+  const id = String(fd.get("campaign_id") ?? "");
+  const action = String(fd.get("action") ?? "");
+  const ids = fd.getAll("applicant_id").map(String).filter(Boolean);
+  if (ids.length === 0) return { ok: false, message: "Tick at least one applicant." };
+  const supabase = createClient();
+  if (action === "invite" || action === "resend") {
+    const { data, error } = await supabase.rpc("creator_invite", { p_applicant_ids: ids, p_resend: action === "resend" });
+    if (error) return { ok: false, message: sentence(error) };
+    const r = data as { sent: number; skipped: { name: string; reason: string }[] };
+    revalidatePath(`/creators/${id}`);
+    return { ok: true, message: `${r.sent} ${action === "resend" ? "re-sent" : "invited"}${r.skipped.length ? `, ${r.skipped.length} skipped` : ""}.`, skipped: r.skipped };
+  }
+  if (action === "not_selected" || action === "withdrawn") {
+    const { data, error } = await supabase.rpc("creator_set_decision", {
+      p_applicant_ids: ids, p_decision: action, p_round: null as unknown as string,
+    });
+    if (error) return { ok: false, message: sentence(error) };
+    revalidatePath(`/creators/${id}`);
+    const n = Number((data as { updated?: number })?.updated ?? 0);
+    return { ok: true, message: `${n} marked ${action === "withdrawn" ? "withdrawn" : "not selected"}.` };
+  }
+  return { ok: false, message: "Unknown action." };
+}
+
+export async function updateApplicant(_prev: CreatorState, fd: FormData): Promise<CreatorState> {
+  const id = String(fd.get("campaign_id") ?? "");
+  const applicant = String(fd.get("applicant_id") ?? "");
+  const fields: Record<string, unknown> = {};
+  for (const k of ["name", "email", "instagram_handle", "follower_count"]) {
+    if (fd.has(k)) fields[k] = String(fd.get(k) ?? "");
+  }
+  if (fd.has("needs_review")) fields.needs_review = fd.get("needs_review") === "1";
+  if (fd.has("eligibility")) {
+    const e = String(fd.get("eligibility"));
+    fields.eligibility_override = e === "auto" ? null : e === "on";
+    fields.eligibility_reason = String(fd.get("eligibility_reason") ?? "");
+  }
+  const supabase = createClient();
+  const { error } = await supabase.rpc("creator_applicant_update", { p_applicant_id: applicant, p_fields: fields as never });
+  if (error) return { ok: false, message: sentence(error) };
+  revalidatePath(`/creators/${id}`);
+  return { ok: true, message: "Saved." };
+}
+
+// --- The schedule popup's Creator session card ---------------------------------
+
+export type CreatorSessionInfo = {
+  creator_campaign_id: string | null;
+  campaigns: { id: string; name: string; status: string }[];
+  bookings: number;
+  is_private: boolean;
+} | null;
+
+export async function creatorSessionInfo(occurrenceId: string): Promise<CreatorSessionInfo> {
+  const supabase = createClient();
+  const { data } = await supabase.rpc("creator_session_state", { p_occurrence_id: occurrenceId });
+  return (data as CreatorSessionInfo) ?? null;
+}
+
+export async function setCreatorSession(occurrenceId: string, campaignId: string | null): Promise<CreatorState> {
+  const supabase = createClient();
+  const { error } = await supabase.rpc("set_creator_session", {
+    p_occurrence_id: occurrenceId, p_campaign_id: campaignId as string,
+  });
+  if (error) return { ok: false, message: sentence(error) };
+  revalidatePath("/schedule");
+  revalidatePath(`/roster/${occurrenceId}`);
+  return { ok: true, message: campaignId ? "This class is now a creator session." : "Back to an ordinary class." };
+}

@@ -1365,6 +1365,89 @@ Today (STEP 0, 2 Dec):
 
 ---
 
+## 134 — Creator Collab: a year-round programme for content creators, in monthly rounds (recorded 4 Dec 2026)
+
+A studio can run a creator programme: it invites applicants to one free class, they post about it, and each month the studio picks winners. It is a tenant-level feature any studio can run; Reform is the first. Three builds, listed here so the shape is settled once. **Build A is Step 27.** B and C are recorded, not built.
+
+- **0. Today.**
+  - Reform collects creator applications on a Webflow form and keeps them in a spreadsheet. Nothing in Studiior knows a creator.
+  - The pieces this reuses already exist: hidden classes (hidden_from_members, Decision 116), plan restrictions by class type, staff-only plans, the complimentary grant (121), the lead row (125), the token link (90 (a), 118), the roster check-in and the booking confirmation and class reminder emails.
+- **1. Campaigns.**
+  - A campaign has a name and a status: open, paused or closed. Paused stops new invites and new bookings; closed also ends every invite link.
+  - Settings, each with its default: free classes per creator 1 (once for the whole programme, not per round); monthly seat cap 24; selection day 5; posting deadline 7 days after attending; insights deadline 7 days after posting; winners per round 3; prize pack 10 classes valid 30 days; required deliverables reel and feed post; judges (staff user ids, Reform: the owner only); the rubric Content quality 30, Shows the studio 25, Fit and voice 20, Engagement rate 15, Reliability 10; an optional not-selected promo code.
+  - A rights and disclosure paragraph, shown on the invite and on the submit page. Default: "Your posts carry Instagram's paid partnership or collab label. {studio} may reshare them with credit to you. Your insights are used only to score your entry and are never published."
+  - Validation in the database: cap, free classes, winners and prize count are whole numbers of at least 1; selection day 1 to 28; deadlines 1 to 60 days; rubric weights are whole numbers adding to 100; every judge is staff of the studio; the promo code, when set, exists at the studio. Every read is wrapped in coalesce to the default.
+- **2. Rounds.**
+  - A round is a calendar month in the studio's time zone. A creator session belongs to the round of the month it starts in.
+  - Each round has a seat cap on creator-session bookings: the campaign's monthly cap, editable per round (this month and next month from the campaign page).
+  - Creators book first come first served until the cap. A full round shows "{Month} is full. {Next month} opens {date}." on the creator page, where {date} is the 1st of the month before {Next month}. Because next month always opens on the 1st of this one, a full current month reads "{Month} is full. {Next month} is open now."; the "opens {date}" form shows when next month is full too and the month after is not open yet.
+  - Next month's sessions are bookable from the 1st of the current month, so a December creator books January from 1 December. The cap counts per month, so January's 24 is separate from December's.
+  - Selection is on the selection day of the following month (Reform: 5 January 2027 for December). Selecting closes the round. Build A stores the round and shows its selection date; the selecting itself is Build C.
+- **3. Applicants.**
+  - Stored: name, email, Instagram handle, follower count, sample link, collab style, pitch (notes), applied date, and a needs-review flag with its reason.
+  - Follower count is optional at import. The creator enters or confirms it on their page; staff can edit it.
+  - Each applicant links to a member row by email (normalize_email_key), or to a new lead row with source creator_collab when there is none (the Decision 125 pattern). One applicant per campaign per member. A new lead becomes an active member the moment the tryout is granted, by the existing rule that any membership activates a lead (Decision 15); this is kept, not special-cased.
+  - Human decisions are stored, each with who and when: invited, winner (with its round), not_selected, withdrawn, and an eligibility override (on or off, with a reason).
+  - Everything else is derived, never stored: booked, attended, no_show, submitted, scored, all read from bookings and (Builds B and C) deliverables and scores.
+  - Eligible means: not withdrawn, not not_selected, not a winner of any round, unless the override says otherwise. An applicant who did not get a seat or was not picked in a round stays eligible.
+- **4. CSV import.**
+  - Staff upload a CSV and map columns. Reform's Webflow export (Date, IP Address, Name, Instagram, Email, Link, type of collab, Pitch) maps by itself: Date to applied date, Name, Instagram to handle, Email, Link to sample link, type of collab to collab style, Pitch to notes. IP Address is not imported.
+  - Instagram becomes @handle: a profile URL, an @ or a bare name, with the query string and trailing slash removed, lowercased. A reel, post, story or other non-profile URL in that column is flagged, not mapped.
+  - Duplicates by email or by handle within the file keep the newest row by Date and are listed in the report.
+  - Rows with an invalid email, a missing handle or a flagged Instagram field are imported with needs review and its reason, and listed. No row is dropped silently.
+  - Re-importing the same or a longer export adds only new rows (matched by email or handle to an applicant already in the campaign) and reports how many it skipped. It never overwrites a staff edit.
+- **5. Creator sessions.**
+  - A staff "Creator session" switch on any class occurrence with no bookings (manager-up, audited). On: the class is hidden from the public schedule and the embed, closed to members and guests, and tagged to the campaign (class_occurrences.creator_campaign_id, with hidden_from_members set).
+  - Tier, capacity, roster, reminders, finalisation and coach pay stay exactly as for any class: the normal ladder from the instructor term sheet, priced on heads like any class.
+  - Switching back is allowed while the class has no creator bookings that are not cancelled. Switching on is refused on a class with any booking that is not cancelled.
+- **6. The tryout credit.**
+  - Each campaign gets one hidden ₱0 plan, "{campaign} tryout", staff only, with the free-class count as its credits, created with the campaign.
+  - It has no expiry while the campaign is open, and it ends when the campaign closes.
+  - Its restriction is the campaign (restrictions.creator_campaign_id): it books only that campaign's creator sessions, and nothing else books them.
+  - It is granted on invite through the complimentary path (grant_complimentary_membership, reason "Creator Collab invite"; it has no _run twin, and creator_invite is already manager-up, so its guard passes for the same caller), once per applicant. A re-sent invite never grants again.
+  - Booking uses book_class and the credit as any plan does, plus the round's cap check under the class row lock. The credit is spent once: one creator booking per applicant for the programme while the free-class count is 1. A late cancel or no-show keeps the credit spent, as for any credit.
+- **7. The invite link.**
+  - A personal token link, {member host}/creator/{token}, stored hashed (the 90 (a) and 118 pattern). It stays valid while the campaign is open and can be re-sent. The raw token is never stored, so a re-send makes a fresh link; earlier links keep working until the campaign closes.
+  - Opening it before sign-in shows the studio name, a short line about the invitation, an email field and one button, "Send my sign-in link". It cannot show the creator's first name: resolving the token before sign-in would need a new anon function. The reply is the same whether or not the email is invited, so the page tells nobody who applied. That emails a one-tap sign-in link to the applicant's own address (Supabase email sign-in, the auth callback the member app already has). Tapping it signs them in with no password, and an authenticated function (creator_claim) binds the token to that login, checking the email matches the applicant. It works again on any device.
+  - Signed in through it, the creator sees a campaign-only view at /creator:
+    - this month's creator sessions with seats left, or the "full" line and next month's sessions once they open;
+    - their booked session, with cancel as for any booking;
+    - what is done and what is next, and by when, in the studio's time zone ("Attend your session by…", then from Build B "Post your reel and feed post by…");
+    - a follower count field;
+    - the waiver, if not signed, because booking requires it (the existing waiver gate in book_class);
+    - the rights and disclosure paragraph.
+  - A creator who is already a member keeps their normal member app; /creator is one more page for them.
+- **8. Staff: Creators.**
+  - A new section under Staff, manager-up: the campaigns list, and New campaign with the settings in part 1.
+  - The campaign page shows the current round (month, cap, seats taken, selection date), next month's cap, and the funnel: applied, invited, booked this round, attended, submitted, scored, winners this round.
+  - The applicant table filters and sorts by any column: name, handle, followers, status, round, session, deadlines, deliverable links, average score, needs review. Before Builds B and C the deliverable and score columns read "None yet".
+  - Bulk actions: invite, re-send invite, mark not selected, withdraw. Edit a row: follower count, the needs-review flag, the eligibility override.
+  - Attendance comes from the existing roster check-in; nothing new is marked.
+- **9. Emails, Build A.**
+  - creator_invitation: the personal link, the rights paragraph and how the months work, in the member voice, signed "See you at the reformer!🎀" then "RPC Studio".
+  - Creator bookings send the existing booking confirmation and class reminder templates, unchanged.
+- **10. Build B, not built now.** Deliverables, reminders and insights: the creator submits reel and feed post links by the posting deadline, then insights (reach, plays, likes, comments, saves, shares) by the insights deadline; reminders before each deadline; staff see links and insights in the table.
+- **11. Build C, not built now.** Scoring and winners: judges score against the rubric; a leaderboard per round; Select winners for a round (closes it, stores winner with round); the prize pack granted as a complimentary plan; the per-visit reel; winner and not-selected emails (the latter with the promo code when set).
+- **12. Security.**
+  - Every new table has RLS on and a grant: staff of the studio read and write through manager-up policies; a creator reads only their own applicant row through an authenticated function guarded by auth.uid() with coalesce.
+  - No new anon function. The invite page renders from a server action that passes the token to an authenticated or token-scoped path only after sign-in; before sign-in it shows only static text and the send button, which calls Supabase's own email sign-in. The anon list stays exactly sixteen plus resend_webhook_inbox.
+- **13. Tests.** Campaign settings validation; monthly rounds (cap per month, next month bookable from the 1st, the full state, a round's selection date, unselected carry over, a winner not eligible again); CSV import on a Reform-shaped fixture (mapping, handle normalisation, duplicates, needs-review rows, idempotent re-import); the invite grants the tryout plan with the right restriction, once; a creator books only their campaign's creator sessions, and only once; members and guests cannot see or book a creator session (app, public schedule and embed); the switch is refused on a class with bookings; derived statuses from booking states; roster attendance feeds the table; the eligibility override; anon count sixteen.
+- **Said out loud.**
+  - "Signs the creator in with no password." Studiior has no passwordless path today: every token link (90 (a), 118) ends in "Choose a password", and the app has no service-role client to mint a session. This records an emailed one-tap sign-in link, which adds one email tap but needs no new anon function and no service role. The alternative, Supabase anonymous sign-in, needs a hosted auth setting, widens authenticated to visitors with no account, and leaves the creator with nothing to sign back in with. Recommend the email link.
+  - Creator sessions reuse hidden_from_members, so book_class's class_hidden refusal already closes them to members and guests. To let the tryout plan in, book_class is re-issued byte-faithfully with one branch: a creator session is bookable only with that campaign's tryout plan, and the round cap is checked there under the existing row lock. Plan restrictions gain a new key, creator_campaign_id, beside class_type_ids.
+  - "Selecting closes the round" and the selection day are recorded now so Build A stores rounds correctly; the selecting is Build C.
+  - The brief says paused or closed without saying what paused does. This records paused as no new invites and no new bookings, with existing bookings standing.
+  - Paused, as built: invites and new creator bookings are refused, existing bookings stand, and the creator page says "Creator Collab is paused for now." Closed: invite links stop working, the tryout ends, and the campaign can no longer be chosen for a creator session.
+  - In the Schedule class popup, the Visible to members card is not shown while a class is a creator session, because its visibility is fixed; switching the session off brings the card back.
+  - A creator who opens the sign-in link for the first time gets Supabase's "Confirm signup" email rather than "Magic Link", because Supabase sends that one to an address with no login yet. It signs them in and lands on the same page.
+  - The session handoff (claude/HANDOFF_2026-10-28.md) lives in the Cowork project, not on disk, so it was not read for this decision.
+
+**Go, 4 Dec 2026: the sign-in path.** Deanna chose the path as recorded in part 7, with no service-role key. The creator_invitation button opens {member host}/creator/{token}, and "Send my sign-in link" sends Supabase's own sign-in email. A one-tap button inside the invitation itself was weighed and set aside: it needs the service-role key on the server to create the link, which the app does not hold. Deanna raises the hosted email-link expiry to 24 hours in the Supabase dashboard and pastes the Magic Link template (supabase/templates/magic_link.html, project-wide like the other auth templates, so it names no studio) into Supabase's Email Templates.
+
+**Status:** Go 4 Dec 2026. Build A is Step 27; Builds B and C to follow. **Amends:** Decision 116 (a hidden class can now be a creator session), the plan restrictions (a new key). **Reuses:** Decision 90 (a), 118, 121, 125, 132 (staff-only plans), the roster check-in, booking_confirmed and class_reminder. Deanna, 4 Dec 2026.
+
+---
+
 ## 131 — Recurring plans renew automatically from a saved card or Maya (recorded 4 Dec 2026)
 
 A member on a recurring plan saves a card or a Maya account once, and the plan renews itself at the end of each period. Nobody has to remember to pay, and nothing is cancelled because a charge failed.

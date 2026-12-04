@@ -1,3 +1,5 @@
+import { CREATOR_REASONS } from "@/lib/creator";
+
 /**
  * Every failure reason book_class() can return, in the member's words.
  *
@@ -81,6 +83,8 @@ export const REASONS: Record<string, string> = {
   free_first_closed_here: "This class isn't open for a free first class.",
   free_seats_full: "The free first-class spots for this class are full.",
   no_reservation_fee: "Free first classes don't carry a reservation fee here.",
+  // Decision 134: creator sessions (the sentences live with the creator helpers).
+  ...CREATOR_REASONS,
 };
 
 /** The one generic fallback when a refusal has no sentence (no em dash). */
