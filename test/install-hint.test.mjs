@@ -41,7 +41,7 @@ test("every install hint and the push code go through the one check", () => {
   const card = src("components/member/install-card.tsx");
   assert.match(card, /showInstallHint\(\{ native: isNativeShell\(window\), dismissed, standalone \}\)/);
   assert.doesNotMatch(card, /if \(dismissed\) return;/, "the shell check must run even when not dismissed");
-  assert.match(src("app/member/settings/page.tsx"), /<WebOnlyHint>[\s\S]*Add \{studioName\} to your home screen[\s\S]*<\/WebOnlyHint>/);
+  assert.match(src("app/member/settings/page.tsx"), /<WebOnlyHint>[\s\S]*<YourAppLinks[\s\S]*<\/WebOnlyHint>/);
   const view = src("app/member/install/view.tsx");
   assert.match(view, /<InstallSteps inShell=\{[\s\S]*You&rsquo;re already in the \{studio\.name\} app\.[\s\S]*\{welcome\}[\s\S]*<InstallActions[\s\S]*<\/InstallSteps>/);
   const hint = src("components/member/install-hint.tsx");

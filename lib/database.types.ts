@@ -9262,6 +9262,8 @@ export type Database = {
           accent_color: string | null
           android_package: string | null
           android_sha256_fingerprints: string | null
+          app_banner_name: string | null
+          app_store_url: string | null
           archived_at: string | null
           brand_color: string | null
           checkin_slug: string | null
@@ -9271,6 +9273,7 @@ export type Database = {
           created_at: string
           currency: string
           custom_domain: string | null
+          google_play_url: string | null
           id: string
           instagram_handle: string | null
           install_welcome: string | null
@@ -9293,6 +9296,8 @@ export type Database = {
           accent_color?: string | null
           android_package?: string | null
           android_sha256_fingerprints?: string | null
+          app_banner_name?: string | null
+          app_store_url?: string | null
           archived_at?: string | null
           brand_color?: string | null
           checkin_slug?: string | null
@@ -9302,6 +9307,7 @@ export type Database = {
           created_at?: string
           currency: string
           custom_domain?: string | null
+          google_play_url?: string | null
           id?: string
           instagram_handle?: string | null
           install_welcome?: string | null
@@ -9324,6 +9330,8 @@ export type Database = {
           accent_color?: string | null
           android_package?: string | null
           android_sha256_fingerprints?: string | null
+          app_banner_name?: string | null
+          app_store_url?: string | null
           archived_at?: string | null
           brand_color?: string | null
           checkin_slug?: string | null
@@ -9333,6 +9341,7 @@ export type Database = {
           created_at?: string
           currency?: string
           custom_domain?: string | null
+          google_play_url?: string | null
           id?: string
           instagram_handle?: string | null
           install_welcome?: string | null
@@ -14133,6 +14142,8 @@ export type Database = {
           accent_color: string
           android_package: string
           android_sha256_fingerprints: string
+          app_banner_name: string
+          app_store_url: string
           buy: Json
           currency: string
           free_first_class_enabled: boolean
@@ -14140,6 +14151,7 @@ export type Database = {
           gift_enabled: boolean
           gift_min_cents: number
           gift_presets: number[]
+          google_play_url: string
           id: string
           install_welcome: string
           ios_bundle_id: string

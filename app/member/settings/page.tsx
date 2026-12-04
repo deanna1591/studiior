@@ -6,6 +6,7 @@ import { mintFeed, revokeFeed } from "@/lib/feed-actions";
 import PreferencesForm from "./form";
 import MarketingSwitch from "@/components/member/marketing-switch";
 import { WebOnlyHint } from "@/components/member/install-hint";
+import { YourAppLinks } from "@/components/member/app-banner";
 
 export const dynamic = "force-dynamic";
 
@@ -23,7 +24,7 @@ export default async function Settings() {
 
   // Two independent reads, in one wave (1 Nov speed pass) — they shared no
   // dependency and were awaited on consecutive lines.
-  const [{ data: prefs }, { data: feed }, { data: me }] = await Promise.all([
+  const [{ data: prefs }, { data: feed }, { data: me }, { data: storeRow }] = await Promise.all([
     supabase
       .from("notification_preferences")
       .select("booking_email, reminder_email, waitlist_email, credit_expiry_email, milestone_email")
@@ -31,6 +32,8 @@ export default async function Settings() {
       .maybeSingle(),
     supabase.rpc("calendar_feed_state", { p_studio_id: ctx.studioId, p_kind: "member" }),
     supabase.from("members").select("marketing_opt_in, marketing_unsubscribed_at").eq("id", ctx.memberId).maybeSingle(),
+    // Decision 130: the store links, store first when set.
+    supabase.from("studios").select("app_store_url, google_play_url, app_banner_name").eq("id", ctx.studioId).maybeSingle(),
   ]);
   // Decision 114: opted in = opt_in true AND never (or no longer) unsubscribed.
   const marketingOn = !!me?.marketing_opt_in && !me?.marketing_unsubscribed_at;
@@ -95,9 +98,8 @@ export default async function Settings() {
       <WebOnlyHint>
         <section className="mt-8 border-t border-line pt-5">
           <h2 className="section-label mb-2 text-ink-2">Your app</h2>
-          <Link href="/install" className="m-sub font-medium" style={{ color: "var(--lime-text)" }}>
-            Add {studioName} to your home screen →
-          </Link>
+          <YourAppLinks studioName={studioName} bannerName={storeRow?.app_banner_name ?? null}
+                        appStoreUrl={storeRow?.app_store_url ?? null} googlePlayUrl={storeRow?.google_play_url ?? null} />
         </section>
       </WebOnlyHint>
 

@@ -46,13 +46,14 @@ select expect_text('studio_by_slug still returns name',
 -- ios_team_id, ios_bundle_id. 15 + 4 = 19; later releases took it to 22, and Decision 110(a)
 -- (migration 20260833580000) adds gift_card_image_url: 23. Decision 118
 -- (migration 20260833710000) adds the buy column (the plans anybody may buy,
--- only when asked through p_with_plans): 24, nothing else new.
-select expect_num('studio_by_slug returns exactly 24 columns',
+-- only when asked through p_with_plans): 24. Decision 130 (migration
+-- 20260833910000) adds app_store_url, google_play_url, app_banner_name: 27.
+select expect_num('studio_by_slug returns exactly 27 columns',
   (select count(*) from pg_proc p
      cross join lateral unnest(coalesce(p.proargnames, '{}'::text[])) as a
     join pg_namespace n on n.oid = p.pronamespace
    where n.nspname='public' and p.proname='studio_by_slug'
-     and a not in ('p_slug', 'p_with_plans'))::bigint, 24);
+     and a not in ('p_slug', 'p_with_plans'))::bigint, 27);
 
 -- THE ANON SURFACE IS EXACTLY SIXTEEN (Decision 50 added unsubscribe_marketing) — the drop+recreate of studio_by_slug (one
 -- of them) must not have lost or widened its anon grant. The suite's own

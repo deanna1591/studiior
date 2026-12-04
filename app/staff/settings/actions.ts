@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getStaffContext } from "@/lib/auth";
 import { clampInt, cutoffMinutes } from "@/lib/booking-rules";
 import { parseFingerprints, isPackageId, isTeamId } from "@/lib/well-known";
+import { isAppStoreUrl, isGooglePlayUrl, bannerNameOk } from "@/lib/app-banner";
 
 export type HorizonResult =
   | { ok: true; days: number; cutoff: string; deleted: number; created: number;
@@ -1131,6 +1132,13 @@ export async function saveStoreApps(_prev: PlainState, fd: FormData): Promise<Pl
   if (bundle && !isPackageId(bundle)) return { ok: false, message: "iOS bundle ID looks wrong — it should be like app.studiior.yourstudio." };
   if (team && !isTeamId(team)) return { ok: false, message: "Apple Team ID should be 10 letters/numbers, e.g. ABCDE12345." };
   if (fp.invalid.length > 0) return { ok: false, message: `These fingerprints aren't valid SHA-256 values: ${fp.invalid.join(", ")}` };
+  // Decision 130: the store links and the name on the banner. Blank clears.
+  const appStoreUrl = trimOrNull(fd.get("app_store_url"));
+  const googlePlayUrl = trimOrNull(fd.get("google_play_url"));
+  const bannerName = trimOrNull(fd.get("app_banner_name"));
+  if (appStoreUrl && !isAppStoreUrl(appStoreUrl)) return { ok: false, message: "The App Store link should start with https://apps.apple.com/" };
+  if (googlePlayUrl && !isGooglePlayUrl(googlePlayUrl)) return { ok: false, message: "The Google Play link should start with https://play.google.com/" };
+  if (bannerName && !bannerNameOk(bannerName)) return { ok: false, message: "The name on the banner can be up to 30 characters." };
 
   const { data, error } = await createClient().from("studios")
     .update({
@@ -1138,6 +1146,9 @@ export async function saveStoreApps(_prev: PlainState, fd: FormData): Promise<Pl
       android_sha256_fingerprints: fp.valid.length ? fp.valid.join(",") : null,
       ios_team_id: team,
       ios_bundle_id: bundle,
+      app_store_url: appStoreUrl,
+      google_play_url: googlePlayUrl,
+      app_banner_name: bannerName,
     })
     .eq("id", ctx.studioId).select("id");
   if (error) return { ok: false, message: error.message };

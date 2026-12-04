@@ -17,6 +17,8 @@ import Announcements, { type Announcement } from "@/components/member/announceme
 import AnnounceStrip, { type StripItem } from "@/components/member/announce-strip";
 import ClassButton from "@/components/member/class-button";
 import InstallCard from "@/components/member/install-card";
+import AppBanner from "@/components/member/app-banner";
+import { appIconSrc, oldInstallCardShows } from "@/lib/app-banner";
 import GuestPlansWaiting from "@/components/member/guest-plans-waiting";
 import PhoneSheet from "@/components/member/phone-sheet";
 import DuplicateHold from "@/components/member/duplicate-hold";
@@ -57,7 +59,7 @@ export default async function MemberHome() {
   const [{ data: bookings }, { data: offers }, membership, { data: upcoming }, { data: monthCheckins },
          { data: challenges }, { data: meRow }, { count: guestPassCount }, { data: milestones }, { data: announcements },
          { data: waiver }, { data: pendingRows }, { data: installRow }, { data: shopItems },
-         { data: dupHolds }, { data: resHolds }, { data: flexRows }, { data: guestPlans }] =
+         { data: dupHolds }, { data: resHolds }, { data: flexRows }, { data: guestPlans }, { data: storeRow }] =
     await Promise.all([
     supabase
       .from("bookings")
@@ -138,6 +140,9 @@ export default async function MemberHome() {
     // Decision 118: plans bought before having an account. waiting = paid under
     // this verified email, not yet in the account; ready = claimed in the last day.
     supabase.rpc("my_guest_plans", { p_studio_id: ctx.studioId }),
+    // Decision 130: the studio's store links and banner name (studios_member_read).
+    supabase.from("studios").select("slug, app_store_url, google_play_url, app_banner_name")
+      .eq("id", ctx.studioId).maybeSingle(),
   ]);
   const guest = (guestPlans ?? { waiting: [], ready: [] }) as {
     waiting: { purchase_id: string; plan_name: string }[];
@@ -288,7 +293,11 @@ export default async function MemberHome() {
       <AnnounceStrip items={banners} />
       {/* Decision 51: the one-time "add to home screen" card. Hides itself in
           the installed (standalone) app and once dismissed. */}
-      <InstallCard studioName={studioName} dismissed={!!installRow} />
+      {oldInstallCardShows({ appStoreUrl: storeRow?.app_store_url ?? null, googlePlayUrl: storeRow?.google_play_url ?? null })
+        ? <InstallCard studioName={studioName} dismissed={!!installRow} />
+        : <AppBanner slug={storeRow?.slug ?? ""} studioName={studioName} bannerName={storeRow?.app_banner_name ?? null}
+                     appStoreUrl={storeRow?.app_store_url ?? null} googlePlayUrl={storeRow?.google_play_url ?? null}
+                     iconSrc={appIconSrc(storeRow?.slug ?? "")} />}
       {needsWaiver && <WaiverBanner published={waiverPublished} resign={staleResign} />}
       {/* Decision 103: a free booking that now needs the reservation fee. */}
       <ReservationDueNotice dues={reservationDues} currency={settings.currency} timeZone={ctx.timeZone} />

@@ -13,12 +13,16 @@ const field =
   "w-full rounded border border-line bg-surface px-2.5 py-1.5 text-[14px] text-ink";
 
 export default function StoreAppsForm({
-  androidPackage, fingerprints, teamId, bundleId,
+  androidPackage, fingerprints, teamId, bundleId, appStoreUrl, googlePlayUrl, bannerName, studioName,
 }: {
   androidPackage: string;
   fingerprints: string;
   teamId: string;
   bundleId: string;
+  appStoreUrl: string;
+  googlePlayUrl: string;
+  bannerName: string;
+  studioName: string;
 }) {
   const [state, action] = useFormState<PlainState, FormData>(saveStoreApps, null);
 
@@ -57,6 +61,32 @@ export default function StoreAppsForm({
         </label>
         <input id="ios_bundle_id" name="ios_bundle_id" defaultValue={bundleId}
                placeholder="app.studiior.yourstudio" className={`${field} mt-1`} />
+      </div>
+
+      {/* Decision 130: once a link is set, members on the web see "The app is here" on Home. */}
+      <div className="rounded border border-line bg-surface px-3.5 py-3">
+        <p className="text-[13px] font-medium text-ink">Store links</p>
+        <p className="mt-0.5 text-[12px] leading-[18px] text-ink-3">
+          Once your app is live, add its link here. Members on the web then see a card on Home
+          sending them to the store for their phone. Leave a link empty until that store has approved the app.
+        </p>
+
+        <label className="mt-2 block text-[12px] text-ink-2" htmlFor="app_store_url">App Store link</label>
+        <input id="app_store_url" name="app_store_url" defaultValue={appStoreUrl} type="url"
+               placeholder="https://apps.apple.com/…" className={`${field} mt-1`} />
+
+        <label className="mt-3 block text-[12px] text-ink-2" htmlFor="google_play_url">Google Play link</label>
+        <input id="google_play_url" name="google_play_url" defaultValue={googlePlayUrl} type="url"
+               placeholder="https://play.google.com/store/apps/details?id=…" className={`${field} mt-1`} />
+
+        <label className="mt-3 block text-[12px] text-ink-2" htmlFor="app_banner_name">
+          Name on the banner (optional, up to 30 characters)
+        </label>
+        <input id="app_banner_name" name="app_banner_name" defaultValue={bannerName} maxLength={30}
+               placeholder={studioName} className={`${field} mt-1 w-64`} />
+        <p className="mt-1 text-[12px] text-ink-3">
+          The card reads &ldquo;The {bannerName.trim() || studioName || "studio"} app is here! 🎀&rdquo;. Empty uses your studio name.
+        </p>
       </div>
 
       <div><Save /></div>

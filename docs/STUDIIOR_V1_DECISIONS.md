@@ -1365,6 +1365,56 @@ Today (STEP 0, 2 Dec):
 
 ---
 
+## 130 — "The app is here": a store banner on Home (recorded 3 Dec 2026)
+
+When a studio has a store app, members on the web are told about it at the top of Home and sent to the right store for their phone. Inside the native app nothing changes.
+
+- **0. Today.**
+  - Home shows the "Add {studio} to your home screen" card (Decision 51, components/member/install-card.tsx) until it is dismissed or the page runs standalone. Its ✕ writes a member_dismissals row, so it stays dismissed on every device.
+  - Settings has a "Your app" section linking to /install. /install and /instructor/install show the Add to Home Screen steps.
+  - Since 127 (a) none of these show inside the native shell (lib/native-shell.mjs).
+  - Settings, Store apps holds the verification fields from Decision 52a (Android package and fingerprints, iOS team and bundle) on the studios row. It has no store links.
+- **1. Two store links.**
+  - Settings, Store apps gains three optional fields: "App Store link", "Google Play link" and "Name on the banner". Owner only, like the rest of the page.
+  - "Name on the banner" is the short name the banner title uses (up to 30 characters). Empty means the studio's display name.
+  - Stored on studios beside the 52a fields, as app_store_url, google_play_url and app_banner_name, all nullable. The database refuses anything that is not https://apps.apple.com/... or https://play.google.com/... respectively, so a typo cannot send members to the wrong place. Blank clears the field.
+  - studio_by_slug carries all three, as it already carries the 52a fields (drop and recreate, anon kept, the count stays sixteen). The links are public anyway: they are store pages.
+  - Reform's App Store link and banner name are set in the same migration: https://apps.apple.com/us/app/rpc-pilates-studio/id6819538216 and "RPC", by slug reformcollective, with one audit row. Google Play stays empty until the listing is approved.
+- **2. The banner.**
+  - Shown at the top of Home, on the web only (the 127 (a) shell check), in place of the "Add to home screen" card, whenever the link for the member's platform is set.
+  - Which store:
+    - iPhone or iPad goes to the App Store. An iPad that reports itself as a Mac (touch points above 1) counts as an iPad.
+    - Android goes to Google Play.
+    - Desktop or anything else goes to the App Store if set, else Google Play.
+    - If that platform's link is empty, no banner, and the old card shows as its fallback only when neither link is set. So an Android member at Reform today sees neither (Play is empty, App Store is set).
+  - Look:
+    - The app icon at 48 px, rounded 12 px, on a white tile with a soft pink shadow.
+    - Title "The {name on the banner} app is here! 🎀", falling back to the studio's display name. Reform reads "The RPC app is here! 🎀".
+    - Line "By popular demand. Faster booking, your plan at a glance, and a ping when your class is confirmed."
+    - A pink pill button "Get it on the App Store →" or "Get it on Google Play →", opening the store in a new tab.
+    - A blush gradient background with a 1.5 px accent border, two small ✦ sparkles, and a ✕ top right.
+  - The icon: brand/rpc-app-icon-1024.png is Reform's own app icon, so it is resized once into a small web asset at public/app-icons/reformcollective.png (96 px, for the 48 px tile at 2x). A studio with no file there uses its existing PWA icon (/icon/192, Decision 51), so another tenant never shows RPC's icon.
+  - ✕ hides it for 30 days on that device: localStorage with try and catch, and if storage is unavailable it simply hides for the visit. After 30 days it shows again.
+  - The card mounts hidden and reveals itself after the client checks (shell, platform, dismissal), as the old card does, so nothing flashes in the shell.
+- **3. Settings and /install.**
+  - Settings "Your app" (web only, as today): when a link for the member's platform is set, the first line is "Get the {studio name} app →" to the store, and "Or add it to your home screen →" to /install is the second. With no link, as today.
+  - /install and /instructor/install: when a link is set, the page opens with the store button first, then "Or add it to your home screen" and the existing steps. With no link, as today. In the shell, as 127 (a): "You're already in the {studio} app."
+- **4. Tests.**
+  - A node test of the one pure rule (lib/app-banner.mjs): shown for a fresh web member when the link is set; hidden under the shell flag; hidden after ✕ and shown again after 30 days; App Store for iPhone, iPad and iPad-as-Mac, Google Play for Android, App Store then Google Play for desktop, nothing when that platform's link is empty; the old card shows only when neither link is set.
+  - A node test: /install renders the store link before the steps when a link is set.
+  - A source test: Home, Settings and both /install pages call the one rule, and none of the new copy has an em dash.
+  - SQL: the two columns refuse a wrong host, studio_by_slug returns them, anon is sixteen.
+  - Checked in the browser preview, then on the live member Home in a desktop browser after the deploy.
+- **Said out loud.**
+  - The brief's title is "The RPC app is here! 🎀" using the studio display name. Reform's display name on hosted is "RPC Pilates Studio", so Deanna added the optional "Name on the banner" field (3 Dec 2026), set to "RPC" for Reform; other studios fall back to their display name.
+  - The brief says the ✕ works "the same approach as the old card", with localStorage. The old card in fact stores its dismissal on the server, so it follows a member across devices. This decision does what the brief asks: per device, 30 days, localStorage. The old card keeps its own server dismissal as its fallback.
+  - Setting Reform's link is a write to production. It goes in through the migration at supabase db push (with an audit row), not as a separate hosted write, so it needs no one-off authorisation of its own.
+  - The website embed is not touched and does not need a re-paste.
+
+**Status:** built in Step 22, 3 Dec 2026. One small migration (379, `20260833910000`): three studios columns (two with host checks), studio_by_slug recreated with them (anon kept, sixteen plus resend_webhook_inbox), Reform's App Store link and banner name set by slug with an audit row. **Amends:** Decision 51 (the install card), Decision 52a (Store apps), Decision 127 (a). **Reuses:** lib/native-shell.mjs. Deanna, 3 Dec 2026.
+
+---
+
 ## 129 — Coach is in: flex classes after a running class stay open late (recorded 3 Dec 2026)
 
 When a class runs, the flex classes straight after it with the same coach stay bookable instead of being cancelled at their flex cut-off, because the coach is already in the room. They run if somebody books before a final cut-off an hour before the class, and are cancelled at that final cut-off if nobody does.

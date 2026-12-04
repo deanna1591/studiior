@@ -23,7 +23,7 @@ export default async function StoreAppsSettings() {
   }
 
   const { data } = await supabase.from("studios")
-    .select("slug, android_package, android_sha256_fingerprints, ios_team_id, ios_bundle_id")
+    .select("slug, name, android_package, android_sha256_fingerprints, ios_team_id, ios_bundle_id, app_store_url, google_play_url, app_banner_name")
     .eq("id", ctx.studioId).maybeSingle();
 
   const origin = await staffMemberOrigin(supabase, data?.slug ?? "");
@@ -57,6 +57,10 @@ export default async function StoreAppsSettings() {
           fingerprints={data?.android_sha256_fingerprints ?? ""}
           teamId={data?.ios_team_id ?? ""}
           bundleId={data?.ios_bundle_id ?? ""}
+          appStoreUrl={data?.app_store_url ?? ""}
+          googlePlayUrl={data?.google_play_url ?? ""}
+          bannerName={data?.app_banner_name ?? ""}
+          studioName={data?.name ?? ""}
         />
       </div>
 
