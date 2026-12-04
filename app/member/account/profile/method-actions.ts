@@ -31,8 +31,8 @@ export async function addPaymentMethod(): Promise<MethodState> {
     currency: "PHP",
     description: `${ctx.studioName} · save a payment method`,
     metadata: { purchase_id: pid as string, studio_id: ctx.studioId, member_id: ctx.memberId, kind: "save" },
-    successUrl: `${origin}/account/profile?saved=${pid}#payment-method`,
-    cancelUrl: `${origin}/account/profile#payment-method`,
+    successUrl: `${origin}/account/pay?saved=${pid}#payment-method`,
+    cancelUrl: `${origin}/account/pay#payment-method`,
     sessionType: "SAVE",
   });
 }

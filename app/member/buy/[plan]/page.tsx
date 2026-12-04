@@ -18,6 +18,21 @@ import { buyStudio, planIncludes } from "@/lib/buy-plans";
 import { offlineBuyLine, SOLD_OUT_SENTENCE } from "@/lib/plan-sold";
 import BuyFrame from "../frame";
 import GuestBuyForm from "../guest-form";
+import ComingSoonCard from "@/components/member/coming-soon-card";
+import SaleWindowSwitch from "@/components/member/sale-window-switch";
+import { windowState } from "@/lib/plan-ics";
+import { currentMemberOrigin } from "@/lib/tenant";
+import type { BuyablePlan, BuyStudio } from "@/lib/buy-plans";
+
+// Decision 132 (a): a plan whose sale starts later shows its Coming soon card
+// here too, and the page asks the server again at the start minute.
+function comingSoon(studio: BuyStudio, plan: BuyablePlan) {
+  return (
+    <SaleWindowSwitch startsAt={plan.sale_starts_at} endsAt={plan.sale_ends_at} initial="before" refreshAtFlip
+      before={<ComingSoonCard plan={plan} studio={studio} origin={currentMemberOrigin() ?? ""} />}
+      on={<p className="m-sub text-center text-ink-2">It&rsquo;s on sale now&hellip;</p>} />
+  );
+}
 
 export const dynamic = "force-dynamic";
 
@@ -102,6 +117,16 @@ export default async function Buy({ params, searchParams }: { params: { plan: st
     const p = studio?.plans.find((x) => x.id === params.plan) ?? null;
     // Decision 132: a plan outside its sale window says why, instead of a buy button.
     const off = studio?.offSale.find((x) => x.id === params.plan) ?? null;
+    if (studio && !p && off && windowState(off) === "before") {
+      return (
+        <BuyFrame studio={studio}>
+          <Link href="/buy" className="m-sub m-press mb-3 inline-flex items-center gap-1 text-ink-2">
+            <Icon name="chevron-left" size={16} /> All plans
+          </Link>
+          {comingSoon(studio, off)}
+        </BuyFrame>
+      );
+    }
     if (studio && !p && off?.sale_line) {
       return (
         <BuyFrame studio={studio} title={off.name}>
@@ -193,6 +218,11 @@ export default async function Buy({ params, searchParams }: { params: { plan: st
 
   // Decision 132: outside the sale window the plan says why, instead of a buy button.
   const saleLine = saleRefusal(plan, ctx.timeZone, ctx.timeFormat);
+  if (saleLine && windowState(plan) === "before") {
+    const studio = await buyStudio();
+    const soon = studio?.offSale.find((x) => x.id === plan.id) ?? null;
+    if (studio && soon) return <Frame>{comingSoon(studio, soon)}</Frame>;
+  }
   if (saleLine) {
     return (
       <Frame>

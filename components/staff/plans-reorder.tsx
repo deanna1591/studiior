@@ -16,6 +16,8 @@ export type ReorderPlan = {
   badge: string | null;
   /** Decision 132: "Starts 15 Dec", "Ends 15 Dec" or "Ended"; null with no window. */
   saleChip?: string | null;
+  /** Decision 132 (a): the member host's /buy/{plan}/reminder.ics, for a public plan still to start. */
+  icsUrl?: string | null;
 };
 
 /**
@@ -136,6 +138,10 @@ export default function PlansReorder({ plans }: { plans: ReorderPlan[] }) {
               </div>
               <div className="truncate text-[12px] leading-4 text-ink-3">{p.meta}</div>
             </Link>
+            {p.icsUrl && (
+              <a href={p.icsUrl} data-testid="preview-ics"
+                 className="shrink-0 text-[12px] leading-4 text-ink-2 underline underline-offset-2 hover:text-ink">Preview .ics</a>
+            )}
 
             <label className="flex shrink-0 cursor-pointer items-center gap-1.5 text-[12px] leading-4 text-ink-2">
               <input type="checkbox" checked={p.featured} onChange={() => toggleFeatured(i)} className="h-3.5 w-3.5" />

@@ -2,6 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { currentSlug } from "@/lib/tenant";
 import type { Database } from "@/lib/database.types";
 import type { PlanPrice } from "@/lib/promo";
+import { windowState } from "@/lib/plan-ics";
 
 /** Decision 118: one plan anybody may buy, as studio_by_slug(p_with_plans) carries it. */
 export type BuyablePlan = {
@@ -14,6 +15,10 @@ export type BuyablePlan = {
   sold_out?: boolean;
   /** Decision 132: null while on sale, else "This offer has ended." / "This offer starts {date}." */
   sale_line?: string | null;
+  /** Decision 132 (a): the window itself, and the price at its start while it is ahead. */
+  sale_starts_at?: string | null;
+  sale_ends_at?: string | null;
+  start_price?: PlanPrice | null;
   price: PlanPrice;
 };
 
@@ -21,6 +26,9 @@ export type BuyStudio = {
   id: string; name: string; slug: string; logo_url: string | null;
   theme_preset: string | null; accent_color: string | null; currency: string;
   online: boolean; plans: BuyablePlan[]; contact_email: string | null;
+  /** Decision 132 (a): what /buy lists, in order: plans on sale and plans coming soon. */
+  listed: BuyablePlan[];
+  timezone: string; time_format: string; app_banner_name: string | null;
   /** Decision 132: public plans outside their sale window, for /buy/{plan}'s sentence only. */
   offSale: BuyablePlan[];
   /** Decision 103 (p): the studio takes payment online only. */
@@ -50,6 +58,8 @@ export async function buyStudio(): Promise<BuyStudio | null> {
     // Decision 132: only plans on sale are listed; the rest carry their sentence.
     online: buy.online === true, plans: (buy.plans ?? []).filter((p) => !p.sale_line),
     offSale: (buy.plans ?? []).filter((p) => !!p.sale_line), contact_email: buy.contact_email ?? null,
+    listed: (buy.plans ?? []).filter((p) => windowState(p) !== "after"),
+    timezone: s.timezone, time_format: s.time_format ?? "24h", app_banner_name: s.app_banner_name ?? null,
     staff_only: buy.staff_only === true,
   };
 }

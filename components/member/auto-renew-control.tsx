@@ -52,7 +52,7 @@ export default function AutoRenewControl({ ms, method, amount }: {
           </button>
         </div>
       ) : (
-        <Link href="/account/profile#payment-method" className="m-sub m-press text-lime-text underline underline-offset-4">
+        <Link href="/account/pay#payment-method" className="m-sub m-press text-lime-text underline underline-offset-4">
           {NO_METHOD_LINE}
         </Link>
       )}
@@ -60,7 +60,7 @@ export default function AutoRenewControl({ ms, method, amount }: {
         <div className="mt-3 rounded-xl border-l-2 border-coral bg-coral-tint px-3 py-2">
           <p className="m-sub text-ink">{failing}</p>
           <div className="mt-2 flex flex-wrap justify-end gap-2">
-            <Link href="/account/profile#payment-method"
+            <Link href="/account/pay#payment-method"
                   className="m-tap m-press inline-flex items-center rounded-full border border-line px-4 text-[13px] font-semibold text-ink">
               Update payment method
             </Link>

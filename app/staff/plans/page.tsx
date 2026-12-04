@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { isSoldOut, soldLine, SOLD_OUT_CHIP } from "@/lib/plan-sold";
 import { saleChip } from "@/lib/plan-sale";
+import { reminderPath, windowState } from "@/lib/plan-ics";
 import { isManagerUp } from "@/lib/auth";
 import { staffScreen } from "@/lib/screen";
 import { AppShell, Denied, Empty, Rows, SectionLabel } from "@/components/ui";
@@ -88,6 +89,9 @@ export default async function PlansList() {
       featured: !!p.featured,
       badge: p.badge ?? null,
       saleChip: saleChip(p, ctx.timeZone),
+      // Decision 132 (a): the member host's .ics, for a public plan still to start.
+      icsUrl: buyAllUrl && p.visibility === "public" && windowState(p) === "before"
+        ? `${buyAllUrl.replace(/\/buy$/, "")}${reminderPath(p.id)}` : null,
     };
   });
 

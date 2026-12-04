@@ -1451,6 +1451,8 @@ A member on a recurring plan saves a card or a Maya account once, and the plan r
 
 **Status:** built in Step 24, migration 382 (`20260833940000`). One migration: member_payment_methods, auto_renew_invites, the attempts as xendit_purchases rows (kind save or renewal), the switch, the save and charge paths through xendit_webhook, the daily renewal, retry and 30-day end sweep, the reminder, the templates, and the re-issues needed, byte-faithfully with their _run twins kept. No new anon surface. No store build. Not built yet: the Morning Brief line for a failed charge (part 11). **Amends:** Decision 4, 66, 67 (a), 121. **Reuses:** Decision 3, 40, 79, 88 (e), 111 (refund), 117 (a), 124, 132. Deanna, 4 Dec 2026.
 
+**Note, Step 26 (4 Dec 2026): where Payment method sits.** The Payment method section (add, replace, remove) moves from Account, Your details to Account, How you pay, with the same behaviour and the same rule for showing it (the studio switch). It sits right under the "How you pay" card and above "Questions about a payment?". Your details keeps one line in its place, "Payment method: see How you pay", linking there. Back from a Xendit save, the member returns to How you pay. Everything that pointed to the section now points to How you pay: the failed-charge and invite emails (their link tokens, so the same migration as 132 (a)), their pushes, the Home card and the My plan box. Tested: the section renders on How you pay and not on Your details. Said out loud: the brief says "above the payment history", but How you pay has none; payment history has been on My purchases since Decision 88 (c), so the section goes above the questions card. Deanna, 4 Dec 2026.
+
 ---
 
 ## 133 (a) — Members cannot write booking rows directly (amendment, recorded 4 Dec 2026)
@@ -1513,6 +1515,48 @@ A coach who books a class as a member is there to fill a mat next to paying memb
   - Every place that counts paid seats for the minimum, the confirm, the cut-off or pay is re-issued byte-faithfully with the join bookings left out (about fifteen functions: evaluate_commitment, snapshot_start_headcount, occurrence_paid_count_run, member_flex_states, tg_flex_reached_minimum, flex_pending, class_seats_used_run, instructor_roster_pay, schedule_range, dashboard_today_classes and the rescue and late-flex readers). The website embed reads chips from the server, so it needs no re-paste.
 
 **Status:** built in Step 25, migration 381 (`20260833930000`), with Decision 132: bookings.is_join, the join check in the member booking paths, the release on the last paid cancel, one email template with its push entry, and the counters re-issued byte-faithfully with their _run twins kept. No new anon surface. No store build. **Amends:** Decision 21 (f), 75 (l), 81 (b), 129. **Reuses:** Decision 88 (e), Decision 128. Deanna, 4 Dec 2026.
+
+---
+
+## 132 (a) — A plan before its sale window shows on /buy as Coming soon (amendment, recorded 4 Dec 2026)
+
+A plan whose sale starts later is announced on /buy instead of hidden, so members can put the start in their calendar and come back for it.
+
+- **0. Today.**
+  - Decision 132 hides a plan from /buy until "On sale from" and after "On sale until". /buy/{plan} shows "This offer starts {date} at {time}." with no buy button.
+  - studio_by_slug carries each public plan with its sale sentence (sale_line), but not the start and end times.
+  - Reform has two plans with a window on hosted, "12 Classes for the Price of 10" and "6 Classes for the Price of 5", both badged "⚡ 12.12 Flash Deal", on sale 12 Dec 00:00 to 23:59 Manila time. There is no plan named "10 + 2 Class Pack"; this records the first one as the report's example.
+- **1. The preview card.**
+  - On /buy, for every viewer (guest or signed in), a public active plan whose sale starts in the future shows where it would sit when live (featured first, then sort order), as a preview card: name, badge, the price it will have at the start (plan_price_now_run at the sale start, so a promotion timed with the window shows), the description, and "Starts {weekday} {date}, {time}" in the studio's time zone and clock format (for example "Starts Saturday 12 Dec, 12:00 AM").
+  - In place of Buy: a button "Add to my calendar" and a second link "Add to Google Calendar". The card is not a link to /buy/{plan}.
+  - /buy/{plan} for a plan before its start (guest and member) shows the same preview card instead of the "This offer starts" sentence.
+  - My plan and checkout are unchanged: a plan before its start stays hidden there, as Decision 132 says.
+- **2. Add to my calendar.**
+  - One route on the member host, /buy/{plan}/reminder.ics, built by the server from studio_by_slug's plan list. No new function and no new anon surface. It answers 404 for a plan that is not public, not active, has no start in the future, or belongs to another studio.
+  - The file: METHOD:PUBLISH, one VEVENT, UID {plan id}@{member host}, DTSTAMP now, DTSTART the sale start and DTEND the sale end, both in UTC.
+  - SUMMARY "{badge} {studio short name} {plan name}: {first line of the description}". The short name is the banner name from Decision 130 ("RPC"), else the studio name. With no badge the badge is left out; with no description the colon and line are left out.
+  - DESCRIPTION: the plan's /buy link, then "Ends {time}" in the studio's clock format. URL: the plan's /buy page.
+  - Three alarms (VALARM, DISPLAY): 15 minutes before the start, at the start, and 4 hours before the end.
+  - Text is escaped and lines are folded at 75 octets as RFC 5545 says, never inside a multi-byte character, with CRLF line ends. Served as text/calendar with a filename, so iPhone opens the Calendar add sheet and Android and desktop open the default calendar.
+  - A window with a start and no end: DTEND is one hour after the start, there is no 4-hour alarm and no "Ends" line.
+- **3. Add to Google Calendar.**
+  - A calendar.google.com template link built from the same data: the same title, the same UTC start and end, the same description, and the studio's time zone.
+- **4. At the start and at the end.**
+  - A timer on the open page turns the preview card into the normal plan card with its Buy link at the start minute, with no reload. The server already treats the plan as on sale from that minute (Decision 132), so the link works.
+  - At the end the card goes, as Decision 132 says. An open page drops it at the end minute by the same timer.
+  - Plans with no "On sale from" are unchanged.
+- **5. Staff.**
+  - Settings, Plans: a plan with a future start gets a "Preview .ics" link next to its "Starts {date}" chip, opening the member host's /buy/{plan}/reminder.ics, so the file can be tested before launch. A staff-only or archived plan has no file, so no link.
+- **6. Tests.**
+  - /buy shows a preview card for a future plan, a normal card with Buy for a live plan, and nothing after the end.
+  - For a Manila window the .ics has DTSTART and DTEND in UTC, the three alarms, the folded description with the buy link, and METHOD:PUBLISH and the UID.
+  - The Google link carries the same dates. The client flip happens at the start minute. A plan without a window is untouched.
+- **Said out loud.**
+  - The brief expected no migration. studio_by_slug carries only the sale sentence, not the times, and an anonymous reader cannot read membership_plans, so the .ics and the timer have nothing to read. This needs one migration: studio_by_slug re-issued byte-faithfully with sale_starts_at, sale_ends_at and the price at the start added to each plan. Same signature, create or replace, so its grants stay; no new function, and anon stays exactly sixteen plus resend_webhook_inbox.
+  - The brief said /buy shows the card for guest and member. /buy is one page for both; this also puts the card on /buy/{plan}, which today shows only the sentence, so a shared plan link does not dead-end. My plan is left as Decision 132 has it.
+  - The brief's example time is in the studio's clock format; Reform's is 12-hour, so the 12.12 plans read "12:00 AM".
+
+**Status:** built in Step 26, migration 383 (`20260833950000`): studio_by_slug re-issued with the window and start_price, the .ics route, the card and its timer, the Google link and the staff link. The website embed is not touched. **Amends:** Decision 132. **Reuses:** Decision 118, 130. Deanna, 4 Dec 2026.
 
 ---
 

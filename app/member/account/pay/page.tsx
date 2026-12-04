@@ -3,6 +3,9 @@ import { memberScreen } from "@/lib/member";
 import MemberShell from "@/components/member/shell";
 import { Icon } from "@/components/member/icons";
 import { howYouPayCopy } from "@/lib/pay-copy";
+import PaymentMethod from "@/components/member/payment-method";
+import { refreshMethodDisplay } from "@/lib/xendit-checkout";
+import type { MyAutoRenew } from "@/lib/auto-renew";
 
 export const dynamic = "force-dynamic";
 
@@ -13,7 +16,7 @@ export const dynamic = "force-dynamic";
  * the desk; without one, the studio takes payment at the desk. Decision 16: the
  * provider is an adapter over the manual foundation.
  */
-export default async function HowYouPay() {
+export default async function HowYouPay({ searchParams }: { searchParams?: { saved?: string } }) {
   const { ctx, supabase, studioName, logoUrl, preset, accent, settings, openOffers, memberName, avatarUrl } =
     await memberScreen();
 
@@ -21,8 +24,20 @@ export default async function HowYouPay() {
   const copy = howYouPayCopy({ providerConnected, studioName });
 
   // Contact details for the "Questions about a payment?" card (unchanged).
-  const { data: studio } = await supabase.from("studios")
-    .select("contact_email, contact_phone").eq("id", ctx.studioId).maybeSingle();
+  // Decision 131 (note, Step 26): the saved method (brand and last four) lives here.
+  const [{ data: studio }, { data: arRaw }] = await Promise.all([
+    supabase.from("studios").select("contact_email, contact_phone").eq("id", ctx.studioId).maybeSingle(),
+    supabase.rpc("my_auto_renew", { p_studio_id: ctx.studioId }),
+  ]);
+  let ar = (arRaw ?? null) as unknown as MyAutoRenew | null;
+  // A method the webhook saved first has no last four yet: read it once.
+  if (ar?.method && !ar.method.last4 && !searchParams?.saved) {
+    if (await refreshMethodDisplay(supabase, ctx.studioId, ctx.memberId)) {
+      const { data: again } = await supabase.rpc("my_auto_renew", { p_studio_id: ctx.studioId });
+      ar = (again ?? ar) as unknown as MyAutoRenew;
+    }
+  }
+  const saved = searchParams?.saved && /^[0-9a-f-]{36}$/i.test(searchParams.saved) ? searchParams.saved : null;
 
   return (
     <MemberShell openOffers={openOffers} memberName={memberName} avatarUrl={avatarUrl}
@@ -36,6 +51,9 @@ export default async function HowYouPay() {
         <p className="m-eyebrow mb-1 font-semibold text-ink">{copy.title}</p>
         <p className="m-sub text-ink-2">{copy.body}</p>
       </section>
+
+      {/* Decision 131: the saved card or Maya account, when the studio renews automatically. */}
+      {ar?.enabled && <PaymentMethod method={ar.method} relink={ar.relink} savedPurchaseId={saved} />}
 
       {/* A connected card wallet (Stripe adapter) stays available where it
           exists and the app-checkout copy above is not already shown. */}

@@ -13,7 +13,7 @@ export default function AutoRenewInvite() {
   if (gone) return null;
   return (
     <div className="m-card mb-4 flex items-center gap-2 px-4 py-3" data-testid="auto-renew-invite">
-      <Link href="/account/profile#payment-method" className="m-press flex min-w-0 flex-1 items-center justify-between gap-3">
+      <Link href="/account/pay#payment-method" className="m-press flex min-w-0 flex-1 items-center justify-between gap-3">
         <span className="m-body text-ink">{INVITE_LINE}</span>
         <span className="m-sub shrink-0 font-semibold text-ink">Set up ›</span>
       </Link>

@@ -32,7 +32,7 @@ export default function PaymentMethod({ method, relink, savedPurchaseId }: {
       }
       if (!live) return;
       setChecking(false);
-      router.replace("/account/profile#payment-method");
+      router.replace("/account/pay#payment-method");
       router.refresh();
     })();
     return () => { live = false; };
