@@ -1,4 +1,5 @@
 import { planPrices } from "@/lib/plan-prices";
+import { isOnSale } from "@/lib/plan-sale";
 import { withPrice } from "@/lib/promo";
 import { notFound } from "next/navigation";
 import { AppShell, Empty, NavLink } from "@/components/ui";
@@ -28,7 +29,7 @@ export default async function RecordPayment({ params }: { params: { id: string }
     await Promise.all([
       supabase.from("members").select("id, first_name, last_name").eq("id", params.id).maybeSingle(),
       supabase.from("membership_plans")
-        .select("id, name, type, price_cents, currency")
+        .select("id, name, type, price_cents, currency, sale_starts_at, sale_ends_at")
         .eq("studio_id", ctx.studioId).eq("status", "active").order("sort_order"),
       // Classes they are in that nobody has been paid for — the common reason
       // somebody is standing at the desk with money in their hand.
@@ -88,6 +89,7 @@ export default async function RecordPayment({ params }: { params: { id: string }
             price_cents: p.price_cents, currency: p.currency,
             list_cents: p.list_cents, promo: p.promo,
             sold_out: soldOutIds.has(p.id),
+            not_on_sale: !isOnSale(p),
             seats: seatOf.has(p.id)
               ? {
                   cap: seatOf.get(p.id)!.cap,

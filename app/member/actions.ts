@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { saleRefusal } from "@/lib/plan-sale";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getMemberContext } from "@/lib/auth";
@@ -162,6 +163,9 @@ const FREE_FIRST_REASONS: Record<string, string> = {
   not_trial_class: "This class isn't open for free first classes. Pick another one.",
   free_first_closed_here: "This class isn't open to free first classes. Pick another one.",
   free_seats_full: "This class is full for free classes. Pick another one.",
+  // Decision 133: a coach's own free first class joins, never leads.
+  coach_join_first: "Coaches can join a class once a member has booked it.",
+  coach_own_class: "You're teaching this class.",
   not_staffed_yet: "This class isn't open for booking yet.",
   class_full: "That class is full.",
   class_not_bookable: "That class can't be booked.",
@@ -900,9 +904,12 @@ export async function startCheckout(
     } else {
       const { data: plan } = await supabase
         .from("membership_plans")
-        .select("id, name, type, price_cents, currency, billing_interval, billing_interval_count")
+        .select("id, name, type, price_cents, currency, billing_interval, billing_interval_count, sale_starts_at, sale_ends_at")
         .eq("id", planId).eq("studio_id", studio.id).eq("status", "active").maybeSingle();
       if (!plan) return { ok: false, message: "That plan is no longer on sale." };
+      // Decision 132: the sale window, as the database refuses it everywhere else.
+      const saleLine = saleRefusal(plan, ctx.timeZone, ctx.timeFormat);
+      if (saleLine) return { ok: false, message: saleLine };
 
       const recurring = plan.type === "recurring";
       const session = await s.checkout.sessions.create({

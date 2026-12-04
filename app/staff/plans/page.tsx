@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { isSoldOut, soldLine, SOLD_OUT_CHIP } from "@/lib/plan-sold";
+import { saleChip } from "@/lib/plan-sale";
 import { isManagerUp } from "@/lib/auth";
 import { staffScreen } from "@/lib/screen";
 import { AppShell, Denied, Empty, Rows, SectionLabel } from "@/components/ui";
@@ -26,7 +27,7 @@ export default async function PlansList() {
   const [{ data: plans }, { data: memberships }, { data: seats }, { data: studioRow }] = await Promise.all([
     supabase
       .from("membership_plans")
-      .select("id, name, type, price_cents, currency, status, visibility, credits, credits_per_period, validity_days, billing_interval, group_size, sort_order, featured, badge")
+      .select("id, name, type, price_cents, currency, status, visibility, credits, credits_per_period, validity_days, billing_interval, group_size, sort_order, featured, badge, sale_starts_at, sale_ends_at")
       .order("status").order("sort_order").order("name"),
     supabase.from("memberships").select("plan_id, status"),
     // Decision 24. Empty for a studio with the switch off, which is what makes
@@ -86,6 +87,7 @@ export default async function PlansList() {
       right,
       featured: !!p.featured,
       badge: p.badge ?? null,
+      saleChip: saleChip(p, ctx.timeZone),
     };
   });
 

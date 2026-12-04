@@ -1,4 +1,5 @@
 import { planPrices } from "@/lib/plan-prices";
+import { isOnSale } from "@/lib/plan-sale";
 import { withPrice } from "@/lib/promo";
 import Link from "next/link";
 import { memberScreen } from "@/lib/member";
@@ -29,7 +30,7 @@ export default async function BookPrivate({ searchParams }: { searchParams?: { t
     supabase.rpc("member_coaches", { p_studio_id: ctx.studioId }),
     // Decision 117: the private packs, priced now, shown beside the pay step so a
     // pack on sale carries its tag there.
-    supabase.from("membership_plans").select("id, name, price_cents, currency, private_session_type_id")
+    supabase.from("membership_plans").select("id, name, price_cents, currency, private_session_type_id, sale_starts_at, sale_ends_at")
       .eq("private_pack", true).eq("visibility", "public").eq("status", "active").order("sort_order"),
     planPrices(supabase, ctx.studioId),
     // Decision 116(d): pack credits by session type.
@@ -37,7 +38,8 @@ export default async function BookPrivate({ searchParams }: { searchParams?: { t
   ]);
   const creditsByType: Record<string, number> = {};
   for (const c of ((credits ?? []) as { type_id: string; credits: number }[])) creditsByType[c.type_id] = c.credits;
-  const packs = ((packRows ?? []) as { id: string; name: string; price_cents: number; currency: string; private_session_type_id: string | null }[])
+  // Decision 132: a pack outside its sale window is not offered.
+  const packs = ((packRows ?? []).filter((p) => isOnSale(p)) as { id: string; name: string; price_cents: number; currency: string; private_session_type_id: string | null }[])
     .map((p) => ({ ...withPrice(p, prices), typeId: p.private_session_type_id }));
   const byId = new Map(((profiles ?? []) as { id: string; first_name: string; display_name: string; avatar_url: string | null;
     bio: string | null; certifications: unknown }[]).map((p) => [p.id, p]));

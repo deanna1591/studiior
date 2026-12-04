@@ -1,4 +1,5 @@
 import { notFound, redirect } from "next/navigation";
+import { isoToLocalInput } from "@/lib/plan-sale";
 import { isManagerUp } from "@/lib/auth";
 import { staffScreen } from "@/lib/screen";
 import { AppShell, Denied, NavLink, Notice } from "@/components/ui";
@@ -103,6 +104,8 @@ export default async function EditPlan({
     peak_allowance_period: plan.peak_allowance_period,
     max_active_members: plan.max_active_members,
     max_sold: plan.max_sold ?? null,
+    sale_starts_local: isoToLocalInput(plan.sale_starts_at, ctx.timeZone),
+    sale_ends_local: isoToLocalInput(plan.sale_ends_at, ctx.timeZone),
     show_remaining_below: plan.show_remaining_below,
     on_limit_reached: plan.on_limit_reached,
   };
@@ -126,7 +129,7 @@ export default async function EditPlan({
       <PlanForm privateTypes={((await privateTypesP).data ?? []) as { id: string; name: string; people: number }[]} draft={draft} classTypes={classTypes ?? []} currency={plan.currency}
                 activeMemberships={active} mode="edit"
                 seatCaps={seatCaps} taken={taken} peakHours={peakHours} conversionOn={conversionOn}
-                maxRoomCapacity={roomRow?.capacity ?? 0} />
+                maxRoomCapacity={roomRow?.capacity ?? 0} timeZone={ctx.timeZone} />
       <PlanLifecycle id={plan.id} status={plan.status} totalMemberships={totalCount ?? 0} />
     </AppShell>
   );

@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getStaffContext } from "@/lib/auth";
 import { FIELDS, toCents, type PlanType } from "@/lib/plans";
 import { clampBadge } from "@/lib/plan-order";
+import { localInputToIso } from "@/lib/plan-sale";
 import type { Database } from "@/lib/database.types";
 
 /** The generated row type, minus the tenant key the action supplies itself. */
@@ -35,7 +36,7 @@ async function studioSwitches(studioId: string): Promise<{ seatCaps: boolean; pe
   };
 }
 
-function readForm(fd: FormData, currency: string, seatCaps: boolean, peakHours: boolean, conversionOn: boolean): ReadResult {
+function readForm(fd: FormData, currency: string, seatCaps: boolean, peakHours: boolean, conversionOn: boolean, timeZone: string): ReadResult {
   const type = String(fd.get("type") ?? "") as PlanType;
   const f = FIELDS[type];
   if (!f) return { ok: false, error: "Pick a plan type." };
@@ -127,6 +128,10 @@ function readForm(fd: FormData, currency: string, seatCaps: boolean, peakHours: 
       // Decision 24 (a): the most ever sold; blank = no cap.
       max_sold: num("max_sold"),
 
+      // Decision 132: the sale window, entered in the studio's time zone; blank = no limit.
+      sale_starts_at: localInputToIso(String(fd.get("sale_starts_at") ?? ""), timeZone),
+      sale_ends_at: localInputToIso(String(fd.get("sale_ends_at") ?? ""), timeZone),
+
       ...(seatCaps
         ? {
             max_active_members: num("max_active_members"),
@@ -184,6 +189,9 @@ function explain(error: { code?: string; message: string }): string {
   if (error.code === "23514" && /plan_seat_cap_positive/.test(error.message)) {
     return "A limit of nought is not a limit — it is an archived plan. Leave it empty for no limit.";
   }
+  if (error.code === "23514" && /membership_plans_sale_window_check/.test(error.message)) {
+    return "\"On sale until\" must be after \"On sale from\".";
+  }
   if (error.code === "23514") {
     return `That combination of fields is not valid for this plan type (${error.message}).`;
   }
@@ -204,7 +212,7 @@ export async function createPlan(_prev: PlanFormState, fd: FormData): Promise<Pl
   if (!ctx) return { error: "Not signed in." };
 
   const sw = await studioSwitches(ctx.studioId);
-  const parsed = readForm(fd, ctx.currency, sw.seatCaps, sw.peakHours, sw.conversionOn);
+  const parsed = readForm(fd, ctx.currency, sw.seatCaps, sw.peakHours, sw.conversionOn, ctx.timeZone);
   if (!parsed.ok) return { error: parsed.error };
 
   const supabase = createClient();
@@ -228,7 +236,7 @@ export async function updatePlan(_prev: PlanFormState, fd: FormData): Promise<Pl
 
   const id = String(fd.get("id") ?? "");
   const sw = await studioSwitches(ctx.studioId);
-  const parsed = readForm(fd, ctx.currency, sw.seatCaps, sw.peakHours, sw.conversionOn);
+  const parsed = readForm(fd, ctx.currency, sw.seatCaps, sw.peakHours, sw.conversionOn, ctx.timeZone);
   if (!parsed.ok) return { error: parsed.error };
 
   const supabase = createClient();

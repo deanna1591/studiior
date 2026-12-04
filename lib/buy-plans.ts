@@ -12,6 +12,8 @@ export type BuyablePlan = {
   private_pack: boolean; full: boolean;
   /** Decision 24 (a): the plan's cap on the number ever sold is reached. */
   sold_out?: boolean;
+  /** Decision 132: null while on sale, else "This offer has ended." / "This offer starts {date}." */
+  sale_line?: string | null;
   price: PlanPrice;
 };
 
@@ -19,6 +21,8 @@ export type BuyStudio = {
   id: string; name: string; slug: string; logo_url: string | null;
   theme_preset: string | null; accent_color: string | null; currency: string;
   online: boolean; plans: BuyablePlan[]; contact_email: string | null;
+  /** Decision 132: public plans outside their sale window, for /buy/{plan}'s sentence only. */
+  offSale: BuyablePlan[];
   /** Decision 103 (p): the studio takes payment online only. */
   staff_only: boolean;
 };
@@ -43,7 +47,9 @@ export async function buyStudio(): Promise<BuyStudio | null> {
   return {
     id: s.id, name: s.name, slug: s.slug, logo_url: s.logo_url,
     theme_preset: s.theme_preset, accent_color: s.accent_color, currency: s.currency,
-    online: buy.online === true, plans: buy.plans ?? [], contact_email: buy.contact_email ?? null,
+    // Decision 132: only plans on sale are listed; the rest carry their sentence.
+    online: buy.online === true, plans: (buy.plans ?? []).filter((p) => !p.sale_line),
+    offSale: (buy.plans ?? []).filter((p) => !!p.sale_line), contact_email: buy.contact_email ?? null,
     staff_only: buy.staff_only === true,
   };
 }

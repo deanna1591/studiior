@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { NOT_ON_SALE_TAG } from "@/lib/plan-sale";
 import { useFormState, useFormStatus } from "react-dom";
 import { Field, Notice, buttonClass, inputClass } from "@/components/ui";
 import { INTRO_USED_SENTENCE } from "@/lib/plans";
@@ -22,6 +23,8 @@ type Plan = {
   seats: { cap: number; taken: number; remaining: number; is_full: boolean; is_over: boolean } | null;
   /** Decision 24 (a): the plan's cap on the number ever sold is reached. */
   sold_out?: boolean;
+  /** Decision 132: outside its sale window. Staff can still sell it; it is tagged. */
+  not_on_sale?: boolean;
   /** They already hold this plan, so paying for it is a renewal (Decision 23). */
   holds: boolean;
 };
@@ -116,6 +119,7 @@ export default function PaymentForm({
                 {p.name} — {p.currency} {(p.price_cents / 100).toFixed(2)}
                 {p.promo ? ` (was ${(p.list_cents! / 100).toFixed(2)})` : ""}
                 {p.sold_out && !p.holds ? " · Sold out" : ""}
+                {p.not_on_sale ? ` · ${NOT_ON_SALE_TAG}` : ""}
               </option>
             ))}
           </select>

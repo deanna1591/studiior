@@ -548,6 +548,7 @@ export type Database = {
           hold_until: string | null
           id: string
           is_demo: boolean
+          is_join: boolean
           is_late_cancel: boolean
           member_id: string
           membership_id: string | null
@@ -585,6 +586,7 @@ export type Database = {
           hold_until?: string | null
           id?: string
           is_demo?: boolean
+          is_join?: boolean
           is_late_cancel?: boolean
           member_id: string
           membership_id?: string | null
@@ -622,6 +624,7 @@ export type Database = {
           hold_until?: string | null
           id?: string
           is_demo?: boolean
+          is_join?: boolean
           is_late_cancel?: boolean
           member_id?: string
           membership_id?: string | null
@@ -5439,6 +5442,8 @@ export type Database = {
           private_session_type_id: string | null
           rescue_offer: string
           restrictions: Json
+          sale_ends_at: string | null
+          sale_starts_at: string | null
           show_remaining_below: number | null
           signup_fee_cents: number
           sort_order: number
@@ -5485,6 +5490,8 @@ export type Database = {
           private_session_type_id?: string | null
           rescue_offer?: string
           restrictions?: Json
+          sale_ends_at?: string | null
+          sale_starts_at?: string | null
           show_remaining_below?: number | null
           signup_fee_cents?: number
           sort_order?: number
@@ -5531,6 +5538,8 @@ export type Database = {
           private_session_type_id?: string | null
           rescue_offer?: string
           restrictions?: Json
+          sale_ends_at?: string | null
+          sale_starts_at?: string | null
           show_remaining_below?: number | null
           signup_fee_cents?: number
           sort_order?: number
@@ -10428,6 +10437,15 @@ export type Database = {
         }
         Returns: Json
       }
+      booking_is_join_run: {
+        Args: {
+          p_member_id: string
+          p_membership_id: string
+          p_pay: Database["public"]["Enums"]["payment_source"]
+          p_studio_id: string
+        }
+        Returns: boolean
+      }
       brand_kit_current: { Args: { p_studio_id: string }; Returns: Json }
       brand_kit_defaults: { Args: { p_studio_id: string }; Returns: Json }
       brand_kit_defaults_run: { Args: { p_studio_id: string }; Returns: Json }
@@ -11835,6 +11853,10 @@ export type Database = {
         Args: { p_challenge_id: string; p_member_id?: string }
         Returns: Json
       }
+      join_coach_teaches_run: {
+        Args: { p_member_id: string; p_occurrence_id: string }
+        Returns: boolean
+      }
       late_cancel_returns: {
         Args: { p_booking_ids: string[]; p_studio_id: string }
         Returns: {
@@ -12477,6 +12499,10 @@ export type Database = {
         Args: { p_occurrence_id: string }
         Returns: boolean
       }
+      occurrence_member_paid_run: {
+        Args: { p_occurrence_id: string }
+        Returns: number
+      }
       occurrence_member_visible_run: {
         Args: { p_member_id?: string; p_occurrence_id: string }
         Returns: boolean
@@ -12624,6 +12650,7 @@ export type Database = {
         Returns: Json
       }
       plan_rescue_kind: { Args: { p_plan_id: string }; Returns: string }
+      plan_sale_refusal_run: { Args: { p_plan_id: string }; Returns: string }
       plan_seats: {
         Args: { p_studio_id: string }
         Returns: {
@@ -13285,6 +13312,10 @@ export type Database = {
         Returns: undefined
       }
       release_hold: { Args: { p_booking_id: string }; Returns: Json }
+      release_join_bookings_run: {
+        Args: { p_occurrence_id: string }
+        Returns: number
+      }
       release_provisional_seats_run: {
         Args: { p_occurrence_id: string }
         Returns: number
@@ -13506,6 +13537,7 @@ export type Database = {
           hold_until: string | null
           id: string
           is_demo: boolean
+          is_join: boolean
           is_late_cancel: boolean
           member_id: string
           membership_id: string | null

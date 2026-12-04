@@ -1,4 +1,5 @@
 import { planPrices } from "@/lib/plan-prices";
+import { isOnSale } from "@/lib/plan-sale";
 import { withPrice } from "@/lib/promo";
 import Link from "next/link";
 import { accentSolid } from "@/lib/accent-pair";
@@ -65,7 +66,7 @@ export default async function RosterPage({ params }: { params: { id: string } })
     // RLS, so the marker/buttons read through this instructor-scoped reader),
     // and the studio's sellable plans for the "Sold a plan at desk" sheet.
     supabase.rpc("instructor_roster_pay", { p_occurrence: params.id }),
-    supabase.from("membership_plans").select("id, name, price_cents")
+    supabase.from("membership_plans").select("id, name, price_cents, sale_starts_at, sale_ends_at")
       .eq("studio_id", ctx.studio_id).eq("visibility", "public").eq("status", "active")
       .order("price_cents"),
     // Decision 103 (i): the reservation chip per free first class seat.
@@ -79,7 +80,9 @@ export default async function RosterPage({ params }: { params: { id: string } })
   // Decision 24 (a): plans capped by the number ever sold read "Sold out".
   const { data: soldStates } = await supabase.rpc("plan_sold_states", { p_studio_id: ctx.studio_id });
   const soldOutIds = new Set((soldStates ?? []).filter((x) => x.sold_out).map((x) => x.plan_id));
-  const plans = ((planData ?? []) as DeskPlan[]).map((p) => ({ ...withPrice(p, prices), sold_out: soldOutIds.has(p.id) }));
+  const plans = ((planData ?? []) as (DeskPlan & { sale_starts_at: string | null; sale_ends_at: string | null })[])
+    .map(({ sale_starts_at, sale_ends_at, ...p }) => ({ ...withPrice(p, prices), sold_out: soldOutIds.has(p.id),
+      not_on_sale: !isOnSale({ sale_starts_at, sale_ends_at }) }));
   const pay = new Map<string, { member_id: string; payment_source: string; paid: boolean; due_cents: number | null }>(
     ((payData ?? []) as { booking_id: string; member_id: string; payment_source: string; paid: boolean; due_cents: number | null }[])
       .map((p) => [p.booking_id, p]),

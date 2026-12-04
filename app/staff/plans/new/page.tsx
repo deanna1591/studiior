@@ -71,7 +71,7 @@ export default async function NewPlan({
                 actions={<NavLink href="/plans/new">Start from a template instead</NavLink>}>
         <PlanForm privateTypes={((await privateTypesP).data ?? []) as { id: string; name: string; people: number }[]} draft={BLANK} classTypes={classTypes ?? []} currency={ctx.currency}
                   activeMemberships={0} mode="create"
-                seatCaps={seatCaps} taken={null} peakHours={peakHours} conversionOn={conversionOn} maxRoomCapacity={maxRoom} />
+                seatCaps={seatCaps} taken={null} peakHours={peakHours} conversionOn={conversionOn} maxRoomCapacity={maxRoom} timeZone={ctx.timeZone} />
       </AppShell>
     );
   }
@@ -140,7 +140,7 @@ export default async function NewPlan({
       </p>
       <PlanForm privateTypes={((await privateTypesP).data ?? []) as { id: string; name: string; people: number }[]} draft={draft} classTypes={classTypes ?? []} currency={ctx.currency}
                 activeMemberships={0} mode="create"
-                seatCaps={seatCaps} taken={null} peakHours={peakHours} conversionOn={conversionOn} maxRoomCapacity={maxRoom} />
+                seatCaps={seatCaps} taken={null} peakHours={peakHours} conversionOn={conversionOn} maxRoomCapacity={maxRoom} timeZone={ctx.timeZone} />
     </AppShell>
   );
 }

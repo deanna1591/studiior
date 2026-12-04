@@ -225,6 +225,7 @@ const MEMBER_LINKS = {
   class_reminder: [CLASS, "app/member/class/[id]/page.tsx"],
   class_cancelled: [CLASS, "app/member/book/page.tsx"],
   flex_booking_not_confirmed: [CLASS, "app/member/book/page.tsx"],
+  join_released: [CLASS, "app/member/book/page.tsx"],
   credit_expiry: [{ plan_name: "10 Class Pack" }, "app/member/account/page.tsx"],
   membership_expiring: [{ plan_name: "Monthly" }, "app/member/account/page.tsx"],
   plan_purchased: [{ plan_name: "Monthly" }, "app/member/account/page.tsx"],

@@ -318,22 +318,11 @@ drop policy "bookings_desk_write" on public."bookings";
 create policy "bookings_desk_write" on public."bookings" as permissive for all to public
   using (is_desk_up(studio_id))
   with check (is_desk_up(studio_id));
-drop policy "bookings_self_insert" on public."bookings";
-create policy "bookings_self_insert" on public."bookings" as permissive for insert to public
-  with check ((member_id IN ( SELECT members.id
-   FROM members
-  WHERE (members.user_id = auth.uid()))));
+-- bookings_self_insert and bookings_self_update are left out: Decision 133 (a)
+-- (migration 20260833930000) dropped them, so neither side has them.
 drop policy "bookings_self_read" on public."bookings";
 create policy "bookings_self_read" on public."bookings" as permissive for select to public
   using ((member_id IN ( SELECT members.id
-   FROM members
-  WHERE (members.user_id = auth.uid()))));
-drop policy "bookings_self_update" on public."bookings";
-create policy "bookings_self_update" on public."bookings" as permissive for update to public
-  using ((member_id IN ( SELECT members.id
-   FROM members
-  WHERE (members.user_id = auth.uid()))))
-  with check ((member_id IN ( SELECT members.id
    FROM members
   WHERE (members.user_id = auth.uid()))));
 drop policy "campaign_audiences_manager" on public."campaign_audiences";

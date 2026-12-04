@@ -14,6 +14,8 @@ export type ReorderPlan = {
   right: string;
   featured: boolean;
   badge: string | null;
+  /** Decision 132: "Starts 15 Dec", "Ends 15 Dec" or "Ended"; null with no window. */
+  saleChip?: string | null;
 };
 
 /**
@@ -126,6 +128,10 @@ export default function PlansReorder({ plans }: { plans: ReorderPlan[] }) {
                 {p.badge && (
                   <span className="shrink-0 rounded-sm px-1.5 py-px text-[11px] leading-4 text-ink"
                         style={{ background: "var(--accent-chip)" }}>{p.badge}</span>
+                )}
+                {p.saleChip && (
+                  <span data-testid="sale-chip"
+                        className="shrink-0 rounded-sm border border-line bg-paper px-1.5 py-px text-[11px] leading-4 text-ink-2">{p.saleChip}</span>
                 )}
               </div>
               <div className="truncate text-[12px] leading-4 text-ink-3">{p.meta}</div>

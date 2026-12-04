@@ -1,4 +1,5 @@
 import { accentSolid } from "@/lib/accent-pair";
+import { isOnSale } from "@/lib/plan-sale";
 import { SOLD_OUT_CHIP, SOLD_OUT_SENTENCE } from "@/lib/plan-sold";
 import Link from "next/link";
 import { memberScreen, membershipState } from "@/lib/member";
@@ -56,7 +57,7 @@ export default async function Plan({ searchParams }: { searchParams: { return?: 
       // (plans_member_read) already limits this to this studio's visibility=
       // 'public' plans — Permissions §9. Purchase is at the desk (Decision 16).
       supabase.from("membership_plans")
-        .select("id, name, description, type, price_cents, currency, credits, credits_per_period, validity_days, billing_interval, billing_interval_count, group_size, featured, badge, private_pack, private_session_type_id")
+        .select("id, name, description, type, price_cents, currency, credits, credits_per_period, validity_days, billing_interval, billing_interval_count, group_size, featured, badge, private_pack, private_session_type_id, sale_starts_at, sale_ends_at")
         .eq("visibility", "public").eq("status", "active").order("featured", { ascending: false }).order("sort_order"),
       // Decision 24: which public plans are full. A row only for a capped plan
       // at a seat-caps studio; absent means uncapped or the switch is off.
@@ -112,7 +113,8 @@ export default async function Plan({ searchParams }: { searchParams: { return?: 
   // DB (xendit_begin_purchase) refuses it too, so this is presentation only.
   const introActive = ((introWin as { active?: boolean } | null)?.active) === true;
   const hideExclusivePlan = !!introCfg?.intro_offer_exclusive && !!introCfg?.intro_offer_plan_id && !introActive;
-  const shownCatalogue = (catalogue ?? []).filter(
+  // Decision 132: a plan outside its sale window is not offered.
+  const shownCatalogue = (catalogue ?? []).filter((p) => isOnSale(p)).filter(
     (p) => !(hideExclusivePlan && p.id === introCfg!.intro_offer_plan_id));
   const unbookedGroup = (unbookedGroupRes as unknown as {
     id: string; group_size: number; membership_plans: { name: string } | null } | null);

@@ -1,0 +1,11 @@
+export type SaleWindow = { sale_starts_at?: string | null; sale_ends_at?: string | null };
+export type SaleState = "before" | "on" | "after";
+export const NOT_ON_SALE_TAG: string;
+export const ENDED_SENTENCE: string;
+export function saleState(plan: SaleWindow | null | undefined, now?: number | string | Date): SaleState;
+export function isOnSale(plan: SaleWindow | null | undefined, now?: number | string | Date): boolean;
+export function saleDate(iso: string, timeZone: string, now?: number | string | Date): string;
+export function saleChip(plan: SaleWindow, timeZone: string, now?: number | string | Date): string | null;
+export function saleRefusal(plan: SaleWindow, timeZone: string, timeFormat?: "24h" | "12h", now?: number | string | Date): string | null;
+export function localInputToIso(value: string | null | undefined, timeZone: string): string | null;
+export function isoToLocalInput(iso: string | null | undefined, timeZone: string): string;

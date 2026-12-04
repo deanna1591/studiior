@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { saleRefusal } from "@/lib/plan-sale";
 import type { Metadata } from "next";
 import { getMemberContext } from "@/lib/auth";
 import { memberScreen } from "@/lib/member";
@@ -27,6 +28,7 @@ type Plan = {
   price_cents: number; currency: string; credits: number | null;
   validity_days: number | null; visibility: string; status: string;
   credits_per_period: number | null; billing_interval: string | null;
+  sale_starts_at: string | null; sale_ends_at: string | null;
 };
 
 /** Reads the plan under the member's own RLS (plans_member_read = this studio,
@@ -35,7 +37,7 @@ type Plan = {
 async function readPlan(supabase: ReturnType<typeof createClient>, planId: string): Promise<Plan | null> {
   if (!UUID.test(planId)) return null;
   const { data } = await supabase.from("membership_plans")
-    .select("id, name, description, type, price_cents, currency, credits, validity_days, visibility, status, credits_per_period, billing_interval")
+    .select("id, name, description, type, price_cents, currency, credits, validity_days, visibility, status, credits_per_period, billing_interval, sale_starts_at, sale_ends_at")
     .eq("id", planId).maybeSingle();
   return (data as Plan | null) ?? null;
 }
@@ -98,6 +100,20 @@ export default async function Buy({ params, searchParams }: { params: { plan: st
     // then Xendit. Decision 57's sign-in requirement for this page is lifted.
     const studio = await buyStudio();
     const p = studio?.plans.find((x) => x.id === params.plan) ?? null;
+    // Decision 132: a plan outside its sale window says why, instead of a buy button.
+    const off = studio?.offSale.find((x) => x.id === params.plan) ?? null;
+    if (studio && !p && off?.sale_line) {
+      return (
+        <BuyFrame studio={studio} title={off.name}>
+          <section className="m-card p-5 text-center" data-testid="sale-line">
+            <p className="m-body text-ink">{off.sale_line}</p>
+            <p className="m-sub mt-1 text-ink-2">
+              <Link href="/buy" className="text-ink underline underline-offset-4">See all plans</Link>
+            </p>
+          </section>
+        </BuyFrame>
+      );
+    }
     if (!studio || !p) {
       return (
         <BuyFrame studio={studio} title="Plans">
@@ -174,6 +190,21 @@ export default async function Buy({ params, searchParams }: { params: { plan: st
   );
 
   if (!plan || !isBuyable(plan)) return unavailable;
+
+  // Decision 132: outside the sale window the plan says why, instead of a buy button.
+  const saleLine = saleRefusal(plan, ctx.timeZone, ctx.timeFormat);
+  if (saleLine) {
+    return (
+      <Frame>
+        <div className="m-card p-5 text-center" data-testid="sale-line">
+          <p className="m-body text-ink">{saleLine}</p>
+          <p className="m-sub mt-1 text-ink-2">
+            <Link href="/account/plan" className="text-lime-text underline underline-offset-4">See the plans</Link>.
+          </p>
+        </div>
+      </Frame>
+    );
+  }
 
   if (!settings.xenditEnabled) {
     return (

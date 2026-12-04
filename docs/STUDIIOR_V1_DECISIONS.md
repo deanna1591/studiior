@@ -1365,6 +1365,109 @@ Today (STEP 0, 2 Dec):
 
 ---
 
+## 133 (a) — Members cannot write booking rows directly (amendment, recorded 4 Dec 2026)
+
+Found while building Decision 133. A signed-in member can insert a booking row straight into any class and update any column of their own bookings, through two RLS policies (bookings_self_insert and bookings_self_update) that check only whose booking it is. This skips every rule in book_class: capacity, payment, the waiver, the booking window, and now the coach join rule.
+
+- **0. Today.**
+  - Proved locally and rolled back: as a seeded member, one update set a late-cancelled booking's payment source to comp and cleared its late flag (1 row), and one insert put a comp booking into a future class with no seat check (1 row).
+  - Hosted has the same two policies. The app never writes bookings directly: every member write goes through SECURITY DEFINER functions (book_class, cancel_booking, move_booking, respond_to_offer, the checkout and free class paths), which do not need these policies.
+  - This is the "RLS decides which rows, never which columns" rule from migration 035, on bookings.
+- **1. The change.**
+  - Drop bookings_self_insert and bookings_self_update. Members keep bookings_self_read. Staff keep bookings_desk_write.
+  - Nothing a member sees changes.
+- **2. Tests.**
+  - A member's direct insert and direct update of a booking change nothing (an insert is refused; an update affects 0 rows).
+  - Booking, cancelling, moving, waitlist offers and checkout still work for a member, which the existing suites already cover.
+- **Said out loud.**
+  - This is a security fix found during Step 25, not part of the brief. Deanna gave the Go to ship it in the same migration as Decisions 132 and 133 (4 Dec 2026).
+  - After the build, a read-only audit of hosted bookings since 1 Nov looks for rows that look directly written: comp bookings with no function trail, and status changes with no audit or cancellation record. It reports the count and the members involved and changes nothing.
+
+**Status:** built in Step 25 with Decisions 132 and 133, migration 381 (`20260833930000`). No new function, no new anon surface. **Amends:** migration 001 §16 (the bookings policies), Decision 133. Deanna, 4 Dec 2026.
+
+---
+
+## 133 — Coaches join a class, never lead it (recorded 4 Dec 2026)
+
+A coach who books a class as a member is there to fill a mat next to paying members, not to make a class run. Their booking can join a class members have already booked; it never confirms a class, never makes it run and never adds to anyone's pay.
+
+- **0. Today.**
+  - Reform has 11 active coaches. 5 of their logins also have a member row (Deanna, Illiana, Joseph, Kai, Rhon), all leads with no plan ever. No active coach has ever booked a class as a member.
+  - The Complimentary Team plan is recurring, free, staff only, with 3 live holders: Deanna's second login, Karla (manager) and Allyza. None of them is a coach. None of their 17 bookings is booked or attended today.
+  - A coach booking as a member today counts like any member: toward the flex minimum, the confirm, the heads at the cut-off and pay heads.
+- **1. What a join booking is.**
+  - A booking the member makes themselves (Book, checkout, the waitlist, a move, and a free first class) is a join booking when, at the moment it is made, either the login is an active coach at this studio (an active studio_staff row with an active instructor), or the booking is paid with the Complimentary Team plan (a staff-only plan with price 0, matched by plan, not by name).
+  - It is stamped on the booking when it is made (bookings.is_join) and never re-derived, so a coach who leaves later does not change old bookings.
+  - Staff adding a coach to any class from the roster, the desk or a walk-in is not a join booking. That path is unchanged and counts as it does today.
+  - A coach account booking a free first class follows the same rule: it needs one paid non-coach booking in the class and never counts (Deanna, 4 Dec 2026).
+- **2. When a coach may join.**
+  - Only when the class already has at least one paid booking by a member that is not itself a join booking. Paid means the same as for the flex minimum: booked or attended, not an unpaid drop-in (81 (b)) and not a checkout hold (88 (e)).
+  - Refused otherwise with "Coaches can join a class once a member has booked it."
+  - A coach cannot join a class they teach: "You're teaching this class."
+  - It never takes the last seat while a paying member is on the waitlist: refused with "This class is full." A join booking on the waitlist is offered a seat only when no other kind of booking is waiting.
+- **3. What it never counts toward.**
+  - The flex minimum, the reached-minimum latch and its chips ("{n} more to go" counts paying members only), the held-open confirm (129), the heads at the cut-off and the heads at the start, seats used and pay heads (75 (l)), the core-class rescue and the flex rescue.
+  - It still takes a seat: it counts toward capacity and "spots left" like any booking.
+- **4. When the last paying member leaves.**
+  - If, before the class starts, the class has join bookings and no paid non-join booking left (a cancel, a move, a checkout hold expiring, staff removing the member), every join booking on it is cancelled at once with no penalty: the credit or plan use is returned as for a studio cancellation, nothing is owed, no late cancel and no strike.
+  - The person gets a short email, "The {time} class no longer has members booked, so your spot was released.", signed "Thank you!" then "RPC Studio", with its push twin.
+  - The class itself follows its own rules from there (flex cut-off, held open, core).
+- **5. Tests.**
+  - Refused on an empty class and on a class with only an unpaid drop-in or a checkout hold; allowed with one paid member.
+  - Not counted in the flex minimum, the chip, the held-open confirm, the heads at the cut-off, the start heads or pay.
+  - Released, with no penalty and one email, when the last paying member cancels.
+  - The waitlist wins the last seat. A coach's own class is refused. The Complimentary Team plan makes a join booking for a non-coach. A staff roster add of a coach counts as today.
+- **Said out loud.**
+  - The brief gave one refusal sentence. Its own class and the last seat needed their own words, so "You're teaching this class." and the existing "This class is full." are proposed.
+  - "Paid booking" uses the flex minimum's rule, so an unpaid drop-in or a 30-minute checkout hold does not open a class to coaches.
+  - The brief does not say what happens to a coach's paid drop-in when it is released. It is returned the way a studio cancellation returns it.
+  - The release email goes to team members only, so it signs off "Thank you!" then "RPC Studio", as coach emails do.
+  - Every place that counts paid seats for the minimum, the confirm, the cut-off or pay is re-issued byte-faithfully with the join bookings left out (about fifteen functions: evaluate_commitment, snapshot_start_headcount, occurrence_paid_count_run, member_flex_states, tg_flex_reached_minimum, flex_pending, class_seats_used_run, instructor_roster_pay, schedule_range, dashboard_today_classes and the rescue and late-flex readers). The website embed reads chips from the server, so it needs no re-paste.
+
+**Status:** built in Step 25, migration 381 (`20260833930000`), with Decision 132: bookings.is_join, the join check in the member booking paths, the release on the last paid cancel, one email template with its push entry, and the counters re-issued byte-faithfully with their _run twins kept. No new anon surface. No store build. **Amends:** Decision 21 (f), 75 (l), 81 (b), 129. **Reuses:** Decision 88 (e), Decision 128. Deanna, 4 Dec 2026.
+
+---
+
+## 132 — A plan can have a sale window (recorded 4 Dec 2026)
+
+A plan can be put on sale from a date and taken off sale at a date, without anyone remembering to change its Visibility at midnight.
+
+- **0. Today.**
+  - A plan is on sale online when it is active and its Visibility is public. Members read plans through RLS (public, or a plan they hold); xendit_begin_purchase, plan_buy_begin and sell_plan_at_desk each check active and public, and refuse with "that plan is not on sale".
+  - The plan pages (/buy, /buy/{plan}, My plan, checkout) are rendered fresh on every request. No cache holds plan data: the public schedule cache and the calendar feed cache carry classes only.
+- **1. The fields.**
+  - Two optional columns on membership_plans: sale_starts_at and sale_ends_at (timestamptz, either or both blank; when both are set the end is after the start).
+  - Settings, Plans, next to Visibility and Maximum sold: "On sale from" and "On sale until", date and time in the studio's time zone. Blank means no limit on that side.
+- **2. Outside the window.**
+  - The plan is treated as hidden everywhere a member or a guest can buy: My plan, /buy, /buy/{plan} (which reads "This offer has ended." or "This offer starts {date}." instead of a buy button), the checkout options (88 (d)) and a plan change offered to a member (124).
+  - Every purchase path refuses a purchase that starts outside the window with "This offer has ended." or "This offer starts {date}.": xendit_begin_purchase, plan_buy_begin and a code checkout.
+  - Inside the window the plan follows Visibility as today. A staff-only plan stays staff only.
+  - Staff can still sell it. The staff "Record a payment" plan list and the desk sell sheet show it with a "Not on sale" tag.
+- **3. What the window never touches.**
+  - Memberships already bought stay valid and renew, freeze and pause as normal, whatever the window says.
+  - A 30-minute checkout hold that began inside the window completes when it is paid, even if the window ends during the hold (88 (e)). The check is made when the purchase begins, never again at payment.
+  - A plan change a member chose inside the window happens at their period end even if the window has closed by then.
+  - Promo codes, sale prices and gift cards keep their own dates.
+- **4. The plans list.**
+  - One chip per plan in Settings, Plans: "Starts {date}" before the start, "Ends {date}" while on sale with an end date, "Ended" after the end. No chip when there is no window or only a start that has passed.
+  - {date} is day and month ("15 Dec"), with the year when it is not this year. The refusal sentence adds the time in the studio's clock format ("This offer starts 15 Dec at 9:00 AM.").
+- **5. Caches.**
+  - Every plan read is live and compares with now(), so a plan appears and disappears at the exact minute with no job. Nothing is marked for rebuild because no cache holds plans, and no timed job is added to the minute sweep.
+  - If a cache that holds plans is added later, it marks the studio through the existing public_schedule_dirty rebuild at each boundary.
+- **6. Tests.**
+  - Hidden before the start and after the end, visible inside, for a member and for an anonymous /buy reader.
+  - Both refusal sentences from each purchase path. A hold begun inside the window still activates after the end.
+  - An existing membership on an ended plan renews and freezes. The staff list shows "Not on sale". The three chips. A read one minute either side of each boundary flips with no job run.
+- **Said out loud.**
+  - The brief's chips were "Starts {date}", "Ended {date}" and "Ended". "Ended {date}" reads wrongly for an end still to come, so this records "Ends {date}" while on sale with an end date. Deanna confirmed (4 Dec 2026).
+  - The brief asks for caches marked at each boundary. No cache holds plan data today, so there is nothing to mark and no timed job is needed; the boundary test checks the live flip instead. Deanna confirmed (4 Dec 2026).
+  - The desk sell sheet on a class roster (sell_plan_at_desk) is a staff path, so it is treated like "Record a payment": shown with the tag, still sellable.
+  - Decision 131 is reserved for the auto-renew build that follows (Deanna, 4 Dec 2026).
+
+**Status:** built in Step 25, migration 381 (`20260833930000`), with Decision 133: the two columns, studio_by_slug's plan list carrying the sale sentence, and the window check in each purchase path, re-issued byte-faithfully. The member read policy is unchanged, because the coach desk reads plans through it and must still see an off-sale plan with its tag; every member and guest buy list filters by the window in the app, and the purchase functions enforce it. No new anon surface (sixteen plus resend_webhook_inbox). The website embed is not touched. **Amends:** Decision 24 (a), 88 (d), 88 (e), 118, 124. **Reuses:** Decision 23 (renewals), Decision 117, Decision 120. Deanna, 4 Dec 2026.
+
+---
+
 ## 130 — "The app is here": a store banner on Home (recorded 3 Dec 2026)
 
 When a studio has a store app, members on the web are told about it at the top of Home and sent to the right store for their phone. Inside the native app nothing changes.

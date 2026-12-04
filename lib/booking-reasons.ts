@@ -34,6 +34,10 @@ export const REASONS: Record<string, string> = {
   future_limit_reached: "You have reached your limit of classes booked ahead.",
   class_type_not_in_plan: "Your plan does not cover that class type.",
   class_full: "That class is full and has no waitlist.",
+  // Decision 133: coaches join a class, never lead it.
+  coach_join_first: "Coaches can join a class once a member has booked it.",
+  coach_own_class: "You're teaching this class.",
+  join_last_seat: "This class is full.",
   waitlist_closed: "The waitlist has closed for that class.",
   // Decision 30 belt: an eligible member's first class is free — the UI routes
   // them to the free path, so this is only reached by a direct call.
@@ -110,6 +114,9 @@ export const RESERVE_REASONS: Record<string, string> = {
   flex_not_allowed: "Free classes are on core classes only here.",
   not_trial_class: "This class isn’t open to first-timers.",
   free_seats_full: "The free spots for this class are taken.",
+  // Decision 133: a coach's own free first class joins, never leads.
+  coach_join_first: "Coaches can join a class once a member has booked it.",
+  coach_own_class: "You're teaching this class.",
   peak_not_allowed: "Free classes aren’t available at peak times.",
   month_not_published: "That class isn’t open for booking yet.",
   fee_waived: "Your reservation fee is waived. Book the class without paying.",

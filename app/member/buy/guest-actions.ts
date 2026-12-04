@@ -55,6 +55,8 @@ export async function buyPlanAsGuest(_prev: GuestBuyState, fd: FormData): Promis
     const m = error?.message ?? "";
     const code = error?.code ?? "";
     if (code === "PT460") return { ok: false, message: m || "That code isn't valid." };
+    // Decision 132: outside the sale window, the database's own sentence.
+    if (code === "PT461") return { ok: false, message: m || "This offer has ended." };
     if (code === "PT410") return { ok: false, message: "This plan is sold out." };
     if (code === "PT404") return { ok: false, message: "That plan isn't on sale right now." };
     if (code === "PT429") return { ok: false, message: "Too many right now. Try again in a minute." };

@@ -66,6 +66,8 @@ export async function beginXenditCheckout(
   if (beginErr || !purchase) {
     const refused = codeRefusal(beginErr);
     if (refused) return { ok: false, message: refused };
+    // Decision 132: outside the sale window, the database's own sentence.
+    if (beginErr?.code === "PT461") return { ok: false, message: beginErr.message || "This offer has ended." };
     const m = beginErr?.message ?? "";
     // Decision 24 (a): the plan's cap on the number ever sold is reached.
     if (beginErr?.code === "PT410" || /sold out/.test(m)) return { ok: false, message: "This plan is sold out." };

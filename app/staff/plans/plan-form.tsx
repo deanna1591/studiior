@@ -41,6 +41,9 @@ export type PlanDraft = {
   max_active_members: number | null;
   /** Decision 24 (a): the most ever sold, null = no cap. */
   max_sold?: number | null;
+  /** Decision 132: the sale window as the form shows it ("2026-12-15T09:00", studio time), "" = none. */
+  sale_starts_local?: string;
+  sale_ends_local?: string;
   show_remaining_below: number | null;
   on_limit_reached: string;
   peak_allowance: number | null;
@@ -71,8 +74,10 @@ const num = (v: number | null | undefined) => (v === null || v === undefined ? "
 
 export default function PlanForm({
   draft, classTypes, currency, activeMemberships, mode, seatCaps, taken, peakHours, conversionOn, maxRoomCapacity,
-  privateTypes = [],
+  privateTypes = [], timeZone,
 }: {
+  /** Decision 132: the studio's zone, named under the sale window fields. */
+  timeZone?: string;
   /** Decision 116(d): the studio's private session types, by their own names. */
   privateTypes?: { id: string; name: string; people: number }[];
   draft: PlanDraft;
@@ -155,6 +160,22 @@ export default function PlanForm({
             ))}
           </select>
         </Field>
+        {/* Decision 132: the sale window. Outside it members and guests cannot buy;
+            staff still can, and memberships already bought are never affected. */}
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="On sale from">
+            <input name="sale_starts_at" type="datetime-local" defaultValue={draft.sale_starts_local ?? ""}
+                   className={inputClass} data-testid="sale-starts" />
+          </Field>
+          <Field label="On sale until">
+            <input name="sale_ends_at" type="datetime-local" defaultValue={draft.sale_ends_local ?? ""}
+                   className={inputClass} data-testid="sale-ends" />
+          </Field>
+        </div>
+        <p className="-mt-2 text-xs text-ink-3">
+          Optional{timeZone ? `, in studio time (${timeZone})` : ""}. Outside these dates members and guests can&apos;t buy
+          this plan; staff still can, and anyone who already has it keeps it.
+        </p>
       </Section>
 
       <Section title="Money" note={`All amounts in ${currency}, the studio's currency.`}>
