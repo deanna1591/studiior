@@ -472,6 +472,20 @@ export async function addWalkIn(
   return data as unknown as WalkInResult;
 }
 
+/** Decision 129 (a): reopen a late class that did not fill, with its walk-in. */
+export async function reopenForWalkIn(
+  occurrenceId: string, name: string, email: string, mobile: string,
+): Promise<WalkInResult> {
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("reopen_for_walk_in", {
+    p_occurrence: occurrenceId, p_name: name, p_email: email, p_mobile: mobile,
+  });
+  if (error) return { ok: false, reason: error.message };
+  revalidatePath(`/instructor/roster/${occurrenceId}`);
+  revalidatePath("/instructor/schedule");
+  return data as unknown as WalkInResult;
+}
+
 export type DeskResult = { ok: true } | { ok: false; reason: string };
 
 export async function recordDeskDropinPaid(

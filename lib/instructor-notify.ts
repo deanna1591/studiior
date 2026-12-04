@@ -42,6 +42,7 @@ const LABELS: Record<string, { title: string; action?: boolean }> = {
   instructor_daily_digest:        { title: "Your classes for the day", action: true },
   instructor_late_flex_on:        { title: "A late class is on" },
   instructor_late_flex_off:       { title: "A late class did not fill" },
+  instructor_late_flex_back_on:   { title: "A class is back on" },
   booking_cancelled_committed:    { title: "A member cancelled a class you are committed to" },
   commitment_digest:              { title: "Your teaching this term" },
 };

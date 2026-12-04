@@ -1479,6 +1479,43 @@ When a class runs, the flex classes straight after it with the same coach stay b
 
 ---
 
+## 129 (a) — A coach can reopen a class that did not fill, for a walk-in (amendment, recorded 4 Dec 2026)
+
+When a held-open flex class is cancelled for not filling and somebody walks in before it starts, its coach (or staff) can put it back on.
+
+- **0. Today.**
+  - A class held open under Decision 129 that has no paid booking at its final cut-off is cancelled as "minimum not met" (cancellation_cause unmet_minimum, held_open_until set), flex pay ₱0, and the coach gets "{time} did not fill; you are done after {time}." A follower whose anchor goes is cancelled the same way in the same pass.
+  - A cancelled class cannot take a walk-in: add_walk_in refuses anything not scheduled.
+- **1. Which classes, when, by whom.**
+  - Only a class cancelled under Decision 129: status cancelled, cause unmet_minimum, and held open before (held_open_until set). Any other cancelled class is refused.
+  - From the moment it was cancelled until its start time. For most that is from its final cut-off; for a follower cancelled with its chain it is from that earlier moment.
+  - By the class's own coach (the existing instructor scope: their class, today) or by staff, front desk and up. Anyone else is refused.
+- **2. Reopen for walk-in.**
+  - The coach's desk shows "Reopen for walk-in" on such a class. Staff get the same on the roster.
+  - One confirmation: "Reopen {time} for a walk-in? It runs as confirmed, and pay is counted at the start." It asks for the walk-in's name (email and mobile optional), as the desk walk-in already does.
+  - In one transaction: the class is restored to scheduled and committed (confirmed), and the walk-in is added through the existing walk-in path, which uses the person's plan credit if they have one, a comp first class if they qualify, and otherwise an unpaid drop-in to collect at the studio. If the walk-in is refused, nothing is reopened.
+  - Pay at the studio stays staff only for members (103 (p)); the coach's desk keeps the walk-in flow it already has.
+  - The chain after it is not revived. Each cancelled follower can be reopened on its own, in its own window.
+- **3. Pay.**
+  - Heads are counted at the class start, not at the cut-off: the cut-off count is cleared on reopening, so the existing greater-of (Decision 32) takes the start count. One walk-in pays ₱900 (1 to 2 pax), per the term sheet.
+- **4. The coach and the record.**
+  - The coach gets "{time} is back on, 1 pax" (the heads at reopening) by email and push, after the earlier "did not fill", once per reopening, signed "Thank you!" then "RPC Studio".
+  - An audit row records who reopened it, when, and the walk-in booking.
+  - The class reappears on the member Book list, the public schedule and the embed as a confirmed class through the existing cache bust. Members could book its other spots until the normal booking cut-off. The embed needs no re-paste.
+- **5. Tests.**
+  - Refused before the cancellation, after the start, for a class cancelled any other way, for another coach, and for a member; allowed for the class's coach and for front desk.
+  - After reopening: scheduled and committed, the walk-in booked, the cut-off count cleared, and pay at the start counts the walk-in (₱900 for one).
+  - The "back on" notice is queued once with its push twin, and the audit row is written.
+  - A follower stays cancelled when its anchor is reopened.
+
+**Said out loud.**
+- An unpaid drop-in walk-in is not counted at the start until it is paid (Decision 81 (b)), so the ₱900 applies when the walk-in uses plan credit, a comp first class, or has paid by the start. An unpaid one leaves the class at ₱0 until the desk collects.
+- Restoring a class as confirmed writes its pay record, which only owners, managers and the sweep may do. The reopen sets the Decision 116 private pay flag for that one update, so the coach or desk who reopens it does not need manager rights.
+
+**Status:** built in Step 23, 4 Dec 2026 (migration 380, `20260833920000`). One migration: a reopen function for the coach and staff, the "back on" template and its push entry, and the reopening stamp. No new anon surface. **Amends:** Decision 129 (part 3). **Reuses:** add_walk_in, Decision 32, Decision 103 (p), Decision 128. Deanna, 4 Dec 2026.
+
+---
+
 ## 128 — Push notifications for the native app (recorded 3 Dec 2026)
 
 Push is a second delivery channel beside email, for notifications the queue already sends. No new notification types, no marketing push. The same member preferences and the same per-studio template switches decide whether anything is sent, because push is written at the same moment as the email and only when the email is.
@@ -1560,6 +1597,37 @@ Push is a second delivery channel beside email, for notifications the queue alre
 
 ---
 
+## 128 (a) — Coaches get push too (amendment, recorded 4 Dec 2026)
+
+A coach inside the app is asked to turn on push the first time they open the coach side, and has the same switch members have. On the web nothing changes.
+
+- **0. Today.**
+  - The permission prompt is asked only after the account's first member booking, and the only switch is on member Profile. A coach-only account can reach neither, and a coach who is also a member has not been asked unless they booked a class.
+  - On hosted, none of Reform's 11 active coaches has a device token, so the Decision 129 notices reach coaches by email only.
+  - register_device_token already accepts an active staff row, so a coach's token registers once permission is given. The push bridge already runs on /instructor pages.
+- **1. Asking.**
+  - Inside the app, the first time a coach of this studio opens any /instructor page, a sheet asks: "Get a ping when a class is confirmed or your schedule changes", with Turn on and Not now. Turn on asks the system and registers this device.
+  - Not now is remembered on the device and the sheet asks again only after 30 days, on a later /instructor visit. It never asks while the switch is off, and never once the system says granted or denied.
+  - Android asks the same way (the system prompt on Android 13 and later).
+  - The member rule (after the first booking) is unchanged on member pages.
+- **2. The switch.**
+  - The coach's Me page (/instructor/me) gets the same "Push notifications" switch members have in Profile: on registers this device (asking the system first if needed), off revokes this device's token. In the shell only.
+  - Signing out from Me revokes this device's token first, as member sign-out does.
+- **3. What reaches the coach's phone.**
+  - The two Decision 129 notices ("{time} is on, {n} pax" and "{time} did not fill…") and the new "{time} is back on, 1 pax" from 129 (a), each opening /instructor/schedule. Email continues as today.
+  - The push follows the email: written only when the email row is written, same dedupe key plus ":push".
+- **4. Tests.**
+  - A node test of the coach ask rule: asks on the first /instructor visit in the shell; not on member pages; not after Not now within 30 days; again after; never with the switch off.
+  - A source test: Me renders the push switch, and the bridge's coach branch uses the one rule.
+  - SQL: my_push_state reports whether the caller is a coach of the studio; a coach-only account's token registers and the 129 notices write push rows for it.
+- **Said out loud.**
+  - There is no message from the studio to a coach today. Messages are between members and the studio, and "a member messaged the studio" goes to owner, manager and front desk, not coaches. The brief's line ended "or a message comes in"; Deanna chose "or your schedule changes" instead (4 Dec 2026).
+  - Only the 129 notices push. The other coach notices (cover, shift, assigned, cancelled, digest) stay email only, as Decision 128 listed.
+
+**Status:** built in Step 23, 4 Dec 2026 (migration 380, `20260833920000`). my_push_state re-issued byte-faithfully to add the coach flag. No new anon surface, no store build (the plugin and permission are in 1.1.0). **Amends:** Decision 128 (part 3). **Reuses:** Decision 127 (a) (the shell check). Deanna, 4 Dec 2026.
+
+---
+
 ## 127 — RPC Pilates Studio native app: one Capacitor shell per studio (recorded 2 Dec 2026)
 
 A native app for iPhone and Android that wraps the existing member app for one studio per build. The first build is Reform Collective, shown in the stores as "RPC Pilates Studio", bundle and package id app.studiior.reformcollective. The shell opens the hosted member app for that studio, so every web deploy reaches the app with no store release. Nothing changes for members on the web.
@@ -1628,6 +1696,42 @@ Inside RPC Pilates Studio, the native shell, the member app never suggests insta
   - After the deploy, Deanna opens the installed 1.1.0 and confirms there is no card. No new store build: the shell loads the hosted member app.
 
 **Status:** built in Step 20c, 3 Dec 2026. App only, no migration, no new anon surface (sixteen plus resend_webhook_inbox), no store build. The website embed is not touched. **Amends:** Decision 51 (the install card), Decision 127. Deanna, 3 Dec 2026.
+
+---
+
+## 127 (b) — Inside the app, a coach opens on the coach side (amendment, recorded 4 Dec 2026)
+
+Inside RPC Pilates Studio, the native shell, a cold start opens where the account belongs. On the web nothing changes.
+
+- **0. Today.**
+  - Every cold start opens the member app's Home ("/"); the shell does not remember where the account was last.
+  - A coach-only account (no member row at the studio) is sent from Home to /signup, which reads "Almost there" and offers one tap to attach the account as a member. On hosted, 6 of Reform's 11 active coaches are coach-only.
+  - An account that is both coach and member (5 of the 11) lands on member Home and reaches the coach side only through a link or /instructor/login.
+  - Sign-in on /instructor/login already lands on /instructor in the app. Tapped push and email links already open their own page.
+- **1. Knowing it is the shell, on the server.**
+  - The shell appends "StudiiorApp/1 ({slug})" to its user agent (Decision 127, already in 1.1.0). The server reads that to decide a cold start, the way the client already reads window.Capacitor.
+  - A browser or the installed PWA never matches, so everything below is shell only.
+- **2. Where the app opens.**
+  - The device remembers the last area used: a cookie set on this device only, "coach" when an /instructor page is shown and "member" when any other member app page is shown (not the sign-in, sign-up or install pages). It is not tied to the account and is not stored in the database.
+  - Opening "/" in the shell with "coach" remembered goes to /instructor (or /instructor/login when signed out).
+  - A coach-only account never sees the member /signup or "Almost there" screen in the shell: wherever the member app would send a signed-in account with no member row to /signup, the shell sends a coach of this studio to /instructor instead. This also covers a first start with nothing remembered yet, and a coach who signs in on the member sign-in page.
+  - An account that is both opens whichever area it used last. A member-only account opens member Home as today.
+  - Tapped push and email links still open their own page (the launcher hands the link over before "/" is ever loaded), and that page then becomes the remembered area.
+- **3. The switch.**
+  - For an account that is both coach and member, in the shell, the account page (/account) and the coach's Me page (/instructor/me) each show a two-way switch, "Member" and "Coach". One tap moves to the other side's home and remembers it.
+  - A coach-only or member-only account never sees the switch. On the web the switch does not appear.
+- **4. Tests.**
+  - A node test of the pure rule: area by path; in the shell, "/" with "coach" goes to /instructor, signed out to /instructor/login; with "member" or nothing it stays; outside the shell nothing changes.
+  - A node test: the shell user agent is recognised and a browser or PWA user agent is not.
+  - A source test: the no-member-row redirect checks the shell and the coach before /signup, and /signup does the same for a signed-in coach.
+  - A source test: the switch renders only for an account that is both and only in the shell.
+  - After the deploy, a hosted read-only check that a coach-only Reform account's cold start in the shell (the shell user agent, a "/" request) resolves to /instructor.
+- **Said out loud.**
+  - "Remembered on the device" is a cookie rather than localStorage, so the decision is made on the server before Home draws and nothing flashes. It is cleared with the app's data, like localStorage would be.
+  - A coach-only account with nothing remembered and no session still starts on the member sign-in page, which already has "Instructor? Sign in here". After that first coach sign-in, the device remembers "coach".
+  - No store build: the launcher still opens "/" and the server decides.
+
+**Status:** built in Step 23, 4 Dec 2026. App only, no migration for this part, no new anon surface, no store build. **Amends:** Decision 127. **Reuses:** Decision 127 (a) (the shell check), the instructor portal sign-in. Deanna, 4 Dec 2026.
 
 ---
 

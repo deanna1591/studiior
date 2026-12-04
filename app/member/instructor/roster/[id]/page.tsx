@@ -59,7 +59,7 @@ export default async function RosterPage({ params }: { params: { id: string } })
     supabase.from("studio_settings").select("cover_auto_accept_enabled")
       .eq("studio_id", ctx.studio_id).maybeSingle(),
     // FIX B: the class start instant, so cover is offered only before it starts.
-    supabase.from("class_occurrences").select("starts_at, attendance_finalised_at").eq("id", params.id).maybeSingle(),
+    supabase.from("class_occurrences").select("starts_at, attendance_finalised_at, cancellation_cause, held_open_until").eq("id", params.id).maybeSingle(),
     supabase.from("studios").select("contact_email, contact_phone, currency").eq("id", ctx.studio_id).maybeSingle(),
     // Decision 81a: per-booking pay state (an instructor is denied `payments` by
     // RLS, so the marker/buttons read through this instructor-scoped reader),
@@ -283,6 +283,13 @@ export default async function RosterPage({ params }: { params: { id: string } })
           <AddWalkIn occurrenceId={r.occurrence_id} currency={currency} tz={ctx.timezone} timeFormat={ctx.time_format} />
           <InstructorAddMember occurrenceId={r.occurrence_id} timeZone={ctx.timezone} timeFormat={ctx.time_format} />
         </div>
+      )}
+
+      {/* Decision 129 (a): a late class that did not fill, before it starts. */}
+      {r.status === "cancelled" && occRow?.cancellation_cause === "unmet_minimum" && occRow?.held_open_until
+        && occRow?.starts_at && new Date(occRow.starts_at).getTime() > Date.now() && (
+        <AddWalkIn occurrenceId={r.occurrence_id} currency={currency} tz={ctx.timezone} timeFormat={ctx.time_format}
+                   reopenAt={r.local_time} />
       )}
 
       {r.status === "scheduled" && (coverOpen ? (

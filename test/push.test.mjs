@@ -232,6 +232,7 @@ const MEMBER_LINKS = {
   push_test: [{}, "app/member/page.tsx"],
   instructor_late_flex_on: [{ occurrence_id: OCC }, "app/member/instructor/schedule/page.tsx"],
   instructor_late_flex_off: [{ occurrence_id: OCC }, "app/member/instructor/schedule/page.tsx"],
+  instructor_late_flex_back_on: [{ occurrence_id: OCC }, "app/member/instructor/schedule/page.tsx"],
 };
 
 test("every member push type opens its screen inside the app", () => {

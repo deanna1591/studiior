@@ -9,7 +9,7 @@
 
 import { nativeShell } from "@/lib/native-shell";
 
-export { shouldAsk, ASK_AGAIN_MS } from "@/lib/push-ask";
+export { shouldAsk, ASK_AGAIN_MS, shouldAskCoach, COACH_ASK_LINE } from "@/lib/push-ask";
 
 type Listener = { remove(): Promise<void> | void };
 export type PushPlugin = {
@@ -57,6 +57,7 @@ export async function appVersion(): Promise<string> {
 export const KEY_TOKEN = "studiior.push.token";
 export const KEY_OFF = "studiior.push.off";
 export const KEY_NOTNOW = "studiior.push.notnow";
+export const KEY_COACH_NOTNOW = "studiior.push.coachnotnow"; // Decision 128 (a)
 export function store(key: string, value: string | null) {
   try {
     if (value == null) localStorage.removeItem(key); else localStorage.setItem(key, value);

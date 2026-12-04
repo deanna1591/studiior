@@ -1644,6 +1644,7 @@ export type Database = {
           minimum_bookings: number | null
           name: string
           private_type_id: string | null
+          reopened_at: string | null
           replaces_occurrence_id: string | null
           room_id: string | null
           series_id: string | null
@@ -1705,6 +1706,7 @@ export type Database = {
           minimum_bookings?: number | null
           name: string
           private_type_id?: string | null
+          reopened_at?: string | null
           replaces_occurrence_id?: string | null
           room_id?: string | null
           series_id?: string | null
@@ -1766,6 +1768,7 @@ export type Database = {
           minimum_bookings?: number | null
           name?: string
           private_type_id?: string | null
+          reopened_at?: string | null
           replaces_occurrence_id?: string | null
           room_id?: string | null
           series_id?: string | null
@@ -11846,6 +11849,10 @@ export type Database = {
         Args: { p_occurrence_id: string }
         Returns: string
       }
+      late_flex_back_on_run: {
+        Args: { p_occurrence_id: string; p_reopen_key: string }
+        Returns: string
+      }
       late_flex_book_by_run: {
         Args: { p_occurrence_id: string }
         Returns: string
@@ -12740,6 +12747,7 @@ export type Database = {
           minimum_bookings: number | null
           name: string
           private_type_id: string | null
+          reopened_at: string | null
           replaces_occurrence_id: string | null
           room_id: string | null
           series_id: string | null
@@ -13320,6 +13328,15 @@ export type Database = {
       }
       reopen_availability_submission: {
         Args: { p_note?: string; p_submission_id: string }
+        Returns: Json
+      }
+      reopen_for_walk_in: {
+        Args: {
+          p_email: string
+          p_mobile: string
+          p_name: string
+          p_occurrence: string
+        }
         Returns: Json
       }
       reopen_studio: { Args: { p_closure_id: string }; Returns: Json }

@@ -3,6 +3,8 @@ import { memberFeeCents } from "@/lib/reservation-route";
 import { createClient } from "@/lib/supabase/server";
 import { signAvatar } from "@/lib/avatars";
 import { getMemberContext, currentUserId } from "@/lib/auth";
+import { noMemberTarget } from "@/lib/app-area";
+import { inShell, isCoachHere } from "@/lib/app-area-server";
 import type { PresetKey } from "@/lib/theme";
 import { planBreakdown, type BreakdownRow, type LivePlanRow } from "@/lib/plan-breakdown";
 
@@ -23,7 +25,11 @@ export async function memberScreen(opts: { deferAvatar?: boolean } = {}) {
     // Send them to /signup (the finish button attaches them); /login only when
     // there is genuinely no session.
     const uid = await currentUserId();
-    redirect(uid ? "/signup" : "/login");
+    if (!uid) redirect("/login");
+    // Decision 127 (b): inside the native shell a coach of this studio goes to the
+    // coach side, never to /signup's "Almost there". On the web, /signup as before.
+    const shell = inShell();
+    redirect(noMemberTarget({ shell, coach: shell && (await isCoachHere()) }));
   }
 
   const supabase = createClient();

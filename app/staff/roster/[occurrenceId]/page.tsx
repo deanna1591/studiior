@@ -23,6 +23,7 @@ import ToastHost from "@/components/staff/toast-host";
 import { formatMoney } from "@/lib/plans";
 import ReleasePay from "./release-pay";
 import RunAnyway from "./run-anyway";
+import ReopenWalkIn from "./reopen-walk-in";
 import { canForceCommit, forceCommitMinimum } from "@/lib/force-commit";
 import StaffAvatar from "@/components/staff-avatar";
 import { signAvatars } from "@/lib/avatars";
@@ -42,7 +43,7 @@ export default async function Roster({ params, searchParams }: { params: { occur
 
   const { data: occ } = await supabase
     .from("class_occurrences")
-    .select("id, name, starts_at, ends_at, class_type_id, capacity, booked_count, waitlist_count, status, staffing, instructor_id, assignment_requested_at, assignment_confirmed_at, flex, minimum_bookings, committed_at, guarantee_tier, held_open_until, booked_at_cutoff, hidden_from_members, unrecorded_resolved_at, unrecorded_resolved_by, attendance_finalised_at, unrecorded_resolved_choice, instructors!instructor_id(display_name), rooms(name)")
+    .select("id, name, starts_at, ends_at, class_type_id, capacity, booked_count, waitlist_count, status, staffing, instructor_id, assignment_requested_at, assignment_confirmed_at, flex, minimum_bookings, committed_at, guarantee_tier, held_open_until, booked_at_cutoff, cancellation_cause, hidden_from_members, unrecorded_resolved_at, unrecorded_resolved_by, attendance_finalised_at, unrecorded_resolved_choice, instructors!instructor_id(display_name), rooms(name)")
     .eq("id", params.occurrenceId)
     .maybeSingle();
   if (!occ) notFound();
@@ -341,6 +342,11 @@ export default async function Roster({ params, searchParams }: { params: { occur
 
       {/* Decision 22: make a below-minimum flex (or high-minimum core) class run.
           Once committed, the control is replaced by the confirmed-to-run line. */}
+      {/* Decision 129 (a): a late class that did not fill, before it starts. */}
+      {desk && occ.status === "cancelled" && occ.cancellation_cause === "unmet_minimum" && occ.held_open_until
+        && new Date(occ.starts_at).getTime() > Date.now() && (
+        <ReopenWalkIn occurrenceId={occ.id} time={fmtTime(occ.starts_at, ctx.timeZone, ctx.timeFormat)} />
+      )}
       {showRunAnyway && <RunAnyway occurrenceId={occ.id} minimum={runMinimum} />}
       {!showRunAnyway && forced && fcAfter && (
         <p className="mb-5 text-[13px] leading-[19px]" style={{ color: "var(--lime-text)" }}>

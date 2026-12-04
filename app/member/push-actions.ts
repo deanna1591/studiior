@@ -9,15 +9,16 @@ import { currentSlug } from "@/lib/tenant";
  * RPCs' own guards decide; a signed-out caller simply gets null/false back.
  */
 
-export type PushState = { studioId: string; bookings: number } | null;
+export type PushState = { studioId: string; bookings: number; coach: boolean } | null;
 
 export async function pushState(): Promise<PushState> {
   const slug = currentSlug();
   if (!slug) return null;
   const { data, error } = await createClient().rpc("my_push_state", { p_slug: slug });
   if (error || !data) return null;
-  const d = data as { studio_id?: string; bookings?: number };
-  return d.studio_id ? { studioId: d.studio_id, bookings: Number(d.bookings ?? 0) } : null;
+  const d = data as { studio_id?: string; bookings?: number; coach?: boolean };
+  // Decision 128 (a): coach is true for an active coach of this studio.
+  return d.studio_id ? { studioId: d.studio_id, bookings: Number(d.bookings ?? 0), coach: d.coach === true } : null;
 }
 
 export async function registerPushToken(platform: string, token: string, appVersion: string): Promise<boolean> {

@@ -310,6 +310,7 @@ function ClassRow({ c, confirmationsOn, guaranteesEnabled, flexEnabled }: {
   c: Klass; confirmationsOn: boolean; guaranteesEnabled: boolean; flexEnabled: boolean;
 }) {
   const off = c.status === "cancelled";
+  const unfilled = off && c.cancellation_cause === "unmet_minimum";
   // Decision 22 amendment: a core (or always-runs) class is tinted when the
   // studio runs guarantees. The ClassTag beside it already names the tier.
   const core = guaranteesEnabled && !off && (c.tier === "core" || c.tier === "always");
@@ -317,8 +318,10 @@ function ClassRow({ c, confirmationsOn, guaranteesEnabled, flexEnabled }: {
   return (
     <li className={`m-card px-3 py-2.5 ${off ? "opacity-70" : ""}`}
         style={core ? { background: "var(--accent-chip)" } : undefined}>
-      <Link href={off ? "#" : `/instructor/roster/${c.occurrence_id}`}
-            className={off ? "pointer-events-none block" : "block"}>
+      {/* Decision 129 (a): a class that did not fill stays tappable, so its coach
+          can reopen it for a walk-in from the roster (the roster decides the window). */}
+      <Link href={off && !unfilled ? "#" : `/instructor/roster/${c.occurrence_id}`}
+            className={off && !unfilled ? "pointer-events-none block" : "block"}>
         <div className="flex items-baseline gap-3">
           <span className="num shrink-0 text-[16px] font-semibold leading-5 text-ink">
             {c.local_start}

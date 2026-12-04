@@ -7,7 +7,7 @@ import Link from "next/link";
 import { formatMoney } from "@/lib/plans";
 import { saleAppliedLine, type PlanPrice } from "@/lib/promo";
 import { fmtClock } from "@/lib/time";
-import { addWalkIn, moveBookingHere, recordDeskDropinPaid, sellPlanAtDesk, deskMemberCredit,
+import { addWalkIn, reopenForWalkIn, moveBookingHere, recordDeskDropinPaid, sellPlanAtDesk, deskMemberCredit,
          type WalkInResult, type DeskResult } from "./actions";
 import { amountToCollect, creditToUse } from "@/lib/paid-line";
 
@@ -36,8 +36,11 @@ function Reason({ text }: { text: string }) {
 }
 
 // ---- Add walk-in -----------------------------------------------------------
-export function AddWalkIn({ occurrenceId, currency, tz, timeFormat }: {
+export function AddWalkIn({ occurrenceId, currency, tz, timeFormat, reopenAt }: {
   occurrenceId: string; currency: string; tz: string; timeFormat: "24h" | "12h";
+  /** Decision 129 (a): set (the class time) when this is a late class that did
+   *  not fill. The form then reopens it with the walk-in, after one confirmation. */
+  reopenAt?: string;
 }) {
   const router = useRouter();
   const [busy, start] = useTransition();
@@ -45,11 +48,16 @@ export function AddWalkIn({ occurrenceId, currency, tz, timeFormat }: {
   const [email, setEmail] = useState("");
   const [mobile, setMobile] = useState("");
   const [res, setRes] = useState<WalkInResult | null>(null);
+  const [confirming, setConfirming] = useState(false);
 
   function submit() {
     setRes(null);
+    if (reopenAt && !confirming) { setConfirming(true); return; }
     start(async () => {
-      const r = await addWalkIn(occurrenceId, name, email, mobile);
+      const r = reopenAt
+        ? await reopenForWalkIn(occurrenceId, name, email, mobile)
+        : await addWalkIn(occurrenceId, name, email, mobile);
+      setConfirming(false);
       setRes(r);
       if (r.ok) { setName(""); setEmail(""); setMobile(""); router.refresh(); }
     });
@@ -65,8 +73,12 @@ export function AddWalkIn({ occurrenceId, currency, tz, timeFormat }: {
   const field = "m-tap w-full rounded-xl border border-line-2 bg-surface px-3.5 text-[16px] text-ink outline-none";
   return (
     <div className="m-card mt-5 px-4 py-4">
-      <p className="text-[15px] font-semibold leading-5 text-ink">Add a walk-in</p>
-      <p className="m-sub mt-0.5 text-ink-3">Books them into this class and checks them in.</p>
+      <p className="text-[15px] font-semibold leading-5 text-ink">{reopenAt ? "Reopen for walk-in" : "Add a walk-in"}</p>
+      <p className="m-sub mt-0.5 text-ink-3">
+        {reopenAt
+          ? "This class did not fill. Somebody walked in? Put it back on with them in it."
+          : "Books them into this class and checks them in."}
+      </p>
       <div className="mt-3 space-y-2">
         <input className={field} placeholder="Name" value={name} onChange={(e) => setName(e.target.value)} />
         <input className={field} placeholder="Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
@@ -75,8 +87,15 @@ export function AddWalkIn({ occurrenceId, currency, tz, timeFormat }: {
       <button disabled={busy || !name || !email} onClick={submit}
               style={accentSolid()}
               className="m-action mt-3 w-full rounded-xl text-[15px] font-semibold disabled:opacity-60">
-        {busy ? "Adding…" : "Add"}
+        {busy ? (reopenAt ? "Reopening…" : "Adding…")
+              : reopenAt ? (confirming ? "Yes, reopen it" : "Reopen for walk-in") : "Add"}
       </button>
+      {reopenAt && confirming && !busy && (
+        <p className="mt-2 text-[13px] leading-5 text-ink" role="alert">
+          Reopen {reopenAt} for a walk-in? It runs as confirmed, and pay is counted at the start.{" "}
+          <button type="button" onClick={() => setConfirming(false)} className="underline underline-offset-4 text-ink-2">Cancel</button>
+        </p>
+      )}
 
       {res?.ok && (
         <p className="mt-2 text-[13px] leading-5 text-ink-2" role="status">

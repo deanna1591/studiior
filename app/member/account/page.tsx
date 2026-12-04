@@ -4,6 +4,7 @@ import { Icon } from "@/components/member/icons";
 import { memberScreen, membershipState } from "@/lib/member";
 import MemberShell from "@/components/member/shell";
 import { SignOut } from "@/components/member/sign-out";
+import AreaSwitch from "@/components/member/area-switch";
 import { formatMoney } from "@/lib/plans";
 import { PlanRows } from "@/components/member/classes-tile";
 import { studioToday } from "@/lib/tz";
@@ -73,6 +74,8 @@ export default async function Account() {
         <Avatar name={memberName || studioName} url={avatarUrl} size={56} />
         <span className="m-title text-ink">{memberName || "You"}</span>
       </div>
+      {/* Decision 127 (b): in the app, for an account that is also a coach. */}
+      <AreaSwitch current="member" />
 
       {/* The glance: plan and credits, the reason most people open Account. Tap
           through for the full plan. Absent (not empty) with no plan. */}

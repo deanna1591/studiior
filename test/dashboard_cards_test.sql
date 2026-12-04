@@ -49,8 +49,22 @@ returns text language sql immutable as $$
 $$;
 
 -- --- Fixtures ---------------------------------------------------------------
-insert into studios (id, name, slug, timezone, currency, status) values
-  ('86d586d5-0000-0000-0000-0000000000a1','Dash A','86d5-da','Europe/Prague','CZK','active');
+-- Step 23: a fixed studio clock. The cards read "today" in the studio's zone
+-- with the real now(), so a run near the zone's midnight could not place an
+-- ended and an upcoming class on the same day (the old Prague-midnight flake).
+-- The studio's zone is chosen at run time as the first of these whose local
+-- hour is 04:00 to 19:59 right now, Prague first, so the studio-local clock is
+-- always mid-day and the fixtures below always fit inside one day.
+create temp table t86_zone as
+  select z from unnest(array['Europe/Prague','Asia/Manila','America/New_York','Asia/Tokyo',
+                             'Pacific/Honolulu','America/Los_Angeles','UTC','Asia/Kolkata']) with ordinality u(z, i)
+   where extract(hour from now() at time zone z) between 4 and 19
+   order by i limit 1;
+do $$ begin
+  if not exists (select 1 from t86_zone) then raise exception 'BAD  no mid-day zone found for the fixed clock'; end if;
+end $$;
+insert into studios (id, name, slug, timezone, currency, status)
+  select '86d586d5-0000-0000-0000-0000000000a1','Dash A','86d5-da', z, 'CZK','active' from t86_zone;
 insert into studio_settings (studio_id, require_waiver, free_first_class_enabled, guest_passes_enabled, time_format)
   values ('86d586d5-0000-0000-0000-0000000000a1', false, true, true, '24h');
 insert into locations (id, studio_id, name, is_primary) values
@@ -116,12 +130,12 @@ insert into memberships (id, studio_id, member_id, plan_id, status, price_cents,
 -- it reads as "ended today" (starts today AND ends_at <= now()) the moment the
 -- clock is a couple of minutes into the Prague day. UPCOMING sits ahead of now()
 -- but inside today (ends_at > now(), starts today). A residual edge of ~2 min
--- after and ~5 min before Prague midnight is accepted: a class cannot be both
--- today and already-ended in the first minute of the day.
+-- after and ~5 min before midnight used to be accepted; since Step 23 the zone is
+-- chosen so the studio clock is mid-day (see t86_zone), and the edge never comes.
 do $$
 declare
-  d0 timestamptz := (date_trunc('day', now() at time zone 'Europe/Prague')) at time zone 'Europe/Prague';
-  d1 timestamptz := ((date_trunc('day', now() at time zone 'Europe/Prague')) + interval '1 day') at time zone 'Europe/Prague';
+  d0 timestamptz := (date_trunc('day', now() at time zone (select z from t86_zone))) at time zone (select z from t86_zone);
+  d1 timestamptz := ((date_trunc('day', now() at time zone (select z from t86_zone))) + interval '1 day') at time zone (select z from t86_zone);
   e_start timestamptz := d0 + interval '1 min';
   e_end   timestamptz := least(d0 + interval '51 min', greatest(now(), d0 + interval '2 min'));
   u_base  timestamptz := least(greatest(now() + interval '30 min', d0 + interval '3 min'), d1 - interval '25 min');
@@ -161,7 +175,7 @@ insert into bookings (id, studio_id, occurrence_id, member_id, status, payment_s
 -- place it in the future.
 insert into check_ins (studio_id, member_id, occurrence_id, booking_id, method, checked_in_at) values
   ('86d586d5-0000-0000-0000-0000000000a1','86d586d5-0000-0000-0000-00000000a011','86d586d5-0000-0000-0000-0000000cc001','86d586d5-0000-0000-0000-00000000b011','self',
-   least((date_trunc('day', now() at time zone 'Europe/Prague') + interval '20 min') at time zone 'Europe/Prague', now()));
+   least((date_trunc('day', now() at time zone (select z from t86_zone)) + interval '20 min') at time zone (select z from t86_zone), now()));
 
 -- Guest passes: MF free-first (not converted, booking UB), MG free-first
 -- (converted via the expired membership), MH host-brought (host = MA).

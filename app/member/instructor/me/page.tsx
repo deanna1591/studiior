@@ -2,6 +2,8 @@ import Link from "next/link";
 import { instructorScreen } from "@/lib/instructor";
 import InstructorShell from "@/components/instructor/shell";
 import { SignOut } from "@/components/member/sign-out";
+import AreaSwitch from "@/components/member/area-switch";
+import PushSwitch from "@/components/member/push-switch";
 import { CalendarFeedControl } from "@/components/member/calendar-feed";
 import { mintFeed, revokeFeed } from "@/lib/feed-actions";
 import PhotoUpload from "@/components/instructor/photo-upload";
@@ -112,6 +114,11 @@ export default async function MePage() {
           revoke: async () => { "use server"; return revokeFeed(ctx.studio_id, "instructor"); },
         }}
       />
+
+      {/* Decision 128 (a): the same push switch members have, in the app only. */}
+      <div className="mt-4"><PushSwitch /></div>
+      {/* Decision 127 (b): in the app, for an account that is also a member. */}
+      <AreaSwitch current="coach" />
 
       <div className="m-card mt-4 px-4 py-4">
         <p className="m-sub text-ink-3">Signed in as</p>

@@ -4,8 +4,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { accentSolid } from "@/lib/accent-pair";
 import {
-  pushPlugin, nativePlatform, appVersion, shouldAsk, openPushUrl, store, recall,
-  KEY_TOKEN, KEY_OFF, KEY_NOTNOW,
+  pushPlugin, nativePlatform, appVersion, shouldAsk, shouldAskCoach, openPushUrl, store, recall,
+  KEY_TOKEN, KEY_OFF, KEY_NOTNOW, KEY_COACH_NOTNOW, COACH_ASK_LINE,
 } from "@/lib/push-native";
 import { pushState, registerPushToken } from "@/app/member/push-actions";
 
@@ -20,7 +20,8 @@ import { pushState, registerPushToken } from "@/app/member/push-actions";
  */
 export default function PushBridge() {
   const pathname = usePathname();
-  const [ask, setAsk] = useState<{ bookings: number } | null>(null);
+  // Decision 128 (a): "coach" when asked on the coach side, else the member ask.
+  const [ask, setAsk] = useState<{ bookings: number; kind: "member" | "coach" } | null>(null);
   const ready = useRef(false);
 
   // Listeners once per page load. The tap listener is added first so a cold
@@ -54,7 +55,13 @@ export default function PushBridge() {
       return;
     }
     if (perm?.receive === "denied") { setAsk(null); return; }
-    setAsk(shouldAsk(state.bookings, Date.now(), recall(KEY_NOTNOW), off) ? { bookings: state.bookings } : null);
+    const path = window.location.pathname;
+    if (shouldAskCoach({ coach: state.coach, pathname: path, now: Date.now(), notNow: recall(KEY_COACH_NOTNOW), off })) {
+      setAsk({ bookings: state.bookings, kind: "coach" });
+      return;
+    }
+    setAsk(!path.startsWith("/instructor") && shouldAsk(state.bookings, Date.now(), recall(KEY_NOTNOW), off)
+      ? { bookings: state.bookings, kind: "member" } : null);
   }, []);
 
   useEffect(() => { void check(); }, [pathname, check]);
@@ -73,19 +80,20 @@ export default function PushBridge() {
     store(KEY_OFF, null);
     const p = await plugin.requestPermissions().catch(() => null);
     if (p?.receive === "granted") await plugin.register().catch(() => {});
-    else store(KEY_NOTNOW, JSON.stringify({ at: Date.now(), bookings: ask.bookings }));
+    else remember();
   };
-  const notNow = () => {
-    store(KEY_NOTNOW, JSON.stringify({ at: Date.now(), bookings: ask.bookings }));
-    setAsk(null);
-  };
+  const remember = () => store(ask.kind === "coach" ? KEY_COACH_NOTNOW : KEY_NOTNOW,
+    JSON.stringify({ at: Date.now(), bookings: ask.bookings }));
+  const notNow = () => { remember(); setAsk(null); };
 
   return (
     <div className="fixed inset-x-0 bottom-0 z-[60] px-3 pb-[max(12px,env(safe-area-inset-bottom))]"
          role="dialog" aria-label="Turn on notifications">
       <div className="m-card mx-auto max-w-md p-5 shadow-lg">
         <p className="m-body text-ink">
-          Turn on notifications so we can tell you when your class is confirmed, changed or about to start.
+          {ask.kind === "coach"
+            ? COACH_ASK_LINE
+            : "Turn on notifications so we can tell you when your class is confirmed, changed or about to start."}
         </p>
         <div className="mt-4 flex gap-2">
           <button type="button" onClick={notNow}

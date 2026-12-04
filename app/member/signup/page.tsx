@@ -4,6 +4,9 @@ import { currentSlug } from "@/lib/tenant";
 import { safeNext } from "@/lib/auth-redirect";
 import type { Database } from "@/lib/database.types";
 import SignupForm from "./form";
+import { redirect } from "next/navigation";
+import { noMemberTarget } from "@/lib/app-area";
+import { inShell, isCoachHere } from "@/lib/app-area-server";
 import FinishForm from "./finish";
 
 export const dynamic = "force-dynamic";
@@ -34,6 +37,11 @@ export default async function Signup({
 
   const supabase = createClient();
   const { data: { user } } = await supabase.auth.getUser();
+  // Decision 127 (b): inside the native shell a signed-in coach of this studio
+  // never sees "Almost there"; they go to the coach side. On the web, as before.
+  if (user && inShell() && noMemberTarget({ shell: true, coach: await isCoachHere() }) !== "/signup") {
+    redirect("/instructor");
+  }
 
   if (user) {
     return (

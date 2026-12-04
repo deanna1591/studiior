@@ -682,3 +682,23 @@ export async function releaseHold(
   revalidatePath("/roster/[occurrenceId]", "page");
   return { ok: true };
 }
+
+/**
+ * Decision 129 (a): reopen a late class that did not fill, with its walk-in, in
+ * one call. Front desk and up; the database re-checks the class and the window.
+ */
+export async function staffReopenForWalkIn(
+  occurrenceId: string, name: string, email: string, mobile: string,
+): Promise<{ ok: true; message: string } | { ok: false; message: string }> {
+  const ctx = await getStaffContext();
+  if (!ctx) return { ok: false, message: "You are not signed in." };
+  const { data, error } = await createClient().rpc("reopen_for_walk_in", {
+    p_occurrence: occurrenceId, p_name: name, p_email: email, p_mobile: mobile,
+  });
+  if (error) return { ok: false, message: error.message };
+  const r = data as { ok?: boolean; reason?: string; seat?: string } | null;
+  if (!r?.ok) return { ok: false, message: r?.reason ? r.reason.charAt(0).toUpperCase() + r.reason.slice(1) + "." : "Could not reopen it." };
+  revalidatePath(`/roster/${occurrenceId}`);
+  revalidatePath("/schedule");
+  return { ok: true, message: `Reopened with ${name.trim()} added${r.seat === "drop_in" ? " as a drop-in to collect at the desk" : r.seat === "plan" ? " on their plan" : r.seat === "free_first" ? " on a free first class" : ""}.` };
+}

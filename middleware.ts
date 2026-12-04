@@ -1,6 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createMiddlewareClient } from "@/lib/supabase/middleware";
 import { APP_HEADER, SLUG_HEADER, resolveHost } from "@/lib/tenant";
+import {
+  AREA_COOKIE, AREA_MAX_AGE, areaForPath, areaFromQuery, coldStartTarget, isShellUserAgent,
+} from "@/lib/app-area";
 
 /** Anon client with no cookie access at all — it cannot touch the session. */
 
@@ -50,10 +53,47 @@ export async function middleware(request: NextRequest) {
   // on hosted; see assertAsymmetricSigning() in lib/auth.ts for what happens if
   // that ever stops being true.
   const { supabase, response } = createMiddlewareClient(request);
-  await supabase.auth.getClaims();
+  const { data: claimData } = await supabase.auth.getClaims();
+
+  // Decision 127 (b): inside the native shell only, remember which side of the
+  // app this device last used and open there on a cold start. A browser or the
+  // PWA never matches the shell user agent, so nothing changes on the web.
+  // Only real GET page loads count: not server actions, not link prefetches.
+  const shell = app === "member" && isShellUserAgent(request.headers.get("user-agent"));
+  const page = request.method === "GET" && request.headers.get("next-router-prefetch") == null
+    && request.headers.get("purpose") !== "prefetch";
+  let areaToSet: "coach" | "member" | null = null;
+  if (shell && page) {
+    const path = request.nextUrl.pathname;
+    const asked = areaFromQuery(request.nextUrl.searchParams.get("area"));
+    if (asked) {
+      // The Member / Coach switch: remember it, then land on the clean URL.
+      const clean = request.nextUrl.clone();
+      clean.searchParams.delete("area");
+      const r = NextResponse.redirect(clean);
+      response.cookies.getAll().forEach((c) => r.cookies.set(c));
+      r.cookies.set(AREA_COOKIE, asked, { path: "/", maxAge: AREA_MAX_AGE, sameSite: "lax", secure: true });
+      return r;
+    }
+    const remembered = request.cookies.get(AREA_COOKIE)?.value ?? null;
+    const target = coldStartTarget({ path, shell, area: remembered, signedIn: !!claimData?.claims });
+    if (target) {
+      const to = request.nextUrl.clone();
+      to.pathname = target;
+      to.search = "";
+      const r = NextResponse.redirect(to);
+      response.cookies.getAll().forEach((c) => r.cookies.set(c));
+      return r;
+    }
+    const here = areaForPath(path);
+    if (here && here !== remembered) areaToSet = here;
+  }
 
   const rewritten = NextResponse.rewrite(url, { request: { headers: forwarded } });
   response.cookies.getAll().forEach((c) => rewritten.cookies.set(c));
+  if (areaToSet) {
+    rewritten.cookies.set(AREA_COOKIE, areaToSet, { path: "/", maxAge: AREA_MAX_AGE, sameSite: "lax", secure: true });
+  }
   return rewritten;
 }
 
