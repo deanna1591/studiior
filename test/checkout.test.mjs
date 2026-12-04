@@ -57,6 +57,7 @@ test("planHelpLine: each plan type reads from stored fields", () => {
   assert.equal(planHelpLine(mk("t", "trial", { credits: 1 })), "1 class");
   assert.equal(planHelpLine(mk("r", "recurring", { credits_per_period: 8, billing_interval: "month" })), "8 classes each period · one month, renew by hand");
   assert.equal(planHelpLine(mk("r", "recurring", { credits_per_period: null, billing_interval: "month" })), "Unlimited classes · one month, renew by hand");
+  assert.equal(planHelpLine(mk("r", "recurring", { credits_per_period: null, billing_interval: "month" }), { autoRenew: true }), "Unlimited classes · one month, renews automatically if saved");
   assert.equal(planHelpLine(null), "");
 });
 

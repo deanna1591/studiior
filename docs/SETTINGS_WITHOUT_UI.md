@@ -89,7 +89,7 @@ asks on.
 | `checkin_window_enforced` | true | CLAUDE.md calls this "the documented way off" for the §8 window. It is not documented anywhere a studio can reach. |
 | `waiver_text` | null | `waiver_signed_at` gates booking; the text nobody agreed to is blank. |
 
-## Correctly unreachable — 3
+## Correctly unreachable — 4
 
 Not settings. They should stay out of any screen.
 
@@ -98,3 +98,4 @@ Not settings. They should stay out of any screen.
 | `setup_progress` | derived state for the checklist |
 | `setup_optional_items` | which checklist items are optional; product config |
 | `checkin_secret` | the HMAC key behind the rotating check-in code. **Exposing it would let anybody forge a check-in.** |
+| `auto_renew_enabled_at` | Decision 131: stamped by a trigger when `auto_renew_enabled` turns on, so the existing-member invite goes only to plans bought before it. A record, not a choice. |

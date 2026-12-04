@@ -3,6 +3,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { decryptSecret } from "@/lib/integrations-crypto";
 import { getSession } from "@/lib/xendit";
+import { noteSavedToken } from "@/lib/xendit-checkout";
 
 type Supa = ReturnType<typeof createClient>;
 
@@ -69,6 +70,14 @@ export async function confirmWithXendit(id: string): Promise<string | null> {
     if (st !== "COMPLETED" && st !== "EXPIRED" && st !== "CANCELED" && st !== "CANCELLED") {
       await note("session_" + (st ? st.toLowerCase() : "unknown")); // still ACTIVE — nothing to apply
       return "pending";
+    }
+
+    // Decision 131: a session that saved a method carries its token. Store it
+    // (with brand and last four) BEFORE activation, so the new period starts
+    // with auto-renew on.
+    if (st === "COMPLETED") {
+      await noteSavedToken(supabase, secret, id, res.data.status,
+                           res.data.payment_token_id ?? res.data.latest_payment_token_id);
     }
 
     const { error: aErr } = await supabase.rpc("xendit_return_check_apply", {

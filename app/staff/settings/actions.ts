@@ -1365,3 +1365,41 @@ export async function applyFlexMinimum(_prev: PlainState, _fd: FormData): Promis
     message: `Set ${min} on ${r.classes_updated} future flex ${r.classes_updated === 1 ? "class" : "classes"} and ${r.series_updated} recurring ${r.series_updated === 1 ? "class" : "classes"}.`,
   };
 }
+
+/**
+ * Decision 131 part 2: "Renew recurring plans automatically". Charges are posted
+ * to the payment route signed with the studio's Decision 128 dispatch key, so
+ * turning it on also connects that key when the owner saves and none is set.
+ */
+export async function saveAutoRenew(_prev: PlainState, fd: FormData): Promise<PlainState> {
+  const ctx = await getStaffContext();
+  if (!ctx) return { ok: false, message: "You are not signed in." };
+  const on = String(fd.get("auto_renew_enabled") ?? "") === "on";
+  const supabase = createClient();
+  const { data, error } = await supabase.from("studio_settings")
+    .update({ auto_renew_enabled: on })
+    .eq("studio_id", ctx.studioId).select("studio_id");
+  if (error) return { ok: false, message: error.message };
+  if (!data?.length) return { ok: false, message: "Nothing was saved. Owners and managers only." };
+
+  let keyNote = "";
+  if (on) {
+    const { data: st } = await supabase.rpc("push_status", { p_studio_id: ctx.studioId });
+    if (!(st as { connected?: boolean } | null)?.connected) {
+      const { deriveDispatchKey } = await import("@/lib/push");
+      let key: string | null = null;
+      try { key = deriveDispatchKey(process.env.INTEGRATIONS_ENCRYPTION_KEY ?? "", ctx.studioId); } catch { key = null; }
+      const { error: kErr } = key
+        ? await supabase.rpc("set_push_dispatch_key", { p_studio_id: ctx.studioId, p_key_hex: key })
+        : { error: { code: "nokey" } };
+      if (kErr) keyNote = " The studio owner needs to save this once more to connect the payment route.";
+    }
+  }
+  revalidatePath("/settings/memberships");
+  return {
+    ok: true,
+    message: on
+      ? "Saved. Members on a recurring plan can save a card or Maya and renew automatically." + keyNote
+      : "Saved. Recurring plans renew by hand again. Saved methods are kept but not charged.",
+  };
+}

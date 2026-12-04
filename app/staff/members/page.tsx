@@ -47,7 +47,7 @@ const FILTERS: { key: string; label: string; countKey: string }[] = [
 export default async function Members({
   searchParams,
 }: {
-  searchParams: { q?: string; filter?: string; sort?: string };
+  searchParams: { q?: string; filter?: string; sort?: string; ar?: string };
 }) {
   const screen = await staffScreen("/members");
   if (screen.gate) return screen.gate;
@@ -58,7 +58,7 @@ export default async function Members({
   const sort = (searchParams.sort ?? "attention").toString();
 
   const { data } = await supabase.rpc("members_list", {
-    p_studio_id: ctx.studioId, p_search: q, p_filter: filter === "cancelling" ? "all" : filter, p_sort: sort, p_page: 1,
+    p_studio_id: ctx.studioId, p_search: q, p_filter: filter === "cancelling" || filter === "auto_renew" ? "all" : filter, p_sort: sort, p_page: 1,
   });
   // Decision 124: members who asked to stop, switch or freeze a plan.
   const { data: changeRows } = await supabase.rpc("staff_plan_changes", { p_studio_id: ctx.studioId });
@@ -66,6 +66,20 @@ export default async function Members({
     kind: string; on_date: string; reason: string | null; new_plan_name: string | null }[];
   const KIND_WORD: Record<string, string> = { cancelling: "Stops", switching: "Switches", frozen: "Frozen until", freeze_scheduled: "Freeze starts" };
   const { data: studioRow } = await supabase.from("studios").select("slug").eq("id", ctx.studioId).maybeSingle();
+  // Decision 131: the Auto-renew filter (on, off, failing), when the studio renews automatically.
+  const { data: arSet } = await supabase.from("studio_settings").select("auto_renew_enabled")
+    .eq("studio_id", ctx.studioId).maybeSingle();
+  const arEnabled = !!arSet?.auto_renew_enabled;
+  const arState = ["on", "off", "failing"].includes(String(searchParams.ar)) ? String(searchParams.ar) : "on";
+  const { data: arRows } = arEnabled
+    ? await supabase.rpc("staff_auto_renew_states", { p_studio_id: ctx.studioId })
+    : { data: [] as { member_id: string; state: string }[] };
+  const arList = (arRows ?? []) as { member_id: string; state: string }[];
+  const arCount = (s: string) => arList.filter((r) => r.state === s).length;
+  const arIds = filter === "auto_renew" ? arList.filter((r) => r.state === arState).map((r) => r.member_id) : [];
+  const { data: arPeople } = arIds.length
+    ? await supabase.from("members").select("id, first_name, last_name").in("id", arIds).order("first_name")
+    : { data: [] as { id: string; first_name: string; last_name: string | null }[] };
   const exportSlug = studioRow?.slug ?? ctx.studioName;
   const res = (data ?? { rows: [], counts: {}, total: 0 }) as Result;
   const rows = res.rows ?? [];
@@ -131,11 +145,40 @@ export default async function Members({
               Cancelling and frozen
               <span className="num ml-1.5 opacity-60">{changes.length}</span>
             </Pill>
+            {arEnabled && (
+              <Pill href={href({ filter: "auto_renew" })} active={filter === "auto_renew"}>
+                Auto-renew
+                <span className="num ml-1.5 opacity-60">{arCount("on")}</span>
+              </Pill>
+            )}
           </PillRow>
         </div>
       }
     >
-      {filter === "cancelling" ? (
+      {filter === "auto_renew" ? (
+        <div className="space-y-3" data-testid="auto-renew-list">
+          <Segmented
+            options={(["on", "off", "failing"] as const).map((s) => ({
+              href: `/members?filter=auto_renew&ar=${s}`,
+              label: `${s === "on" ? "On" : s === "off" ? "Off" : "Failing"} ${arCount(s)}`,
+              active: arState === s,
+            }))}
+          />
+          {(arPeople ?? []).length === 0 ? (
+            <Empty>{arState === "failing" ? "No automatic renewals are failing." : arState === "on" ? "Nobody renews automatically yet." : "Everyone on a recurring plan renews automatically."}</Empty>
+          ) : (
+            <ul className="divide-y divide-line rounded-2xl border border-line bg-surface">
+              {(arPeople ?? []).map((m) => (
+                <li key={m.id} className="px-4 py-3">
+                  <Link href={`/members/${m.id}#membership`} className="text-[14px] font-medium leading-5 text-ink underline-offset-4 hover:underline">
+                    {`${m.first_name} ${m.last_name ?? ""}`.trim()}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      ) : filter === "cancelling" ? (
         changes.length === 0 ? (
           <Empty>Nobody has asked to stop, switch or freeze a plan.</Empty>
         ) : (

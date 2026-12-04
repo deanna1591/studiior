@@ -18,6 +18,8 @@ import { formatPhone } from "@/lib/phone";
 import { dayMonthParts, dayMonthLongParts, fmtTime } from "@/lib/time";
 import { studioToday } from "@/lib/dashboard";
 import MembershipActions from "./membership-actions-panel";
+import AutoRenewPanel from "@/components/staff/auto-renew-panel";
+import type { SavedMethod, StaffAutoRenewMembership } from "@/lib/auto-renew";
 import GrantComplimentary from "./grant-complimentary";
 import { StateChip } from "@/components/state-chip";
 import { TimelineList } from "./timeline";
@@ -101,7 +103,7 @@ export default async function MemberDetail({
     { data: activity }, { data: notes }, { data: goals }, { data: tags },
     { data: docs }, { data: standing }, { data: infractions },
     { data: guestPass }, { data: lastInvite },
-    { data: resvFees }, { data: resvCredits }, { data: livePlanRows },
+    { data: resvFees }, { data: resvCredits }, { data: livePlanRows }, { data: autoRenewRaw },
   ] = await Promise.all([
     supabase.from("memberships")
       .select("id, plan_id, status, price_cents, currency, starts_on, expires_on, renews_on, credits_remaining, auto_renew, freeze_start, freeze_end, freeze_by_member, complimentary, cancel_at_period_end, cancel_reason, switch_to_plan_id, membership_plans(name, type)")
@@ -156,6 +158,8 @@ export default async function MemberDetail({
       .eq("member_id", params.id).is("voided_at", null),
     // Decision 122: every live plan in book_class order, with the total.
     supabase.rpc("member_live_plans", { p_member_id: params.id }),
+    // Decision 131: saved method and auto-renew state (desk-up; refused for others).
+    desk ? supabase.rpc("staff_auto_renew", { p_member_id: params.id }) : Promise.resolve({ data: null }),
   ]);
 
   // Payments are the one thing on this screen decided here rather than by the
@@ -270,6 +274,9 @@ export default async function MemberDetail({
     .sort((a, b) => (posOf.get(a.id)?.position ?? 999) - (posOf.get(b.id)?.position ?? 999));
   const live = lives[0];
   const past = (memberships ?? []).filter((x) => !lives.some((l) => l.id === x.id));
+  // Decision 131: the auto-renew panel per recurring membership.
+  const autoRenew = (autoRenewRaw ?? null) as { enabled: boolean; method: SavedMethod; memberships: StaffAutoRenewMembership[] } | null;
+  const arOf = new Map((autoRenew?.enabled ? autoRenew.memberships : []).map((m) => [m.id, m]));
 
   const d = (iso: string) => {
     const { day, month } = dayMonthParts(iso, ctx.timeZone);
@@ -692,6 +699,9 @@ export default async function MemberDetail({
                         <div className="mt-1 text-[12px] leading-4 text-ink-3">
                           Online · one period at a time{live.renews_on && <> · ends {d(live.renews_on)}</>}
                         </div>
+                      )}
+                      {arOf.get(live.id) && (
+                        <AutoRenewPanel ms={arOf.get(live.id)!} method={autoRenew!.method} timeZone={ctx.timeZone} />
                       )}
                       <div className="mt-2 text-[13px] leading-[18px] text-ink">
                         {live.membership_plans?.type === "recurring" && live.credits_remaining === null

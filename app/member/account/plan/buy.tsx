@@ -7,6 +7,7 @@ import { useFormState, useFormStatus } from "react-dom";
 import { buyPlan, type BuyState } from "./actions";
 import CodeBox from "@/components/code-box";
 import { previewMemberCode } from "@/app/member/code-actions";
+import SaveMethodBox from "@/components/member/save-method-box";
 
 function BuyButton({ free = false }: { free?: boolean }) {
   const { pending } = useFormStatus();
@@ -23,7 +24,11 @@ function BuyButton({ free = false }: { free?: boolean }) {
 
 /** Decision 40: Buy a one-time plan online. On success we get the Xendit hosted
  *  checkout URL and navigate to it (full external navigation). */
-export default function BuyPlan({ planId, returnTo, currency = "PHP" }: { planId: string; returnTo?: string | null; currency?: string }) {
+export default function BuyPlan({ planId, returnTo, currency = "PHP", saveOption = false }: {
+  planId: string; returnTo?: string | null; currency?: string;
+  /** Decision 131: offer "Save this method and renew automatically" (recurring plans). */
+  saveOption?: boolean;
+}) {
   const [state, action] = useFormState<BuyState, FormData>(buyPlan, null);
   // Decision 120(a): a 100% code reads Complete; nothing opens Xendit.
   const [code, setCode] = useState<CodePreview | null>(null);
@@ -37,6 +42,7 @@ export default function BuyPlan({ planId, returnTo, currency = "PHP" }: { planId
       {returnTo && <input type="hidden" name="return" value={returnTo} />}
       <div className="flex flex-col items-end gap-2">
         <BuyButton free={code?.priceCents === 0} />
+        {saveOption && code?.priceCents !== 0 && <div className="w-full max-w-[280px]"><SaveMethodBox /></div>}
         {/* Decision 120: a discount code, checked at once; Buy carries it. */}
         <div className="w-full max-w-[280px] text-right">
           <CodeBox compact currency={currency} onChange={setCode}

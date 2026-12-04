@@ -452,6 +452,62 @@ export type Database = {
           },
         ]
       }
+      auto_renew_invites: {
+        Row: {
+          closed_at: string | null
+          created_at: string
+          emailed_at: string | null
+          member_id: string
+          reason: string
+          studio_id: string
+        }
+        Insert: {
+          closed_at?: string | null
+          created_at?: string
+          emailed_at?: string | null
+          member_id: string
+          reason?: string
+          studio_id: string
+        }
+        Update: {
+          closed_at?: string | null
+          created_at?: string
+          emailed_at?: string | null
+          member_id?: string
+          reason?: string
+          studio_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "auto_renew_invites_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "member_quick_view"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "auto_renew_invites_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "auto_renew_invites_studio_id_fkey"
+            columns: ["studio_id"]
+            isOneToOne: false
+            referencedRelation: "studio_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "auto_renew_invites_studio_id_fkey"
+            columns: ["studio_id"]
+            isOneToOne: false
+            referencedRelation: "studios"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       availability_submissions: {
         Row: {
           created_at: string
@@ -4953,6 +5009,83 @@ export type Database = {
           },
         ]
       }
+      member_payment_methods: {
+        Row: {
+          account_last4: string | null
+          brand: string | null
+          channel: string | null
+          created_at: string
+          id: string
+          last4: string | null
+          member_id: string
+          provider: string
+          removed_at: string | null
+          status: string
+          studio_id: string
+          token_id: string
+          updated_at: string
+        }
+        Insert: {
+          account_last4?: string | null
+          brand?: string | null
+          channel?: string | null
+          created_at?: string
+          id?: string
+          last4?: string | null
+          member_id: string
+          provider?: string
+          removed_at?: string | null
+          status?: string
+          studio_id: string
+          token_id: string
+          updated_at?: string
+        }
+        Update: {
+          account_last4?: string | null
+          brand?: string | null
+          channel?: string | null
+          created_at?: string
+          id?: string
+          last4?: string | null
+          member_id?: string
+          provider?: string
+          removed_at?: string | null
+          status?: string
+          studio_id?: string
+          token_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "member_payment_methods_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "member_quick_view"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "member_payment_methods_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "member_payment_methods_studio_id_fkey"
+            columns: ["studio_id"]
+            isOneToOne: false
+            referencedRelation: "studio_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "member_payment_methods_studio_id_fkey"
+            columns: ["studio_id"]
+            isOneToOne: false
+            referencedRelation: "studios"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       member_tag_assignments: {
         Row: {
           created_at: string
@@ -5600,10 +5733,16 @@ export type Database = {
           freeze_start: string | null
           id: string
           is_demo: boolean
+          last_charge_at: string | null
+          last_charge_note: string | null
+          last_charge_ok: boolean | null
           member_freeze_last_start: string | null
           member_id: string
           plan_id: string
           price_cents: number
+          renewal_attempts: number
+          renewal_blocked_at: string | null
+          renewal_failed_at: string | null
           renews_on: string | null
           rescue_free_class_pending: boolean
           rescue_shown_at: string | null
@@ -5639,10 +5778,16 @@ export type Database = {
           freeze_start?: string | null
           id?: string
           is_demo?: boolean
+          last_charge_at?: string | null
+          last_charge_note?: string | null
+          last_charge_ok?: boolean | null
           member_freeze_last_start?: string | null
           member_id: string
           plan_id: string
           price_cents: number
+          renewal_attempts?: number
+          renewal_blocked_at?: string | null
+          renewal_failed_at?: string | null
           renews_on?: string | null
           rescue_free_class_pending?: boolean
           rescue_shown_at?: string | null
@@ -5678,10 +5823,16 @@ export type Database = {
           freeze_start?: string | null
           id?: string
           is_demo?: boolean
+          last_charge_at?: string | null
+          last_charge_note?: string | null
+          last_charge_ok?: boolean | null
           member_freeze_last_start?: string | null
           member_id?: string
           plan_id?: string
           price_cents?: number
+          renewal_attempts?: number
+          renewal_blocked_at?: string | null
+          renewal_failed_at?: string | null
           renews_on?: string | null
           rescue_free_class_pending?: boolean
           rescue_shown_at?: string | null
@@ -8725,6 +8876,8 @@ export type Database = {
           assign_requires_availability: boolean
           assignment_confirmations: boolean
           auto_assign_open_classes: boolean
+          auto_renew_enabled: boolean
+          auto_renew_enabled_at: string | null
           availability_due_day: number
           availability_reminders_enabled: boolean
           booking_cutoff_minutes: number
@@ -8879,6 +9032,8 @@ export type Database = {
           assign_requires_availability?: boolean
           assignment_confirmations?: boolean
           auto_assign_open_classes?: boolean
+          auto_renew_enabled?: boolean
+          auto_renew_enabled_at?: string | null
           availability_due_day?: number
           availability_reminders_enabled?: boolean
           booking_cutoff_minutes?: number
@@ -9033,6 +9188,8 @@ export type Database = {
           assign_requires_availability?: boolean
           assignment_confirmations?: boolean
           auto_assign_open_classes?: boolean
+          auto_renew_enabled?: boolean
+          auto_renew_enabled_at?: string | null
           availability_due_day?: number
           availability_reminders_enabled?: boolean
           booking_cutoff_minutes?: number
@@ -9854,6 +10011,9 @@ export type Database = {
       xendit_purchases: {
         Row: {
           amount_cents: number
+          attempt: number | null
+          auto_membership_id: string | null
+          auto_period_end: string | null
           booking_id: string | null
           buyer_email: string | null
           buyer_name: string | null
@@ -9872,17 +10032,22 @@ export type Database = {
           guest_status: string | null
           hold_booking_id: string | null
           id: string
+          kind: string
           last_return_check_at: string | null
           last_return_check_result: string | null
           list_price_cents: number | null
           member_id: string | null
+          net_request_id: number | null
           payment_link_url: string | null
+          payment_method_id: string | null
+          payment_request_id: string | null
           payment_session_id: string | null
           plan_id: string | null
           private_occurrence_id: string | null
           product_order_id: string | null
           promotion_id: string | null
           renews_membership_id: string | null
+          save_method: boolean
           status: string
           studio_id: string
           updated_at: string
@@ -9890,6 +10055,9 @@ export type Database = {
         }
         Insert: {
           amount_cents: number
+          attempt?: number | null
+          auto_membership_id?: string | null
+          auto_period_end?: string | null
           booking_id?: string | null
           buyer_email?: string | null
           buyer_name?: string | null
@@ -9908,17 +10076,22 @@ export type Database = {
           guest_status?: string | null
           hold_booking_id?: string | null
           id?: string
+          kind?: string
           last_return_check_at?: string | null
           last_return_check_result?: string | null
           list_price_cents?: number | null
           member_id?: string | null
+          net_request_id?: number | null
           payment_link_url?: string | null
+          payment_method_id?: string | null
+          payment_request_id?: string | null
           payment_session_id?: string | null
           plan_id?: string | null
           private_occurrence_id?: string | null
           product_order_id?: string | null
           promotion_id?: string | null
           renews_membership_id?: string | null
+          save_method?: boolean
           status?: string
           studio_id: string
           updated_at?: string
@@ -9926,6 +10099,9 @@ export type Database = {
         }
         Update: {
           amount_cents?: number
+          attempt?: number | null
+          auto_membership_id?: string | null
+          auto_period_end?: string | null
           booking_id?: string | null
           buyer_email?: string | null
           buyer_name?: string | null
@@ -9944,23 +10120,35 @@ export type Database = {
           guest_status?: string | null
           hold_booking_id?: string | null
           id?: string
+          kind?: string
           last_return_check_at?: string | null
           last_return_check_result?: string | null
           list_price_cents?: number | null
           member_id?: string | null
+          net_request_id?: number | null
           payment_link_url?: string | null
+          payment_method_id?: string | null
+          payment_request_id?: string | null
           payment_session_id?: string | null
           plan_id?: string | null
           private_occurrence_id?: string | null
           product_order_id?: string | null
           promotion_id?: string | null
           renews_membership_id?: string | null
+          save_method?: boolean
           status?: string
           studio_id?: string
           updated_at?: string
           xendit_payment_id?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "xendit_purchases_auto_membership_id_fkey"
+            columns: ["auto_membership_id"]
+            isOneToOne: false
+            referencedRelation: "memberships"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "xendit_purchases_booking_id_fkey"
             columns: ["booking_id"]
@@ -10022,6 +10210,13 @@ export type Database = {
             columns: ["member_id"]
             isOneToOne: false
             referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "xendit_purchases_payment_method_id_fkey"
+            columns: ["payment_method_id"]
+            isOneToOne: false
+            referencedRelation: "member_payment_methods"
             referencedColumns: ["id"]
           },
           {
@@ -10347,6 +10542,38 @@ export type Database = {
       }
       auth_staff_studios: { Args: never; Returns: string[] }
       auto_assign_enabled: { Args: { p_studio_id: string }; Returns: boolean }
+      auto_renew_charge_run: {
+        Args: { p_membership_id: string; p_reason: string }
+        Returns: Json
+      }
+      auto_renew_due_date_run: {
+        Args: { p_membership_id: string }
+        Returns: string
+      }
+      auto_renew_failed_run: {
+        Args: { p_purchase_id: string; p_reason: string }
+        Returns: undefined
+      }
+      auto_renew_invite_close: {
+        Args: { p_studio_id: string }
+        Returns: undefined
+      }
+      auto_renew_managed_run: {
+        Args: { p_membership_id: string }
+        Returns: boolean
+      }
+      auto_renew_method_saved_run: {
+        Args: {
+          p_brand: string
+          p_channel: string
+          p_last4: string
+          p_purchase_id: string
+          p_token_id: string
+        }
+        Returns: string
+      }
+      auto_renew_reconcile_run: { Args: never; Returns: Json }
+      auto_renew_retry: { Args: { p_membership_id: string }; Returns: Json }
       availability_change_lines: {
         Args: { p_after: Json; p_before: Json }
         Returns: string[]
@@ -12360,6 +12587,7 @@ export type Database = {
         }
         Returns: Json
       }
+      my_auto_renew: { Args: { p_studio_id: string }; Returns: Json }
       my_desk_payments: {
         Args: never
         Returns: {
@@ -12550,6 +12778,19 @@ export type Database = {
       }
       pay_statement: {
         Args: { p_instructor_id: string; p_period_id: string }
+        Returns: Json
+      }
+      payment_method_begin: { Args: { p_studio_id: string }; Returns: string }
+      payment_method_remove: { Args: { p_studio_id: string }; Returns: Json }
+      payment_method_return_apply: {
+        Args: {
+          p_brand: string
+          p_channel: string
+          p_last4: string
+          p_purchase_id: string
+          p_session_status: string
+          p_token_id: string
+        }
         Returns: Json
       }
       peak_allowance_report: {
@@ -13477,6 +13718,19 @@ export type Database = {
       }
       retention_outcome_sweep: { Args: { p_now?: string }; Returns: number }
       retention_outcomes: { Args: { p_studio_id: string }; Returns: Json }
+      retention_payment_failed: {
+        Args: { p_studio_id: string }
+        Returns: {
+          attempts: number
+          blocked: boolean
+          failed_at: string
+          member_id: string
+          member_name: string
+          next_try: string
+          plan_name: string
+          reason: string
+        }[]
+      }
       retention_task_kind: { Args: { p_situation: string }; Returns: string }
       retention_unconverted_count: {
         Args: { p_studio_id: string }
@@ -13820,6 +14074,10 @@ export type Database = {
         }
         Returns: boolean
       }
+      set_auto_renew: {
+        Args: { p_membership_id: string; p_on: boolean }
+        Returns: Json
+      }
       set_availability_exception: {
         Args: {
           p_date: string
@@ -14041,6 +14299,20 @@ export type Database = {
         Args: { p_member_id: string; p_purchase_id: string }
         Returns: Json
       }
+      staff_auto_renew: { Args: { p_member_id: string }; Returns: Json }
+      staff_auto_renew_off: { Args: { p_membership_id: string }; Returns: Json }
+      staff_auto_renew_retry: {
+        Args: { p_membership_id: string }
+        Returns: Json
+      }
+      staff_auto_renew_states: {
+        Args: { p_studio_id: string }
+        Returns: {
+          member_id: string
+          state: string
+        }[]
+      }
+      staff_auto_renew_summary: { Args: { p_studio_id: string }; Returns: Json }
       staff_book_member: {
         Args: {
           p_member_id: string
@@ -14329,6 +14601,7 @@ export type Database = {
         Args: { p_occurrence_a: string; p_occurrence_b: string }
         Returns: Json
       }
+      sweep_auto_renew: { Args: never; Returns: Json }
       sweep_availability_reminders: { Args: never; Returns: Json }
       sweep_booked_count_reconcile: { Args: never; Returns: Json }
       sweep_challenges: { Args: never; Returns: Json }
@@ -14549,6 +14822,14 @@ export type Database = {
       xendit_fail_purchase_internal: {
         Args: { p_purchase_id: string; p_reason: string; p_status: string }
         Returns: undefined
+      }
+      xendit_note_token_run: {
+        Args: { p_data: Json; p_purchase_id: string }
+        Returns: undefined
+      }
+      xendit_purchase_set_save: {
+        Args: { p_on: boolean; p_purchase_id: string }
+        Returns: Json
       }
       xendit_recent_events: {
         Args: { p_studio_id: string }

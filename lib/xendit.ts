@@ -53,6 +53,12 @@ export type CreateSessionInput = {
   // the studio has not switched "Apple Pay verified" on, so Xendit never offers
   // an unverified Apple Pay (cards and e-wallets only).
   allowedChannels?: string[];
+  // Decision 131: "Save this method and renew automatically" was ticked. The
+  // session forces a save, so only methods that can be saved (cards, Maya) are
+  // offered, and a card is saved for merchant-initiated recurring charges.
+  saveMethod?: boolean;
+  // Decision 131: a SAVE session charges nothing; it only saves a card or Maya.
+  sessionType?: "PAY" | "SAVE";
   successUrl: string;
   cancelUrl: string;
 };
@@ -67,12 +73,26 @@ export type CreateSessionInput = {
  *  until the studio has Apple Pay enabled and verified for its host. */
 export const CHANNELS_WITHOUT_APPLE_PAY = ["CARDS", "GCASH", "PAYMAYA", "GRABPAY", "SHOPEEPAY"];
 
+/** Decision 131: the methods that can be saved and charged later. */
+export const SAVEABLE_CHANNELS = ["CARDS", "PAYMAYA"];
+
+/** Decision 131: a card is saved for merchant-initiated recurring charges.
+ *  Xendit requires recurring_configuration with RECURRING (proven in test mode,
+ *  4 Dec 2026: without it the session is a 400). */
+export const CARD_RECURRING = {
+  cards: {
+    card_on_file_type: "RECURRING",
+    recurring_configuration: { recurring_expiry: "2036-12-31", recurring_frequency: 30 },
+  },
+};
+
 export function buildSessionBody(input: CreateSessionInput): Record<string, unknown> {
+  const save = input.sessionType === "SAVE";
   const body: Record<string, unknown> = {
     reference_id: input.referenceId,
-    session_type: "PAY",
+    session_type: save ? "SAVE" : "PAY",
     mode: "PAYMENT_LINK",
-    amount: pesosFromCents(input.amountCents),
+    amount: save ? 0 : pesosFromCents(input.amountCents),
     currency: input.currency,
     country: input.country ?? "PH",
     success_return_url: input.successUrl,
@@ -83,6 +103,13 @@ export function buildSessionBody(input: CreateSessionInput): Record<string, unkn
   if (input.expiresAt) body.expires_at = input.expiresAt;
   if (input.allowedChannels && input.allowedChannels.length > 0) {
     body.allowed_payment_channels = input.allowedChannels;
+  }
+  if (save) {
+    body.allowed_payment_channels = SAVEABLE_CHANNELS;
+    body.channel_properties = CARD_RECURRING;
+  } else if (input.saveMethod) {
+    body.allow_save_payment_method = "FORCED";
+    body.channel_properties = CARD_RECURRING;
   }
 
   // An existing customer_id wins — a reference_id may create a customer only
@@ -158,6 +185,9 @@ export type SessionStatus = {
   reference_id?: string;
   amount?: number;
   currency?: string;
+  // Decision 131: present when the session saved a method.
+  payment_token_id?: string | null;
+  latest_payment_token_id?: string | null;
 };
 
 export function getSession(secretKey: string, sessionId: string) {
@@ -208,5 +238,82 @@ export function createRefund(secretKey: string, input: CreateRefundInput) {
     method: "POST",
     headers: { "api-version": "2024-11-11" },
     body: JSON.stringify(body),
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Decision 131: saved methods and automatic renewal charges (api 2024-11-11).
+// ---------------------------------------------------------------------------
+const V3 = { "api-version": "2024-11-11" };
+
+export type PaymentToken = {
+  payment_token_id: string;
+  channel_code?: string;
+  status?: string;
+  channel_properties?: { card_details?: { network?: string; masked_card_number?: string } };
+  [k: string]: unknown;
+};
+
+export function getPaymentToken(secretKey: string, tokenId: string) {
+  return call<PaymentToken>(secretKey, `/v3/payment_tokens/${encodeURIComponent(tokenId)}`, {
+    method: "GET", headers: V3,
+  });
+}
+
+export function cancelPaymentToken(secretKey: string, tokenId: string) {
+  return call<PaymentToken>(secretKey, `/v3/payment_tokens/${encodeURIComponent(tokenId)}/cancel`, {
+    method: "POST", headers: V3,
+  });
+}
+
+/** Brand and last four from a token, never more ("Visa", "4242"; "Maya"). */
+export function tokenDisplay(tok: PaymentToken | null | undefined): { channel: string; brand: string; last4: string } {
+  const channel = String(tok?.channel_code ?? "");
+  const card = tok?.channel_properties?.card_details;
+  const digits = String(card?.masked_card_number ?? "").replace(/\D/g, "");
+  const net = String(card?.network ?? "");
+  const brand = channel === "PAYMAYA" ? "Maya"
+    : net ? net.charAt(0).toUpperCase() + net.slice(1).toLowerCase() : channel === "CARDS" ? "Card" : channel;
+  return { channel, brand, last4: digits.slice(-4) };
+}
+
+export type ChargeInput = {
+  referenceId: string; // OUR purchase id (also the idempotency key)
+  tokenId: string;
+  channel?: string | null;
+  amountCents: number;
+  currency: string;
+  description?: string;
+};
+
+export function buildChargeBody(input: ChargeInput): Record<string, unknown> {
+  const body: Record<string, unknown> = {
+    reference_id: input.referenceId,
+    type: "PAY",
+    payment_token_id: input.tokenId,
+    country: "PH",
+    currency: input.currency,
+    request_amount: pesosFromCents(input.amountCents),
+    capture_method: "AUTOMATIC",
+    metadata: { purchase_id: input.referenceId, kind: "renewal" },
+  };
+  if (input.description) body.description = input.description;
+  if (input.channel !== "PAYMAYA") body.channel_properties = { card_on_file_type: "RECURRING" };
+  return body;
+}
+
+export type ChargeResult = {
+  payment_request_id: string;
+  status: string; // SUCCEEDED | FAILED | REQUIRES_ACTION | ACCEPTING_PAYMENTS | AUTHORIZED | CANCELED
+  payment_id?: string | null;
+  failure_code?: string | null;
+  latest_payment_id?: string | null;
+};
+
+export function createPaymentRequest(secretKey: string, input: ChargeInput) {
+  return call<ChargeResult>(secretKey, "/v3/payment_requests", {
+    method: "POST",
+    headers: { ...V3, "idempotency-key": input.referenceId },
+    body: JSON.stringify(buildChargeBody(input)),
   });
 }

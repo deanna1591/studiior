@@ -27,7 +27,7 @@ export default async function Checkout({ params }: { params: { occurrenceId: str
     await memberScreen();
   const occId = params.occurrenceId;
 
-  const [{ data: occ }, { data: covers }, { data: catalogue }, { count: activeGuests }, { data: introCfg }, { data: introWin }, { data: credits }, prices] =
+  const [{ data: occ }, { data: covers }, { data: catalogue }, { count: activeGuests }, { data: introCfg }, { data: introWin }, { data: credits }, prices, { data: autoRenew }] =
     await Promise.all([
       // RLS occ_member_read: a scheduled, visible class only — notFound otherwise,
       // the same answer the class page gives.
@@ -55,6 +55,8 @@ export default async function Checkout({ params }: { params: { occurrenceId: str
         .eq("member_id", ctx.memberId).is("voided_at", null),
       // Decision 117: every plan priced now, one call.
       planPrices(supabase, ctx.studioId),
+      // Decision 131: whether a recurring plan offers "Save this method".
+      supabase.rpc("my_auto_renew", { p_studio_id: ctx.studioId }),
     ]);
 
   if (!occ || occ.status !== "scheduled") notFound();
@@ -84,12 +86,13 @@ export default async function Checkout({ params }: { params: { occurrenceId: str
     introPlanId: introCfg?.intro_offer_plan_id ?? null,
     hideExclusiveIntro,
   });
+  const saveOption = (autoRenew as { checkout_save?: boolean } | null)?.checkout_save === true;
   const plans: CheckoutPlanRow[] = ordered.map((p) => {
     const pp = withPrice(p, prices);
     return {
       id: p.id, type: p.type, name: p.name,
       price_cents: pp.price_cents, list_cents: pp.list_cents, promo: pp.promo, currency: p.currency,
-      help: planHelpLine(p),
+      help: planHelpLine(p, { autoRenew: saveOption }),
     };
   });
 
@@ -120,6 +123,7 @@ export default async function Checkout({ params }: { params: { occurrenceId: str
         studioName={studioName}
         creditCents={settings.reservationCreditCents}
         creditSource={creditSource}
+        saveOption={saveOption}
       />
     </MemberShell>
   );

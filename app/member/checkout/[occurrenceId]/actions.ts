@@ -63,7 +63,7 @@ export async function checkoutPay(_prev: BuyState, fd: FormData): Promise<BuySta
 
   // Land back on the class after a successful purchase (the existing Pay-now
   // return behaviour), where apply_plan_to_unpaid will already have settled it.
-  return beginXenditCheckout(ctx, planId, `/class/${occId}`, code, hold);
+  return beginXenditCheckout(ctx, planId, `/class/${occId}`, code, hold, fd.get("save") === "1");
 }
 
 export type DeskState = { error: string } | { ok: true } | null;

@@ -5,6 +5,8 @@ import { AppShell, Denied } from "@/components/ui";
 import { growthProposals, growthMonday } from "@/lib/dashboard";
 import RetentionBoard, { type RetentionRow } from "./board";
 import GrowthSection from "./growth";
+import Link from "next/link";
+import { shortDate } from "@/lib/auto-renew";
 
 export const dynamic = "force-dynamic";
 
@@ -29,7 +31,7 @@ export default async function RetentionScreen() {
   }
 
   const [{ data }, { data: outcomesData }, { data: studio }, { data: aiSetting },
-         { data: bounced }, { data: failures }, growth] = await Promise.all([
+         { data: bounced }, { data: failures }, growth, { data: payFailedRaw }] = await Promise.all([
     supabase.rpc("retention_board", { p_studio_id: ctx.studioId }),
     supabase.rpc("retention_outcomes", { p_studio_id: ctx.studioId }),
     supabase.from("studios").select("name").eq("id", ctx.studioId).maybeSingle(),
@@ -39,7 +41,11 @@ export default async function RetentionScreen() {
     supabase.rpc("email_delivery_failures", { p_studio_id: ctx.studioId }),
     // Decision 106: the week's growth proposals (manager-up; applies are manager-up).
     manager ? growthProposals(supabase, ctx.studioId, growthMonday(ctx.timeZone)) : Promise.resolve(null),
+    // Decision 131: automatic renewals whose charge failed.
+    supabase.rpc("retention_payment_failed", { p_studio_id: ctx.studioId }),
   ]);
+  const payFailed = (payFailedRaw ?? []) as { member_id: string; member_name: string | null; plan_name: string;
+    attempts: number; blocked: boolean; reason: string | null; next_try: string | null; failed_at: string | null }[];
   const bouncedSet = new Set(((bounced ?? []) as { id: string }[]).map((b) => b.id));
   const failTotal = ((failures ?? []) as { n: number }[]).reduce((s, f) => s + (f.n ?? 0), 0);
   const failParts = ((failures ?? []) as { reason: string; n: number }[])
@@ -92,6 +98,30 @@ export default async function RetentionScreen() {
         </p>
       )}
       {manager && <GrowthSection payload={growth?.payload ?? null} />}
+      {/* Decision 131: a failed automatic renewal, with the reason and the next try. */}
+      {payFailed.length > 0 && (
+        <section className="s-card mb-6 p-5" data-testid="payment-failed">
+          <h2 className="s-head mb-1">Payment failed</h2>
+          <p className="mb-3 text-[12px] leading-4 text-ink-3">Automatic renewals that could not charge the saved method. Nothing is cancelled; the member can pay now or update their method.</p>
+          <ul className="divide-y divide-line">
+            {payFailed.map((r) => (
+              <li key={r.member_id + r.plan_name} className="flex items-start justify-between gap-3 py-2.5">
+                <span className="min-w-0">
+                  <Link href={`/members/${r.member_id}#membership`} className="block text-[14px] font-medium leading-5 text-ink underline-offset-4 hover:underline">
+                    {r.member_name ?? "Member"}
+                  </Link>
+                  <span className="block text-[12px] leading-4 text-ink-2">
+                    {r.plan_name} · {(r.reason ?? "declined").replace(/_/g, " ").toLowerCase()} · {r.attempts} of 3 tries
+                  </span>
+                </span>
+                <span className="shrink-0 text-right text-[12px] leading-4 text-ink-2">
+                  {r.blocked ? "Booking paused" : r.next_try ? <>Next try <span className="num text-ink">{shortDate(r.next_try)}</span></> : null}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <RetentionBoard rows={rows} studioId={ctx.studioId}
         studioName={studio?.name ?? "your studio"} aiDrafts={aiDrafts} outcomes={outcomes} />
     </AppShell>

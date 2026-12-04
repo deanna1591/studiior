@@ -17,7 +17,7 @@ export function checkoutPlanOrder<T extends CheckoutPlan>(
   opts?: { trialUsed?: boolean; introPlanId?: string | null; hideExclusiveIntro?: boolean },
 ): T[];
 
-export function planHelpLine(plan: CheckoutPlan | null | undefined): string;
+export function planHelpLine(plan: CheckoutPlan | null | undefined, opts?: { autoRenew?: boolean }): string;
 
 export function heldUntilLine(time: string | null | undefined): string;
 export const HOLDING_LABEL: string;

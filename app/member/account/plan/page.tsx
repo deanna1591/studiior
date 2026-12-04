@@ -17,6 +17,8 @@ import { sortPlans } from "@/lib/plan-order";
 import { dayMonthParts, addDays, dayStart } from "@/lib/time";
 import { safeNext } from "@/lib/auth-redirect";
 import BuyPlan from "./buy";
+import AutoRenewControl from "@/components/member/auto-renew-control";
+import type { MyAutoRenew } from "@/lib/auto-renew";
 import PlanChange, { KeepPlan, FreezeControls, type PlanChangeOptions, type SwitchPlan } from "@/components/member/plan-change";
 import { endsAsAskedLine, frozenLine, shortDay, longDay } from "@/lib/plan-change";
 
@@ -40,7 +42,7 @@ export default async function Plan({ searchParams }: { searchParams: { return?: 
   // the batch — it depended on nothing in it and was a needless extra wave,
   // exactly as /account already folds it in.
   const guestEnabled = settings.guestPassesEnabled;
-  const [{ live, recurring, breakdown }, { count: planCount }, { count: activeGuests }, { data: peak }, { data: freeElig }, { data: catalogue }, { data: seats }, { data: unbookedGroupRes }, { data: introCfg }, { data: introWin }, prices, { data: privateTypes }, { data: changeRaw }] =
+  const [{ live, recurring, breakdown }, { count: planCount }, { count: activeGuests }, { data: peak }, { data: freeElig }, { data: catalogue }, { data: seats }, { data: unbookedGroupRes }, { data: introCfg }, { data: introWin }, prices, { data: privateTypes }, { data: changeRaw }, { data: arRaw }] =
     await Promise.all([
       membershipState(supabase, ctx.memberId, studioToday(ctx.timeZone)),
       // Every plan ever held (any status), for the "you have had N plans" line.
@@ -79,7 +81,16 @@ export default async function Plan({ searchParams }: { searchParams: { return?: 
       supabase.rpc("private_session_types_for", { p_studio_id: ctx.studioId }),
       // Decision 124: what the change, cancel and freeze controls need.
       supabase.rpc("member_plan_change_options", { p_member_id: ctx.memberId }),
+      // Decision 131: the saved method and each recurring plan's auto-renew.
+      supabase.rpc("my_auto_renew", { p_studio_id: ctx.studioId }),
     ]);
+  const ar = (arRaw ?? null) as unknown as MyAutoRenew | null;
+  const arOn = !!ar?.enabled;
+  const arMs = arOn && recurring ? ar!.memberships.find((m) => m.id === recurring.id) ?? null : null;
+  // Decision 131: a plan renewing automatically and not failing needs no
+  // "Renew for another month" prompt; while failing it is the Pay now.
+  const autoRenewing = !!arMs && arMs.auto_renew && !!ar!.method && !arMs.failing && !arMs.blocked;
+  const saveOption = !!ar?.checkout_save;
   // Decision 66: a recurring membership can be renewed by hand online in its
   // last week, or while past-due inside Decision 4's grace (past_due IS the
   // in-grace state — the existing handling cancels it at grace end). Computed
@@ -103,7 +114,7 @@ export default async function Plan({ searchParams }: { searchParams: { return?: 
   const freezeScheduled = changeOn && !!change!.freeze.scheduled && !!change!.freeze.by_member;
   const todayIso = studioToday(ctx.timeZone);
   const renewable =
-    !!recurring && !cancelling && !switching && !frozenNow &&
+    !!recurring && !cancelling && !switching && !frozenNow && !autoRenewing &&
     settings.xenditEnabled &&
     (recurring.status === "past_due" ||
       (!!recurring.renews_on &&
@@ -165,7 +176,8 @@ export default async function Plan({ searchParams }: { searchParams: { return?: 
                 // Decision 66: recurring is sold one period at a time online —
                 // say the per-period allowance and that there is no auto-charge.
                 : [p.credits_per_period == null ? "Unlimited classes" : `${p.credits_per_period} classes each period`,
-                   `one ${p.billing_interval ?? "period"}, renew by hand`];
+                   // Decision 131: renews by itself once a method is saved.
+                   arOn ? `renews each ${p.billing_interval ?? "period"}` : `one ${p.billing_interval ?? "period"}, renew by hand`];
               return (
                 // Decision 74: a featured plan is highlighted with an accent
                 // border and its badge chip.
@@ -207,7 +219,7 @@ export default async function Plan({ searchParams }: { searchParams: { return?: 
                         This plan is full. Ask the studio.
                       </p>
                     ) : (
-                      <div className="mt-3 flex justify-end"><BuyPlan planId={p.id} returnTo={settleReturn} /></div>
+                      <div className="mt-3 flex justify-end"><BuyPlan planId={p.id} returnTo={settleReturn} saveOption={saveOption && p.type === "recurring"} /></div>
                     )
                   )}
                 </li>
@@ -287,7 +299,7 @@ export default async function Plan({ searchParams }: { searchParams: { return?: 
           <p className="text-[15px] font-semibold leading-5 text-ink">Your {change.ended_switch.plan_name} is ready</p>
           <p className="m-sub mt-1 text-ink-2">Your old plan ended on {shortDay(change.ended_switch.ended_on, todayIso)}, as you asked. Pay for your new plan to start it.</p>
           {settings.xenditEnabled && (
-            <div className="mt-3 flex justify-end"><BuyPlan planId={change.ended_switch.plan_id} returnTo={settleReturn} /></div>
+            <div className="mt-3 flex justify-end"><BuyPlan planId={change.ended_switch.plan_id} returnTo={settleReturn} saveOption={saveOption} /></div>
           )}
         </div>
       )}
@@ -328,7 +340,10 @@ export default async function Plan({ searchParams }: { searchParams: { return?: 
 
           {(!multiPlan || recurring) && (
           <div className="mt-4 border-t border-line pt-3">
-            {live.status === "past_due" ? (
+            {live.status === "past_due" && arMs?.blocked ? (
+              /* Decision 131: the auto-renew control below says why and offers Retry. */
+              null
+            ) : live.status === "past_due" ? (
               <p className="m-sub text-ink">Your membership was due for renewal{live.renews_on && <> on {d(live.renews_on)}</>}. You can still book for now. Have a word with the studio.</p>
             ) : frozenNow && change!.freeze.return ? (
               /* Decision 124 (3c): while frozen. */
@@ -362,7 +377,7 @@ export default async function Plan({ searchParams }: { searchParams: { return?: 
                 </p>
                 {/* Decision 124 (5): the renew prompt offers the new plan, from the day it starts. */}
                 {settings.xenditEnabled && change!.switch_to_plan_id && todayIso >= change!.renews_on && (
-                  <div className="mt-3 flex justify-end"><BuyPlan planId={change!.switch_to_plan_id} returnTo={settleReturn} /></div>
+                  <div className="mt-3 flex justify-end"><BuyPlan planId={change!.switch_to_plan_id} returnTo={settleReturn} saveOption={saveOption} /></div>
                 )}
                 <KeepPlan membershipId={change!.membership_id} action="undo_switch" />
               </div>
@@ -405,8 +420,13 @@ export default async function Plan({ searchParams }: { searchParams: { return?: 
                     );
                   })()}
                 </div>
-                <BuyPlan planId={recurring!.plan_id} returnTo={settleReturn} />
+                <BuyPlan planId={recurring!.plan_id} returnTo={settleReturn} saveOption={saveOption} />
               </div>
+            )}
+            {/* Decision 131: the Auto-renew switch, and Retry while charges fail. */}
+            {arMs && !live.complimentary && (
+              <AutoRenewControl ms={arMs} method={ar!.method}
+                                amount={arMs.amount_cents != null ? formatMoney(arMs.amount_cents, arMs.currency) : ""} />
             )}
             {freezeScheduled && change!.freeze.start && change!.freeze.return && (
               <FreezeControls membershipId={change!.membership_id} start={change!.freeze.start} ret={change!.freeze.return}

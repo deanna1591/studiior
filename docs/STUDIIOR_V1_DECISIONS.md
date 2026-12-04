@@ -1365,6 +1365,94 @@ Today (STEP 0, 2 Dec):
 
 ---
 
+## 131 — Recurring plans renew automatically from a saved card or Maya (recorded 4 Dec 2026)
+
+A member on a recurring plan saves a card or a Maya account once, and the plan renews itself at the end of each period. Nobody has to remember to pay, and nothing is cancelled because a charge failed.
+
+- **0. Today.**
+  - Recurring plans renew by hand, one period at a time (Decision 66). Every online purchase sets auto_renew false, no method is saved, and Xendit is called with a one-off PAY session.
+  - Decision 67 (a) deferred automatic renewal until the studio is on its own Xendit account. This decision builds it now, on the account in use, and says below what happens when the account moves.
+- **1. Methods.**
+  - Cards and Maya only. Both can be saved through a Xendit Payment Session and charged later with no member present (merchant initiated).
+  - GCash is not offered: Xendit lists it for one-off payments only. It stays a pay-now method at checkout and for "Pay now".
+  - Saving needs Cards and Maya activated for Tokenization/Recurring in the Xendit dashboard (Payment Channels, then Activate Payment Channels). Deanna checks this before the real test charge.
+- **2. Studio switch.**
+  - studio_settings.auto_renew_enabled, default off, registered, in Settings, Memberships as "Renew recurring plans automatically". The migration turns it on for Reform (by slug reformcollective), with one audit row.
+  - Off means everything stays as Decision 66: no save box, no Payment method section, no card on Home, no charges.
+  - The checkout box and the existing-member email and Home card wait until the studio has at least one saved method, which proves the Xendit account tokenises. At Reform, Deanna saves her own first. The Payment method section on Profile shows as soon as the switch is on.
+- **3. Checkout.**
+  - When a member buys or renews a recurring plan online, the checkout shows "Save this method and renew automatically", ticked. The member can untick it.
+  - Ticked, the Xendit session asks to save the method (allow_save_payment_method forced for that session). On success the payment token is stored and that membership's auto_renew is set true.
+  - If the member paid with GCash, nothing can be saved: the plan is bought for one period as today, and My plan shows "Add a payment method to renew automatically", which goes to Profile.
+  - Packs, drop-ins, intro offers, private packs, group plans, gift cards and the shop never show the box.
+  - A guest buying without an account (Decision 118) is not offered it. They can save a method from Profile once they set up their account.
+- **4. Profile, Payment method.**
+  - Shows the saved method as brand and last four ("Visa ending 4242", "Maya ending 1234"), never more.
+  - "Add a payment method" (when none) and "Replace" open a Xendit SAVE session, which charges nothing. Replacing removes the old token on Xendit once the new one is saved.
+  - "Remove" asks once ("Auto-renew will turn off. You'll renew by hand."), deletes the token on Xendit and turns auto-renew off on every membership.
+  - One saved method per member per studio.
+- **5. The Auto-renew switch.**
+  - On My plan, each recurring membership has an "Auto-renew" switch with "Renews {date} for {amount}" under it. It can only be on when a method is saved; with none, it reads "Add a payment method to renew automatically" and goes to Profile.
+  - Turning it off keeps the plan to the end of the period, then it renews by hand as in Decision 66.
+- **6. Renewal.**
+  - On the period end day, in studio time, the membership is charged from the saved method.
+  - The amount is the plan's price that day through plan_price_now_run: the list price, or the sale price while a promotion on the plan is running (117 (a)). Promo codes are never applied at renewal. A pending switch (124) charges the new plan's price.
+  - The charge is a Xendit payment request on the saved token, keyed by our purchase id so a repeat is never a second charge. Each attempt is one xendit_purchases row (kind renewal). On success, one payments row (source auto_renew, shown in Sales as "Auto-renew (Xendit)"), the period moves on through advance_membership_period_run exactly as a manual renewal (Decision 3 resets credits), and plan_purchased goes out exactly as a manual renewal sends it today (121), subject "Your {plan} is renewed".
+  - A plan whose sale window has ended (132) still renews. A plan archived by the studio still renews the members already on it.
+- **7. Reminder.**
+  - Three days before each renewal: "Renews {date} for {amount}", once per period, email and push.
+  - For an auto-renew membership this replaces the Decision 66 membership_expiring email (seven days, "Renew for another month"). A membership with auto-renew off keeps that email.
+- **8. A charge that fails.**
+  - Day 0 is the period end day. A failure on day 0 is retried on day 2 and day 5 (studio days). Each failure sends one warm email: "We could not charge your card for {plan}. Update your payment method or pay now and your classes carry on." with Update payment method and Pay now buttons.
+  - From day 0 to the third failure the membership stays active and the member books as normal.
+  - After the third failure the membership goes to past_due and booking is blocked until it is paid. Bookings already made stand (Decision 4). Nothing is cancelled: an auto-renew membership in past_due is not moved to expired by the Decision 4 grace.
+  - If it stays unpaid for 30 days after the third failure, it ends (expired) and one email goes out: "Your {plan} has ended". No charge is made then, and nothing else is cancelled: bookings already made stand.
+  - "Pay now" (the existing one-off checkout) or saving a new method and tapping "Retry" charges at once. Success clears past_due, starts the new period from the old end (never a gap, never a second membership) and stops the retries.
+  - The sweep runs hourly at 46 minutes past and charges only from 9:00 studio time, at most once a studio day per membership. A charge Xendit has not answered after 24 hours counts as failed. Retry (member) and Retry now (staff) try at once. No attempt starts while another on the same membership is still pending.
+- **9. Decision 124 stays.**
+  - Cancel at period end: no renewal charge, the plan ends on the date as today, the reminder is not sent.
+  - Switch: the next renewal charges and starts the new plan, then the old one ends, as 124 (5).
+  - Freeze: a frozen membership is never charged. The freeze already moves renews_on, so the renewal happens on the moved date after unfreeze. A charge never runs on a day the membership is frozen.
+- **10. Members already on a recurring plan.**
+  - Nothing changes in their current period.
+  - One email, "Switch on auto-renew so you never miss a class", with a link to Profile.
+  - A Home card with the same line that goes to Profile. It shows until a method is saved or the member closes it, and never again after either.
+  - Once a method is saved, auto-renew is on and starts at their next renewal.
+- **11. Staff.**
+  - Member page, Membership: the saved method (brand and last four only), auto-renew on or off, the next charge date and amount, and the last charge result ("Charged ₱4,500 on 25 Dec" or "Failed 27 Dec: card declined, next try 30 Dec"). Buttons "Retry now" (desk-up) and "Turn off auto-renew" (desk-up, audited). Staff never add or see a token.
+  - Members list: an "Auto-renew" filter (on, off, failing).
+  - A failed charge appears in the retention view (Decision 79) under a "Payment failed" section with the reason and the next try. It shows in the Morning Brief on day one, as Decision 4 says.
+  - Sales shows each automatic renewal with the source "Auto-renew (Xendit)".
+  - Settings, Memberships: the switch and a count of members with a saved method, on and failing (manager-up).
+- **12. Security.**
+  - Payment tokens and Xendit method ids live only on Xendit and in a server-only table, member_payment_methods. No client role can read it or write it, and RLS is on with no client policy.
+  - A member reads only their own brand and last four through an authenticated function (my_auto_renew), guarded by auth.uid() with coalesce. Every write goes through definer functions or the service role.
+  - No new anon surface: the anon list stays exactly sixteen plus resend_webhook_inbox. The save, charge, and token events arrive on the existing Xendit callback route and through xendit_webhook, verified the same way (the callback token hash checked in SQL before anything is stored), resolved from our own reference id, and idempotent on Xendit's event and payment ids so a replay changes nothing.
+  - The secret key stays decrypted only in the server runtime, as today. The database starts each charge by posting a batch signed with the studio's dispatch key (the Decision 128 key, already in Vault for Reform) to a server route, which decrypts the key, asks Xendit to charge, and answers per charge. The route refuses anything unsigned, stale or not marked as a charge.
+- **13. Moving to RPC's own Xendit account.**
+  - It is a settings change: the new keys are connected in Settings, Payments.
+  - Saved methods belong to the Xendit account that saved them and cannot be moved. When the keys change, every saved method for the studio is marked unusable, auto-renew turns off until a method is saved again (saving one turns it back on), and each affected member gets one email and the Home card asking them to add their method again. Until they do, their plan renews by hand.
+- **14. Tests.** Xendit calls are mocked in the suites.
+  - Checkout saves a method and sets auto-renew; unticked or GCash saves nothing.
+  - A renewal on the period end creates the new period and one payments row.
+  - Failure on day 0, 2 and 5, then past_due with booking blocked; existing bookings stand.
+  - A manual payment clears past_due; Retry after a new method charges at once.
+  - Cancel at period end prevents the charge; a frozen plan is skipped and renews after unfreeze; a switch applies at renewal.
+  - A member cannot read another member's method; nobody reads a token.
+  - A replayed webhook changes nothing.
+  - The existing-member card shows once and goes after a method is saved.
+  - One real end-to-end on hosted with Deanna's own card, charged once for a test renewal and refunded, under her written authorisation of 4 Dec 2026.
+- **Said out loud.**
+  - The brief listed GCash or Maya. Xendit's own documentation lists GCash for one-off payments only, so this records cards and Maya. Deanna confirmed (4 Dec 2026).
+  - Decision 67 (a) said to wait for RPC's own Xendit account. The brief builds it now on the current account, accepting that members re-link when the account moves (part 13).
+  - The brief did not name a studio switch. Decision 67 (a) called it a per-studio switch, so this records one, on for Reform, off for every other studio.
+  - Decision 4 gives a 7-day grace and then expiry. For an auto-renew membership the retry days 0 to 5 are the grace, then past_due with booking blocked, and it ends after 30 unpaid days with one "Your {plan} has ended" email. Deanna set the 30 days at the Go (4 Dec 2026). A membership renewed by hand keeps Decision 4 as it is.
+  - "A discount that was set to recur on the plan" is read as a promotion running on the plan on the renewal day (117 (a)), since that is the only discount a plan carries. Codes never apply at renewal.
+
+**Status:** built in Step 24, migration 382 (`20260833940000`). One migration: member_payment_methods, auto_renew_invites, the attempts as xendit_purchases rows (kind save or renewal), the switch, the save and charge paths through xendit_webhook, the daily renewal, retry and 30-day end sweep, the reminder, the templates, and the re-issues needed, byte-faithfully with their _run twins kept. No new anon surface. No store build. Not built yet: the Morning Brief line for a failed charge (part 11). **Amends:** Decision 4, 66, 67 (a), 121. **Reuses:** Decision 3, 40, 79, 88 (e), 111 (refund), 117 (a), 124, 132. Deanna, 4 Dec 2026.
+
+---
+
 ## 133 (a) — Members cannot write booking rows directly (amendment, recorded 4 Dec 2026)
 
 Found while building Decision 133. A signed-in member can insert a booking row straight into any class and update any column of their own bookings, through two RLS policies (bookings_self_insert and bookings_self_update) that check only whose booking it is. This skips every rule in book_class: capacity, payment, the waiver, the booking window, and now the coach join rule.

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
+import SaveMethodBox from "@/components/member/save-method-box";
 import { accentSolid } from "@/lib/accent-pair";
 import { useFormState, useFormStatus } from "react-dom";
 import Link from "next/link";
@@ -36,7 +37,7 @@ export type CheckoutPlanRow = {
 export default function CheckoutBody({
   occId, className, whenLabel, instructorFirst, costLine, covered,
   plans, guestAvailable, canInviteGuest, deskPayAvailable, payeeNoticeName, studioName,
-  creditCents, creditSource,
+  creditCents, creditSource, saveOption = false,
 }: {
   occId: string;
   className: string;
@@ -52,6 +53,8 @@ export default function CheckoutBody({
   studioName: string;
   creditCents: number;
   creditSource?: "gift" | "reservation" | "both";
+  /** Decision 131: the studio offers "Save this method and renew automatically". */
+  saveOption?: boolean;
 }) {
   // Decision 67(b): when online payments settle to an account under a different
   // legal name, say so before the member leaves for Xendit. Blank = no line.
@@ -250,6 +253,7 @@ export default function CheckoutBody({
                   <input type="hidden" name="occurrence_id" value={occId} />
                   <input type="hidden" name="plan_id" value={selected.id} />
                   {code?.code && <input type="hidden" name="code" value={code.code} />}
+                  {saveOption && selected.type === "recurring" && <div className="mb-3"><SaveMethodBox /></div>}
                   <PaySubmit amount={formatMoney(selected.price_cents, selected.currency)} />
                 </form>
                 {payState && !payState.ok && (

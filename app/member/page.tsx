@@ -18,6 +18,7 @@ import AnnounceStrip, { type StripItem } from "@/components/member/announce-stri
 import ClassButton from "@/components/member/class-button";
 import InstallCard from "@/components/member/install-card";
 import AppBanner from "@/components/member/app-banner";
+import AutoRenewInvite from "@/components/member/auto-renew-invite";
 import { appIconSrc, oldInstallCardShows } from "@/lib/app-banner";
 import GuestPlansWaiting from "@/components/member/guest-plans-waiting";
 import PhoneSheet from "@/components/member/phone-sheet";
@@ -59,7 +60,7 @@ export default async function MemberHome() {
   const [{ data: bookings }, { data: offers }, membership, { data: upcoming }, { data: monthCheckins },
          { data: challenges }, { data: meRow }, { count: guestPassCount }, { data: milestones }, { data: announcements },
          { data: waiver }, { data: pendingRows }, { data: installRow }, { data: shopItems },
-         { data: dupHolds }, { data: resHolds }, { data: flexRows }, { data: guestPlans }, { data: storeRow }] =
+         { data: dupHolds }, { data: resHolds }, { data: flexRows }, { data: guestPlans }, { data: storeRow }, { data: autoRenew }] =
     await Promise.all([
     supabase
       .from("bookings")
@@ -143,7 +144,10 @@ export default async function MemberHome() {
     // Decision 130: the studio's store links and banner name (studios_member_read).
     supabase.from("studios").select("slug, app_store_url, google_play_url, app_banner_name")
       .eq("id", ctx.studioId).maybeSingle(),
+    // Decision 131: the one "Switch on auto-renew" card, while it is open.
+    supabase.rpc("my_auto_renew", { p_studio_id: ctx.studioId }),
   ]);
+  const autoRenewInvite = (autoRenew as { invite_open?: boolean } | null)?.invite_open === true;
   const guest = (guestPlans ?? { waiting: [], ready: [] }) as {
     waiting: { purchase_id: string; plan_name: string }[];
     ready: { purchase_id: string; plan_name: string }[];
@@ -309,6 +313,7 @@ export default async function MemberHome() {
         </Link>
       ))}
       {guest.waiting.length > 0 && <GuestPlansWaiting names={guest.waiting.map((g) => g.plan_name)} />}
+      {autoRenewInvite && <AutoRenewInvite />}
       {/* Decision 110(a): a member holding gift credit is told, with a way to spend it. */}
       {settings.giftCreditCents > 0 && (
         <Link href="/account/plan" className="m-card m-press mb-4 flex items-center justify-between px-4 py-3">
