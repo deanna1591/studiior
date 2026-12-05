@@ -1958,7 +1958,7 @@ Every creator account has a creator side and a member side, and moves between th
   - The STEP 2 brief named a consumption trigger; part 5 replaces it with the rule in member_has_had_free, as answered.
   - The member app and the Webflow embed: nothing here touches public_schedule or the embed, so no re-paste. The side, the switch and the cold start are web pages and server redirects the store app loads: no native rebuild and no store build.
 
-**Status:** recorded 5 Dec 2026, waiting for Go. To build in Step 36. **Amends:** Decisions 134 (f) (parts 1, 2, 3 and 5: the prize shell, the route guard, the cold start and the card's audience), 134 (invite email and claim) and 127 (b) (the studiior_area cookie). Deanna, 5 Dec 2026.
+**Status:** Go given 5 Dec 2026, built in Step 36, migration 392 (`20260834040000`). Build notes: the existing-account line names the studio ("You already have an account with RPC Pilates Studio."), because one sentence serves every studio; signing in and the other neutral pages do not use up the cold start, so the first page after signing in still opens the creator side when an item is open; "Send me a test" fills {account_line} with the sign-in paragraph. **Amends:** Decisions 134 (f) (parts 1, 2, 3 and 5: the prize shell, the route guard, the cold start and the card's audience), 134 (invite email and claim) and 127 (b) (the studiior_area cookie). Deanna, 5 Dec 2026.
 
 ---
 
