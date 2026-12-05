@@ -21,7 +21,7 @@ export default async function PushBroadcastsScreen() {
   }
 
   const [{ data: studio }, { data: plans }, { data: audiences }, { data: history }, { data: first }] = await Promise.all([
-    supabase.from("studios").select("name, timezone").eq("id", ctx.studioId).maybeSingle(),
+    supabase.from("studios").select("name, timezone, slug").eq("id", ctx.studioId).maybeSingle(),
     supabase.from("membership_plans").select("id, name, visibility, status")
       .eq("studio_id", ctx.studioId).eq("status", "active").order("sort_order", { ascending: true }),
     supabase.from("campaign_audiences").select("id, name, status")
@@ -36,6 +36,7 @@ export default async function PushBroadcastsScreen() {
     <AppShell {...shell} title="Push">
       <PushScreen
         studioName={studio?.name ?? "Your studio"}
+        slug={studio?.slug ?? ""}
         timeZone={studio?.timezone ?? "UTC"}
         plans={allPlans}
         audiences={(audiences ?? []).map((a) => ({ id: a.id, name: a.name }))}

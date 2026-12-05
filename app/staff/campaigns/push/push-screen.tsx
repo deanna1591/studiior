@@ -7,6 +7,7 @@ import {
   AUDIENCES, LINKS, TITLE_MAX, BODY_MAX, QUIET_LINE, DAY_FULL_SENTENCE,
   countChars, validateBroadcast, statusLabel,
 } from "@/lib/push-broadcast";
+import { appIconSrc } from "@/lib/app-banner";
 import { previewBroadcast, sendBroadcast, cancelBroadcast, type Audience, type Preview } from "./actions";
 
 export type HistoryRow = {
@@ -33,9 +34,10 @@ function customPath(url: string, origin: string) {
 }
 
 export default function PushScreen({
-  studioName, timeZone, plans, audiences, history, initial,
+  studioName, slug, timeZone, plans, audiences, history, initial,
 }: {
   studioName: string;
+  slug: string;
   timeZone: string;
   plans: { id: string; name: string; onSale: boolean }[];
   audiences: { id: string; name: string }[];
@@ -219,7 +221,7 @@ export default function PushScreen({
 
       <aside className="lg:sticky lg:top-6 lg:self-start">
         <p className="mb-2 text-[12px] font-medium text-ink-3">Preview</p>
-        <Phone studioName={studioName} title={title.trim() || "Your title"} body={body.trim() || "Your message"} />
+        <Phone studioName={studioName} icon={iconFor(slug, origin)} title={title.trim() || "Your title"} body={body.trim() || "Your message"} />
       </aside>
 
       {confirm && preview && (
@@ -248,14 +250,27 @@ export default function PushScreen({
   );
 }
 
-function Phone({ studioName, title, body }: { studioName: string; title: string; body: string }) {
+// The studio's app icon, as the store banner shows it: the shipped store icon
+// when there is one, else the studio's generated icon from its member host
+// (the /icon route resolves the studio by host, so it cannot be read here).
+function iconFor(slug: string, origin: string) {
+  const src = appIconSrc(slug);
+  return src.startsWith("/icon/") ? (origin ? `${origin}${src}` : null) : src;
+}
+
+function Phone({ studioName, icon, title, body }: { studioName: string; icon: string | null; title: string; body: string }) {
   return (
     <div className="mx-auto w-[280px] rounded-[38px] border-[10px] border-[#1d1d1f] bg-gradient-to-b from-[#3b4a6b] via-[#6b5a7a] to-[#c99a84] px-3 pb-10 pt-6 shadow-lg">
       <p className="text-center text-[12px] font-medium text-white/80">Saturday 6 December</p>
       <p className="text-center text-[56px] font-semibold leading-[60px] tracking-tight text-white">9:41</p>
       <div className="mt-8 rounded-2xl bg-white/80 px-3 py-2.5 backdrop-blur">
         <div className="flex items-center gap-2">
-          <span className="flex h-5 w-5 items-center justify-center rounded-md bg-ink text-[10px] font-bold text-paper">{studioName.slice(0, 1)}</span>
+          {icon ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={icon} alt="" width={20} height={20} className="h-5 w-5 rounded-[5px] object-cover" />
+          ) : (
+            <span className="flex h-5 w-5 items-center justify-center rounded-md bg-ink text-[10px] font-bold text-paper">{studioName.slice(0, 1)}</span>
+          )}
           <span className="flex-1 truncate text-[11px] font-medium uppercase tracking-wide text-[#3c3c43]">{studioName}</span>
           <span className="text-[11px] text-[#3c3c43]/70">now</span>
         </div>
