@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getStaffContext } from "@/lib/auth";
-import { autoMap, buildImport, parseCsvText, type ImportReport } from "@/lib/creator";
+import { autoMap, buildImport, parseCsvText, validateAddCreator, type ImportReport } from "@/lib/creator";
 
 /**
  * Decision 134 (Creator Collab, Build A): the staff actions. Every one calls a
@@ -260,4 +260,34 @@ export async function withdrawPrize(campaignId: string, round: string, applicant
   revalidatePath(`/creators/${campaignId}`);
   revalidatePath(`/creators/${campaignId}/round/${round.slice(0, 7)}`);
   return { ok: true, message: "Prize withdrawn. The creator has the note by email." };
+}
+
+/**
+ * Decision 134 (e): one creator by hand. The sheet's fields are checked with
+ * the importer's rules (validateAddCreator); creator_applicant_add checks them
+ * again, refuses a handle or email already in the campaign, and adds the row as
+ * source manual. Returns the new id so the list can highlight it.
+ */
+export type AddCreatorState = {
+  ok: boolean; message: string; id?: string; errors?: Record<string, string>;
+} | null;
+
+export async function addCreator(_prev: AddCreatorState, fd: FormData): Promise<AddCreatorState> {
+  const ctx = await getStaffContext();
+  if (!ctx) return { ok: false, message: "Not signed in." };
+  const id = String(fd.get("campaign_id") ?? "");
+  const raw: Record<string, string> = {};
+  for (const k of ["name", "instagram_handle", "email", "sample_link", "collab_style", "notes", "follower_count"]) {
+    raw[k] = String(fd.get(k) ?? "");
+  }
+  const v = validateAddCreator(raw);
+  if (!v.ok) return { ok: false, message: Object.values(v.errors)[0] ?? "Check the fields.", errors: v.errors };
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("creator_applicant_add", {
+    p_campaign_id: id, p_fields: v.values as never,
+  });
+  if (error) return { ok: false, message: sentence(error) };
+  revalidatePath(`/creators/${id}`);
+  const newId = (data as { id?: string } | null)?.id;
+  return { ok: true, message: `${v.values.name} is added. Tick them in the list to invite.`, id: newId };
 }

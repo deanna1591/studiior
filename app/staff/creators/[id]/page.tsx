@@ -6,6 +6,7 @@ import { AppShell, Denied, NavLink, SectionLabel } from "@/components/ui";
 import { dayMonth, monthName } from "@/lib/creator";
 import { CapForm, StatusButtons } from "./round-controls";
 import ImportCard from "./import-card";
+import AddCreator from "./add-creator";
 import ApplicantTable, { type ApplicantRow } from "./applicant-table";
 import SettingsForm, { type Campaign } from "./settings-form";
 
@@ -32,7 +33,9 @@ const FUNNEL: [string, string][] = [
  * selection date) and next month's cap, the funnel, the import, the applicant
  * table with bulk actions, and the campaign settings.
  */
-export default async function CreatorCampaign({ params }: { params: { id: string } }) {
+export default async function CreatorCampaign({ params, searchParams }: {
+  params: { id: string }; searchParams?: { added?: string };
+}) {
   const screen = await staffScreen("/creators");
   if (screen.gate) return screen.gate;
   const { ctx, supabase, shell } = screen;
@@ -127,8 +130,12 @@ export default async function CreatorCampaign({ params }: { params: { id: string
       <SectionLabel>Import applicants</SectionLabel>
       <ImportCard campaignId={c.id} />
 
-      <SectionLabel>Applicants</SectionLabel>
-      <ApplicantTable campaignId={c.id} rows={o.applicants} timeZone={o.timezone} thumbs={thumbs} />
+      <div id="applicants" className="flex items-end justify-between gap-3">
+        <SectionLabel>Applicants</SectionLabel>
+        <AddCreator campaignId={c.id} />
+      </div>
+      <ApplicantTable campaignId={c.id} rows={o.applicants} timeZone={o.timezone} thumbs={thumbs}
+                      highlight={searchParams?.added ?? null} />
 
       <SectionLabel>Settings</SectionLabel>
       <SettingsForm campaign={c}

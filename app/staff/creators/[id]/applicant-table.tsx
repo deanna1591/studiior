@@ -29,8 +29,10 @@ type Col = { key: string; label: string; value: (r: ApplicantRow) => string | nu
  * deadlines are derived (booked, attended and no-show come from the roster);
  * deliverables come from the creator page (Build B); the score is set on the round page (Build C).
  */
-export default function ApplicantTable({ campaignId, rows, timeZone, thumbs = {} }: {
+export default function ApplicantTable({ campaignId, rows, timeZone, thumbs = {}, highlight = null }: {
   campaignId: string; rows: ApplicantRow[]; timeZone: string; thumbs?: Record<string, string>;
+  // Decision 134 (e): the creator just added by hand.
+  highlight?: string | null;
 }) {
   const [q, setQ] = useState("");
   const [status, setStatus] = useState("");
@@ -152,7 +154,8 @@ export default function ApplicantTable({ campaignId, rows, timeZone, thumbs = {}
           <tbody>
             {shown.map((r) => (
               <Fragment key={r.id}>
-                <tr className="border-b border-line align-top">
+                <tr className={`border-b border-line align-top${r.id === highlight ? " bg-lime-tint" : ""}`}
+                    data-highlight={r.id === highlight ? "true" : undefined}>
                   <td className="py-2 pr-2"><input type="checkbox" aria-label={`Tick ${r.name}`} checked={picked.has(r.id)} onChange={() => toggle(r.id)} /></td>
                   <td className="py-2 pr-3">
                     <button type="button" onClick={() => setOpen(open === r.id ? null : r.id)} className="text-left font-medium text-ink underline decoration-line-2 underline-offset-4">

@@ -27,6 +27,7 @@ export function creatorSteps(c: {
   booking: { status: string; starts_at: string } | null;
   posting_days?: number; insights_days?: number; selection_day?: number;
   progress?: { post_day?: string | null; insights_due?: string | null;
+               round?: string | null; selection_date?: string | null;
                post?: { first_submitted_at: string | null } | null;
                insights?: { first_submitted_at: string | null } | null } | null;
 }, timeZone: string): CreatorStep[];
@@ -34,3 +35,11 @@ export function ordinal(n: number): string;
 export const STATUS_LABEL: Record<string, string>;
 export const CREATOR_REASONS: Record<string, string>;
 export function creatorSessionState(a: { confirmed: boolean; waitingFor: number | null }): string | null;
+export const ADD_CREATOR_SENTENCES: { name: string; handle: string; email: string; followers: string };
+export type AddCreatorFields = {
+  name: string; instagram_handle: string | null; email: string;
+  sample_link: string | null; collab_style: string | null; notes: string | null; follower_count: string | null;
+};
+export function validateAddCreator(f: Record<string, unknown>): {
+  ok: boolean; values: AddCreatorFields; errors: Partial<Record<keyof AddCreatorFields, string>>;
+};

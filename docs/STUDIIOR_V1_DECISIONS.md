@@ -1758,6 +1758,73 @@ Every link from the dashboard or the banner into the Members list opens exactly 
 
 ---
 
+## 80 (g) — Creator emails in the preview and in "Send me a test" (amendment, recorded 5 Dec 2026)
+
+Every one of the eleven creator emails can be previewed and sent as a test with every token filled, the way the other templates are.
+
+- **0. Today (STEP 0, read-only).** template_sample_context has no creator values, so a test send of any creator email is refused with its missing-token list. On local, against the default wording: creator_invitation lacks campaign_name, cap, invite_url, next_month, posting_days, prize_classes, rights, selection_date and winners; the other ten lack creator_url and their own tokens (date, cutoff, due_when, deliverables_line, insights_due, round_month, selection_date, step_name, fix_note_text, fix_note_html, next_month, next_selection, selection_day, not_selected_line, not_selected_html, valid_until, prize_validity_days, note_text). Reform's overrides (hosted, read-only) also use book_url in creator_winner and month in creator_invitation.
+- **1. The sample values.**
+  - template_sample_context gains a creator part that fills every token the eleven use, in the default wording and in the studio's overrides: creator_invitation, creator_session_pending, creator_session_not_running, creator_post_reminder, creator_post_received, creator_insights_reminder, creator_insights_received, creator_fix_requested, creator_winner, creator_not_selected and creator_prize_withdrawn.
+  - When the studio has an open campaign, the values come from it: its name, cap, posting_days, winners_per_round, prize_classes, prize_validity_days, rights text, deliverables, and this month's round with its selection date and next month, worked out the way creator_invite does. With no open campaign, plain placeholders: "Creator Collab", 24, 7 days, 3 winners, 10 classes, 30 days, the default rights sentence.
+  - invite_url, creator_url and book_url point at the studio's member host (/creator/sample, /creator and /book). Dates, times and the cut-off are sample times formatted in the studio's timezone and clock format.
+  - The sample notes (the fix note, the withdrawal note) are plain sample sentences, with their paired _html parts.
+- **2. Preview and test.** The Templates page preview and "Send me a test" work for all eleven with no missing-token list and no unfilled {token}. The test-send refusal is unchanged: any template still missing a token lists the missing tokens as today.
+- **3. Nothing else.** No real creator, applicant or campaign row is read for anything but the sample values, and nothing is written. No anon change.
+
+**Status:** recorded 5 Dec 2026; Go given 5 Dec 2026, built in Step 34, migration 390 (`20260834020000`). **Amends:** Decision 80. Deanna, 5 Dec 2026.
+
+---
+
+## 134 (d) — The campaign name is editable (amendment, recorded 5 Dec 2026)
+
+The owner or a manager can rename a Creator Collab campaign from the Creators settings card, and the two hidden plans follow the name.
+
+- **0. Today (STEP 0, read-only).** The settings card already has a Name field (80 characters), and creator_campaign_save already saves it (manager-up): the tryout plan is renamed "{name} tryout" in the same save and the prize plan "{name} prize" through creator_prize_plan_run, both cut at 120 characters. The audit row is creator.campaign_updated with the whole row after; nothing records the name change as such. The rename of 5 Dec 2026 on hosted ("Creator Collab 2026-2027" to "RPC Studio | Creator Collab") was an authorised one-off write.
+- **1. The rule.**
+  - The Name field stays on the settings card with the card's Save, owner or manager only (the save's existing guard). An empty name is refused: "Give the campaign a name."
+  - When the saved name differs from the stored one, the save writes one more audit row, creator.campaign_renamed, with the old and new names and both plan names before and after, in the same transaction.
+  - Plan names follow exactly as creator_campaign_save already derives them ("{name} tryout", "{name} prize", 120 characters).
+  - Emails already queued keep the name they were queued with; everything read live (the campaign page, the creator page) shows the new name at once.
+- **2. Said out loud.** This is mostly in place already; the new part is the creator.campaign_renamed audit row, built inside creator_campaign_save rather than as a separate rename function.
+
+**Status:** recorded 5 Dec 2026; Go given 5 Dec 2026, built in Step 34, migration 390 (`20260834020000`). **Amends:** Decision 134. Deanna, 5 Dec 2026.
+
+---
+
+## 134 (e) — Add a creator by hand (amendment, recorded 5 Dec 2026)
+
+The owner or a manager can add one creator to a campaign without a spreadsheet, and invite them straight away.
+
+- **0. Today (STEP 0, read-only).** Applicants arrive only through the importer. In the app, lib/creator.mjs normalises the handle (normaliseHandle: a profile link, a bare name or an @name becomes @name, lower case) and checks the email (isValidEmail). In SQL, creator_import lowercases the email and handle, accepts a handle only if it matches @ followed by 1 to 30 letters, digits, dots or underscores, and skips a row whose email or handle is already in the campaign (unique indexes on both). Duplicates are counted as skipped, with no sentence. A row with a bad email or no handle lands with needs_review. creator_applicants has no source column.
+- **1. The sheet.** "Add a creator" on the campaign's Creators page opens a sheet: name (required), Instagram handle (required), email (required), a sample link, collab type, pitch and follower count (optional). The handle and email go through the same normaliseHandle and isValidEmail the importer uses, and the sheet refuses inline before saving.
+- **2. The server.** creator_applicant_add (owner or manager) shares the importer's rules through one creator_applicant_check_run: the same lowercasing, the same handle pattern, the same duplicate check by email and by handle within the campaign. The importer calls the same helper, so the two cannot drift; its counts and behaviour are unchanged.
+- **3. Refusals.** The importer has no sentences for these (it skips), so the sheet and the function share new ones:
+  - "Add the creator's name."
+  - "Enter an Instagram handle like @name."
+  - "Enter a valid email."
+  - "{handle} is already in this campaign."
+  - "{email} is already in this campaign."
+  - The follower count must be a whole number 0 or more: "Followers must be a whole number."
+- **4. The row.** It lands like an imported row that needs no review: not invited yet, needs_review false, applied_at now, with a new column source: 'import' for every existing and imported row, 'manual' for these. The member link is found by email as the importer does. One audit row, creator.applicant_added, with the row. The new row is highlighted in the list and can be invited at once through the existing Invite (creator_invite), under its usual rules.
+- **5. Said out loud.** creator_applicants gains one column (source, not null, default 'import').
+
+**Status:** recorded 5 Dec 2026; Go given 5 Dec 2026, built in Step 34, migration 390 (`20260834020000`). **Amends:** Decision 134. Deanna, 5 Dec 2026.
+
+---
+
+## 134 (c) — Note: a carried-over creator's dates (recorded 5 Dec 2026)
+
+Every date on the creator page follows the creator's current round after a carry-over: the header, What's next, the due lines and the selection-day lock.
+
+- **Found on 5 Dec 2026 (local screenshots).** A creator carried from November to December read "Winners are chosen on 1 January" in the header but "Winners are picked On 1 December" in What's next.
+- **Why.** creator_home already returns the current round and its selection_date (creator_progress_run follows the carry-over), and the header and the lock read them. What's next (creatorSteps in lib/creator.mjs) works out its own round from the session's month instead.
+- **The fix.** What's next reads the round and selection_date from the progress creator_home returns, falling back to the session's month only when there is no progress. App only; no SQL re-issue is needed for this part.
+- **Emails, checked.** creator_post_received and creator_insights_received already name the current round (round, else the session's month) and its selection date, from the same progress. creator_fix_requested's selection_date comes from the same progress. The reminders name only due dates. Nothing to change.
+
+**Status:** recorded 5 Dec 2026; Go given 5 Dec 2026, built in Step 34 (app only, lib/creator.mjs creatorSteps). **Amends:** Decision 134 (c). Deanna, 5 Dec 2026.
+
+---
+
 ## 131 — Recurring plans renew automatically from a saved card or Maya (recorded 4 Dec 2026)
 
 A member on a recurring plan saves a card or a Maya account once, and the plan renews itself at the end of each period. Nobody has to remember to pay, and nothing is cancelled because a charge failed.

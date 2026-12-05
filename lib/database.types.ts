@@ -2299,6 +2299,7 @@ export type Database = {
           round_override: string | null
           round_override_from: string | null
           sample_link: string | null
+          source: string
           studio_id: string
           tryout_membership_id: string | null
         }
@@ -2333,6 +2334,7 @@ export type Database = {
           round_override?: string | null
           round_override_from?: string | null
           sample_link?: string | null
+          source?: string
           studio_id: string
           tryout_membership_id?: string | null
         }
@@ -2367,6 +2369,7 @@ export type Database = {
           round_override?: string | null
           round_override_from?: string | null
           sample_link?: string | null
+          source?: string
           studio_id?: string
           tryout_membership_id?: string | null
         }
@@ -11338,6 +11341,79 @@ export type Database = {
         }
         Returns: Json
       }
+      book_window_occurrences: {
+        Args: { p_from: string; p_to: string }
+        Returns: {
+          assigned_by: string | null
+          assignment_confirmed_at: string | null
+          assignment_confirmed_by: string | null
+          assignment_requested_at: string | null
+          attendance_finalised_at: string | null
+          booked_at_cutoff: number | null
+          booked_at_start: number | null
+          booked_count: number
+          cancellation_cause:
+            | Database["public"]["Enums"]["cancellation_cause"]
+            | null
+          cancellation_pays: boolean | null
+          cancellation_reason: string | null
+          cancelled_at: string | null
+          capacity: number
+          class_type_id: string | null
+          committed_at: string | null
+          core_min_bookings: number | null
+          core_reached_minimum_at: string | null
+          created_at: string
+          creator_campaign_id: string | null
+          creator_tier_saved: Json | null
+          day_tier_saved: Json | null
+          description: string | null
+          ends_at: string
+          flex: boolean
+          flex_reached_minimum_at: string | null
+          free_first_override: string | null
+          guarantee_tier: Database["public"]["Enums"]["guarantee_tier"] | null
+          held_open_anchor_id: string | null
+          held_open_until: string | null
+          hidden_from_members: boolean
+          id: string
+          instructor_checked_in_at: string | null
+          instructor_checked_in_by: string | null
+          instructor_confirmed_at: string | null
+          instructor_id: string | null
+          instructor_notes: string | null
+          is_demo: boolean
+          is_exception: boolean
+          is_private: boolean
+          location_id: string
+          minimum_bookings: number | null
+          name: string
+          private_type_id: string | null
+          reopened_at: string | null
+          replaces_occurrence_id: string | null
+          room_id: string | null
+          series_id: string | null
+          series_slot_at: string | null
+          shift_alert_sent_at: string | null
+          shift_opened_at: string | null
+          staffing: Database["public"]["Enums"]["staffing_state"]
+          starts_at: string
+          status: Database["public"]["Enums"]["occurrence_status"]
+          studio_id: string
+          substitute_for: string | null
+          unrecorded_resolved_at: string | null
+          unrecorded_resolved_by: string | null
+          unrecorded_resolved_choice: string | null
+          updated_at: string
+          waitlist_count: number
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "class_occurrences"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       booking_is_join_run: {
         Args: {
           p_member_id: string
@@ -11776,6 +11852,14 @@ export type Database = {
           p_studio_id: string
           p_tier?: Database["public"]["Enums"]["guarantee_tier"]
         }
+        Returns: Json
+      }
+      creator_applicant_add: {
+        Args: { p_campaign_id: string; p_fields: Json }
+        Returns: Json
+      }
+      creator_applicant_check_run: {
+        Args: { p_campaign_id: string; p_email: string; p_handle: string }
         Returns: Json
       }
       creator_applicant_is_mine: {
