@@ -34,3 +34,16 @@ export async function revokePushToken(token: string): Promise<boolean> {
   const { data, error } = await createClient().rpc("revoke_device_token", { p_token: token });
   return !error && Number(data ?? 0) > 0;
 }
+
+/** Decision 135: Profile's "Offers and news" switch (studio push broadcasts).
+ *  Written on the member's own rows by member_set_push_offers, with an audit row. */
+export async function setPushOffers(on: boolean): Promise<boolean> {
+  const { error } = await createClient().rpc("member_set_push_offers", { p_on: on });
+  return !error;
+}
+
+/** Decision 135: a tapped broadcast, recorded once for the member's own row. */
+export async function recordBroadcastTap(id: string): Promise<void> {
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return;
+  await createClient().rpc("push_broadcast_tap", { p_broadcast_id: id });
+}

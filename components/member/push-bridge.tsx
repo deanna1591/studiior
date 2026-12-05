@@ -4,10 +4,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { accentSolid } from "@/lib/accent-pair";
 import {
-  pushPlugin, nativePlatform, appVersion, shouldAsk, shouldAskCoach, openPushUrl, store, recall,
+  pushPlugin, nativePlatform, appVersion, shouldAsk, shouldAskCoach, openPushTap, store, recall,
   KEY_TOKEN, KEY_OFF, KEY_NOTNOW, KEY_COACH_NOTNOW, COACH_ASK_LINE,
 } from "@/lib/push-native";
-import { pushState, registerPushToken } from "@/app/member/push-actions";
+import { pushState, registerPushToken, recordBroadcastTap } from "@/app/member/push-actions";
 
 /**
  * Decision 128 part 3, inside the native app only (renders nothing elsewhere).
@@ -31,7 +31,7 @@ export default function PushBridge() {
     if (!plugin || ready.current) return;
     ready.current = true;
     const subs: Promise<{ remove(): unknown }>[] = [
-      plugin.addListener("pushNotificationActionPerformed", (a) => openPushUrl(a?.notification?.data?.url)),
+      plugin.addListener("pushNotificationActionPerformed", (a) => { void openPushTap(a?.notification?.data?.url, recordBroadcastTap); }),
       plugin.addListener("registration", async (t) => {
         const platform = nativePlatform();
         if (!platform || !t?.value || recall(KEY_OFF)) return;

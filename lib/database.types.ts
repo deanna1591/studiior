@@ -5995,6 +5995,7 @@ export type Database = {
           merged_into: string | null
           phone: string | null
           preferred_name: string | null
+          push_marketing_opt_out: boolean
           referred_by: string | null
           reservation_fee_waived_at: string | null
           reservation_fee_waived_by: string | null
@@ -6044,6 +6045,7 @@ export type Database = {
           merged_into?: string | null
           phone?: string | null
           preferred_name?: string | null
+          push_marketing_opt_out?: boolean
           referred_by?: string | null
           reservation_fee_waived_at?: string | null
           reservation_fee_waived_by?: string | null
@@ -6093,6 +6095,7 @@ export type Database = {
           merged_into?: string | null
           phone?: string | null
           preferred_name?: string | null
+          push_marketing_opt_out?: boolean
           referred_by?: string | null
           reservation_fee_waived_at?: string | null
           reservation_fee_waived_by?: string | null
@@ -8551,6 +8554,172 @@ export type Database = {
           },
         ]
       }
+      push_broadcast_recipients: {
+        Row: {
+          broadcast_id: string
+          created_at: string
+          decided_at: string | null
+          member_id: string
+          outcome: string
+          skip_reason: string | null
+          studio_id: string
+          tapped_at: string | null
+          user_id: string | null
+        }
+        Insert: {
+          broadcast_id: string
+          created_at?: string
+          decided_at?: string | null
+          member_id: string
+          outcome?: string
+          skip_reason?: string | null
+          studio_id: string
+          tapped_at?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          broadcast_id?: string
+          created_at?: string
+          decided_at?: string | null
+          member_id?: string
+          outcome?: string
+          skip_reason?: string | null
+          studio_id?: string
+          tapped_at?: string | null
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "push_broadcast_recipients_broadcast_id_fkey"
+            columns: ["broadcast_id"]
+            isOneToOne: false
+            referencedRelation: "push_broadcasts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "push_broadcast_recipients_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "member_quick_view"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "push_broadcast_recipients_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "push_broadcast_recipients_studio_id_fkey"
+            columns: ["studio_id"]
+            isOneToOne: false
+            referencedRelation: "studio_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "push_broadcast_recipients_studio_id_fkey"
+            columns: ["studio_id"]
+            isOneToOne: false
+            referencedRelation: "studios"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      push_broadcasts: {
+        Row: {
+          audience: Json
+          audience_label: string
+          body: string
+          cancelled_at: string | null
+          cancelled_by: string | null
+          created_at: string
+          created_by: string | null
+          fired_at: string | null
+          id: string
+          link_kind: string
+          link_plan_id: string | null
+          link_url: string
+          quiet_shifted: boolean
+          scheduled_count: number
+          send_at: string
+          sent_count: number | null
+          skipped_count: number | null
+          status: string
+          studio_id: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          audience: Json
+          audience_label: string
+          body: string
+          cancelled_at?: string | null
+          cancelled_by?: string | null
+          created_at?: string
+          created_by?: string | null
+          fired_at?: string | null
+          id?: string
+          link_kind?: string
+          link_plan_id?: string | null
+          link_url: string
+          quiet_shifted?: boolean
+          scheduled_count?: number
+          send_at: string
+          sent_count?: number | null
+          skipped_count?: number | null
+          status?: string
+          studio_id: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          audience?: Json
+          audience_label?: string
+          body?: string
+          cancelled_at?: string | null
+          cancelled_by?: string | null
+          created_at?: string
+          created_by?: string | null
+          fired_at?: string | null
+          id?: string
+          link_kind?: string
+          link_plan_id?: string | null
+          link_url?: string
+          quiet_shifted?: boolean
+          scheduled_count?: number
+          send_at?: string
+          sent_count?: number | null
+          skipped_count?: number | null
+          status?: string
+          studio_id?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "push_broadcasts_link_plan_id_fkey"
+            columns: ["link_plan_id"]
+            isOneToOne: false
+            referencedRelation: "membership_plans"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "push_broadcasts_studio_id_fkey"
+            columns: ["studio_id"]
+            isOneToOne: false
+            referencedRelation: "studio_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "push_broadcasts_studio_id_fkey"
+            columns: ["studio_id"]
+            isOneToOne: false
+            referencedRelation: "studios"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       push_deliveries: {
         Row: {
           collapse_key: string
@@ -8621,6 +8790,7 @@ export type Database = {
       }
       push_outbox: {
         Row: {
+          broadcast_id: string | null
           created_at: string
           dedupe_key: string
           done_at: string | null
@@ -8635,6 +8805,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          broadcast_id?: string | null
           created_at?: string
           dedupe_key: string
           done_at?: string | null
@@ -8649,6 +8820,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          broadcast_id?: string | null
           created_at?: string
           dedupe_key?: string
           done_at?: string | null
@@ -8663,6 +8835,13 @@ export type Database = {
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "push_outbox_broadcast_id_fkey"
+            columns: ["broadcast_id"]
+            isOneToOne: false
+            referencedRelation: "push_broadcasts"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "push_outbox_notification_id_fkey"
             columns: ["notification_id"]
@@ -13459,6 +13638,7 @@ export type Database = {
         Args: { p_member_id: string; p_phone: string }
         Returns: Json
       }
+      member_set_push_offers: { Args: { p_on: boolean }; Returns: undefined }
       member_shop: { Args: { p_studio_id: string }; Returns: Json }
       member_snapshot: { Args: { p_member_id: string }; Returns: Json }
       member_suspension: { Args: { p_member_id: string }; Returns: Json }
@@ -14173,6 +14353,72 @@ export type Database = {
         Args: { p_confirm?: boolean; p_studio_id: string }
         Returns: Json
       }
+      push_broadcast_audience_label_run: {
+        Args: { p_audience: Json; p_studio_id: string }
+        Returns: string
+      }
+      push_broadcast_audience_run: {
+        Args: { p_audience: Json; p_studio_id: string }
+        Returns: {
+          member_id: string
+          user_id: string
+        }[]
+      }
+      push_broadcast_cancel: {
+        Args: { p_broadcast_id: string }
+        Returns: undefined
+      }
+      push_broadcast_fire_run: {
+        Args: { p_broadcast_id: string }
+        Returns: Json
+      }
+      push_broadcast_history: {
+        Args: { p_studio_id: string }
+        Returns: {
+          audience: Json
+          audience_label: string
+          body: string
+          created_at: string
+          delivered: number
+          failed: number
+          id: string
+          link_kind: string
+          link_plan_id: string
+          link_url: string
+          quiet_shifted: boolean
+          scheduled_count: number
+          send_at: string
+          sent: number
+          skipped: number
+          status: string
+          tapped: number
+          title: string
+        }[]
+      }
+      push_broadcast_link_run: {
+        Args: { p_kind: string; p_studio_id: string; p_value: string }
+        Returns: Json
+      }
+      push_broadcast_preview: {
+        Args: { p_audience: Json; p_send_at?: string; p_studio_id: string }
+        Returns: Json
+      }
+      push_broadcast_send: {
+        Args: {
+          p_audience: Json
+          p_body: string
+          p_link_kind: string
+          p_link_value: string
+          p_send_at?: string
+          p_studio_id: string
+          p_title: string
+        }
+        Returns: Json
+      }
+      push_broadcast_tap: {
+        Args: { p_broadcast_id: string }
+        Returns: undefined
+      }
       push_dispatch_key: { Args: { p_studio_id: string }; Returns: string }
       push_enqueue_run: {
         Args: {
@@ -14186,6 +14432,10 @@ export type Database = {
           p_user_id: string
         }
         Returns: undefined
+      }
+      push_quiet_shift: {
+        Args: { p_at: string; p_tz: string }
+        Returns: string
       }
       push_sign: {
         Args: { p_body: string; p_key_hex: string; p_ts: number }
@@ -15610,6 +15860,7 @@ export type Database = {
       sweep_plan_claim_reminders: { Args: never; Returns: number }
       sweep_platform_billing: { Args: never; Returns: Json }
       sweep_public_schedule_alarm: { Args: never; Returns: Json }
+      sweep_push_broadcasts: { Args: never; Returns: Json }
       sweep_resend_webhooks: { Args: never; Returns: Json }
       sweep_roster_carry: { Args: never; Returns: Json }
       sweep_unpaid_dropins: { Args: never; Returns: Json }

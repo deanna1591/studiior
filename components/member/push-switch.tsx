@@ -3,19 +3,25 @@
 import { useEffect, useState } from "react";
 import IconChip from "@/components/member/icon-chip";
 import { pushPlugin, store, recall, KEY_TOKEN, KEY_OFF } from "@/lib/push-native";
-import { revokePushToken } from "@/app/member/push-actions";
+import { revokePushToken, setPushOffers } from "@/app/member/push-actions";
 
 /**
  * Decision 128 part 3: Profile's "Push notifications" switch, for this phone.
  * Only inside the native app. On asks the system if needed and registers (the
  * bridge's registration listener sends the token); off revokes this phone's
  * token and stops it re-registering on launch.
+ *
+ * Decision 135: under it, "Offers and news" (the studio's push broadcasts), on
+ * by default, shown while push is on. Stored on the member row, so it holds on
+ * every device; booking pushes are unaffected.
  */
-export default function PushSwitch() {
+export default function PushSwitch({ offersOn = true }: { offersOn?: boolean }) {
   const [shown, setShown] = useState(false);
   const [on, setOn] = useState(false);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
+  const [offers, setOffers] = useState(offersOn);
+  const [offersBusy, setOffersBusy] = useState(false);
 
   useEffect(() => {
     const plugin = pushPlugin();
@@ -73,6 +79,28 @@ export default function PushSwitch() {
         On this phone: your bookings, changes, reminders and payments. Your emails come either way.
       </p>
       {note && <p className="m-meta mt-2 text-ink-2">{note}</p>}
+      {on && (
+        <div className="mt-4 border-t border-line pt-4">
+          <div className="flex items-center justify-between gap-3">
+            <span className="m-body font-medium text-ink">Offers and news</span>
+            <button type="button" role="switch" aria-checked={offers} aria-label="Offers and news"
+                    disabled={offersBusy}
+                    onClick={async () => {
+                      const next = !offers;
+                      setOffersBusy(true);
+                      setOffers(next);
+                      if (!(await setPushOffers(next).catch(() => false))) setOffers(!next);
+                      setOffersBusy(false);
+                    }}
+                    className={`relative h-7 w-12 shrink-0 rounded-full transition-colors disabled:opacity-60 ${offers ? "bg-ink" : "bg-line-2"}`}>
+              <span className={`absolute top-0.5 h-6 w-6 rounded-full bg-surface shadow transition-all ${offers ? "left-[22px]" : "left-0.5"}`} />
+            </button>
+          </div>
+          <p className="m-meta mt-1.5 text-ink-3">
+            Now and then the studio sends a short push about classes and offers. Booking pushes come either way.
+          </p>
+        </div>
+      )}
     </div>
   );
 }

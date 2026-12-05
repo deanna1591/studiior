@@ -144,6 +144,8 @@ export function railGroups(
               { href: "/gift-cards", label: "Gift cards" },
               // Decision 50. Write to a filtered, consented group of members.
               { href: "/campaigns", label: "Campaigns" },
+              // Decision 135. A short push to a chosen group with push on.
+              { href: "/campaigns/push", label: "Push" },
               // §9 challenges — shown once the studio turns the switch on in
               // Settings or already has one (Decisions 24/25: no trace otherwise).
               ...(hasChallenges ? [{ href: "/challenges", label: "Challenges" }] : []),

@@ -8,6 +8,7 @@
  */
 
 import { nativeShell } from "@/lib/native-shell";
+import { splitTap } from "@/lib/push-broadcast";
 
 export { shouldAsk, ASK_AGAIN_MS, shouldAskCoach, COACH_ASK_LINE } from "@/lib/push-ask";
 
@@ -76,6 +77,18 @@ export function openPushUrl(raw: unknown) {
   if (u.protocol !== "https:") return;
   if (u.host === window.location.host) window.location.assign(u.toString());
   else window.open(u.toString(), "_blank");
+}
+
+/** Decision 135: a broadcast's link carries its id (?pb=). The tap is recorded
+ *  for the member's own row first (briefly, never blocking the open), then the
+ *  link opens without the id. Booking pushes carry none and open as before. */
+export async function openPushTap(raw: unknown, record: (id: string) => Promise<void>) {
+  if (typeof raw !== "string") return;
+  const { url, id } = splitTap(raw);
+  if (id) {
+    await Promise.race([record(id).catch(() => {}), new Promise((r) => setTimeout(r, 1500))]);
+  }
+  openPushUrl(url);
 }
 
 /** Called before sign-out: this phone stops receiving the signed-out person's

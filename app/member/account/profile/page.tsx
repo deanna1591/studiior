@@ -24,7 +24,7 @@ export default async function Profile() {
   const [{ data: me }, { data: arRaw }] = await Promise.all([
     supabase
       .from("members")
-      .select("first_name, preferred_name, phone, emergency_contact, marketing_opt_in")
+      .select("first_name, preferred_name, phone, emergency_contact, marketing_opt_in, push_marketing_opt_out")
       .eq("id", ctx.memberId)
       .maybeSingle(),
     // Decision 131: whether the studio renews automatically (the pointer below).
@@ -61,7 +61,7 @@ export default async function Profile() {
       )}
 
       {/* Decision 128: this phone's push switch, inside the native app only. */}
-      <PushSwitch />
+      <PushSwitch offersOn={!(me?.push_marketing_opt_out ?? false)} />
 
       {/* Decision 69: self-service account deletion, muted, at the very bottom. */}
       <div className="mt-8 border-t border-line pt-4">

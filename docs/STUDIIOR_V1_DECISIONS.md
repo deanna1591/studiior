@@ -1416,6 +1416,68 @@ Today (STEP 0, 2 Dec):
 
 ---
 
+## 135 — Studio push broadcasts (recorded 5 Dec 2026)
+
+An owner or manager can send a short push to a chosen group of members who have push on and have agreed to marketing, now or at a set time. It is push only: no email goes with it. Members can turn these off without turning off their booking pushes.
+
+- **0. Today (STEP 0, read-only).**
+  - Push (Decision 128) is written only beside an email. queue_notification and queue_shift_notice call push_enqueue_run, which writes a push_outbox row for a template on the push_templates list, only when the email row was written, only when the person has a live device token in the studio, with the email's dedupe key plus ":push".
+  - The one-minute notifications job runs dispatch_push: it claims due outbox rows, writes one push_deliveries row per live device (unique per outbox row and device), coalesces the same collapse key on the same device within 60 seconds, and posts at most 100 items per request to /api/push/dispatch, signed with the studio's dispatch key from Vault. reconcile_push_sends reads each answer, marks rows sent or failed and revokes dead tokens.
+  - The route takes the title from a fixed list per template, and the body from the email's rendered subject or the template's own push sentence. It has no way today to carry a title and message that are not tied to an email template.
+  - A tapped push opens its link through the push bridge (components/member/push-bridge.tsx), which the native app loads from the web: a link on the member host opens in the app, anything else in the browser.
+  - Weekly-campaign audiences (Decision 112) are saved conditions in campaign_audiences, tested one member at a time by campaign_member_matches. Before the weekly email, campaign_audience_for also excludes no consent, do-not-chase, a bounced address, any studio email in the last 3 days and creator-only members (134 (b)), and gives each member the first audience by priority.
+  - Marketing consent (Decision 114) is marketing_opt_in true and marketing_unsubscribed_at empty. A test account (is_test_account, Decision 97 (b)) gets no campaign, sequence or rescue email.
+  - Announcements (announcement_posted) email every non-archived, non-demo member when published with notify, skip creator-only members, and do not push (the template is not on the push list).
+  - Hosted, Reform: 10 live device tokens on 10 logins; 8 of them members, 2 coaches. 5 members have a token, marketing consent, are not a test account and are not creator-only. 7 pushes sent so far, 7 delivery rows, all sent.
+  - There is no Marketing section in the staff app. Campaigns (Decision 50) sits under Selling, and weekly campaigns under Retention.
+- **1. Writing a broadcast.**
+  - Owner or manager only. The page is "Push" under Selling, next to Campaigns, at /campaigns/push.
+  - Title: up to 50 characters. Message: up to 150 characters. Emoji are allowed. Both are counted as the member sees them, and the counter shows what is left.
+  - An em dash in the title or message shows a warning ("Members' screens read better without an em dash") and does not stop the send.
+  - Optional link, one of: Book, My plan, a plan's buy page (a plan on sale, picked from a list), the shop, Messages, or a custom link, which must be https on this studio's member host. Anything else is refused with "Links must open a page of your member app." With no link, a tap opens Home.
+- **2. Who receives it.**
+  - One audience per broadcast: Everyone with push on, Active members, Members with no plan, Free class done no plan, a weekly-campaign audience, holders of a chosen plan, or Instructors.
+  - Every audience is then limited to members who have push on (a live device token in this studio), have marketing consent (Decision 114, which also covers anyone who unsubscribed), have not turned off "Offers and news" (part 5), are not marked do-not-chase, are not a test account, are not creator-only (134 (b)), and are not deleted or demo rows. A bounced email address does not matter to push.
+  - A weekly-campaign audience matches on its saved conditions alone, plus a bounced address excluded as answered. The weekly picker's priority order and its 3-day pause do not apply.
+  - Instructors: a coach is included only when they also hold a member row at this studio that passes every rule above. The picker says so under the choice: "Only coaches who are also members with push on and marketing consent."
+  - The live count is shown before sending and again on the confirmation sheet.
+- **3. When it goes, and the limits.**
+  - Send now, or schedule for a date and time in the studio's time zone.
+  - Quiet hours are 21:00 to 08:00 studio time, for scheduled and Send now alike. A time inside them moves to 08:00. Send now inside quiet hours is queued for 08:00, and the confirmation sheet says "It is quiet hours, so this will go at 8:00."
+  - One confirmation sheet before anything is queued: the title, the message, the audience, the count and the time.
+  - At most one broadcast per member in any 24 hours, measured at the moment each broadcast goes out. A member who would break it is skipped for that broadcast and counted as skipped. Only broadcasts count toward the limit; booking and other pushes never do and are never held back by it.
+  - At most 3 broadcasts per studio per studio day, counting those sent and those scheduled for that day, not cancelled ones. A fourth is refused with "You can send 3 pushes a day. Pick another day."
+  - The preview shows the push on a phone lock-screen frame with the studio's app name, the title and the message.
+- **4. Delivery and the broadcast page.**
+  - When a broadcast goes out, one push_outbox row is written per member, carrying the broadcast id, and the Decision 128 dispatch and reconcile send it, with coalescing and dead-token handling as today. The broadcast's own title and message travel in the signed push request, a server-only change to the route.
+  - The history lists every broadcast, newest first, with its status (scheduled, sending, sent, cancelled) and its numbers:
+    - Sent: members the push went out to.
+    - Delivered: devices Apple or Google accepted it for.
+    - Failed: devices refused, or no answer.
+    - Tapped: members who tapped it, recorded once per member when the tap opens the link in the app.
+    - Skipped: members passed over by the 24-hour limit, or who no longer qualified when it went.
+  - Actions: Duplicate (opens the composer filled in) and, before it goes, Cancel for a scheduled broadcast.
+  - Audit rows for sent, scheduled and cancelled, with the title, audience, count and time.
+- **5. The member's side.**
+  - No email is sent for a broadcast. A member with push off is simply not counted.
+  - Profile, under the existing "Push notifications" switch, gains "Offers and news" (on by default while push is on, inside the app only). Turning it off stops broadcasts for that account on every device and leaves booking pushes alone. It is stored on the member row and written through an own-member function with an audit row, as the email marketing switch is.
+- **6. Nothing public.** No anon surface changes: exactly sixteen functions plus resend_webhook_inbox. Every flag and setting read is wrapped in coalesce.
+- **7. Tests.**
+  - SQL: each audience; consent, push on, Offers and news off, do-not-chase, test accounts, creator-only members and unsubscribed members excluded; a coach counted only with a consenting member row; a weekly-campaign audience on its conditions with bounced excluded; the 24-hour limit (a second broadcast skips the member and counts them); the fourth broadcast of the day refused; a time in quiet hours moved to 08:00, Send now included; Cancel; outbox and delivery rows by broadcast; a tap recorded once; front desk, coaches and outsiders refused; anon sixteen.
+  - Node: the 50 and 150 character limits counted as the member sees them, the link allow-list, the em dash warning.
+  - Screenshots: the composer, the phone preview and the history with numbers.
+- **Said out loud.**
+  - "Delivered" means Apple or Google accepted the push for the device. Neither tells us it was shown on screen.
+  - Do-not-chase excludes a member from every broadcast audience (Deanna, 5 Dec 2026). A bounced address is excluded only for a weekly-campaign audience, as answered; for every other audience a bounced email does not stop a push.
+  - Quiet hours are new. Nothing else in the app has them, and booking pushes are not affected.
+  - Announcements stay email only and unchanged.
+  - Tap recording is web code that the app already loads, so no native rebuild and no store build.
+  - The member app and the Webflow embed: nothing here touches public_schedule or the embed, so no re-paste.
+
+**Status:** recorded 5 Dec 2026; Go given 5 Dec 2026 with one amendment (do-not-chase excludes a member from every audience). To build in Step 37. **Reuses:** Decisions 128 (the outbox, dispatch and reconcile), 112 (audiences), 114 (consent), 97 (b) (test accounts), 134 (b) (creators are not members). Deanna, 5 Dec 2026.
+
+---
+
 ## 134 — Creator Collab: a year-round programme for content creators, in monthly rounds (recorded 4 Dec 2026)
 
 A studio can run a creator programme: it invites applicants to one free class, they post about it, and each month the studio picks winners. It is a tenant-level feature any studio can run; Reform is the first. Three builds, listed here so the shape is settled once. **Build A is Step 27.** B and C are recorded, not built.

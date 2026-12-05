@@ -256,7 +256,10 @@ test("the member app asks for push only inside the native app, after a booking",
   assert.ok(read("lib/push-native.ts").includes("return nativeShell<Cap>(window);"), "no-op outside the shell");
   assert.ok(read("lib/native-shell.mjs").includes("c.isNativePlatform() === true"), "no-op outside the shell");
   assert.ok(read("app/member/layout.tsx").includes("<PushBridge />"));
-  assert.ok(read("app/member/account/profile/page.tsx").includes("<PushSwitch />"));
+  // Decision 135: the switch carries the member's Offers and news setting.
+  assert.ok(read("app/member/account/profile/page.tsx").includes("<PushSwitch offersOn={!(me?.push_marketing_opt_out ?? false)} />"));
+  assert.ok(read("components/member/push-switch.tsx").includes("Offers and news"));
+  assert.ok(bridge.includes("openPushTap(a?.notification?.data?.url, recordBroadcastTap)"), "a broadcast tap is recorded");
   assert.ok(read("components/member/push-switch.tsx").includes("Push notifications"));
   const signOut = read("components/member/sign-out.tsx");
   assert.ok(signOut.indexOf("revokePushToken") < signOut.indexOf("await signOut()"), "revoked while still signed in");
