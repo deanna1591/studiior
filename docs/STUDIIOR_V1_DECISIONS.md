@@ -1827,6 +1827,47 @@ A studio gets one link, {member host}/get, that sends each visitor to the right 
 
 ---
 
+## 130 (b) — The install page once the app is in the stores (amendment, recorded 4 Dec 2026)
+
+When a studio has its app in a store, /install and /instructor/install stop teaching Add to Home Screen and simply hand the visitor the store. With no store link, the page is as it was.
+
+- **0. Today.**
+  - Both pages are one view (app/member/install/view.tsx). With a store link set (Decision 130 part 3, 130 (a) part 2) the page shows the studio icon, the heading and the welcome line, then the store button or buttons (a phone sees its own store, a desktop or unknown device sees both when both are set, App Store first), then "Or add it to your home screen", then on a desktop a QR of the page itself ("Scan to open this page on your phone."), the in-app browser warning on a phone, the Safari and Chrome steps, and on Android the Install button.
+  - /get (130 (a)) sends a desktop or unknown device to /install, so that page is now where a computer visitor lands from the website and the bio.
+  - Reform has both links set on hosted (checked after Step 28).
+- **1. Store mode.**
+  - The page is in store mode when the studio has at least one store link set (hasStoreLink, lib/app-banner.mjs) and the visitor gets at least one store button from installStores (see "Said out loud" for the one case where they do not).
+  - In store mode the page shows only:
+    - the heading: the studio icon tile and the title as today ("{studio}" on /install, "{studio} · Instructors" on /instructor/install);
+    - on a phone (iPhone, iPad, iPod or Android): the visitor's own store button, and nothing under it;
+    - on a desktop or unknown device: the store buttons, App Store first, then under them a QR code for each button side by side, each encoding that store link exactly (no tracking, no redirect through /get), labelled "App Store" and "Google Play" under the code, and under the pair the line "Scan with your phone to get the app". With one link set, one button and one QR with its label, and the same line.
+  - Not rendered in store mode: the welcome line, "Or add it to your home screen", the QR of the page and its line, the in-app browser warning, the Safari and Chrome steps, the "Using an Android phone?" and "Using an iPhone?" folds, and the Android Install button.
+  - The store buttons look as today (the pill with the app icon, opening the store in a new tab). The QR codes are drawn on the server with the same qrcode library and colours as today's page QR, each in its own white rounded tile.
+- **2. No store link.**
+  - Unchanged: the welcome line, the home-screen steps for the visitor's platform, the page QR on a desktop, the in-app browser warning and the Android Install button.
+- **3. Inside the native shell.**
+  - Unchanged from 127 (a): "You're already in the {studio} app." and "Go to Home →", in store mode and out of it.
+- **4. Unchanged elsewhere.**
+  - Settings "Your app" (130 part 3) and the Home banner and card (130 part 2, Decision 51) are not touched. Settings, Store apps and /get are not touched.
+- **5. Tests.**
+  - A node test of the one pure rule that picks the mode, with both links, one link and none, for iPhone, Android, desktop and an unknown agent.
+  - /install rendered for a desktop agent with both links: two store buttons, App Store first, two QR codes whose decoded text is exactly the two store URLs, the labels "App Store" and "Google Play", the line, and none of "Or add it to your home screen", "On iPhone (Safari)", "On Android (Chrome)" or "Scan to open this page on your phone.".
+  - The same for an iPhone and an Android agent: one button, its own store, no QR and no steps.
+  - With no link: the old page (the steps and the page QR on a desktop).
+  - The same checks for /instructor/install. The shell line is still wired on both pages (source test), and none of the new copy has an em dash.
+  - Checked in the browser preview at desktop and phone widths, then on hosted after the deploy (Reform has both links).
+- **Said out loud.**
+  - "Show only the heading" is read as the icon tile and the title, without the welcome line under it. The welcome line ("Add {studio} to your home screen…" on the coach page, the studio's install welcome on the member page) talks about the home screen, which store mode no longer offers.
+  - A phone whose own store link is empty while the other store's is set (an Android visitor when only the App Store link is saved) has no button of its own to show. That visitor gets the page as it is today, with the home-screen steps, rather than an empty page. At Reform this cannot happen today, since both links are set.
+  - An iPad that reports itself as a Mac is a desktop to the server, so it sees both buttons and the QR codes; the App Store button is first, one tap away.
+  - The in-app browser warning goes in store mode because store links open from Instagram's and Facebook's in-app browsers; only Add to Home Screen needed the real browser.
+  - /instructor/install sends coaches to the same store app as members, because the one native app opens on the coach side for a coach account (127 (b)).
+  - The Webflow schedule embed is not touched and needs no re-paste. No store build: the store apps load the hosted pages.
+
+**Status:** recorded 4 Dec 2026, Go given 4 Dec 2026, built in Step 29. App only: no migration and no new anon surface (sixteen plus resend_webhook_inbox). No store build. **Amends:** Decision 130 (part 3, /install), 130 (a) (part 2), Decision 54 (the page QR). **Reuses:** lib/app-banner.mjs (hasStoreLink, installStores, platformOf), the qrcode library, 127 (a).
+
+---
+
 ## 129 — Coach is in: flex classes after a running class stay open late (recorded 3 Dec 2026)
 
 When a class runs, the flex classes straight after it with the same coach stay bookable instead of being cancelled at their flex cut-off, because the coach is already in the room. They run if somebody books before a final cut-off an hour before the class, and are cancelled at that final cut-off if nobody does.

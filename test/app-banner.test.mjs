@@ -118,20 +118,21 @@ test("Home, Settings and /install all use the one rule", () => {
   assert.match(card, /showAppBanner\(/);
   assert.match(card, /storeFor\(/);
   assert.match(src("app/member/settings/page.tsx"), /<YourAppLinks /);
-  // Decision 130 (a): /install goes through installStores, which is storeFor on a phone.
-  assert.match(src("app/member/install/view.tsx"), /installStores\(platformOf\(/);
+  // Decision 130 (b): /install goes through installPage (installStores, which is storeFor on a phone).
+  assert.match(src("app/member/install/view.tsx"), /installPage\(platformOf\(/);
   // Both /install pages render the one view.
   assert.match(src("app/member/install/page.tsx"), /InstallView/);
   assert.match(src("app/member/instructor/install/page.tsx"), /InstallView/);
 });
 
-test("/install puts the store button before the home-screen steps", () => {
+test("/install: in store mode the store replaces the home-screen steps (130 (b))", () => {
   const v = src("app/member/install/view.tsx");
   const storeAt = v.indexOf('data-testid="install-store"');
-  const orAt = v.indexOf("Or add it to your home screen");
+  const elseAt = v.indexOf("{welcome}");
   const stepsAt = v.indexOf("{isIOS && <>{Ios}");
-  assert.ok(storeAt > 0 && orAt > storeAt && stepsAt > orAt, `${storeAt} ${orAt} ${stepsAt}`);
-  // Store first is inside InstallSteps, so the shell still sees its one line.
+  assert.ok(storeAt > 0 && elseAt > storeAt && stepsAt > elseAt, `${storeAt} ${elseAt} ${stepsAt}`);
+  assert.equal(v.includes("Or add it to your home screen"), false);
+  // Store mode is inside InstallSteps, so the shell still sees its one line.
   assert.ok(v.indexOf("<InstallSteps") < storeAt);
 });
 
@@ -142,8 +143,10 @@ test("none of the new copy has an em dash", () => {
     assert.equal(fromHere.includes("—"), false, p);
   }
   const v = src("app/member/install/view.tsx");
-  const head = v.slice(v.indexOf("Decision 130"), v.indexOf("googlePlayUrl: studio.google_play_url"));
-  const block = v.slice(v.indexOf("{store && ("), v.indexOf("Or add it to your home screen") + 40);
+  const head = v.slice(v.indexOf("// Decision 130 (b): store mode"), v.indexOf("googlePlayUrl: studio.google_play_url"));
+  assert.ok(head.length > 50);
+  const block = v.slice(v.indexOf("{page.storeMode ? ("), v.indexOf("Desktop only: the QR of this page"));
+  assert.ok(block.length > 100);
   assert.equal(head.includes("—") || block.includes("—"), false);
   const a = src("app/staff/settings/actions.ts");
   const msgs = a.slice(a.indexOf("Decision 130: the store links"), a.indexOf("const { data, error } = await createClient().from(\"studios\")", a.indexOf("Decision 130: the store links")));

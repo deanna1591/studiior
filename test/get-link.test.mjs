@@ -75,8 +75,8 @@ test("/get is neutral for the app side", () => {
 
 test("/install renders every store from the one rule", () => {
   const src = readFileSync(new URL("../app/member/install/view.tsx", import.meta.url), "utf8");
-  assert.match(src, /installStores\(platformOf/);
-  assert.match(src, /stores\.map\(/);
+  assert.match(src, /installPage\(platformOf/);
+  assert.match(src, /page\.stores\.map\(/);
 });
 
 test("Settings, Store apps shows the /get link, Copy and the line", () => {

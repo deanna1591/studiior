@@ -23,3 +23,6 @@ export function installStores(platform: Platform, links?: StoreLinks): Exclude<S
 export function getTarget(a?: { userAgent?: string | null; appStoreUrl?: string | null; googlePlayUrl?: string | null }): string;
 export declare const GET_LINK_LINE: string;
 export declare const GET_LINK_EMPTY: string;
+export function installPage(platform: Platform, links?: StoreLinks): { storeMode: boolean; stores: Exclude<StoreChoice, null>[]; storeQrs: boolean };
+export function storeName(store: "app_store" | "google_play"): string;
+export declare const INSTALL_QR_LINE: string;

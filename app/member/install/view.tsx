@@ -1,4 +1,3 @@
-import QRCode from "qrcode";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { anonStudio } from "@/lib/anon-studio";
@@ -8,7 +7,8 @@ import { themeVars, accentRamp, neutralAccent, type PresetKey } from "@/lib/them
 import InstallActions from "@/components/member/install-actions";
 import { InstallSteps } from "@/components/member/install-hint";
 import Link from "next/link";
-import { appIconSrc, installStores, platformOf, storeLabel } from "@/lib/app-banner";
+import { appIconSrc, installPage, platformOf, storeLabel, storeName, INSTALL_QR_LINE } from "@/lib/app-banner";
+import { qrSvg as drawQr, storeQrs } from "@/lib/install-qr";
 
 /**
  * Decision 51 + Decision 54 — the public Install page, for a website's
@@ -22,6 +22,11 @@ import { appIconSrc, installStores, platformOf, storeLabel } from "@/lib/app-ban
  *  - an in-app-browser warning (Instagram/Facebook open a webview that cannot
  *    add to the home screen);
  *  - the Install button shows only on Android, where beforeinstallprompt fires.
+ *
+ * Decision 130 (b): once the studio has a store link and this visitor gets a
+ * store button, the page shows only the heading and the store: a phone its own
+ * store button, a desktop or unknown device the buttons and a QR of each store
+ * link. No home-screen steps, no page QR. With no store link, as above.
  */
 
 // --- inline icons (drawn, never an emoji) -----------------------------------
@@ -85,19 +90,16 @@ export default async function InstallView({ which }: { which: "member" | "instru
   // screen — they need to open the real browser first.
   const inApp = /instagram|fban|fbav|fb_iab|line\/|messenger/.test(ua);
 
-  // Decision 130: with a store link for this platform, the store comes first and
-  // the home-screen steps second. Desktop goes to the App Store if set.
-  // Decision 130 (a): on a desktop or unknown device, both stores when both are set.
-  const stores = installStores(platformOf({ userAgent: headers().get("user-agent") ?? "" }),
+  // Decision 130 (b): store mode when the studio has a store link and this
+  // visitor gets a button (a phone sees its own store; a desktop or unknown
+  // device both, App Store first, with a QR of each store link).
+  const page = installPage(platformOf({ userAgent: headers().get("user-agent") ?? "" }),
     { appStoreUrl: studio.app_store_url ?? null, googlePlayUrl: studio.google_play_url ?? null });
+  const qrs = page.storeQrs ? await storeQrs(page.stores) : [];
 
-  // The QR is for a DESKTOP visitor to scan with a phone — never shown on a phone.
-  const qrSvg = isDesktop
-    ? await QRCode.toString(pageUrl, {
-        type: "svg", margin: 1, errorCorrectionLevel: "M",
-        color: { dark: "#1A1512", light: "#FFFFFF" },
-      })
-    : null;
+  // Without a store: the QR of this page is for a DESKTOP visitor to scan with a
+  // phone, never shown on a phone.
+  const qrSvg = isDesktop && !page.storeMode ? await drawQr(pageUrl) : null;
 
   const step = "flex items-start gap-2.5 text-[15px] leading-6 text-ink";
   const Ios = (
@@ -153,11 +155,9 @@ export default async function InstallView({ which }: { which: "member" | "instru
             </Link>
           </>
         }>
-          <p className="m-body mt-2 max-w-[34ch] text-ink-2">{welcome}</p>
-
-          {stores.length > 0 && (
+          {page.storeMode ? (
             <div data-testid="install-store" className="mt-6 flex w-full flex-col items-center gap-3">
-              {stores.map((store) => (
+              {page.stores.map((store) => (
                 <a key={store.store} href={store.url} target="_blank" rel="noopener noreferrer"
                    data-store={store.store}
                    className="m-press inline-flex items-center gap-2.5 rounded-full py-2 pl-2 pr-5 text-[15px] font-semibold"
@@ -167,9 +167,28 @@ export default async function InstallView({ which }: { which: "member" | "instru
                   {storeLabel(store.store)}
                 </a>
               ))}
-              <h2 className="section-label mt-8 text-ink-2">Or add it to your home screen</h2>
+              {/* Desktop or unknown device: a QR of each store link, to scan with a phone. */}
+              {qrs.length > 0 && (
+                <div data-testid="install-store-qrs" className="mt-6 flex w-full flex-col items-center">
+                  <div className="flex justify-center gap-4">
+                    {qrs.map((q) => (
+                      <figure key={q.store} data-store-qr={q.store} className="flex flex-col items-center">
+                        <div className="rounded-2xl bg-white p-3 shadow-[0_2px_10px_rgb(0_0_0_/_0.08)]">
+                          <div className="h-32 w-32 sm:h-36 sm:w-36 [&>svg]:h-full [&>svg]:w-full"
+                               aria-label={`QR code to ${storeName(q.store)}`}
+                               dangerouslySetInnerHTML={{ __html: q.svg }} />
+                        </div>
+                        <figcaption className="m-sub mt-2 font-medium text-ink">{storeName(q.store)}</figcaption>
+                      </figure>
+                    ))}
+                  </div>
+                  <p className="m-micro mt-3 text-ink-3">{INSTALL_QR_LINE}</p>
+                </div>
+              )}
             </div>
-          )}
+          ) : (
+          <>
+          <p className="m-body mt-2 max-w-[34ch] text-ink-2">{welcome}</p>
 
           {/* Desktop only: the QR of this page, for the visitor to scan with a phone. */}
           {qrSvg && (
@@ -205,6 +224,8 @@ export default async function InstallView({ which }: { which: "member" | "instru
             <InstallActions appUrl={appUrl} android={isAndroid}
                             accentFill={ramp.fill} accentOnSolid={ramp.onSolid} />
           </div>
+          </>
+          )}
         </InstallSteps>
       </div>
     </div>
