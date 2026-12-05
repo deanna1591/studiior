@@ -5,8 +5,10 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
-  AREA_COOKIE, areaForPath, areaFromQuery, coldStartTarget, isShellUserAgent, noMemberTarget, showAreaSwitch,
+  AREA_COOKIE, areaForPath, areaFromQuery, areaToWrite, coldStartTarget, homeColdStart, isShellUserAgent,
+  isNeutralPath, noMemberTarget, showAreaSwitch, sideFor, SESSION_COOKIE,
 } from "../lib/app-area.mjs";
+import { safeNext } from "../lib/auth-redirect.mjs";
 import { ASK_AGAIN_MS, COACH_ASK_LINE, isCoachPage, shouldAskCoach } from "../lib/push-ask.mjs";
 
 const src = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
@@ -28,7 +30,16 @@ test("the area by path", () => {
   assert.equal(areaForPath("/instructor/roster/abc"), "coach");
   assert.equal(areaForPath("/"), "member");
   assert.equal(areaForPath("/book"), "member");
-  assert.equal(areaForPath("/account/profile"), "member");
+  // Decision 134 (g): member-only pages set member, /creator sets creator, and
+  // the shared pages keep the side.
+  assert.equal(areaForPath("/history"), "member");
+  assert.equal(areaForPath("/class/abc"), "member");
+  assert.equal(areaForPath("/account/classes"), "member");
+  assert.equal(areaForPath("/creator"), "creator");
+  assert.equal(areaForPath("/creator/abc123"), "creator");
+  for (const p of ["/account", "/account/profile", "/account/delete", "/check-in", "/checkin/x", "/messages", "/settings", "/waiver"]) {
+    assert.equal(areaForPath(p), null, p);
+  }
   for (const p of ["/login", "/signup", "/install", "/instructor/login", "/instructor/claim/x", "/instructor/install", "/auth/callback", "/icon/192", "/gift", "/buy"]) {
     assert.equal(areaForPath(p), null, p);
   }
@@ -58,7 +69,58 @@ test("the switch: in the shell, only for an account that is both", () => {
   assert.equal(showAreaSwitch({ shell: false, member: true, coach: true }), false);
   assert.equal(areaFromQuery("coach"), "coach");
   assert.equal(areaFromQuery("member"), "member");
+  assert.equal(areaFromQuery("creator"), "creator");
   assert.equal(areaFromQuery("admin"), null);
+});
+
+test("Decision 134 (g): member and creator are written on every surface, coach only in the shell", () => {
+  assert.equal(areaToWrite({ path: "/creator", shell: false, remembered: null }), "creator");
+  assert.equal(areaToWrite({ path: "/creator", shell: false, remembered: "creator" }), null);
+  assert.equal(areaToWrite({ path: "/book", shell: false, remembered: "creator" }), "member");
+  assert.equal(areaToWrite({ path: "/account", shell: false, remembered: "creator" }), null);
+  assert.equal(areaToWrite({ path: "/instructor", shell: false, remembered: "member" }), null);
+  assert.equal(areaToWrite({ path: "/instructor", shell: true, remembered: "member" }), "coach");
+  assert.equal(SESSION_COOKIE, "studiior_session");
+  // Signing in does not use up the cold start; the first side page does.
+  assert.equal(isNeutralPath("/login"), true);
+  assert.equal(isNeutralPath("/instructor/login"), true);
+  assert.equal(isNeutralPath("/"), false);
+  assert.equal(isNeutralPath("/account"), false);
+  const mw = src("middleware.ts");
+  assert.match(mw, /!isNeutralPath\(request\.nextUrl\.pathname\) && !request\.cookies\.get\(SESSION_COOKIE\)/);
+  assert.match(mw, /forwarded\.delete\(COLD_HEADER\)/);
+});
+
+test("Decision 134 (g): the side a page draws", () => {
+  // A creator: /creator draws creator, member pages draw member, shared pages the remembered side.
+  assert.equal(sideFor({ path: "/creator", remembered: "member", hasCreator: true }), "creator");
+  assert.equal(sideFor({ path: "/book", remembered: "creator", hasCreator: true }), "member");
+  assert.equal(sideFor({ path: "/account", remembered: "creator", hasCreator: true }), "creator");
+  assert.equal(sideFor({ path: "/check-in", remembered: "member", hasCreator: true }), "member");
+  assert.equal(sideFor({ path: "/account", remembered: null, hasCreator: true }), "member");
+  assert.equal(sideFor({ path: "/account", remembered: "coach", hasCreator: true }), "member");
+  // Not a creator: a creator cookie is ignored, everywhere.
+  assert.equal(sideFor({ path: "/account", remembered: "creator", hasCreator: false }), "member");
+  assert.equal(sideFor({ path: "/creator", remembered: "creator", hasCreator: false }), "member");
+});
+
+test("Decision 134 (g): the cold start: an open creator item wins, else the remembered side; a switch holds within the session", () => {
+  // Cold start with an open item: creator side, whatever was remembered.
+  assert.equal(homeColdStart({ cold: true, remembered: "member", hasCreator: true, creatorOpen: true }), "/creator");
+  assert.equal(homeColdStart({ cold: true, remembered: null, hasCreator: true, creatorOpen: true }), "/creator");
+  // Cold start, nothing open: the remembered side (member by default).
+  assert.equal(homeColdStart({ cold: true, remembered: "creator", hasCreator: true, creatorOpen: false }), "/creator");
+  assert.equal(homeColdStart({ cold: true, remembered: "member", hasCreator: true, creatorOpen: false }), null);
+  assert.equal(homeColdStart({ cold: true, remembered: null, hasCreator: true, creatorOpen: false }), null);
+  // Not a cold start: Home stays, so a switch to member holds until the next cold start.
+  assert.equal(homeColdStart({ cold: false, remembered: "member", hasCreator: true, creatorOpen: true }), null);
+  assert.equal(homeColdStart({ cold: false, remembered: "creator", hasCreator: true, creatorOpen: true }), null);
+  // Not a creator: never.
+  assert.equal(homeColdStart({ cold: true, remembered: "creator", hasCreator: false, creatorOpen: false }), null);
+});
+
+test("Decision 134 (g): the existing-account link /login?next=/creator lands on /creator", () => {
+  assert.equal(safeNext("/creator"), "/creator");
 });
 
 test("the coach ask: first /instructor visit, again after 30 days, never off", () => {

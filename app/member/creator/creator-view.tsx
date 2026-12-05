@@ -37,11 +37,10 @@ export default function CreatorView({ home, thumbs, studioId, fallbackTz, fallba
   return (
     <>
       {home.campaigns.length === 0 ? (
-        <div className="m-card p-5">
-          <p className="m-body text-ink">No Creator Collab invitation on this account.</p>
-          <p className="m-sub mt-1 text-ink-2">
-            If you were invited, open the link in your invitation email and sign in with the address it was sent to.
-          </p>
+        <div className="m-card p-5" data-testid="creator-none">
+          {/* Decision 134 (g): a member with no creator side. */}
+          <p className="m-body text-ink">Not part of the creator programme</p>
+          <Link href="/" className="m-sub mt-2 inline-block font-semibold underline underline-offset-4 text-ink">Back to Home</Link>
         </div>
       ) : home.campaigns.map((c) => {
         const view = roundView(c.rounds, home.today);
@@ -169,7 +168,7 @@ export default function CreatorView({ home, thumbs, studioId, fallbackTz, fallba
           </div>
         );
       })}
-      {/* Decision 134 (f): a quiet card for a creator-only account that came to class. */}
+      {/* Decision 134 (f) and (g): a quiet card for a creator with no real plan who came to class. */}
       {upsell && home.upsell && (
         <section className="m-card mt-4 p-5" data-testid="creator-upsell">
           <p className="m-body text-ink">{upsell}</p>

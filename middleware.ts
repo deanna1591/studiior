@@ -2,7 +2,8 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createMiddlewareClient } from "@/lib/supabase/middleware";
 import { APP_HEADER, SLUG_HEADER, PATH_HEADER, resolveHost } from "@/lib/tenant";
 import {
-  AREA_COOKIE, AREA_MAX_AGE, areaForPath, areaFromQuery, coldStartTarget, isShellUserAgent,
+  AREA_COOKIE, AREA_MAX_AGE, COLD_HEADER, SESSION_COOKIE, SIDE_HEADER, areaFromQuery, areaToWrite,
+  coldStartTarget, isNeutralPath, isShellUserAgent,
 } from "@/lib/app-area";
 
 /** Anon client with no cookie access at all — it cannot touch the session. */
@@ -22,9 +23,11 @@ export async function middleware(request: NextRequest) {
   // would never reach a page.
   const forwarded = new Headers(request.headers);
   forwarded.set(APP_HEADER, app);
+  // Only middleware says whether this is a cold start and which side it is on.
+  forwarded.delete(COLD_HEADER);
+  forwarded.delete(SIDE_HEADER);
   if (slug) forwarded.set(SLUG_HEADER, slug);
-  // Decision 134 (f): the path as the member sees it, so memberScreen can keep a
-  // creator-only account inside its creator shell.
+  // The path as the member sees it, so a shared page draws the right side.
   forwarded.set(PATH_HEADER, request.nextUrl.pathname);
 
   // Each host gets its own route subtree without the URL showing it: staff at
@@ -58,27 +61,36 @@ export async function middleware(request: NextRequest) {
   const { supabase, response } = createMiddlewareClient(request);
   const { data: claimData } = await supabase.auth.getClaims();
 
-  // Decision 127 (b): inside the native shell only, remember which side of the
-  // app this device last used and open there on a cold start. A browser or the
-  // PWA never matches the shell user agent, so nothing changes on the web.
-  // Only real GET page loads count: not server actions, not link prefetches.
+  // Decision 127 (b) and 134 (g): remember which side of the app this device last
+  // used. Member and creator are remembered on every surface (web, home-screen
+  // app, native app); coach only inside the native shell, as before. Only real
+  // GET page loads count: not server actions, not link prefetches.
   const shell = app === "member" && isShellUserAgent(request.headers.get("user-agent"));
-  const page = request.method === "GET" && request.headers.get("next-router-prefetch") == null
+  const page = app === "member" && request.method === "GET" && request.headers.get("next-router-prefetch") == null
     && request.headers.get("purpose") !== "prefetch";
-  let areaToSet: "coach" | "member" | null = null;
-  if (shell && page) {
+  const cookieOpts = { path: "/", maxAge: AREA_MAX_AGE, sameSite: "lax" as const, secure: true };
+  // Decision 134 (g): a cold start is the first page of a browser or app
+  // session, marked by a session-only cookie (no max-age). Signing in and the
+  // other neutral pages do not count, so the first page after them still does.
+  const cold = page && !isNeutralPath(request.nextUrl.pathname) && !request.cookies.get(SESSION_COOKIE);
+  const sessionOpts = { path: "/", sameSite: "lax" as const, secure: true };
+  let areaToSet: string | null = null;
+  const remembered = request.cookies.get(AREA_COOKIE)?.value ?? null;
+  if (page) {
     const path = request.nextUrl.pathname;
-    const asked = areaFromQuery(request.nextUrl.searchParams.get("area"));
-    if (asked) {
-      // The Member / Coach switch: remember it, then land on the clean URL.
+    const askedRaw = areaFromQuery(request.nextUrl.searchParams.get("area"));
+    // The coach value stays native-only (127 (b)).
+    const asked = askedRaw === "coach" && !shell ? null : askedRaw;
+    if (askedRaw) {
+      // A side switch: remember it, then land on the clean URL.
       const clean = request.nextUrl.clone();
       clean.searchParams.delete("area");
       const r = NextResponse.redirect(clean);
       response.cookies.getAll().forEach((c) => r.cookies.set(c));
-      r.cookies.set(AREA_COOKIE, asked, { path: "/", maxAge: AREA_MAX_AGE, sameSite: "lax", secure: true });
+      if (asked) r.cookies.set(AREA_COOKIE, asked, cookieOpts);
+      if (cold) r.cookies.set(SESSION_COOKIE, "1", sessionOpts);
       return r;
     }
-    const remembered = request.cookies.get(AREA_COOKIE)?.value ?? null;
     const target = coldStartTarget({ path, shell, area: remembered, signedIn: !!claimData?.claims });
     if (target) {
       const to = request.nextUrl.clone();
@@ -86,17 +98,20 @@ export async function middleware(request: NextRequest) {
       to.search = "";
       const r = NextResponse.redirect(to);
       response.cookies.getAll().forEach((c) => r.cookies.set(c));
+      if (cold) r.cookies.set(SESSION_COOKIE, "1", sessionOpts);
       return r;
     }
-    const here = areaForPath(path);
-    if (here && here !== remembered) areaToSet = here;
+    // Home on a cold start decides itself (an open creator item wins), so the
+    // remembered side is left as it is for that one request.
+    if (!(cold && path === "/")) areaToSet = areaToWrite({ path, shell, remembered });
+    if (cold) forwarded.set(COLD_HEADER, "1");
+    forwarded.set(SIDE_HEADER, areaToSet ?? remembered ?? "");
   }
 
   const rewritten = NextResponse.rewrite(url, { request: { headers: forwarded } });
   response.cookies.getAll().forEach((c) => rewritten.cookies.set(c));
-  if (areaToSet) {
-    rewritten.cookies.set(AREA_COOKIE, areaToSet, { path: "/", maxAge: AREA_MAX_AGE, sameSite: "lax", secure: true });
-  }
+  if (areaToSet) rewritten.cookies.set(AREA_COOKIE, areaToSet, cookieOpts);
+  if (cold) rewritten.cookies.set(SESSION_COOKIE, "1", sessionOpts);
   return rewritten;
 }
 

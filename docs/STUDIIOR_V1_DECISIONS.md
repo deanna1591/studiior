@@ -1884,7 +1884,81 @@ A creator who has never bought anything opens an app that is about their collab:
   - The cold start and the route guards are web pages and server redirects the store app loads: no native rebuild and no store build.
   - The member app and the Webflow embed: nothing here touches public_schedule or the embed, so no re-paste.
 
+**Amended by 134 (g):** the prize shell is retired, the route guard and cold start are replaced by two sides with a switch, and the Intro Offer card shows on either side.
+
 **Status:** Go given 5 Dec 2026, built in Step 35, migration 391 (`20260834030000`). **Amends:** Decisions 134, 134 (a) (parts 3 and 8, the Decision 129 lines, replaced) and 127 (b). Deanna, 5 Dec 2026.
+
+---
+
+## 134 (g) — Two sides, one account: Member and Creator (amendment, recorded 5 Dec 2026)
+
+Every creator account has a creator side and a member side, and moves between them with one tap. The prize shell from 134 (f) is retired: a winner books on the member side. People who already have an account are invited into it instead of being sent a sign-in link, a creator session is the person's one free class, and coaches cannot be creators on their coach account.
+
+- **0. Today (STEP 0, read-only).**
+  - The 127 (b) side lives in the studiior_area cookie (lib/app-area.mjs, 400 days, values coach or member), per device. middleware.ts reads and writes it only for the native shell user agent: a browser or the home-screen app never sets it. The switch (components/member/area-switch.tsx) is a Member / Coach segment under Account and under Me, shown only in the shell to an account that is both. Each side's link carries ?area=, which middleware stores and then strips. On a cold start in the shell, "/" goes to /instructor when the cookie says coach.
+  - 134 (f) as built in Step 35: member_bootstrap returns creator_shell (member, creator or prize) and has_creator; memberScreen redirects any route outside the shell to /creator; the Intro Offer card shows only outside the member shell.
+  - creator_invite already attaches an existing member: it links the applicant to the studio's member with the same email (or creates a lead), grants the tryout at invite and writes one audit row per batch. Every invitee gets the same email, which says to tap "Send my sign-in link". /creator/{token} opened by a signed-in member whose email matches already attaches without the link step (creator_claim binds the login and redirects to /creator). Whether the applicant has signed in is derived from members.user_id; there is no column for it.
+  - A creator session is booked on the tryout credit (payment_source class_pack), never comp, so member_has_had_free does not see it. free_first_eligibility_run refuses any member with a live or attended booking (not_first), so a booked creator session already blocks the free class and a cancelled one leaves it. In the guest-pass branch any membership counts as having had the free class, so the tryout grant alone blocks it there.
+  - /login honours ?next (Decision 41, safeNext). A person already signed in who opens /login sees the sign-in form; the page does not skip ahead.
+  - Hosted, Reform: 77 applicants, 2 invited. 6 applicant emails match a login, 5 of them a member who existed before the campaign (1 already invited), and 4 of those 5 have already had a free first class. 0 applicants are instructor logins and 0 match any staff email.
+- **1. Two sides.**
+  - Creator side: the 134 (f) creator shell, tabs Creator, Check in, Account. Winners see Your prize and Your Reels on the Creator page.
+  - Member side: the ordinary member shell for that account's plans. With no plan, Book opens checkout with every buyable option, per Decision 88. A prize plan books ordinary classes as it does today.
+  - The 134 (f) prize shell is retired. A prize winner books on the member side.
+  - Who has a creator side: has_creator, as built in Step 35 (invited to an open or paused campaign, decision not withdrawn). Everyone else has only the member side.
+- **2. The switch and the remembered side.**
+  - On the creator side, Account has "Switch to member". On the member side, Account has "Switch to creator", alongside the Creator Collab card on Home and the Creator Collab row on Account from 134 (f).
+  - The side is remembered per device in the studiior_area cookie, on the web, the home-screen app and the native app alike. Its values become member, coach or creator. The coach value is still written and read only in the native shell, as 127 (b), so a coach's web experience does not change.
+  - The page sets the side: /creator sets creator, a member-only page (Home, Book, History, the class sheet) sets member, and the pages both sides share (Check in, Account and its parts, Message the studio, the waiver, /buy) keep the current side and draw that side's tab bar. A switch link carries ?area=member or ?area=creator, as the coach switch does.
+  - The 134 (f) route guard is replaced by this: no page redirects a creator to /creator except a cold start below.
+- **3. Cold start.**
+  - A cold start is the first page of a new app or browser session, marked by a session-only cookie (no max-age) that middleware sets on the first request. Any later "/" is ordinary navigation.
+  - On a cold start, "/" opens the creator side while the account has an open creator item, and otherwise the remembered side (member by default). An open creator item wins over the remembered side.
+  - An open creator item: a session to book (invited, no live booking, a round open), a booking ahead, the post or the insights due, or a winner with a visit Reel due. It comes from the creator status (creator_progress_run), returned by member_bootstrap.
+  - A switch tap holds for the rest of the session and is replaced only at the next cold start.
+  - A coach cannot be a creator (part 6), so the coach cold start and the creator cold start never meet.
+- **4. Existing accounts are invited into them.**
+  - When an invite's email matches a member at the studio who has a login (members.user_id set), creator_invite attaches the campaign at invite as today (member linked, tryout granted) and writes creator.attached_existing_account for that applicant. "Signed in" stays derived from members.user_id; no new column.
+  - The creator_invitation template gains {account_line} and its link follows the variant:
+    - Existing account: "You already have an RPC account. Open the app and tap Creator Collab, or sign in on the web." The button goes to {member host}/login?next=/creator.
+    - New person: the sign-in-link paragraph as today, and the button goes to /creator/{token}.
+  - The platform default and Reform's override are both rewritten for the two variants, Reform's in RPC voice with its own sign-off.
+  - /creator/{token} opened by a signed-in member whose email matches attaches without the link step, as it already does.
+- **5. One free class per person.**
+  - A creator session that is booked, attended or a no-show counts as the person's free first class. A cancelled session, including one the studio cancels or that does not run, leaves it unused.
+  - It lives in member_has_had_free, so Decision 98's same-person check sees it too. free_first_eligibility_run is re-issued so the guest-pass branch no longer counts the tryout membership as "has a membership".
+  - A member who has already had a free first class still gets the creator session: the tryout pays for it, as today.
+  - This is the free-first consumption rule for creators. No trigger: the rule is read from the booking.
+- **6. Coaches are never invited as creators.**
+  - An applicant whose email matches an instructor at the studio (the staff row's email, or the email of its login) is refused with "Coaches cannot join the creator programme on their coach account."
+  - creator_applicant_add raises it (PT409). creator_invite skips that applicant with the same sentence as the reason, as it skips others today.
+- **7. The Intro Offer card.**
+  - Shows to a creator with no real plan, after they have attended their creator session, on whichever side they are on (the Creator page on the creator side, Home on the member side). The other conditions in 134 (f) part 3 stay.
+- **8. Data does not change with the side.**
+  - Both sides read the same bookings, plans and history through the same readers; the switch writes only the cookie. The creator session shows on the Creator page and in the member side's History and upcoming classes.
+  - Staff "Preview as creator" shows the creator side.
+- **9. Members who are not creators.**
+  - A member with no creator side never sees it: no switch, no Home card, no Account row. A cookie that says creator is ignored for them.
+  - /creator for them reads "Not part of the creator programme" with a link back to Home.
+- **10. Tests.**
+  - Both invite variants: a new person (token link, sign-in paragraph) and an existing login (attached at invite, audit row, the existing-account line, the /login?next=/creator link). Attach at /creator/{token} for a signed-in matching member.
+  - The cold start rule for each open item (session to book, booking ahead, post due, insights due, winner Reel due) and for none; a switch holds within a session and yields at the next cold start.
+  - Free first: a booked, attended and no-show creator session each use it; a cancelled one and one the studio cancels do not; Decision 98's same-person twin sees it; the tryout no longer blocks the guest-pass branch; a member who had a free class still books the creator session.
+  - The instructor refusal in creator_invite and creator_applicant_add.
+  - The same booking appears on both sides.
+  - Nothing creator-side for a member with a plan, a free-first member and a lead: no switch, no card, no row, and the /creator sentence.
+  - Node: the side rule and the tab set per side.
+  - Screenshots on the local prod build at 390 px: the creator side's Account with the switch, the member side's Account with the switch, the Home card, a cold start with a session due and with none, and a plain member's Account with no creator row.
+- **Said out loud.**
+  - The studiior_area cookie becomes a web cookie for member and creator. On the web it is per browser, so a creator on two phones or browsers can be on different sides; that is the per-device choice.
+  - A session-only cookie is the only server-side way to tell a cold start from tapping Home. A browser that restores its session on restart counts as one session, so the next "/" after a restore is not a cold start.
+  - The existing-account link goes to /login?next=/creator because /login honours next. Someone already signed in on that browser sees the sign-in form once; signing in takes them to /creator.
+  - A late-cancelled creator session leaves the free class unused, unlike a comp free class under Decision 30 (d), because the brief names booked, attended and no-show only.
+  - The coach refusal covers instructor rows only. An owner, manager or front desk email can still be invited.
+  - The STEP 2 brief named a consumption trigger; part 5 replaces it with the rule in member_has_had_free, as answered.
+  - The member app and the Webflow embed: nothing here touches public_schedule or the embed, so no re-paste. The side, the switch and the cold start are web pages and server redirects the store app loads: no native rebuild and no store build.
+
+**Status:** recorded 5 Dec 2026, waiting for Go. To build in Step 36. **Amends:** Decisions 134 (f) (parts 1, 2, 3 and 5: the prize shell, the route guard, the cold start and the card's audience), 134 (invite email and claim) and 127 (b) (the studiior_area cookie). Deanna, 5 Dec 2026.
 
 ---
 

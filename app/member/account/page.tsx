@@ -8,7 +8,7 @@ import AreaSwitch from "@/components/member/area-switch";
 import { formatMoney } from "@/lib/plans";
 import { PlanRows } from "@/components/member/classes-tile";
 import { studioToday } from "@/lib/tz";
-import { accountRowAllowed } from "@/lib/creator-shell";
+import { accountRowAllowed, sideSwitch } from "@/lib/creator-shell";
 
 export const dynamic = "force-dynamic";
 
@@ -19,11 +19,13 @@ export const dynamic = "force-dynamic";
  * Making it a hub must not turn a one-tap "what are my credits" into two.
  */
 export default async function Account() {
-  const { ctx, supabase, studioName, logoUrl, preset, accent, openOffers, memberName, avatarUrl, settings, creatorShell, hasCreator } =
+  const { ctx, supabase, studioName, logoUrl, preset, accent, openOffers, memberName, avatarUrl, settings, side, hasCreator } =
     await memberScreen();
-  // Decision 134 (f): the creator and prize shells keep Your details, Message
-  // the studio, Emails, Delete account (under Your details) and Sign out.
-  const inCreatorShell = creatorShell !== "member";
+  // Decision 134 (g): the creator side keeps Your details, Message the studio,
+  // Emails, Delete account (under Your details) and Sign out, and has Switch to
+  // member; the member side has everything, and Switch to creator for a creator.
+  const inCreatorShell = side === "creator";
+  const switchTo = sideSwitch(side, hasCreator);
   // Decision 82: membershipState joins the same wave (it depends on nothing in
   // it), so Account is one round trip after the context rather than two.
   // Decision 63: the Shop entry appears only when the studio has products, and
@@ -71,7 +73,7 @@ export default async function Account() {
     { href: "/settings", label: "Notifications", sub: "Which emails you get" },
     // Decision 134 (f): a creator with a real plan reaches their creator page here.
     ...(hasCreator && !inCreatorShell ? [{ href: "/creator", label: "Creator Collab", sub: "Your creator page: your session, your post and what is next" }] : []),
-  ].filter((r) => accountRowAllowed(creatorShell, r.href) || r.href === "/creator");
+  ].filter((r) => accountRowAllowed(side, r.href));
 
   return (
     <MemberShell openOffers={openOffers} memberName={memberName} avatarUrl={avatarUrl}
@@ -82,6 +84,18 @@ export default async function Account() {
       </div>
       {/* Decision 127 (b): in the app, for an account that is also a coach. */}
       <AreaSwitch current="member" />
+      {/* Decision 134 (g): one tap between the member and the creator side. */}
+      {switchTo && (
+        <Link href={switchTo.href} prefetch={false} data-testid="side-switch"
+              className="m-card m-press mb-4 flex items-center gap-3 px-4 py-3.5">
+          <Icon name={inCreatorShell ? "calendar" : "camera"} size={20} className="shrink-0 text-ink-2" />
+          <span className="min-w-0 flex-1">
+            <span className="m-name block text-ink">{switchTo.label}</span>
+            <span className="m-sub block text-ink-2">{switchTo.sub}</span>
+          </span>
+          <Icon name="chevron-right" size={18} className="shrink-0 text-ink-3" />
+        </Link>
+      )}
 
       {/* The glance: plan and credits, the reason most people open Account. Tap
           through for the full plan. Absent (not empty) with no plan. */}

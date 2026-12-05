@@ -11929,6 +11929,10 @@ export type Database = {
         Args: { p_applicant_ids: string[]; p_resend?: boolean }
         Returns: Json
       }
+      creator_is_coach_email_run: {
+        Args: { p_email: string; p_studio_id: string }
+        Returns: boolean
+      }
       creator_leaderboard: {
         Args: { p_campaign_id: string; p_round: string }
         Returns: Json
@@ -13141,6 +13145,7 @@ export type Database = {
           checkin_closes_minutes_after: number
           checkin_opens_minutes_before: number
           country: string
+          creator_open: boolean
           creator_shell: string
           currency: string
           current_streak: number
@@ -13226,6 +13231,10 @@ export type Database = {
       }
       member_covers_occurrence: {
         Args: { p_occurrence_id: string }
+        Returns: boolean
+      }
+      member_creator_open_run: {
+        Args: { p_member_id: string }
         Returns: boolean
       }
       member_creator_shell_run: {

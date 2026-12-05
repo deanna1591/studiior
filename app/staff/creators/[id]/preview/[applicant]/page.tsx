@@ -38,9 +38,8 @@ export default async function PreviewAsCreator({ params }: { params: { id: strin
   }
   const preset = (studio?.theme_preset ?? "warm") as PresetKey;
   const vars = themeVars(preset, studio?.accent_color ?? neutralAccent(preset)) as React.CSSProperties;
-  const shellWord = home.shell === "prize" ? "prize shell: Creator, Book, Check in, Account"
-    : home.shell === "creator" ? "creator shell: Creator, Check in, Account"
-    : "member app, with this page under Account and on Home";
+  // Decision 134 (g): every creator has two sides; this is the creator side.
+  const sideWord = "creator side: Creator, Check in, Account, with Switch to member under Account";
 
   return (
     <AppShell {...shell} title={`Preview as creator: ${home.applicant_name ?? ""}`}>
@@ -50,7 +49,7 @@ export default async function PreviewAsCreator({ params }: { params: { id: strin
       <div className="mb-4 max-w-lg rounded border border-line bg-surface px-3.5 py-2.5 text-[13px] text-ink" role="note"
            data-testid="preview-banner">
         Preview, nothing here can be changed.
-        {home.shell && <span className="block text-[12px] text-ink-3">They see the {shellWord}.</span>}
+        <span className="block text-[12px] text-ink-3">They see the {sideWord}.</span>
       </div>
       {home.no_account ? (
         <p className="text-[13px] text-ink-2">{home.applicant_name ?? "This creator"} has not signed in yet, so there is no creator page to show.</p>

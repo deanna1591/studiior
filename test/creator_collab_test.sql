@@ -278,9 +278,13 @@ select expect_true('3 each got the tryout: complimentary, one credit, no expiry'
     where a.id in (select bea from t134_ids union select cara from t134_ids union select dev from t134_ids)));
 select expect_num('3 three invitation emails queued',
   (select count(*) from notifications where studio_id = :S and template_key = 'creator_invitation'), 3);
-select expect_true('3 the link is the member host /creator/{token}',
-  (select bool_and(payload ->> 'invite_url' ~ '/creator/[0-9a-f]{48}$' and payload ->> 'rights' like 'Your posts carry%'
-                   and payload ->> 'cap' = '24')
+-- Decision 134 (g): Bea already signs in, so her email links to sign in and then
+-- Creator Collab; the others get their personal /creator/{token} link.
+select expect_true('3 the link is the member host /creator/{token} (Bea: /login?next=/creator)',
+  (select bool_and(case when member_id = 'c1340000-0000-0000-0000-00000000ae02'
+                        then payload ->> 'invite_url' like '%/login?next=/creator'
+                        else payload ->> 'invite_url' ~ '/creator/[0-9a-f]{48}$' end
+                   and payload ->> 'rights' like 'Your posts carry%' and payload ->> 'cap' = '24')
      from notifications where studio_id = :S and template_key = 'creator_invitation'));
 select expect_num('3 tokens are stored hashed (none equals a link token)',
   (select count(*) from creator_invite_tokens t join notifications n

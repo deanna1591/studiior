@@ -1,4 +1,4 @@
-export type Area = "coach" | "member";
+export type Area = "coach" | "member" | "creator";
 export declare const AREA_COOKIE: string;
 export declare const AREA_MAX_AGE: number;
 export declare function isShellUserAgent(ua: string | null | undefined): boolean;
@@ -7,3 +7,10 @@ export declare function coldStartTarget(a: { path: string; shell: boolean; area:
 export declare function noMemberTarget(a: { shell: boolean; coach: boolean }): string;
 export declare function showAreaSwitch(a: { shell: boolean; member: boolean; coach: boolean }): boolean;
 export declare function areaFromQuery(value: string | null | undefined): Area | null;
+export declare function isNeutralPath(path: string): boolean;
+export declare const SESSION_COOKIE: string;
+export declare const COLD_HEADER: string;
+export declare const SIDE_HEADER: string;
+export declare function areaToWrite(a: { path: string; shell: boolean; remembered: string | null | undefined }): Area | null;
+export declare function sideFor(a: { path: string; remembered: string | null | undefined; hasCreator: boolean }): "member" | "creator";
+export declare function homeColdStart(a: { cold: boolean; remembered: string | null | undefined; hasCreator: boolean; creatorOpen: boolean }): string | null;

@@ -5,7 +5,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import MemberHeader from "./header";
 import TabBar from "./tab-bar";
-import { tabsFor } from "@/lib/creator-shell";
 import AnnounceStrip, { type StripItem } from "./announce-strip";
 import BookWeek, { type DayBundle } from "./book-week";
 import BookHorizon, { type HorizonText } from "./book-horizon";
@@ -113,7 +112,7 @@ export default function CachedBook() {
       <MemberHeader studioName={shell.studioName} logoUrl={shell.logoUrl} memberName={shell.memberName}
         avatarUrl={shell.avatarUrl} messagesEnabled={shell.messagesEnabled} hasUnreadMessage={shell.hasUnreadMessage} />
       <main className="m-scroll mx-auto max-w-lg px-4 pb-24 pt-1">{body}</main>
-      <TabBar badges={{ "/": shell.openOffers }} tabs={tabsFor(shell.creatorShell) ?? undefined} />
+      <TabBar badges={{ "/": shell.openOffers }} />
     </div>
   );
 }

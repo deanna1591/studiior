@@ -4,10 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { signAvatar } from "@/lib/avatars";
 import { getMemberContext, currentUserId } from "@/lib/auth";
 import { noMemberTarget } from "@/lib/app-area";
-import { shellOf, shellRedirect } from "@/lib/creator-shell";
-import { PATH_HEADER } from "@/lib/tenant";
-import { headers } from "next/headers";
-import { inShell, isCoachHere } from "@/lib/app-area-server";
+import { inShell, isCoachHere, currentSide } from "@/lib/app-area-server";
 import type { PresetKey } from "@/lib/theme";
 import { planBreakdown, type BreakdownRow, type LivePlanRow } from "@/lib/plan-breakdown";
 
@@ -44,12 +41,11 @@ export async function memberScreen(opts: { deferAvatar?: boolean } = {}) {
   // until the member lookup returned, because they all needed the studio id.
   if (b?.billing_locked) redirect("/unavailable");
 
-  // Decision 134 (f): a creator-only account stays in its creator shell. Home
-  // (and so the cold start), Book and History go to /creator; the member shell
-  // never redirects.
-  const creatorShell = shellOf(b?.creator_shell);
-  const shellTarget = shellRedirect(creatorShell, headers().get(PATH_HEADER));
-  if (shellTarget) redirect(shellTarget);
+  // Decision 134 (g): two sides, one account. No page redirects a creator; the
+  // page (and, on a shared page, the remembered side) decides which tab bar
+  // draws. Only Home's cold start opens the creator side (app/member/page.tsx).
+  const hasCreator = b?.has_creator ?? false;
+  const side = currentSide(hasCreator);
 
   // The photograph is the one thing that still needs its own request, because
   // signing is a Storage call rather than a query. It no longer waits for a
@@ -69,8 +65,10 @@ export async function memberScreen(opts: { deferAvatar?: boolean } = {}) {
     preset: (b?.theme_preset ?? "warm") as PresetKey,
     accent: b?.accent_color ?? null,
     openOffers: b?.open_offers ?? 0,
-    creatorShell,
-    hasCreator: b?.has_creator ?? false,
+    side,
+    hasCreator,
+    // Decision 134 (g): an open creator item (the cold start opens the creator side).
+    creatorOpen: b?.creator_open ?? false,
     memberName: displayName,
     memberFullName: [b?.first_name, b?.last_name].filter(Boolean).join(" "),
     avatarUrl,

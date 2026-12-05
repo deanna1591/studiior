@@ -3,7 +3,10 @@ import { accentSolid } from "@/lib/accent-pair";
 import Link from "next/link";
 import { formatMoney } from "@/lib/plans";
 import { memberScreen, membershipState } from "@/lib/member";
-import { creatorHomeLine } from "@/lib/creator-shell";
+import { creatorHomeLine, upsellLine, type Upsell } from "@/lib/creator-shell";
+import { homeColdStart } from "@/lib/app-area";
+import { isColdStart, rememberedSide } from "@/lib/app-area-server";
+import { redirect } from "next/navigation";
 import MemberShell from "@/components/member/shell";
 import { ActionForm, BookForm, QuietButton } from "@/components/member/ui";
 import IconChip from "@/components/member/icon-chip";
@@ -41,7 +44,11 @@ export const dynamic = "force-dynamic";
  * describing the class and becomes the way in.
  */
 export default async function MemberHome() {
-  const { ctx, supabase, studioName, logoUrl, preset, accent, settings , openOffers, memberName, avatarUrl, hasCreator } = await memberScreen();
+  const { ctx, supabase, studioName, logoUrl, preset, accent, settings , openOffers, memberName, avatarUrl, hasCreator, creatorOpen } = await memberScreen();
+  // Decision 134 (g): on a cold start an open creator item (or a remembered
+  // creator side) opens the creator side. Any other visit to Home stays here.
+  const coldTarget = homeColdStart({ cold: isColdStart(), remembered: rememberedSide(), hasCreator, creatorOpen });
+  if (coldTarget) redirect(coldTarget);
   const now = Date.now();
 
   // The first of this month, in the studio's zone — not UTC, or a member in
@@ -148,8 +155,8 @@ export default async function MemberHome() {
       .eq("id", ctx.studioId).maybeSingle(),
     // Decision 131: the one "Switch on auto-renew" card, while it is open.
     supabase.rpc("my_auto_renew", { p_studio_id: ctx.studioId }),
-    // Decision 134 (f): the Creator Collab card, only for an account that has one
-    // (a creator who holds a real plan; a creator-only account never sees Home).
+    // Decision 134 (f) and (g): the Creator Collab card (and the Intro Offer
+    // card), only for an account with a creator side.
     hasCreator ? supabase.rpc("creator_home", { p_studio_id: ctx.studioId }) : Promise.resolve({ data: null }),
   ]);
   const autoRenewInvite = (autoRenew as { invite_open?: boolean } | null)?.invite_open === true;
@@ -293,6 +300,9 @@ export default async function MemberHome() {
     : [];
 
   const creatorCampaign = ((creatorHome as { campaigns?: unknown[] } | null)?.campaigns ?? [])[0] ?? null;
+  // Decision 134 (g): the Intro Offer card shows on the member side too.
+  const creatorUpsell = (creatorHome as { upsell?: Upsell | null } | null)?.upsell ?? null;
+  const creatorUpsellLine = upsellLine(creatorUpsell);
   return (
     <MemberShell openOffers={openOffers} memberName={memberName} avatarUrl={avatarUrl} studioName={studioName} logoUrl={logoUrl} preset={preset} accent={accent}>
       {/* Decision 94: a phone number is required. When it is missing, Home opens
@@ -581,14 +591,23 @@ export default async function MemberHome() {
         </section>
       )}
 
-      {/* Decision 134 (f): a creator with a real plan keeps the member app, with
-          their creator page one tap away. */}
+      {/* Decision 134 (f) and (g): the member side keeps the creator page one tap away. */}
       {creatorCampaign && (
         <Link href="/creator" className="m-card m-press mt-6 block p-5" data-testid="home-creator-card">
           <p className="m-micro uppercase tracking-wide text-ink-3">Creator Collab</p>
           <p className="m-body mt-1 text-ink">{creatorHomeLine(creatorCampaign, ctx.timeZone)}</p>
           <span className="m-sub mt-2 inline-block font-semibold text-ink underline underline-offset-4">Open my creator page</span>
         </Link>
+      )}
+      {/* Decision 134 (g): the Intro Offer card for a creator with no real plan, on this side too. */}
+      {creatorUpsell && creatorUpsellLine && (
+        <section className="m-card mt-4 p-5" data-testid="creator-upsell">
+          <p className="m-body text-ink">{creatorUpsellLine}</p>
+          <Link href={`/buy/${creatorUpsell.plan_id}`} className="m-sub mt-3 inline-block rounded-full px-4 py-2 font-semibold"
+                style={{ background: "var(--accent-solid)", color: "var(--accent-on-solid, #fff)" }}>
+            Buy
+          </Link>
+        </section>
       )}
 
       {/* ---- the three numbers that matter ----
