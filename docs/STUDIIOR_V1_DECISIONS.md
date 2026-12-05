@@ -1474,7 +1474,7 @@ An owner or manager can send a short push to a chosen group of members who have 
   - Tap recording is web code that the app already loads, so no native rebuild and no store build.
   - The member app and the Webflow embed: nothing here touches public_schedule or the embed, so no re-paste.
 
-**Status:** recorded 5 Dec 2026; Go given 5 Dec 2026 with one amendment (do-not-chase excludes a member from every audience). To build in Step 37. **Reuses:** Decisions 128 (the outbox, dispatch and reconcile), 112 (audiences), 114 (consent), 97 (b) (test accounts), 134 (b) (creators are not members). Deanna, 5 Dec 2026.
+**Status:** recorded 5 Dec 2026; Go given 5 Dec 2026 with one amendment (do-not-chase excludes a member from every audience). Built in Step 37 (migration 393, commit `9ae4108`), 5 Dec 2026. "Active members" is built as members with a current plan (active, trialing or past due), the weekly-campaign has_plan rule. **Reuses:** Decisions 128 (the outbox, dispatch and reconcile), 112 (audiences), 114 (consent), 97 (b) (test accounts), 134 (b) (creators are not members). Deanna, 5 Dec 2026.
 
 ---
 
