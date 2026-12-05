@@ -1639,7 +1639,7 @@ Every link from the dashboard or the banner into the Members list opens exactly 
 
 **Status:** recorded 5 Dec 2026, Go given 5 Dec 2026, built in Step 31, migration 387 (`20260833990000`). One migration: members_list re-issued byte-faithfully from migration 386 with the new filter arms and its counts, the shared filter helper (internal), dashboard_kpis, dashboard_tasks and dashboard_health re-issued to read it, and a desk-up reader for the banner's two counts; the Members page chip and unknown handling, the banner wording. No new anon surface. The embed needs no re-paste. No store build. **Amends:** Decision 105, Decision 86. **Reuses:** member_plan_overview, Decision 14 (bands), Decision 97 (c) (test accounts), 134 (b) (creator-only).
 
-**Note, 5 Dec 2026 (Settings' fee-waived link, Step 32, app only):** Settings' "Members with the fee waived: {n}" opens /members?plan=fee_waived as a "Fee waived" chip with its count, and both read one rule (lib/fee-waived.ts: members_list's All rows with the fee waived, test accounts left out, so no creator-only, deleted or archived members either); Export CSV is hidden while it is on, since the export cannot apply a page filter.
+**Note, 5 Dec 2026 (Settings' fee-waived link, Step 31a, app only):** Settings' "Members with the fee waived: {n}" opens /members?plan=fee_waived as a "Fee waived" chip with its count, and both read one rule (lib/fee-waived.ts: members_list's All rows with the fee waived, test accounts left out, so no creator-only, deleted or archived members either); Export CSV is hidden while it is on, since the export cannot apply a page filter.
 
 ---
 

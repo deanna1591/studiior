@@ -4,7 +4,7 @@ Every build note and the history behind it, moved byte for byte from CLAUDE.md o
 
 ## Current state
 
-**Step 32 (Decision 105 (a) note), 5 Dec 2026: Settings' fee-waived link opens those members.** App only, no migration.
+**Step 31a (Decision 105 (a) note), 5 Dec 2026: Settings' fee-waived link opens those members.** App only, no migration.
 - `lib/fee-waived.ts` (`feeWaivedMembers`) reads every page of members_list's All rows and keeps the fee-waived ones, leaving out test accounts (`feeWaivedRows` in `lib/member-filters.mjs`). Settings, Memberships counts it (only while the fee is on) instead of counting `members` directly; the Members page reads `?plan=fee_waived` as `plan:fee_waived`, lists those rows and shows the "Fee waived" chip with the count. Export CSV is hidden while that filter is on. An unknown `plan=` value is an unknown filter.
 - Before building, hosted read-only: Settings 18, the rule 18 (no waived test, deleted or creator-only members), so no SQL was needed.
 - **Tests:** node `test/member-filters.test.mjs` (the param, the chip, the rule, both screens on the one helper). Seen on the local stack with two waived members, one a test account: Settings "Members with the fee waived: 1", the chip "Fee waived 1", Export hidden.
