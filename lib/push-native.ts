@@ -10,7 +10,10 @@
 import { nativeShell } from "@/lib/native-shell";
 import { splitTap } from "@/lib/push-broadcast";
 
-export { shouldAsk, ASK_AGAIN_MS, shouldAskCoach, COACH_ASK_LINE } from "@/lib/push-ask";
+export {
+  shouldAsk, ASK_AGAIN_MS, shouldAskCoach, COACH_ASK_LINE, shouldAskFirst, nextNotNow, FIRST_LINES,
+  deniedHelp, DENIED_LINE, IOS_SETTINGS_URL, androidSteps,
+} from "@/lib/push-ask";
 
 type Listener = { remove(): Promise<void> | void };
 export type PushPlugin = {
@@ -59,6 +62,21 @@ export const KEY_TOKEN = "studiior.push.token";
 export const KEY_OFF = "studiior.push.off";
 export const KEY_NOTNOW = "studiior.push.notnow";
 export const KEY_COACH_NOTNOW = "studiior.push.coachnotnow"; // Decision 128 (a)
+
+// Decision 128 (b): another sheet (the phone number, the waiver card, the coach
+// intro) was on screen during this launch, so push waits for the next open.
+// sessionStorage lasts one launch of the app.
+export const KEY_HELD = "studiior.push.held";
+export const HOLD_SELECTOR = "[data-push-hold]";
+export function heldThisLaunch(doc: Document): boolean {
+  let held = false;
+  try { held = sessionStorage.getItem(KEY_HELD) === "1"; } catch { /* nothing remembered */ }
+  if (doc.querySelector(HOLD_SELECTOR)) {
+    held = true;
+    try { sessionStorage.setItem(KEY_HELD, "1"); } catch { /* nothing remembered */ }
+  }
+  return held;
+}
 export function store(key: string, value: string | null) {
   try {
     if (value == null) localStorage.removeItem(key); else localStorage.setItem(key, value);

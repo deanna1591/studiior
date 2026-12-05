@@ -10,6 +10,7 @@ import ClassTag from "@/components/instructor/class-tag";
 import { Icon } from "@/components/member/icons";
 import { notifLabel, relTime, type NotifItem } from "@/lib/instructor-notify";
 import { notificationHref } from "@/lib/notification-href";
+import PushDeniedCard from "@/components/member/push-denied";
 
 export const dynamic = "force-dynamic";
 
@@ -181,6 +182,8 @@ export default async function InstructorHome() {
       {/* Banner announcements (audience instructors/both) — a filled strip at
           the top, no dismiss in the portal. */}
       <AnnounceStrip items={annBanners} dismissible={false} />
+      {/* Decision 128 (b): the phone refused notifications (store app only). */}
+      <PushDeniedCard appName={ctx.studio_name} />
       {/* NEXT CLASS */}
       {next ? (
         <Link href={`/instructor/roster/${next.occurrence_id}`} className="m-card block px-4 py-4">

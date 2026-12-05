@@ -1,6 +1,7 @@
 import { memberScreen } from "@/lib/member";
 import MemberShell from "@/components/member/shell";
 import CreatorView, { type Home } from "./creator-view";
+import PushDeniedCard from "@/components/member/push-denied";
 
 export const dynamic = "force-dynamic";
 
@@ -28,6 +29,8 @@ export default async function CreatorPage() {
     <MemberShell openOffers={openOffers} memberName={memberName} avatarUrl={avatarUrl}
                  studioName={studioName} logoUrl={logoUrl} preset={preset} accent={accent}
                  title="Creator Collab">
+      {/* Decision 128 (b): the phone refused notifications (store app only). */}
+      <PushDeniedCard appName={studioName} />
       <CreatorView home={home} thumbs={thumbs} studioId={ctx.studioId} fallbackTz={ctx.timeZone} fallbackFormat={ctx.timeFormat} />
     </MemberShell>
   );

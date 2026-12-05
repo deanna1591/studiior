@@ -123,10 +123,11 @@ test("Decision 134 (g): the existing-account link /login?next=/creator lands on 
   assert.equal(safeNext("/creator"), "/creator");
 });
 
-test("the coach ask: first /instructor visit, again after 30 days, never off", () => {
+test("the coach ask (128 (a)) is a second chance only, after a first Not now (128 (b))", () => {
   const now = Date.UTC(2026, 11, 4);
   assert.equal(COACH_ASK_LINE, "Get a ping when a class is confirmed or your schedule changes");
-  assert.equal(shouldAskCoach({ coach: true, pathname: "/instructor", now, notNow: null, off: false }), true);
+  // Never asked: the first-open sheet is the first ask, not this one.
+  assert.equal(shouldAskCoach({ coach: true, pathname: "/instructor", now, notNow: null, off: false }), false);
   assert.equal(shouldAskCoach({ coach: true, pathname: "/", now, notNow: null, off: false }), false);
   assert.equal(shouldAskCoach({ coach: false, pathname: "/instructor", now, notNow: null, off: false }), false);
   assert.equal(shouldAskCoach({ coach: true, pathname: "/instructor/login", now, notNow: null, off: false }), false);
@@ -135,6 +136,9 @@ test("the coach ask: first /instructor visit, again after 30 days, never off", (
   assert.equal(shouldAskCoach({ coach: true, pathname: "/instructor", now, notNow, off: false }), false);
   const old = JSON.stringify({ at: now - ASK_AGAIN_MS, bookings: 0 });
   assert.equal(shouldAskCoach({ coach: true, pathname: "/instructor/me", now, notNow: old, off: false }), true);
+  // A second Not now ends it.
+  const twice = JSON.stringify({ at: now - ASK_AGAIN_MS, bookings: 0, count: 2 });
+  assert.equal(shouldAskCoach({ coach: true, pathname: "/instructor/me", now, notNow: twice, off: false }), false);
   assert.equal(isCoachPage("/instructor/schedule"), true);
   assert.equal(isCoachPage("/instructors"), false);
 });
@@ -153,13 +157,13 @@ test("the wiring uses the one rule everywhere", () => {
   assert.match(src("app/member/account/page.tsx"), /<AreaSwitch current="member" \/>/);
   const me = src("app/member/instructor/me/page.tsx");
   assert.match(me, /<AreaSwitch current="coach" \/>/);
-  assert.match(me, /<PushSwitch \/>/);
+  assert.match(me, /<PushSwitch appName=\{ctx\.studio_name\} \/>/);
   const sw = src("components/member/area-switch.tsx");
   assert.match(sw, /showAreaSwitch\(/);
   assert.match(sw, /if \(!shell\) return null/);
   const bridge = src("components/member/push-bridge.tsx");
   assert.match(bridge, /shouldAskCoach\(/);
-  assert.match(bridge, /COACH_ASK_LINE/);
+  assert.match(bridge, /FIRST_LINES\[ask\.kind\]/); // 128 (b): the coach line is FIRST_LINES.coach
   assert.equal(AREA_COOKIE, "studiior_area");
 });
 

@@ -26,6 +26,7 @@ import AutoRenewInvite from "@/components/member/auto-renew-invite";
 import { appIconSrc, oldInstallCardShows } from "@/lib/app-banner";
 import GuestPlansWaiting from "@/components/member/guest-plans-waiting";
 import PhoneSheet from "@/components/member/phone-sheet";
+import PushDeniedCard from "@/components/member/push-denied";
 import DuplicateHold from "@/components/member/duplicate-hold";
 import { HoldCountdown, PaymentPendingActions } from "@/components/member/payment-pending";
 import { cancelBooking } from "@/app/member/actions";
@@ -319,6 +320,8 @@ export default async function MemberHome() {
                      appStoreUrl={storeRow?.app_store_url ?? null} googlePlayUrl={storeRow?.google_play_url ?? null}
                      iconSrc={appIconSrc(storeRow?.slug ?? "")} />}
       {needsWaiver && <WaiverBanner published={waiverPublished} resign={staleResign} />}
+      {/* Decision 128 (b): the phone refused notifications (store app only). */}
+      <PushDeniedCard appName={studioName} />
       {/* Decision 103: a free booking that now needs the reservation fee. */}
       <ReservationDueNotice dues={reservationDues} currency={settings.currency} timeZone={ctx.timeZone} />
       {/* Decision 118: a plan bought before the account existed. */}

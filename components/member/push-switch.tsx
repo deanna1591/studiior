@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import IconChip from "@/components/member/icon-chip";
 import { pushPlugin, store, recall, KEY_TOKEN, KEY_OFF } from "@/lib/push-native";
 import { revokePushToken, setPushOffers } from "@/app/member/push-actions";
+import { usePushDenied, DeniedHelp } from "@/components/member/push-denied";
 
 /**
  * Decision 128 part 3: Profile's "Push notifications" switch, for this phone.
@@ -14,8 +15,12 @@ import { revokePushToken, setPushOffers } from "@/app/member/push-actions";
  * Decision 135: under it, "Offers and news" (the studio's push broadcasts), on
  * by default, shown while push is on. Stored on the member row, so it holds on
  * every device; booking pushes are unaffected.
+ *
+ * Decision 128 (b): when the phone refused notifications, the switch says so
+ * and offers Open Settings (iOS) or the written steps (Android).
  */
-export default function PushSwitch({ offersOn = true }: { offersOn?: boolean }) {
+export default function PushSwitch({ offersOn = true, appName = "this app" }: { offersOn?: boolean; appName?: string }) {
+  const denied = usePushDenied();
   const [shown, setShown] = useState(false);
   const [on, setOn] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -54,7 +59,9 @@ export default function PushSwitch({ offersOn = true }: { offersOn?: boolean }) 
           await plugin.register();
           setOn(true);
         } else {
-          setNote("Notifications are off for this app in your phone's Settings. Turn them on there first.");
+          // Decision 128 (b): the denied copy and its Settings help replace the note.
+          await denied.check();
+          if (p.receive !== "denied") setNote("Notifications are off for this app in your phone's Settings. Turn them on there first.");
         }
       }
     } finally {
@@ -79,6 +86,11 @@ export default function PushSwitch({ offersOn = true }: { offersOn?: boolean }) 
         On this phone: your bookings, changes, reminders and payments. Your emails come either way.
       </p>
       {note && <p className="m-meta mt-2 text-ink-2">{note}</p>}
+      {denied.help && !on && (
+        <div className="mt-3" data-testid="push-denied-switch">
+          <DeniedHelp help={denied.help} appName={appName} />
+        </div>
+      )}
       {on && (
         <div className="mt-4 border-t border-line pt-4">
           <div className="flex items-center justify-between gap-3">

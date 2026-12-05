@@ -2602,6 +2602,51 @@ A coach inside the app is asked to turn on push the first time they open the coa
 
 ---
 
+## 128 (b) — Ask for push on first open (amendment, recorded 5 Dec 2026)
+
+Inside the store app, the first screen after sign-in asks to turn on notifications, instead of waiting for a first booking or a first coach page. A phone where notifications were refused says so and points to the phone's Settings. On the web and the home-screen app nothing changes.
+
+- **0. Today (STEP 0, read-only).**
+  - The member ask (128) is a bottom sheet from the push bridge, inside the shell only, after the account's first booking: "Turn on notifications so we can tell you when your class is confirmed, changed or about to start.", Not now and Turn on. After Not now it asks again only after another booking and 30 days. The coach ask (128 (a)) is the same sheet on the first /instructor page with "Get a ping when a class is confirmed or your schedule changes", again after 30 days.
+  - The phone remembers four localStorage keys: studiior.push.notnow ({at, bookings}, the member ask), studiior.push.coachnotnow ({at}, the coach ask), studiior.push.off (the Profile switch is off) and studiior.push.token (this phone's token). Turn on asks the system; anything but granted is remembered as Not now.
+  - The server knows only device_tokens (one row per phone, revoked_at set by the switch, by sign-out or by a dead token). It never stores the system answer and cannot tell a switch-off from a sign-out. There is no Home card for push.
+  - The shell (1.1.0) has the App, Push Notifications, Splash Screen and Status Bar plugins; none opens the app's settings. On iOS the shell hands any address it does not serve to the system, so app-settings: opens the app's own Settings page from web code. On Android no address does that; it needs native code.
+  - How the app knows: on iOS, checkPermissions says prompt before the system prompt and denied after a refusal, and the prompt shows once per install. On Android 13 and later it says prompt, then prompt-with-rationale after one refusal (the system may ask once more), then denied. On Android 12 and earlier it always says granted, even when notifications are off in the phone's Settings.
+  - Hosted, Reform: 292 member logins (not deleted, not demo); 8 with a live token, 284 without (web and home-screen users and app users not yet allowed, which the server cannot tell apart); none has turned the switch off, as no Reform token has ever been revoked. 2 of 11 active coaches with a login have a live token.
+- **1. The first-open sheet.**
+  - In the store app, the first screen after sign-in shows a pre-permission sheet once: Home for members, /creator for creators, /instructor for coaches.
+  - Member: "Get a ping when your class is confirmed, when a spot opens, and when your plan is about to run out". Coach: "Get a ping when a class is confirmed or your schedule changes" (the 128 (a) line). Creator: "Get a ping when your session is confirmed and when your post or insights are due".
+  - Buttons "Allow notifications" and "Not now". Allow asks the system at once and registers this phone when it says granted.
+  - This replaces the after-first-booking ask (128) and the first-coach-page ask (128 (a)) as the first ask. Those stay only as a second chance, and only after a first Not now.
+- **2. Who sees it.**
+  - Already-installed users who were never asked see it on their next open after this deploys. Anyone whose system answer is already granted sees nothing, and neither does anyone whose answer is already denied (they get part 4 instead).
+  - Never while the Profile switch is off on this phone.
+- **3. Not now.**
+  - Not now hides the sheet for 30 days, then it shows once more. After a second Not now it never shows again, and the Profile switch is the only way in.
+  - One memory for every ask on this phone: the four keys stay, and the first-open sheet reads and writes the same Not now record as the 128 and 128 (a) asks (studiior.push.notnow for the member and creator sides, studiior.push.coachnotnow for the coach side), whichever sheet set it, with a count of Not nows added to the record. A second-chance ask after a booking or on a coach page counts as the second Not now.
+- **4. Refused.**
+  - When the system says denied, the Profile switch (and the coach's Me switch) and a card on Home (and on /creator and /instructor) read "Notifications are off for this app. Turn them on in your phone's Settings".
+  - On iOS the card has a button "Open Settings" that opens the app's own Settings page through the app-settings: address, from web code, with no plugin and no rebuild.
+  - On Android (the 1.1.0 shell) there is no button; the card shows the written steps: Settings, Apps, RPC Pilates Studio, Notifications, turn on.
+  - Android 12 and earlier cannot report denied, so those phones never see this copy; their switch shows on as today.
+  - The card shows while the answer stays denied and disappears once notifications are on.
+- **5. Web and home-screen app unchanged.** There is no push there, so no sheet, card or copy.
+- **6. One sheet at a time.**
+  - The push sheet never shows on the same screen as the phone-number sheet (Decision 94) or the waiver card. Phone first, then push on the next open.
+- **7. Tests.**
+  - Node: the sheet decision for never asked, allowed, denied, Not now within 30 days, Not now after 30 days, Not now twice, the switch off, the phone sheet pending and the waiver card showing, for the member, creator and coach first screens; the second-chance asks only after a first Not now.
+  - Screenshots on the local prod build with the shell user agent: member, creator and coach first open, and the denied state on iOS and Android.
+- **Said out loud.**
+  - The iOS Open Settings button is unverified until Deanna tries it on her iPhone after deploy.
+  - The Android settings button needs native code. It is deferred to the next native build (1.2.0) as a follow-up, not this step; 1.1.0 shows the written steps.
+  - Android 12 and earlier never report denied; a member there who refused notifications in Settings sees the switch on and nothing else.
+  - The creator line and the denied card's place on /creator and /instructor are proposals in this record; the brief named "the Home card".
+  - No store build, no migration and no embed re-paste.
+
+**Status:** recorded 5 Dec 2026, awaiting Go. **Amends:** Decisions 128 (part 3) and 128 (a) (part 1). **Reuses:** Decision 127 (a) (the shell check), Decision 94 (the phone sheet). Deanna, 5 Dec 2026.
+
+---
+
 ## 127 — RPC Pilates Studio native app: one Capacitor shell per studio (recorded 2 Dec 2026)
 
 A native app for iPhone and Android that wraps the existing member app for one studio per build. The first build is Reform Collective, shown in the stores as "RPC Pilates Studio", bundle and package id app.studiior.reformcollective. The shell opens the hosted member app for that studio, so every web deploy reaches the app with no store release. Nothing changes for members on the web.

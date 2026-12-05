@@ -29,6 +29,7 @@ export default function IntroCards({
     <section
       className="m-card mb-4 px-5 py-5"
       aria-label="Welcome to the app"
+      data-push-hold
       onTouchStart={(e) => { touchX.current = e.changedTouches[0].clientX; }}
       onTouchEnd={(e) => {
         if (touchX.current === null) return;

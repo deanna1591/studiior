@@ -116,7 +116,7 @@ export default async function MePage() {
       />
 
       {/* Decision 128 (a): the same push switch members have, in the app only. */}
-      <div className="mt-4"><PushSwitch /></div>
+      <div className="mt-4"><PushSwitch appName={ctx.studio_name} /></div>
       {/* Decision 127 (b): in the app, for an account that is also a member. */}
       <AreaSwitch current="coach" />
 

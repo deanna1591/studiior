@@ -247,17 +247,18 @@ test("1.1.0 carries push on both platforms, configured from studio.json", () => 
   }
 });
 
-test("the member app asks for push only inside the native app, after a booking", () => {
+test("the member app asks for push only inside the native app (128 (b): on first open)", () => {
   const bridge = read("components/member/push-bridge.tsx");
-  assert.ok(bridge.includes("Turn on notifications so we can tell you when your class is confirmed, changed or about to start."));
-  assert.match(bridge, />\s*Turn on\s*</);
+  assert.ok(bridge.includes("FIRST_LINES[ask.kind]"));
+  assert.ok(bridge.includes("shouldAskFirst("));
+  assert.match(bridge, />\s*Allow notifications\s*</);
   assert.match(bridge, />\s*Not now\s*</);
   // Decision 127 (a): the shell check lives in the one shared helper.
   assert.ok(read("lib/push-native.ts").includes("return nativeShell<Cap>(window);"), "no-op outside the shell");
   assert.ok(read("lib/native-shell.mjs").includes("c.isNativePlatform() === true"), "no-op outside the shell");
   assert.ok(read("app/member/layout.tsx").includes("<PushBridge />"));
   // Decision 135: the switch carries the member's Offers and news setting.
-  assert.ok(read("app/member/account/profile/page.tsx").includes("<PushSwitch offersOn={!(me?.push_marketing_opt_out ?? false)} />"));
+  assert.ok(read("app/member/account/profile/page.tsx").includes("<PushSwitch offersOn={!(me?.push_marketing_opt_out ?? false)} appName={studioName} />"));
   assert.ok(read("components/member/push-switch.tsx").includes("Offers and news"));
   assert.ok(bridge.includes("openPushTap(a?.notification?.data?.url, recordBroadcastTap)"), "a broadcast tap is recorded");
   assert.ok(read("components/member/push-switch.tsx").includes("Push notifications"));
@@ -265,15 +266,17 @@ test("the member app asks for push only inside the native app, after a booking",
   assert.ok(signOut.indexOf("revokePushToken") < signOut.indexOf("await signOut()"), "revoked while still signed in");
 });
 
-test("the permission sheet: after the first booking, then 30 days and a new booking after Not now", () => {
+test("the after-booking ask (128) is a second chance: after a first Not now, 30 days and a new booking", () => {
   const day = 24 * 60 * 60 * 1000;
   const t = 1764720000000;
   assert.equal(shouldAsk(0, t, null, false), false, "never before a booking");
-  assert.equal(shouldAsk(1, t, null, false), true, "after the first booking");
+  assert.equal(shouldAsk(1, t, null, false), false, "never as the first ask (128 (b))");
   assert.equal(shouldAsk(5, t, null, true), false, "never while the Profile switch is off");
   const notNow = JSON.stringify({ at: t, bookings: 1 });
   assert.equal(shouldAsk(1, t + 40 * day, notNow, false), false, "30 days alone is not enough");
   assert.equal(shouldAsk(2, t + 10 * day, notNow, false), false, "a new booking alone is not enough");
   assert.equal(shouldAsk(2, t + 30 * day, notNow, false), true, "another booking 30 days later");
+  const twice = JSON.stringify({ at: t, bookings: 1, count: 2 });
+  assert.equal(shouldAsk(3, t + 40 * day, twice, false), false, "never after a second Not now");
   assert.equal(ASK_AGAIN_MS, 30 * day);
 });

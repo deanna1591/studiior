@@ -14,7 +14,7 @@ import { accentSolid } from "@/lib/accent-pair";
 export default function WaiverBanner({ published, resign }: { published: boolean; resign: boolean }) {
   if (!published) {
     return (
-      <div className="m-card mb-4 p-4">
+      <div className="m-card mb-4 p-4" data-push-hold>
         <p className="m-name text-ink">Waiver on the way</p>
         <p className="m-sub mt-1 text-ink-2">
           This studio hasn&rsquo;t published its waiver yet. You&rsquo;ll be able to
@@ -25,7 +25,7 @@ export default function WaiverBanner({ published, resign }: { published: boolean
     );
   }
   return (
-    <div className="m-card mb-4 p-4">
+    <div className="m-card mb-4 p-4" data-push-hold>
       <p className="m-name text-ink">
         {resign ? "The studio waiver has been updated" : "One thing before your class"}
       </p>

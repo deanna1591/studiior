@@ -33,6 +33,7 @@ export default function PhoneSheet() {
       role="dialog"
       aria-modal="true"
       aria-label="Add your phone number"
+      data-push-hold
       className="fixed inset-0 z-[60] flex items-end justify-center"
     >
       <div className="absolute inset-0" style={{ background: "rgb(20 16 14 / 0.42)" }} aria-hidden />

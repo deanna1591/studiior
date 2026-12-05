@@ -4,8 +4,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { accentSolid } from "@/lib/accent-pair";
 import {
-  pushPlugin, nativePlatform, appVersion, shouldAsk, shouldAskCoach, openPushTap, store, recall,
-  KEY_TOKEN, KEY_OFF, KEY_NOTNOW, KEY_COACH_NOTNOW, COACH_ASK_LINE,
+  pushPlugin, nativePlatform, appVersion, shouldAsk, shouldAskCoach, shouldAskFirst, nextNotNow, openPushTap,
+  store, recall, heldThisLaunch, KEY_TOKEN, KEY_OFF, KEY_NOTNOW, KEY_COACH_NOTNOW, FIRST_LINES,
 } from "@/lib/push-native";
 import { pushState, registerPushToken, recordBroadcastTap } from "@/app/member/push-actions";
 
@@ -14,14 +14,16 @@ import { pushState, registerPushToken, recordBroadcastTap } from "@/app/member/p
  *
  *  - Registers this phone's push token while signed in, on every launch and on
  *    refresh, when the system permission is already granted. Never prompts.
- *  - After the first booking, one sheet asks to turn notifications on.
+ *  - Decision 128 (b): the first screen after sign-in (Home, /creator,
+ *    /instructor) asks once; Not now waits 30 days, a second Not now ends it.
+ *    The after-booking and coach-page asks are a second chance only.
  *  - A tapped push opens its link: the member host in the app, anything else
  *    (a staff reply link) in the browser.
  */
 export default function PushBridge() {
   const pathname = usePathname();
   // Decision 128 (a): "coach" when asked on the coach side, else the member ask.
-  const [ask, setAsk] = useState<{ bookings: number; kind: "member" | "coach" } | null>(null);
+  const [ask, setAsk] = useState<{ bookings: number; kind: "member" | "coach" | "creator" } | null>(null);
   const ready = useRef(false);
 
   // Listeners once per page load. The tap listener is added first so a cold
@@ -56,11 +58,20 @@ export default function PushBridge() {
     }
     if (perm?.receive === "denied") { setAsk(null); return; }
     const path = window.location.pathname;
-    if (shouldAskCoach({ coach: state.coach, pathname: path, now: Date.now(), notNow: recall(KEY_COACH_NOTNOW), off })) {
+    const now = Date.now();
+    // Decision 128 (b): one sheet at a time. The phone sheet, the waiver card or
+    // the coach intro on screen during this launch means push waits for the next open.
+    if (heldThisLaunch(document)) { setAsk(null); return; }
+    // Decision 128 (b): the first ask, on the first screen after sign-in.
+    const first = shouldAskFirst({ pathname: path, coach: state.coach, perm: perm?.receive, notNow: recall(KEY_NOTNOW),
+                                   coachNotNow: recall(KEY_COACH_NOTNOW), off, held: false, now });
+    if (first) { setAsk({ bookings: state.bookings, kind: first }); return; }
+    // The 128 and 128 (a) asks: a second chance only, after a first Not now.
+    if (shouldAskCoach({ coach: state.coach, pathname: path, now, notNow: recall(KEY_COACH_NOTNOW), off })) {
       setAsk({ bookings: state.bookings, kind: "coach" });
       return;
     }
-    setAsk(!path.startsWith("/instructor") && shouldAsk(state.bookings, Date.now(), recall(KEY_NOTNOW), off)
+    setAsk(!path.startsWith("/instructor") && shouldAsk(state.bookings, now, recall(KEY_NOTNOW), off)
       ? { bookings: state.bookings, kind: "member" } : null);
   }, []);
 
@@ -82,18 +93,19 @@ export default function PushBridge() {
     if (p?.receive === "granted") await plugin.register().catch(() => {});
     else remember();
   };
-  const remember = () => store(ask.kind === "coach" ? KEY_COACH_NOTNOW : KEY_NOTNOW,
-    JSON.stringify({ at: Date.now(), bookings: ask.bookings }));
+  // One Not now record per side, whichever sheet set it (Decision 128 (b)).
+  const remember = () => {
+    const key = ask.kind === "coach" ? KEY_COACH_NOTNOW : KEY_NOTNOW;
+    store(key, nextNotNow(recall(key), Date.now(), ask.bookings));
+  };
   const notNow = () => { remember(); setAsk(null); };
 
   return (
     <div className="fixed inset-x-0 bottom-0 z-[60] px-3 pb-[max(12px,env(safe-area-inset-bottom))]"
-         role="dialog" aria-label="Turn on notifications">
+         role="dialog" aria-label="Allow notifications" data-testid="push-ask">
       <div className="m-card mx-auto max-w-md p-5 shadow-lg">
         <p className="m-body text-ink">
-          {ask.kind === "coach"
-            ? COACH_ASK_LINE
-            : "Turn on notifications so we can tell you when your class is confirmed, changed or about to start."}
+          {FIRST_LINES[ask.kind]}
         </p>
         <div className="mt-4 flex gap-2">
           <button type="button" onClick={notNow}
@@ -102,7 +114,7 @@ export default function PushBridge() {
           </button>
           <button type="button" onClick={turnOn} style={accentSolid()}
                   className="m-action flex-1 rounded-xl text-[16px] font-semibold">
-            Turn on
+            Allow notifications
           </button>
         </div>
       </div>

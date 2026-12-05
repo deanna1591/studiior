@@ -61,7 +61,7 @@ export default async function Profile() {
       )}
 
       {/* Decision 128: this phone's push switch, inside the native app only. */}
-      <PushSwitch offersOn={!(me?.push_marketing_opt_out ?? false)} />
+      <PushSwitch offersOn={!(me?.push_marketing_opt_out ?? false)} appName={studioName} />
 
       {/* Decision 69: self-service account deletion, muted, at the very bottom. */}
       <div className="mt-8 border-t border-line pt-4">

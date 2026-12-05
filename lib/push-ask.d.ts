@@ -1,5 +1,20 @@
 export const ASK_AGAIN_MS: number;
-export function shouldAsk(bookings: number, now: number, notNow: string | null, off: boolean): boolean;
+export type AskKind = "member" | "coach" | "creator";
+export const FIRST_LINES: Record<AskKind, string>;
 export const COACH_ASK_LINE: string;
+export const DENIED_LINE: string;
+export const ANDROID_STEPS: string;
+export const IOS_SETTINGS_URL: string;
+export function readNotNow(raw: string | null | undefined): { at: number; count: number; bookings: number } | null;
+export function nextNotNow(raw: string | null | undefined, now: number, bookings: number): string;
+export function canPrompt(perm: string | null | undefined): boolean;
+export function firstScreenKind(pathname: string): AskKind | null;
+export function shouldAskFirst(a: {
+  pathname: string; coach: boolean; perm: string | null | undefined; notNow: string | null;
+  coachNotNow: string | null; off: boolean; held: boolean; now: number;
+}): AskKind | null;
+export function shouldAsk(bookings: number, now: number, notNow: string | null, off: boolean): boolean;
 export function isCoachPage(pathname: string): boolean;
 export function shouldAskCoach(a: { coach: boolean; pathname: string; now: number; notNow: string | null; off: boolean }): boolean;
+export function deniedHelp(perm: string | null | undefined, platform: string | null | undefined): "ios" | "android" | null;
+export function androidSteps(appName: string | null | undefined): string;
