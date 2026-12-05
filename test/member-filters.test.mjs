@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { LINK_FILTER_LABEL, UNKNOWN_FILTER, filterChip, filterFromParams } from "../lib/member-filters.mjs";
+import { APP_FILTER_LABEL, LINK_FILTER_LABEL, UNKNOWN_FILTER, feeWaivedRows, filterChip, filterFromParams } from "../lib/member-filters.mjs";
 
 const MIG = readFileSync(new URL("../supabase/migrations/20260833990000_decision105a_member_link_filters.sql", import.meta.url), "utf8");
 
@@ -48,4 +48,35 @@ test("an unknown value says so, with no count", () => {
 
 test("no em dashes in the labels", () => {
   for (const v of [...Object.values(LINK_FILTER_LABEL), UNKNOWN_FILTER]) assert.ok(!v.includes("—"), v);
+});
+
+// Decision 105 (a) note: Settings' "Members with the fee waived" link.
+test("plan=fee_waived reads as plan:fee_waived and shows the Fee waived chip", () => {
+  assert.equal(filterFromParams({ plan: "fee_waived" }), "plan:fee_waived");
+  assert.equal(filterFromParams({ filter: "can_book", plan: "fee_waived" }), "can_book");
+  assert.deepEqual(filterChip("plan:fee_waived", true, 18), { label: "Fee waived", count: 18, unknown: false });
+  assert.equal(filterChip("plan:other", false, 40).label, UNKNOWN_FILTER);
+});
+
+test("the fee-waived rule: waived rows, test accounts left out", () => {
+  const rows = [
+    { id: "a", reservation_fee_waived: true },
+    { id: "b", reservation_fee_waived: true },   // a test account
+    { id: "c", reservation_fee_waived: false },
+    { id: "d", reservation_fee_waived: null },
+  ];
+  assert.deepEqual(feeWaivedRows(rows, ["b"]).map((r) => r.id), ["a"]);
+  assert.deepEqual(feeWaivedRows(rows, []).map((r) => r.id), ["a", "b"]);
+  assert.deepEqual(feeWaivedRows(null, null), []);
+});
+
+test("Settings and the Members page read the one helper, and the link is unchanged", () => {
+  const settings = readFileSync(new URL("../app/staff/settings/memberships/page.tsx", import.meta.url), "utf8");
+  const members = readFileSync(new URL("../app/staff/members/page.tsx", import.meta.url), "utf8");
+  const panel = readFileSync(new URL("../app/staff/settings/free-first.tsx", import.meta.url), "utf8");
+  assert.ok(settings.includes("feeWaivedMembers(supabase, ctx.studioId)"));
+  assert.ok(!settings.includes('not("reservation_fee_waived_at"'), "Settings still counts members directly");
+  assert.ok(members.includes("feeWaivedMembers<Row>(supabase, ctx.studioId, q, sort)"));
+  assert.ok(panel.includes('href="/members?plan=fee_waived"'));
+  assert.equal(APP_FILTER_LABEL["plan:fee_waived"], "Fee waived");
 });

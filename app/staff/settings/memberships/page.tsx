@@ -1,5 +1,6 @@
 import { isManagerUp } from "@/lib/auth";
 import { staffScreen } from "@/lib/screen";
+import { feeWaivedMembers } from "@/lib/fee-waived";
 import { AppShell, Denied } from "@/components/ui";
 import PayrollPanel from "../payroll";
 import ConversionPanel from "../conversion";
@@ -29,7 +30,7 @@ export default async function MembershipSettings() {
   if (!isManagerUp(ctx.role)) return <AppShell {...shell} title="Memberships & payments"><Denied what="Studio settings" role={ctx.role} /></AppShell>;
 
   const today = new Date().toISOString().slice(0, 10);
-  const [{ data: s }, { data: studio }, { data: period }, { count: capped }, { count: challengeCount }, { data: activePlans }, { data: tplOverrides }, { count: waivedCount }, { data: privTypes }, { data: coaches }] = await Promise.all([
+  const [{ data: s }, { data: studio }, { data: period }, { count: capped }, { count: challengeCount }, { data: activePlans }, { data: tplOverrides }, { data: privTypes }, { data: coaches }] = await Promise.all([
     supabase.from("studio_settings")
       .select("pay_period_mode, pay_period_second_day, pay_period_anchor, pay_settle_dow, pay_settle_offset_days, conversion_bonus_enabled, conversion_bonus_cents, conversion_window_days, seat_caps_enabled, how_to_buy, free_first_class_enabled, free_first_peak_allowed, free_first_core_only, free_first_seats_per_class, free_first_confirm_at, free_first_reservation_fee_cents, free_first_reservation_from, guest_passes_enabled, guest_invites_members_only, challenges_enabled, convert_sequence_enabled, keep_sequence_enabled, retention_tasks_enabled, intro_offer_plan_id, intro_offer_days, intro_offer_exclusive, retention_tasks_to, ai_drafts_enabled, studio_voice, convert_book_first_daily_cap, disabled_templates, payee_notice_name, auto_renew_enabled, gift_enabled, gift_presets, gift_min_cents, gift_apple_pay_verified, gift_card_image_path, private_sessions_enabled, private_lead_time_hours, private_buffer_minutes, private_replace_core_hours")
       .eq("studio_id", ctx.studioId).maybeSingle(),
@@ -39,15 +40,18 @@ export default async function MembershipSettings() {
     supabase.from("challenges").select("id", { count: "exact", head: true }).eq("studio_id", ctx.studioId).eq("audience", "member").limit(1),
     supabase.from("membership_plans").select("id, name").eq("studio_id", ctx.studioId).eq("status", "active").order("sort_order"),
     supabase.from("notification_templates_overrides").select("key").eq("studio_id", ctx.studioId),
-    // Decision 103a: how many members have the reservation fee waived.
-    supabase.from("members").select("id", { count: "exact", head: true })
-      .eq("studio_id", ctx.studioId).not("reservation_fee_waived_at", "is", null),
     // Decision 116: private session types and the coaches who teach them.
     supabase.from("private_session_types").select("id, name, price_cents, people, duration_min, coach_pay_cents, active")
       .eq("studio_id", ctx.studioId).order("sort").order("people"),
     supabase.from("instructors").select("id, display_name, teaches_privates")
       .eq("studio_id", ctx.studioId).eq("status", "active").order("display_name"),
   ]);
+  // Decision 103a, 105 (a) note: how many members have the reservation fee
+  // waived, by the same rule as the Members list the link opens (no test
+  // accounts, no creator-only, deleted or archived members). Only read when the
+  // fee is on, the only time the line shows.
+  const waivedCount = (s?.free_first_reservation_fee_cents ?? 0) > 0
+    ? (await feeWaivedMembers(supabase, ctx.studioId)).length : 0;
 
   // Decision 131: counts for the automatic renewal switch (manager-up).
   const { data: arSumRaw } = await supabase.rpc("staff_auto_renew_summary", { p_studio_id: ctx.studioId });

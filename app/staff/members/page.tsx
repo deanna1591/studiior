@@ -9,7 +9,8 @@ import { StateChip } from "@/components/state-chip";
 import { MessageLink } from "@/components/message-link";
 import MembersSearch from "@/components/staff/members-search";
 import MembersExport from "@/components/staff/members-export";
-import { filterChip, filterFromParams } from "@/lib/member-filters";
+import { APP_FILTER_LABEL, filterChip, filterFromParams } from "@/lib/member-filters";
+import { feeWaivedMembers } from "@/lib/fee-waived";
 
 export const dynamic = "force-dynamic";
 
@@ -50,7 +51,7 @@ const FILTERS: { key: string; label: string; countKey: string }[] = [
 export default async function Members({
   searchParams,
 }: {
-  searchParams: { q?: string; filter?: string; sort?: string; ar?: string; band?: string };
+  searchParams: { q?: string; filter?: string; sort?: string; ar?: string; band?: string; plan?: string };
 }) {
   const screen = await staffScreen("/members");
   if (screen.gate) return screen.gate;
@@ -62,7 +63,7 @@ export default async function Members({
   const sort = (searchParams.sort ?? "attention").toString();
 
   const { data } = await supabase.rpc("members_list", {
-    p_studio_id: ctx.studioId, p_search: q, p_filter: asked === "cancelling" || asked === "auto_renew" ? "all" : asked, p_sort: sort, p_page: 1,
+    p_studio_id: ctx.studioId, p_search: q, p_filter: asked === "cancelling" || asked === "auto_renew" || asked in APP_FILTER_LABEL ? "all" : asked, p_sort: sort, p_page: 1,
   });
   // Decision 124: members who asked to stop, switch or freeze a plan.
   const { data: changeRows } = await supabase.rpc("staff_plan_changes", { p_studio_id: ctx.studioId });
@@ -85,7 +86,12 @@ export default async function Members({
     ? await supabase.from("members").select("id, first_name, last_name").in("id", arIds).order("first_name")
     : { data: [] as { id: string; first_name: string; last_name: string | null }[] };
   const exportSlug = studioRow?.slug ?? ctx.studioName;
-  const res = (data ?? { rows: [], counts: {}, total: 0 }) as Result;
+  const listed = (data ?? { rows: [], counts: {}, total: 0 }) as Result;
+  // Decision 105 (a) note: Settings' "Members with the fee waived" opens this
+  // list, read by the same rule as that count (lib/fee-waived.ts).
+  const feeWaived = asked === "plan:fee_waived";
+  const waivedRows = feeWaived ? await feeWaivedMembers<Row>(supabase, ctx.studioId, q, sort) : [];
+  const res: Result = feeWaived ? { ...listed, rows: waivedRows, total: waivedRows.length } : listed;
   // Decision 105 (a): an unknown value lists everyone and says so; it never
   // falls through silently.
   const known = res.filter_known !== false;
@@ -124,7 +130,8 @@ export default async function Members({
           </span>
           <NavLink href="/members/invites">Invites</NavLink>
           <NavLink href="/members/new">Add a member</NavLink>
-          {isManagerUp(ctx.role) && (
+          {/* The export files members_list's own filters; the fee-waived list is the page's. */}
+          {isManagerUp(ctx.role) && !feeWaived && (
             <MembersExport slug={exportSlug} q={q} filter={filter} sort={sort} />
           )}
         </>
