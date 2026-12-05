@@ -80,8 +80,11 @@ insert into profiles (id, email) select id, email from auth.users where id::text
 
 insert into studios (id, name, slug, timezone, currency, status) values
   (:S, 'Creator Studio', 'c134-s', 'Asia/Manila', 'PHP', 'active');
-insert into studio_settings (studio_id, require_waiver, time_format, booking_window_days, waitlist_enabled, booking_cutoff_minutes) values
-  (:S, false, '12h', 14, true, 0);
+-- Decision 134 (a): creator sessions run as flex classes, so the studio runs
+-- flex; the cut-off is an hour before each class so the switch can happen.
+insert into studio_settings (studio_id, require_waiver, time_format, booking_window_days, waitlist_enabled, booking_cutoff_minutes,
+                             flex_enabled, flex_deadline_mode, flex_deadline_hours) values
+  (:S, false, '12h', 14, true, 0, true, 'hours_before', 1);
 insert into locations (id, studio_id, name, is_primary) values
   ('c1340000-0000-0000-0000-00000000000a', :S, 'Main', true);
 insert into studio_staff (id, studio_id, user_id, email, role, status) values
@@ -121,9 +124,11 @@ select v.id::uuid, :S, 'c1340000-0000-0000-0000-00000000000a', 'c1340000-0000-00
        null, 'c1340000-0000-0000-0000-0000000d0001',
        v.st, v.st + interval '4 minutes', 6, 'scheduled', 'assigned', 'Reformer'
   from t134_m m, lateral (values
-    ('c1340000-0000-0000-0000-0000000c00a1', now() + interval '5 minutes'),
-    ('c1340000-0000-0000-0000-0000000c00a2', now() + interval '10 minutes'),
-    ('c1340000-0000-0000-0000-0000000c00a3', now() + interval '15 minutes'),
+    -- Two hours out so they can be switched before their flex cut-off; moved
+    -- to five, ten and fifteen minutes from now after section 4 (time passes).
+    ('c1340000-0000-0000-0000-0000000c00a1', now() + interval '2 hours 5 minutes'),
+    ('c1340000-0000-0000-0000-0000000c00a2', now() + interval '2 hours 10 minutes'),
+    ('c1340000-0000-0000-0000-0000000c00a3', now() + interval '2 hours 15 minutes'),
     ('c1340000-0000-0000-0000-0000000c00b1', ((m.b + 2) + time '10:00') at time zone 'Asia/Manila'),
     ('c1340000-0000-0000-0000-0000000c00b2', ((m.b + 3) + time '10:00') at time zone 'Asia/Manila'),
     ('c1340000-0000-0000-0000-0000000c00c1', ((m.c + 2) + time '10:00') at time zone 'Asia/Manila'),
@@ -313,6 +318,10 @@ select expect_true('4 six empty classes become creator sessions (one call each)'
 select expect_true('4 they are hidden and tagged',
   (select bool_and(hidden_from_members and creator_campaign_id = (select id from t134_c))
      from class_occurrences where id in (:A1, :A2, :A3, :B1, :B2, :C1)));
+-- Time passes: A1, A2 and A3 are now five, ten and fifteen minutes away.
+update class_occurrences set starts_at = now() + interval '5 minutes', ends_at = now() + interval '9 minutes' where id = :A1;
+update class_occurrences set starts_at = now() + interval '10 minutes', ends_at = now() + interval '14 minutes' where id = :A2;
+update class_occurrences set starts_at = now() + interval '15 minutes', ends_at = now() + interval '19 minutes' where id = :A3;
 select expect_text('4 a creator session cannot be made visible to members',
   t134_as(:OWN, format('select set_occurrence_visibility(%L, true)', :A3)) ->> 'err', 'PT409');
 select expect_true('4 the popup state names the campaign',
@@ -353,8 +362,11 @@ select expect_true('6 paid by the tryout credit, which is now spent',
      from bookings b join creator_applicants a on a.member_id = b.member_id
      join memberships ms on ms.id = a.tryout_membership_id
     where b.occurrence_id = :A1 and a.id = (select cara from t134_ids)));
-select expect_true('6 the existing booking confirmation is queued for her',
-  exists (select 1 from notifications where member_id = (select cara from t134_mem) and template_key = 'booking_confirmed'));
+-- Decision 134 (a): a creator session is flex, so one booking under its
+-- minimum of 2 gets the creator waiting email, not the plain confirmation.
+select expect_true('6 the creator waiting email is queued for her',
+  exists (select 1 from notifications where member_id = (select cara from t134_mem) and template_key = 'creator_session_pending')
+  and not exists (select 1 from notifications where member_id = (select cara from t134_mem) and template_key = 'booking_confirmed'));
 select expect_text('6 a second creator session is refused: one free class',
   t134_book(:CARA, :B1, (select cara from t134_mem)) ->> 'failure_reason', 'creator_only');
 select expect_true('6 her tryout never pays for an ordinary class',

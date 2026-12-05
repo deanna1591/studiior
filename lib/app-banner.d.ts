@@ -19,3 +19,7 @@ export declare function appIconSrc(slug: string): string;
 export declare function isAppStoreUrl(u: string | null | undefined): boolean;
 export declare function isGooglePlayUrl(u: string | null | undefined): boolean;
 export declare function bannerNameOk(n: string | null | undefined): boolean;
+export function installStores(platform: Platform, links?: StoreLinks): Exclude<StoreChoice, null>[];
+export function getTarget(a?: { userAgent?: string | null; appStoreUrl?: string | null; googlePlayUrl?: string | null }): string;
+export declare const GET_LINK_LINE: string;
+export declare const GET_LINK_EMPTY: string;

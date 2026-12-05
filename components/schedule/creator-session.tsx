@@ -11,6 +11,12 @@ import { creatorSessionInfo, setCreatorSession, type CreatorSessionInfo } from "
  * switching back only while no creator is booked. Owners and managers only
  * (the database decides). Tier, roster, reminders and coach pay are unchanged.
  */
+/** Decision 134 (a): the card's line while the class is a creator session. */
+export function creatorSessionLine(c: { name: string; minimum: number } | undefined): string {
+  const n = c?.minimum ?? 2;
+  return `For ${c?.name ?? "Creator Collab"} creators only, as a flex class: it runs when ${n} ${n === 1 ? "creator books" : "creators book"} by the flex cut-off. Hidden from members, the public timetable and the embed. Coach pay as for any flex class.`;
+}
+
 export default function CreatorSessionCard({ occurrenceId, onChange, onState }: {
   occurrenceId: string;
   onChange?: (hidden: boolean) => void;
@@ -54,7 +60,7 @@ export default function CreatorSessionCard({ occurrenceId, onChange, onState }: 
       {msg && <p className={`mb-2 text-[12.5px] ${msg.ok ? "text-ink-3" : "text-coral"}`}>{msg.text}</p>}
       <label className="flex items-center justify-between gap-3">
         <span className="text-[13px] font-medium leading-[19px] text-ink">Creator session</span>
-        <input type="checkbox" className="h-4 w-4" checked={on} disabled={pending || (!on && (info.bookings > 0 || !pick))}
+        <input type="checkbox" className="h-4 w-4" checked={on} disabled={pending || (!on && (info.bookings > 0 || !pick || !info.flex_enabled))}
                onChange={(e) => flip(e.target.checked)} />
       </label>
       {!on && choices.length > 1 && (
@@ -65,10 +71,12 @@ export default function CreatorSessionCard({ occurrenceId, onChange, onState }: 
       )}
       <p className="mt-2 text-[12px] leading-[18px] text-ink-3">
         {on
-          ? `For ${choices.find((c) => c.id === info.creator_campaign_id)?.name ?? "Creator Collab"} creators only. Hidden from members, the public timetable and the embed. Coach pay and the roster are as for any class.`
+          ? creatorSessionLine(choices.find((c) => c.id === info.creator_campaign_id))
           : info.bookings > 0
             ? "This class has bookings. A creator session must start empty."
-            : "Hide this class from members and open it to Creator Collab creators only."}
+            : !info.flex_enabled
+              ? "Creator sessions run as flex classes. Turn on Flex classes in Settings first."
+              : "Hide this class from members and open it to Creator Collab creators only, as a flex class."}
       </p>
     </section>
   );

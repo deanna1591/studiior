@@ -8,8 +8,8 @@ import { useRef, useState } from "react";
  * where available, falling back to selecting the (read-only) field so the
  * owner can copy by hand.
  */
-export default function WebsiteLink({ url, title = "Website link", hint = "Paste this behind the \u201cBuy\u201d button on your website. No account needed to buy." }: {
-  url: string; title?: string; hint?: string;
+export default function WebsiteLink({ url, title = "Website link", hint = "Paste this behind the \u201cBuy\u201d button on your website. No account needed to buy.", button = "Copy website link", note }: {
+  url: string; title?: string; hint?: string; button?: string; note?: string;
 }) {
   const ref = useRef<HTMLInputElement>(null);
   const [copied, setCopied] = useState(false);
@@ -42,9 +42,10 @@ export default function WebsiteLink({ url, title = "Website link", hint = "Paste
           onClick={copy}
           className="shrink-0 rounded bg-ink px-3 py-1.5 text-[13px] font-medium text-surface"
         >
-          {copied ? "Copied" : "Copy website link"}
+          {copied ? "Copied" : button}
         </button>
       </div>
+      {note && <p className="mt-2 text-xs text-ink-3">{note}</p>}
     </div>
   );
 }

@@ -8,7 +8,7 @@ import { themeVars, accentRamp, neutralAccent, type PresetKey } from "@/lib/them
 import InstallActions from "@/components/member/install-actions";
 import { InstallSteps } from "@/components/member/install-hint";
 import Link from "next/link";
-import { appIconSrc, platformOf, storeFor, storeLabel } from "@/lib/app-banner";
+import { appIconSrc, installStores, platformOf, storeLabel } from "@/lib/app-banner";
 
 /**
  * Decision 51 + Decision 54 — the public Install page, for a website's
@@ -87,7 +87,8 @@ export default async function InstallView({ which }: { which: "member" | "instru
 
   // Decision 130: with a store link for this platform, the store comes first and
   // the home-screen steps second. Desktop goes to the App Store if set.
-  const store = storeFor(platformOf({ userAgent: headers().get("user-agent") ?? "" }),
+  // Decision 130 (a): on a desktop or unknown device, both stores when both are set.
+  const stores = installStores(platformOf({ userAgent: headers().get("user-agent") ?? "" }),
     { appStoreUrl: studio.app_store_url ?? null, googlePlayUrl: studio.google_play_url ?? null });
 
   // The QR is for a DESKTOP visitor to scan with a phone — never shown on a phone.
@@ -154,15 +155,18 @@ export default async function InstallView({ which }: { which: "member" | "instru
         }>
           <p className="m-body mt-2 max-w-[34ch] text-ink-2">{welcome}</p>
 
-          {store && (
-            <div data-testid="install-store" className="mt-6 flex w-full flex-col items-center">
-              <a href={store.url} target="_blank" rel="noopener noreferrer"
-                 className="m-press inline-flex items-center gap-2.5 rounded-full py-2 pl-2 pr-5 text-[15px] font-semibold"
-                 style={{ background: ramp.fill, color: ramp.onSolid }}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={appIconSrc(studio.slug ?? "")} alt="" width={32} height={32} className="h-8 w-8 rounded-[8px] bg-white" />
-                {storeLabel(store.store)}
-              </a>
+          {stores.length > 0 && (
+            <div data-testid="install-store" className="mt-6 flex w-full flex-col items-center gap-3">
+              {stores.map((store) => (
+                <a key={store.store} href={store.url} target="_blank" rel="noopener noreferrer"
+                   data-store={store.store}
+                   className="m-press inline-flex items-center gap-2.5 rounded-full py-2 pl-2 pr-5 text-[15px] font-semibold"
+                   style={{ background: ramp.fill, color: ramp.onSolid }}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={appIconSrc(studio.slug ?? "")} alt="" width={32} height={32} className="h-8 w-8 rounded-[8px] bg-white" />
+                  {storeLabel(store.store)}
+                </a>
+              ))}
               <h2 className="section-label mt-8 text-ink-2">Or add it to your home screen</h2>
             </div>
           )}

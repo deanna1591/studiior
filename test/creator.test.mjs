@@ -161,3 +161,27 @@ test("the Magic Link template returns through the studio's callback, as the othe
   assert.match(t, /\{\{ \.RedirectTo \}\}&amp;token_hash=\{\{ \.TokenHash \}\}&amp;type=magiclink/);
   assert.match(read("supabase/config.toml"), /\[auth\.email\.template\.magic_link\]/);
 });
+
+// ---------------------------------------------------------------- Decision 134 (a)
+test("134 (a): the creator page reads Waiting for {n} more, then Session confirmed", async () => {
+  const { creatorSessionState } = await import("../lib/creator.mjs");
+  assert.equal(creatorSessionState({ confirmed: false, waitingFor: 1 }), "Waiting for 1 more");
+  assert.equal(creatorSessionState({ confirmed: false, waitingFor: 3 }), "Waiting for 3 more");
+  assert.equal(creatorSessionState({ confirmed: true, waitingFor: null }), "✓ Session confirmed");
+  assert.equal(creatorSessionState({ confirmed: false, waitingFor: 0 }), null);
+  assert.equal(creatorSessionState({ confirmed: false, waitingFor: null }), null);
+  const page = read("app/member/creator/page.tsx");
+  assert.match(page, /<SessionState confirmed=\{!!c\.booking\.confirmed\} waitingFor=\{c\.booking\.waiting_for \?\? null\} \/>/);
+});
+
+test("134 (a): the popup line names the campaign and its minimum, and tier cards hide", () => {
+  const card = read("components/schedule/creator-session.tsx");
+  assert.match(card, /as a flex class: it runs when \$\{n\} \$\{n === 1 \? "creator books" : "creators book"\} by the flex cut-off\. Hidden from members, the public timetable and the embed\. Coach pay as for any flex class\./);
+  assert.match(card, /Creator sessions run as flex classes\. Turn on Flex classes in Settings first\./);
+  const panel = read("components/schedule/block-panel.tsx");
+  assert.match(panel, /facts\.showTier && !isCreator\n\s+&& \(facts\.tier === "flex"/);   // always runs
+  assert.match(panel, /facts\.showTier && !isCreator\n\s+&& !\(facts\.committed/);          // day tier
+  assert.match(panel, /!facts\.isPrivate && !isCreator && \(\n\s+<VisibilityCard/);
+  const form = read("app/staff/creators/[id]/settings-form.tsx");
+  assert.match(form, /"creator_min_bookings", "Creator session minimum", "A creator session runs when this many creators have booked by the flex cut-off\."/);
+});

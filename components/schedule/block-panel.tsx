@@ -353,7 +353,8 @@ export default function BlockPanel({
         {/* Decision 21 amendment: "Runs regardless of bookings" for a flex class.
             Shown on a flex or already-always class when the studio runs flex or
             guarantees; locked once the class is decided or has started. */}
-        {canManage && !facts.cancelled && facts.showTier
+        {/* Decision 134 (a): not on a creator session, which is always flex. */}
+        {canManage && !facts.cancelled && facts.showTier && !isCreator
           && (facts.tier === "flex" || facts.tier === "always") && (
           <AlwaysRunsCard occurrenceId={facts.id}
                           on={facts.tier === "always"}
@@ -362,7 +363,7 @@ export default function BlockPanel({
 
         {/* Decision 21(b): the day tier switch (core today / flex today). Shown on
             any schedulable class when the studio runs flex or guarantees. */}
-        {canManage && !facts.cancelled && facts.showTier
+        {canManage && !facts.cancelled && facts.showTier && !isCreator
           && !(facts.committed || (facts.startsAtMs != null && facts.startsAtMs <= Date.now())) && (
           <DayTierCard occurrenceId={facts.id} isCore={!!facts.isCore} />
         )}

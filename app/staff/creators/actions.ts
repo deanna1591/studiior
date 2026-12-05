@@ -32,7 +32,7 @@ export async function createCampaign(_prev: CreatorState, fd: FormData): Promise
   return { ok: true, message: "Campaign created.", id: (data as { id?: string })?.id };
 }
 
-const NUM = ["free_classes", "monthly_cap", "selection_day", "posting_days", "insights_days",
+const NUM = ["free_classes", "monthly_cap", "creator_min_bookings", "selection_day", "posting_days", "insights_days",
              "winners_per_round", "prize_classes", "prize_validity_days"] as const;
 
 export async function saveSettings(_prev: CreatorState, fd: FormData): Promise<CreatorState> {
@@ -175,9 +175,12 @@ export async function updateApplicant(_prev: CreatorState, fd: FormData): Promis
 
 export type CreatorSessionInfo = {
   creator_campaign_id: string | null;
-  campaigns: { id: string; name: string; status: string }[];
+  campaigns: { id: string; name: string; status: string; minimum: number }[];
   bookings: number;
   is_private: boolean;
+  /** Decision 134 (a): the class's own minimum and whether the studio runs flex. */
+  minimum: number | null;
+  flex_enabled: boolean;
 } | null;
 
 export async function creatorSessionInfo(occurrenceId: string): Promise<CreatorSessionInfo> {

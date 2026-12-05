@@ -1681,6 +1681,7 @@ export type Database = {
           core_reached_minimum_at: string | null
           created_at: string
           creator_campaign_id: string | null
+          creator_tier_saved: Json | null
           day_tier_saved: Json | null
           description: string | null
           ends_at: string
@@ -1744,6 +1745,7 @@ export type Database = {
           core_reached_minimum_at?: string | null
           created_at?: string
           creator_campaign_id?: string | null
+          creator_tier_saved?: Json | null
           day_tier_saved?: Json | null
           description?: string | null
           ends_at: string
@@ -1807,6 +1809,7 @@ export type Database = {
           core_reached_minimum_at?: string | null
           created_at?: string
           creator_campaign_id?: string | null
+          creator_tier_saved?: Json | null
           day_tier_saved?: Json | null
           description?: string | null
           ends_at?: string
@@ -2398,6 +2401,7 @@ export type Database = {
         Row: {
           created_at: string
           created_by: string | null
+          creator_min_bookings: number
           deliverables: string[]
           free_classes: number
           id: string
@@ -2421,6 +2425,7 @@ export type Database = {
         Insert: {
           created_at?: string
           created_by?: string | null
+          creator_min_bookings?: number
           deliverables?: string[]
           free_classes?: number
           id?: string
@@ -2444,6 +2449,7 @@ export type Database = {
         Update: {
           created_at?: string
           created_by?: string | null
+          creator_min_bookings?: number
           deliverables?: string[]
           free_classes?: number
           id?: string
@@ -13379,6 +13385,7 @@ export type Database = {
           core_reached_minimum_at: string | null
           created_at: string
           creator_campaign_id: string | null
+          creator_tier_saved: Json | null
           day_tier_saved: Json | null
           description: string | null
           ends_at: string

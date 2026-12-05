@@ -6,6 +6,8 @@ import StoreAppsForm from "./form";
 import PushPanel, { type PushDelivery } from "./push-panel";
 import { staffMemberOrigin } from "@/lib/member-urls-server";
 import { parseFingerprints, assetlinksFor, aasaFor } from "@/lib/well-known";
+import WebsiteLink from "@/app/staff/plans/[id]/website-link";
+import { GET_LINK_EMPTY, GET_LINK_LINE, hasStoreLink } from "@/lib/app-banner";
 
 export const dynamic = "force-dynamic";
 
@@ -50,6 +52,13 @@ export default async function StoreAppsSettings() {
         Enter the identifiers the stores give you — they are used to verify your app. You do not need to
         re-publish when your app changes; the store app always shows the live site.
       </p>
+
+      {/* Decision 130 (a): the one app link for the bio and the website. */}
+      <div className="mt-3 max-w-2xl" data-testid="get-link">
+        <WebsiteLink url={`${origin}/get`} title="Your app link" hint={GET_LINK_LINE} button="Copy"
+          note={hasStoreLink({ appStoreUrl: data?.app_store_url ?? null, googlePlayUrl: data?.google_play_url ?? null })
+            ? undefined : GET_LINK_EMPTY} />
+      </div>
 
       <div className="mt-3">
         <StoreAppsForm

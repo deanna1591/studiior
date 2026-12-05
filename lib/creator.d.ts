@@ -30,3 +30,4 @@ export function creatorSteps(c: {
 export function ordinal(n: number): string;
 export const STATUS_LABEL: Record<string, string>;
 export const CREATOR_REASONS: Record<string, string>;
+export function creatorSessionState(a: { confirmed: boolean; waitingFor: number | null }): string | null;

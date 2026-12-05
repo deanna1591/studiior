@@ -1448,6 +1448,61 @@ A studio can run a creator programme: it invites applicants to one free class, t
 
 ---
 
+## 134 (a) — Creator sessions run like flex (amendment, recorded 4 Dec 2026)
+
+A creator session is always a flex class with its own minimum of creators, decided at the studio's flex cut-off like any flex class, with creator wording on the two flex emails.
+
+- **0. Today.**
+  - Switching a class to a creator session (134 part 5) leaves its tier and minimum as they were. The six creator sessions on hosted (one campaign, none booked) all happen to be flex with Reform's minimum of 2, so they are already decided at 8 PM the night before.
+  - A tryout booking is a class_pack booking on a hidden ₱0 plan. It is not a Decision 133 join (that needs a staff_only plan), so it already counts in occurrence_paid_count_run, the cut-off count and the start headcount.
+  - A creator booking on a flex class gets the member flex emails today: flex_booking_pending ("We'll email you by…") and flex_booking_not_confirmed ("Your credit is back…"), and the two rescue emails (flex_rescue_2days, flex_rescue_final), which point to the member Book list where creator sessions do not show.
+  - A class cancelled for not filling cancels its bookings and returns the credit (cancel_occurrence). creator_round_taken_run counts only live bookings, so the seat in the month's cap comes back with it.
+- **1. The minimum.**
+  - A new campaign setting, "Creator session minimum": a whole number of at least 1, default 2, read in coalesce. Shown in the campaign Settings beside the monthly cap, with the helper "A creator session runs when this many creators have booked by the flex cut-off."
+  - Changing it updates every creator session of that campaign that is scheduled, not yet decided and not yet started, with the 21 (e) re-latch (clear reached-minimum, latch again if the paid seats already meet the new minimum).
+- **2. Switching on and back.**
+  - Switching on saves the class's own flex, minimum_bookings and guarantee_tier once in a new column (class_occurrences.creator_tier_saved), then sets flex on, the minimum to the campaign's, and the tier to flex, whatever it was before, with the same 21 (e) re-latch.
+  - Switching back restores exactly the saved three and clears the column. A day tier override saved before (day_tier_saved) is left as it was.
+  - Switching on is refused, with a sentence, when the studio does not run flex classes ("Creator sessions run as flex classes. Turn on Flex classes in Settings first."), when the class is already decided at its cut-off, or when its flex cut-off has passed ("Too late for this one: its flex cut-off has passed."). The existing refusals stand (a booking, a private session).
+  - While a class is a creator session, the day tier switch (21 (b)) refuses it ("A creator session is always flex. Switch off Creator session first.") and the popup does not show the Day tier card. Any timetable edit that rewrites the tier or minimum of future classes (the series flex edit, "Apply the minimum to future classes" 21 (c)) skips creator sessions.
+  - The Creator session card's line becomes "For {campaign} creators only, as a flex class: it runs when {n} creators book by the flex cut-off. Hidden from members, the public timetable and the embed. Coach pay as for any flex class."
+- **3. The normal flex rules, unchanged.**
+  - Decided at the studio's flex cut-off (Reform: 8 PM the night before) by sweep_commitments. Decision 129 "Coach is in" applies as to any flex class: after a running class with the same coach it is held open (minimum 1 until its final cut-off), confirmed with one paid booking at the cut-off, and 129 (a) reopening applies.
+  - A tryout booking is a paid seat for the minimum, the cut-off count (booked_at_cutoff) and the pay heads, as today. Pay follows the term sheet ladder for a flex class; a class that does not run pays ₱0 (flex_unmet_pay_cents).
+  - A held-open creator session confirms on the first booking, so that creator gets the ordinary booking confirmation, never the waiting email (129 part 2).
+- **4. Creator wording.**
+  - Two new templates, chosen instead of the flex ones whenever the class is a creator session, with push twins (Decision 128). They sit with creator_invitation under Creator Collab in Settings, Communications, editable there like any template, with Reform's overrides signed "See you at the reformer!🎀" then "RPC Studio".
+  - creator_session_pending, on booking under the minimum. Subject "You're booked for {time} on {date}". Body: "Hi {first_name}," then "You're booked for {time} on {date}. We're waiting for a few more creators to join and will confirm by {cutoff}." then "Your creator page: {creator_url}". Push: title "You're booked", body the sentence.
+  - creator_session_not_running, when the minimum is not met at the cut-off. Subject "{time} on {date} isn't running". Body: "Hi {first_name}," then "Not enough creators joined {time} on {date}, so it will not run this time. Your free class is still yours, so pick another session." then "Pick another session: {creator_url}". Push: title "Session not running", body the sentence, opening /creator.
+  - {time} and {date} in the studio's clock and time zone ("10:00 AM", "Sunday 6 December"); {cutoff} is "8:00 PM on Saturday 5 December"; {creator_url} is {member host}/creator.
+  - The confirmation (flex_booking_confirmed, the "going ahead" email when the minimum is reached) and the class reminder stay as they are.
+  - The two rescue emails are not sent for creator sessions: they ask the member to move to another class on the Book list, which a creator cannot use.
+- **5. Cancelled.**
+  - A creator session cancelled for any reason (minimum not met, or by staff) returns the creator's free class (the tryout credit) and their seat in the month's cap, through the existing cancellation. The creator can book another session at once, subject to the cap and the month rules.
+- **6. The creator page.**
+  - A pending booking shows "Waiting for {n} more" on the Your session card, where {n} is the minimum less the paid seats, from the same count the member chip uses. A confirmed booking shows "✓ Session confirmed". A held-open session with no other booking shows nothing extra, because it confirms on the first booking.
+  - Each session in the "Pick your free session" list shows its seats left as today.
+- **7. Hosted.**
+  - The migration stamps creator_tier_saved on every existing creator session with its current values and sets the minimum to its campaign's (2). For Reform's six sessions nothing a creator or coach sees changes.
+- **8. Tests.**
+  - Switching on makes the class flex with the campaign minimum and saves the original; switching back restores tier and minimum exactly, for a core, an always-runs and a flex class.
+  - The refusals: a studio without flex, a decided class, past the flex cut-off, the day tier switch on a creator session.
+  - Changing the campaign minimum updates undecided future sessions only.
+  - One creator booking is pending and queues creator_session_pending with its push; a second confirms it.
+  - Not met at the cut-off: the class is cancelled as minimum not met, the tryout credit is back, the month's cap seat is free again, creator_session_not_running and its push are queued, and no flex_booking_not_confirmed or rescue email is.
+  - A tryout booking counts in occurrence_paid_count_run, booked_at_cutoff and the pay heads (₱900 for 2 pax on the term sheet ladder).
+  - Decision 129: a creator session straight after a running class with the same coach is held open at the cut-off and confirms on the first creator booking.
+  - The creator page shows "Waiting for 1 more" on a pending booking.
+- **Said out loud.**
+  - The brief says "campaign-level overrides of the flex templates". This records them as two creator templates used for every creator session, editable in Communications, rather than text fields on each campaign. If a second campaign ever needs different words, campaign fields can be added then.
+  - The member chip reads "{n} more to go"; the creator page uses the brief's "Waiting for {n} more".
+  - Not sending the rescue emails to creators is not in the brief. It is recorded because they would send a creator to a Book list with no creator sessions on it.
+  - The first hosted session (Sunday 6 December, 10:00 AM) is decided at 8 PM on Saturday 5 December. With fewer than 2 creator bookings by then it will not run. That is true today too; this decision only changes the wording the creators get.
+
+**Status:** recorded 4 Dec 2026, Go given 4 Dec 2026, built in Step 28, migration 385 (`20260833970000`). One migration: a campaign column (creator_min_bookings), a class_occurrences column (creator_tier_saved), set_creator_session and creator_campaign_save extended, the two templates with Reform's overrides and push entries, and byte-faithful re-issues of the functions that pick the flex emails (queue_booking_notifications, queue_occurrence_cancelled, sweep_flex_rescue, push_templates) and the timetable edits that must skip creator sessions (set_occurrence_day_tier_run and the series and minimum edits), _run twins kept. No new anon surface (sixteen plus resend_webhook_inbox). The embed needs no re-paste. No store build. **Amends:** Decision 134 (part 5), 21 (b), 21 (c). **Reuses:** Decision 21, 21 (e), 22, 129, 129 (a), 128, 81b, 133.
+
+---
+
 ## 131 — Recurring plans renew automatically from a saved card or Maya (recorded 4 Dec 2026)
 
 A member on a recurring plan saves a card or a Maya account once, and the plan renews itself at the end of each period. Nobody has to remember to pay, and nothing is cancelled because a charge failed.
@@ -1730,6 +1785,45 @@ When a studio has a store app, members on the web are told about it at the top o
   - The website embed is not touched and does not need a re-paste.
 
 **Status:** built in Step 22, 3 Dec 2026. One small migration (379, `20260833910000`): three studios columns (two with host checks), studio_by_slug recreated with them (anon kept, sixteen plus resend_webhook_inbox), Reform's App Store link and banner name set by slug with an audit row. **Amends:** Decision 51 (the install card), Decision 52a (Store apps), Decision 127 (a). **Reuses:** lib/native-shell.mjs. Deanna, 3 Dec 2026.
+
+---
+
+## 130 (a) — One app link for the bio and the website: /get (amendment, recorded 4 Dec 2026)
+
+A studio gets one link, {member host}/get, that sends each visitor to the right store for their phone. It is the link for an Instagram bio and the website's "Download the app" buttons.
+
+- **0. Today.**
+  - The store links live in Settings, Store apps (app_store_url, google_play_url, Decision 130). Reform has the App Store link; Google Play is empty until the listing is approved.
+  - A studio that wants one link has to pick /install, which shows the Add to Home Screen steps under one store button. That button is the visitor's own platform's store, and on a desktop the App Store if set, else Google Play (lib/app-banner.mjs, storeFor). /install never shows both store buttons today.
+- **1. The route.**
+  - GET {member host}/get, a route handler, public (no sign-in, like /install). It reads the studio through anonStudio (studio_by_slug already carries both links), so it adds no function and the anon list stays sixteen. An unknown studio is a 404.
+  - The platform comes from the request's User-Agent, through the same platformOf rule the banner uses: iPhone, iPad or iPod is iOS, Android is Android, anything else is other.
+  - Where it sends the visitor (a 302):
+    - iOS: the App Store link.
+    - Android: the Google Play link.
+    - Other (desktop, unknown), or a phone whose own store link is empty: /install.
+    - Neither link set: the member home, /.
+    - Inside the native app (the shell's user agent, StudiiorApp/1): the member home, never a store.
+  - Never cached: the Decision 126 (a) route shape (fetchCache force-no-store, revalidate 0, dynamic force-dynamic) and Cache-Control "private, no-store". It sets no cookie, adds nothing to the store URL, forwards no query string and logs nothing of its own.
+  - /get is neutral for Decision 127 (b): visiting it never changes which side the app opens on.
+- **2. /install on a desktop or unknown device.**
+  - The brief says /install "already shows both store buttons first". It shows one today, so to make it true where /get sends people: on a desktop or unknown platform with both links set, /install shows both store buttons first, App Store then Google Play, then "Or add it to your home screen" and the steps. A phone still sees only its own store's button. With one link set, as today.
+- **3. Settings, Store apps.**
+  - A new block at the top, "Your app link": the studio's {member host}/get in full, a Copy button (copies the link and says "Copied"), and the line "Use this one link in your Instagram bio and website buttons."
+  - Shown whenever the page is, with the note "Add a store link below and this link sends phones to it." while neither store link is set.
+- **4. Tests.**
+  - A node test of the redirect rule: iPhone, iPad and iPod to the App Store; Android to Google Play; desktop and an unknown agent to /install; an iPhone with the App Store empty and an Android with Google Play empty to /install; neither set to /; the shell agent to /.
+  - The route answers 302 with Cache-Control "private, no-store" and no Set-Cookie, and declares the 126 (a) exports; test/route-cache.test.mjs pins /get's verdict.
+  - /install on a desktop agent with both links renders both store buttons before the steps.
+  - A source test: Settings, Store apps shows the /get link, the Copy button and the line, word for word; none of the new copy has an em dash.
+  - After the deploy, /get is called on hosted with an iPhone, an Android and a desktop agent.
+- **Said out loud.**
+  - An iPad in desktop mode reports itself as a Mac, and a server cannot see touch points, so /get sends it to /install. /install's desktop rule then shows the App Store button first, so it still lands one tap from the right store.
+  - Instagram's in-app browser reports the phone's platform, so a bio tap on an iPhone goes straight to the App Store page.
+  - At Reform today an Android visitor goes to /install, because Google Play is empty. /install on Android shows the Add to Home Screen steps with no store button. Once the Play link is saved in Settings, /get sends Android there with no change to the link.
+  - The Webflow schedule embed is not touched. The website's own buttons are edited in Webflow, not here.
+
+**Status:** recorded 4 Dec 2026, Go given 4 Dec 2026, built in Step 28. App only: no migration and no new anon surface (sixteen plus resend_webhook_inbox). No store build. **Amends:** Decision 130 (part 3, /install), Decision 127 (b) (a neutral path). **Reuses:** Decision 126 (a), lib/app-banner.mjs, anonStudio.
 
 ---
 

@@ -7,6 +7,7 @@ import { saveSettings } from "../actions";
 
 export type Campaign = {
   id: string; name: string; status: string; free_classes: number; monthly_cap: number; selection_day: number;
+  creator_min_bookings: number;
   posting_days: number; insights_days: number; winners_per_round: number; prize_classes: number;
   prize_validity_days: number; deliverables: string[]; judge_user_ids: string[];
   rubric: { key: string; label: string; weight: number }[]; rights_text: string | null;
@@ -16,6 +17,8 @@ export type Campaign = {
 const NUMS: [keyof Campaign, string, string][] = [
   ["free_classes", "Free classes per creator", "Once for the whole programme"],
   ["monthly_cap", "Monthly seat cap", "Creator-session bookings per month; edit a single month above"],
+  // Decision 134 (a)
+  ["creator_min_bookings", "Creator session minimum", "A creator session runs when this many creators have booked by the flex cut-off."],
   ["selection_day", "Selection day", "Day of the following month winners are picked (1 to 28)"],
   ["posting_days", "Posting deadline (days)", "After attending"],
   ["insights_days", "Insights deadline (days)", "After posting"],

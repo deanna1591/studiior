@@ -238,7 +238,24 @@ const MEMBER_LINKS = {
   instructor_late_flex_on: [{ occurrence_id: OCC }, "app/member/instructor/schedule/page.tsx"],
   instructor_late_flex_off: [{ occurrence_id: OCC }, "app/member/instructor/schedule/page.tsx"],
   instructor_late_flex_back_on: [{ occurrence_id: OCC }, "app/member/instructor/schedule/page.tsx"],
+  // Decision 134 (a): the creator notices open the creator page.
+  creator_session_pending: [{ occurrence_id: OCC, push_body: "You're booked for 10:00 AM on Sunday 6 December." }, "app/member/creator/page.tsx"],
+  creator_session_not_running: [{ occurrence_id: OCC }, "app/member/creator/page.tsx"],
 };
+
+test("a creator push body is its own sentence; others keep the subject", () => {
+  const s = "You're booked for 10:00 AM on Sunday 6 December. We're waiting for a few more creators to join and will confirm by 8:00 PM on Saturday 5 December.";
+  const own = pushContent({ template: "creator_session_pending", subject: "You're booked for 10:00 AM on Sunday 6 December", links: { push_body: s } }, origin);
+  assert.equal(own.body, s);
+  assert.equal(own.title, "You're booked");
+  assert.equal(own.url, `${origin}/creator`);
+  const not = pushContent({ template: "creator_session_not_running", subject: "x", links: { push_body: "Not enough creators joined 10:00 AM on Sunday 6 December, so it will not run this time. Your free class is still yours, so pick another session." } }, origin);
+  assert.equal(not.title, "Session not running");
+  assert.match(not.body, /^Not enough creators joined/);
+  assert.equal(not.url, `${origin}/creator`);
+  const plain = pushContent({ template: "flex_booking_pending", subject: "You're booked for Reformer — we'll confirm by Fri 8 PM", links: {} }, origin);
+  assert.equal(plain.body, "You're booked for Reformer: we'll confirm by Fri 8 PM");
+});
 
 test("every member push type opens its screen inside the app", () => {
   for (const t of PUSH_TEMPLATES.filter((k) => !k.endsWith("_to_studio"))) {

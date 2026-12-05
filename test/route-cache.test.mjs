@@ -35,6 +35,7 @@ const EXPECTED = {
   "app/member/instructor/ics/month/[month]/route.ts": "private, no-store",
   "app/member/feed/[token]/route.ts": "public, max-age=300",
   "app/member/receipts/[id]/route.ts": "private, no-store",
+  "app/member/get/route.ts": "private, no-store", // Decision 130 (a)
   "app/member/icon/[size]/route.tsx": "public, max-age=31536000, immutable",
   "app/member/giftcard/[id]/[code]/[amount]/route.tsx": "public, max-age=31536000, immutable",
   "app/member/manifest.webmanifest/route.ts": "lib/manifest.ts:public, max-age=300",

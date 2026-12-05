@@ -118,7 +118,8 @@ test("Home, Settings and /install all use the one rule", () => {
   assert.match(card, /showAppBanner\(/);
   assert.match(card, /storeFor\(/);
   assert.match(src("app/member/settings/page.tsx"), /<YourAppLinks /);
-  assert.match(src("app/member/install/view.tsx"), /storeFor\(platformOf\(/);
+  // Decision 130 (a): /install goes through installStores, which is storeFor on a phone.
+  assert.match(src("app/member/install/view.tsx"), /installStores\(platformOf\(/);
   // Both /install pages render the one view.
   assert.match(src("app/member/install/page.tsx"), /InstallView/);
   assert.match(src("app/member/instructor/install/page.tsx"), /InstallView/);

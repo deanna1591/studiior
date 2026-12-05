@@ -3,6 +3,7 @@ import { memberScreen } from "@/lib/member";
 import MemberShell from "@/components/member/shell";
 import { creatorSteps, monthName, ordinal, roundView, type Round } from "@/lib/creator";
 import { BookSession, CancelSession, Followers } from "./parts";
+import { creatorSessionState } from "@/lib/creator";
 
 export const dynamic = "force-dynamic";
 
@@ -11,7 +12,8 @@ type Campaign = {
   applicant_id: string; campaign_id: string; campaign_name: string; status: string; rights: string | null;
   follower_count: number | null; posting_days: number; insights_days: number; selection_day: number;
   credits_left: number; decision: string | null; rounds: Round[]; sessions: Session[];
-  booking: { id: string; occurrence_id: string; status: string; starts_at: string; ends_at: string; name: string } | null;
+  booking: { id: string; occurrence_id: string; status: string; starts_at: string; ends_at: string; name: string;
+             confirmed?: boolean; waiting_for?: number | null } | null;
 };
 type Home = { campaigns: Campaign[]; timezone: string; time_format: string; today: string; first_name: string; waiver_needed: boolean };
 
@@ -69,6 +71,8 @@ export default async function CreatorPage() {
                 <p className="m-head mt-1 text-[18px] text-ink">{c.booking.name}</p>
                 <p className="m-body text-ink-2">{when(c.booking.starts_at)}</p>
                 {c.booking.status === "waitlisted" && <p className="m-sub mt-1 text-ink-2">You are on the waitlist.</p>}
+                {/* Decision 134 (a): a creator session runs like flex. */}
+                {c.booking.status === "booked" && <SessionState confirmed={!!c.booking.confirmed} waitingFor={c.booking.waiting_for ?? null} />}
                 {c.booking.status === "attended" && <p className="m-sub mt-1 text-ink-2">You came. Thank you!</p>}
                 {live && <CancelSession bookingId={c.booking.id} />}
               </section>
@@ -143,5 +147,20 @@ export default async function CreatorPage() {
         );
       })}
     </MemberShell>
+  );
+}
+
+/** Decision 134 (a): "Waiting for {n} more" on a pending booking, "✓ Session confirmed" once it runs. */
+function SessionState({ confirmed, waitingFor }: { confirmed: boolean; waitingFor: number | null }) {
+  const label = creatorSessionState({ confirmed, waitingFor });
+  if (!label) return null;
+  return (
+    <span data-testid="creator-session-state"
+          className="m-micro mt-2 inline-block rounded-full px-2.5 py-1 font-semibold"
+          style={confirmed
+            ? { background: "var(--accent-solid)", color: "var(--accent-on-solid, #fff)" }
+            : { background: "var(--line)", color: "var(--ink)" }}>
+      {label}
+    </span>
   );
 }
