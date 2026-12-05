@@ -150,7 +150,7 @@ test("the invite page asks Supabase for the sign-in link, with no service role",
   const page = read("app/member/creator/[token]/actions.ts");
   assert.match(page, /signInWithOtp/);
   assert.match(page, /buildAuthCallback\(origin, `\/creator\/\$\{token\}`\)/);
-  for (const f of ["app/member/creator/[token]/actions.ts", "app/member/creator/[token]/page.tsx", "app/member/creator/page.tsx",
+  for (const f of ["app/member/creator/[token]/actions.ts", "app/member/creator/[token]/page.tsx", "app/member/creator/page.tsx", "app/member/creator/creator-view.tsx",
                    "app/staff/creators/actions.ts"]) {
     assert.ok(!/service_role|SERVICE_ROLE/.test(read(f)), f);
   }
@@ -170,7 +170,7 @@ test("134 (a): the creator page reads Waiting for {n} more, then Session confirm
   assert.equal(creatorSessionState({ confirmed: true, waitingFor: null }), "✓ Session confirmed");
   assert.equal(creatorSessionState({ confirmed: false, waitingFor: 0 }), null);
   assert.equal(creatorSessionState({ confirmed: false, waitingFor: null }), null);
-  const page = read("app/member/creator/page.tsx");
+  const page = read("app/member/creator/creator-view.tsx");
   assert.match(page, /<SessionState confirmed=\{!!c\.booking\.confirmed\} waitingFor=\{c\.booking\.waiting_for \?\? null\} \/>/);
 });
 

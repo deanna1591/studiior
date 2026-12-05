@@ -1550,6 +1550,8 @@ A creator session is always a flex class with its own minimum of creators, decid
   - Not sending the rescue emails to creators is not in the brief. It is recorded because they would send a creator to a Book list with no creator sessions on it.
   - The first hosted session (Sunday 6 December, 10:00 AM) is decided at 8 PM on Saturday 5 December. With fewer than 2 creator bookings by then it will not run. That is true today too; this decision only changes the wording the creators get.
 
+**Amended by 134 (f):** creator sessions are never held open or confirmed under Decision 129; part 3 bullets 1 and 3 and the part 8 Decision 129 test are replaced.
+
 **Status:** recorded 4 Dec 2026, Go given 4 Dec 2026, built in Step 28, migration 385 (`20260833970000`). One migration: a campaign column (creator_min_bookings), a class_occurrences column (creator_tier_saved), set_creator_session and creator_campaign_save extended, the two templates with Reform's overrides and push entries, and byte-faithful re-issues of the functions that pick the flex emails (queue_booking_notifications, queue_occurrence_cancelled, sweep_flex_rescue, push_templates) and the timetable edits that must skip creator sessions (set_occurrence_day_tier_run and the series and minimum edits), _run twins kept. No new anon surface (sixteen plus resend_webhook_inbox). The embed needs no re-paste. No store build. **Amends:** Decision 134 (part 5), 21 (b), 21 (c). **Reuses:** Decision 21, 21 (e), 22, 129, 129 (a), 128, 81b, 133.
 
 ---
@@ -1822,6 +1824,67 @@ Every date on the creator page follows the creator's current round after a carry
 - **Emails, checked.** creator_post_received and creator_insights_received already name the current round (round, else the session's month) and its selection date, from the same progress. creator_fix_requested's selection_date comes from the same progress. The reminders name only due dates. Nothing to change.
 
 **Status:** recorded 5 Dec 2026; Go given 5 Dec 2026, built in Step 34 (app only, lib/creator.mjs creatorSteps). **Amends:** Decision 134 (c). Deanna, 5 Dec 2026.
+
+---
+
+## 134 (f) — A creator-only account lives in a creator shell (amendment, recorded 5 Dec 2026)
+
+A creator who has never bought anything opens an app that is about their collab: Creator, Check in and Account. A creator who holds a real plan keeps the full member app, with their creator page one tap away. Creator sessions always decide on the campaign minimum, never under Decision 129.
+
+- **0. Today (STEP 0, read-only).**
+  - The member tab bar (components/member/tab-bar.tsx) has one fixed set of five tabs, Book, Home, Check in, History and Account, and MemberShell always draws it. /creator renders inside that shell. No member route looks at creator-only and nothing redirects, so a creator-only account sees Home, Book and History like any member.
+  - The 127 (b) cold start lives in lib/app-area.mjs (coldStartTarget, noMemberTarget), applied in middleware.ts (the studiior_area cookie, native shell user agent only) and lib/member.ts. It knows coach and member and redirects only "/". It is server-side web code: a change needs no native rebuild.
+  - member_is_creator_only(member) (134 (b), internal, not callable by authenticated) is true when every membership the member has ever had is on a plan with creator_campaign_id, and there is at least one. Prize plans carry creator_campaign_id too (creator_prize_plan_run), so a prize plan already counts as a campaign plan. member_bootstrap does not expose it. Reform has 0 creator-only members on hosted today.
+  - Intro Offer: a creator-only member can buy it in the app (xendit_begin_purchase) and through /buy (plan_buy_begin, then xendit_activate_success_internal and claim_guest_purchase_run with plan_guest_intro_ok). The trial-once rule refuses only an earlier membership on a trial plan; the tryout is a class_pack, and a creator session is paid with the tryout credit, not comp. Buying makes them a counted member: tg_creator_joins_as_member resets joined_on and writes member.creator_joined. If intro_offer_exclusive were ever turned on, intro_window would refuse every creator (it requires no membership at all); Reform has it off.
+  - Decision 129 applies to creator sessions today, on purpose under 134 (a): evaluate_commitment (newest definition in migration `20260833930000`, lines 694 to 697) calls late_flex_hold_anchor_run and confirms on one paid booking, with no creator_campaign_id guard. test/creator_flex_test.sql section 6 asserts it.
+  - Check-in: a creator checks in exactly like a member. The door page and the Home card both call self_check_in: own booking, booked or attended, class scheduled, month published (book_class already refuses an unpublished month to a creator), the check-in window, the waiver (PT422 and the "Sign the waiver" card) and the geofence. The door page can read the hidden creator session through occ_member_own_read. The staff-scanned QR (member_checkin_code) is the same.
+- **1. Who gets which shell.**
+  - Creator-only: every membership ever held is a campaign plan (tryout or prize), per member_is_creator_only. A real plan is any membership on a plan without creator_campaign_id: any purchase, or Complimentary Team. A prize plan is not a real plan.
+  - Three cases, decided on the server from the bootstrap:
+    - Creator shell (creator-only, no live prize plan): tabs Creator (/creator), Check in, Account.
+    - Prize shell (creator-only, with a live prize plan): four tabs, Creator, Book, Check in, Account.
+    - Member shell (any real plan, live or past): the five member tabs as today.
+- **2. Routes.**
+  - In the creator shell, Home, Book, History and every other member-only route redirect to /creator. What stays reachable: /creator, Check in and the door page (/checkin/{slug}), Account and the parts kept in part 4, the waiver, Message the studio, the plan buy page (/buy/{plan}) and sign-out.
+  - In the prize shell, Book and what booking needs (the class sheet, cancelling, the booking's own pages) are reachable too. Home and History still redirect to /creator.
+  - Cold start (127 (b)): inside the native shell a creator-only account opens on /creator instead of Home. A coach who is also a creator keeps the coach side when the device remembers it. On the web, "/" redirects to /creator the same way.
+  - The push bridge and the 128 (a) push ask work in both creator shells as in the member shell.
+- **3. The Creator tab.**
+  - The page as built in 134 to 134 (e): the sessions by month, the booking with its state, the steps with their due dates, and Your prize and Your Reels for winners.
+  - A quiet card at the end: "Loved your class? Our {plan} gives you {credits} classes in {days} days" with a Buy button to that plan's buy page (/buy/{plan}). For Reform it reads "Loved your class? Our Intro Offer gives you 3 classes in 14 days". The numbers come from the plan, never typed.
+  - The plan is a new studio setting, creator_upsell_plan_id (a plan id, nullable), read as coalesce(creator_upsell_plan_id, intro_offer_plan_id). It is registered in the settings UI audit and set in Settings, on the Creators card, with a plan picker.
+  - The card shows only to a creator-only account (creator or prize shell) that has attended its creator session. It is hidden when no plan is set, when the plan is not on sale (inactive, not public, outside its sale window, or full, the plan_sale_refusal_run rules), and when the creator would be refused it (a trial plan and they have had a trial).
+- **4. Account in the creator and prize shells.**
+  - Kept: Your details, Message the studio, Emails, Delete account and Sign out.
+  - Hidden: How you pay and My purchases, until they hold a real plan.
+- **5. A creator with a real plan.**
+  - The full member shell. Home gains a Creator Collab card with the next session or the next due item (whichever is sooner) and "Open my creator page". Account gains a Creator Collab row to /creator. /creator stays reachable at any time.
+  - A winner keeps the member shell while their prize is live only if they also hold a real plan. A prize-only winner gets the prize shell.
+- **6. Decision 129 never applies to a creator session.**
+  - Replaces 134 (a) part 3, first bullet (the sentence "Decision 129 ... applies as to any flex class: ...") and third bullet (a held-open creator session confirms on the first booking), and 134 (a) part 8's test "Decision 129: a creator session straight after a running class with the same coach is held open".
+  - A creator session is never held open and never confirmed on one booking under Decision 129. At the studio's flex cut-off it runs when its paid seats reach the campaign minimum, and otherwise is cancelled as minimum not met, with creator_session_not_running, as 134 (a) part 5.
+  - The one guard (the occurrence has no creator_campaign_id) goes in evaluate_commitment's 129 branch, re-issued byte-faithfully from the newest definition. A creator session already held open on hosted at the time of the push is decided at its next cut-off on the minimum.
+  - Unchanged: a running creator session still counts as a running anchor for a members' flex class straight after it with the same coach (129 part 1). Only the creator session's own decision changes.
+- **7. Staff "Preview as creator".**
+  - On an applicant's panel, the owner or a manager can open a read-only rendering of that creator's page, for support: the same page the creator sees, with every button, form and link to an action shown but inert, under a "Preview, nothing here can be changed" banner.
+  - A new reader (manager-up, own studio) returns what creator_home returns for that applicant's member. It writes nothing. The upsell card is shown as the creator would see it.
+- **8. Tests.**
+  - member_bootstrap carries creator_only and the shell case, for a creator-only member, a prize-only winner and a creator with a real plan (a purchase, and Complimentary Team); a prize plan alone keeps creator-only.
+  - The 129 exclusion: a creator session straight after a running class with the same coach, minimum 2, with 0, then 1, then 2 paid bookings at the flex cut-off: cancelled, cancelled, runs. Never held open. A members' flex class after a running creator session is still held open.
+  - The upsell card: shown after attendance; hidden with no plan, a plan not on sale, a creator who had a trial, and a creator with a real plan; the setting falls back to the Intro Offer.
+  - Check-in for a creator session: self_check_in ok inside the window with the waiver signed; refused without the waiver and outside the window.
+  - The preview reader: owner and manager read it; front desk, an instructor and an outsider are refused.
+  - Node: the tab set per case and the route guard (which paths redirect in each shell, and the cold start).
+  - Screenshots on the local prod build at 390 px: the creator shell (Creator, Check in, Account), the prize shell's Book tab, and a real-plan creator's Home.
+- **Said out loud.**
+  - This reverses 134 (a)'s Decision 129 rule, which Deanna had chosen to keep earlier on 5 Dec 2026 and replaced the same day.
+  - Delete account stays in the creator shell's Account, beyond the four items in the brief, because the store app must offer account deletion inside the app.
+  - The card shows only after the creator has attended ("Loved your class?" assumes they came). The brief does not say when it shows.
+  - The prize shell's Book is the ordinary Book list. What the prize can book is already enforced by book_class (ordinary classes, never a creator session), so no second filter is added.
+  - The cold start and the route guards are web pages and server redirects the store app loads: no native rebuild and no store build.
+  - The member app and the Webflow embed: nothing here touches public_schedule or the embed, so no re-paste.
+
+**Status:** Go given 5 Dec 2026, built in Step 35, migration 391 (`20260834030000`). **Amends:** Decisions 134, 134 (a) (parts 3 and 8, the Decision 129 lines, replaced) and 127 (b). Deanna, 5 Dec 2026.
 
 ---
 

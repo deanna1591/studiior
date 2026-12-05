@@ -1,0 +1,12 @@
+import type { IconName } from "@/components/member/icons";
+export type CreatorShell = "member" | "creator" | "prize";
+export type ShellTab = { href: string; label: string; icon: IconName };
+export function shellOf(v: unknown): CreatorShell;
+export const CREATOR_TABS: ShellTab[];
+export const PRIZE_TABS: ShellTab[];
+export function tabsFor(shell: unknown): ShellTab[] | null;
+export function shellRedirect(shell: unknown, path: string | null | undefined): string | null;
+export function accountRowAllowed(shell: unknown, href: string): boolean;
+export type Upsell = { plan_id: string; name: string; credits: number | null; validity_days: number | null };
+export function upsellLine(u: Upsell | null | undefined): string | null;
+export function creatorHomeLine(c: any, timeZone: string, now?: string): string | null;

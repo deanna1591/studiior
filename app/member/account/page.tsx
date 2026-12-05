@@ -8,6 +8,7 @@ import AreaSwitch from "@/components/member/area-switch";
 import { formatMoney } from "@/lib/plans";
 import { PlanRows } from "@/components/member/classes-tile";
 import { studioToday } from "@/lib/tz";
+import { accountRowAllowed } from "@/lib/creator-shell";
 
 export const dynamic = "force-dynamic";
 
@@ -18,8 +19,11 @@ export const dynamic = "force-dynamic";
  * Making it a hub must not turn a one-tap "what are my credits" into two.
  */
 export default async function Account() {
-  const { ctx, supabase, studioName, logoUrl, preset, accent, openOffers, memberName, avatarUrl, settings } =
+  const { ctx, supabase, studioName, logoUrl, preset, accent, openOffers, memberName, avatarUrl, settings, creatorShell, hasCreator } =
     await memberScreen();
+  // Decision 134 (f): the creator and prize shells keep Your details, Message
+  // the studio, Emails, Delete account (under Your details) and Sign out.
+  const inCreatorShell = creatorShell !== "member";
   // Decision 82: membershipState joins the same wave (it depends on nothing in
   // it), so Account is one round trip after the context rather than two.
   // Decision 63: the Shop entry appears only when the studio has products, and
@@ -65,7 +69,9 @@ export default async function Account() {
     { href: "/account/pay", label: "How you pay", sub: "Your cards, or how the studio takes payment" },
     { href: "/account/profile", label: "Your details", sub: "Name, photo, phone, emergency contact" },
     { href: "/settings", label: "Notifications", sub: "Which emails you get" },
-  ];
+    // Decision 134 (f): a creator with a real plan reaches their creator page here.
+    ...(hasCreator && !inCreatorShell ? [{ href: "/creator", label: "Creator Collab", sub: "Your creator page: your session, your post and what is next" }] : []),
+  ].filter((r) => accountRowAllowed(creatorShell, r.href) || r.href === "/creator");
 
   return (
     <MemberShell openOffers={openOffers} memberName={memberName} avatarUrl={avatarUrl}
@@ -81,7 +87,7 @@ export default async function Account() {
           through for the full plan. Absent (not empty) with no plan. */}
       {/* Decision 122: every live plan, in the order bookings use them, with
           the total. Tap through for the full plan. Absent with no plan. */}
-      {membership.breakdown.hasPlans && (
+      {!inCreatorShell && membership.breakdown.hasPlans && (
         <div className="m-card mb-4 px-4 pt-4 pb-2" data-testid="account-plans">
           <Link href="/account/plan" className="m-press flex items-center gap-3">
             <span className="min-w-0 flex-1">
@@ -98,7 +104,7 @@ export default async function Account() {
 
       {/* Decision 110(a): Credits — gift credit named apart from reservation and
           refund credit, with what came in and what it paid for. Absent when none. */}
-      {(settings.reservationCreditCents > 0 || history.length > 0) && (
+      {!inCreatorShell && (settings.reservationCreditCents > 0 || history.length > 0) && (
         <div className="m-card mb-4 px-4 py-4">
           <p className="m-name text-ink">Credits</p>
           <div className="mt-2 grid grid-cols-2 gap-2">

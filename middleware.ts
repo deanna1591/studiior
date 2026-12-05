@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createMiddlewareClient } from "@/lib/supabase/middleware";
-import { APP_HEADER, SLUG_HEADER, resolveHost } from "@/lib/tenant";
+import { APP_HEADER, SLUG_HEADER, PATH_HEADER, resolveHost } from "@/lib/tenant";
 import {
   AREA_COOKIE, AREA_MAX_AGE, areaForPath, areaFromQuery, coldStartTarget, isShellUserAgent,
 } from "@/lib/app-area";
@@ -23,6 +23,9 @@ export async function middleware(request: NextRequest) {
   const forwarded = new Headers(request.headers);
   forwarded.set(APP_HEADER, app);
   if (slug) forwarded.set(SLUG_HEADER, slug);
+  // Decision 134 (f): the path as the member sees it, so memberScreen can keep a
+  // creator-only account inside its creator shell.
+  forwarded.set(PATH_HEADER, request.nextUrl.pathname);
 
   // Each host gets its own route subtree without the URL showing it: staff at
   // app.studiior.com/ and a member at reform.studiior.app/ both just see "/".

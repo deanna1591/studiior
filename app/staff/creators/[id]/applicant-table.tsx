@@ -232,6 +232,11 @@ function EditRow({ campaignId, r }: { campaignId: string; r: ApplicantRow }) {
       </div>
       <div className="flex items-center gap-2 sm:col-span-3">
         <button type="submit" className={buttonQuietClass}>Save</button>
+        {/* Decision 134 (f): the creator's own page, read only, for support. */}
+        {r.invited_at && (
+          <a href={`/creators/${campaignId}/preview/${r.id}`} className="text-[12.5px] text-ink underline underline-offset-4"
+             data-testid="preview-as-creator">Preview as creator</a>
+        )}
         {res && <span className={`text-[12px] ${res.ok ? "text-ink-3" : "text-coral"}`}>{res.message}</span>}
       </div>
     </form>

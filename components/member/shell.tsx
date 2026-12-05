@@ -5,6 +5,7 @@ import UpdatePrompt from "./update-prompt";
 import RememberShell from "./remember-shell";
 import { getMemberContext } from "@/lib/auth";
 import { themeVars, neutralAccent, type PresetKey } from "@/lib/theme";
+import { tabsFor } from "@/lib/creator-shell";
 
 /**
  * The member frame. Branded as the studio: its name and, when it has one, its
@@ -40,6 +41,8 @@ export default async function MemberShell({
   // the page already fetched (getMemberContext is React-cache()'d), so this adds
   // no wave. Skipped entirely for a bare frame (signed-out /buy, /checkin).
   const mctx = bare ? null : await getMemberContext();
+  // Decision 134 (f): a creator-only account gets the creator (or prize) tabs.
+  const creatorShell = mctx?.bootstrap?.creator_shell ?? "member";
   return (
     <div className="m-page" style={vars}>
       {!bare && (
@@ -57,14 +60,14 @@ export default async function MemberShell({
         {title && <h1 className="m-head text-[24px] leading-8 mb-5 text-ink">{title}</h1>}
         {bare ? children : <PullToRefresh>{children}</PullToRefresh>}
       </main>
-      <TabBar badges={{ "/": openOffers }} />
+      <TabBar badges={{ "/": openOffers }} tabs={tabsFor(creatorShell) ?? undefined} />
       {/* Decision 126 (b): the cached Book paint draws this same frame (memory only). */}
       {mctx && (
         <RememberShell studioId={mctx.studioId} memberId={mctx.memberId}
           studioName={studioName} logoUrl={logoUrl} memberName={memberName} avatarUrl={avatarUrl}
           messagesEnabled={mctx.bootstrap?.messages_enabled ?? false}
           hasUnreadMessage={mctx.bootstrap?.has_unread_studio_message ?? false}
-          openOffers={openOffers} preset={preset} accent={accent ?? null} />
+          openOffers={openOffers} preset={preset} accent={accent ?? null} creatorShell={creatorShell} />
       )}
     </div>
   );

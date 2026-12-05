@@ -1403,3 +1403,23 @@ export async function saveAutoRenew(_prev: PlainState, fd: FormData): Promise<Pl
       : "Saved. Recurring plans renew by hand again. Saved methods are kept but not charged.",
   };
 }
+
+// Decision 134 (f): the creator page's plan card. Empty = the Intro Offer.
+export async function saveCreatorUpsell(_prev: PlainState, fd: FormData): Promise<PlainState> {
+  const ctx = await getStaffContext();
+  if (!ctx) return { ok: false, message: "You are not signed in." };
+  const raw = String(fd.get("creator_upsell_plan_id") ?? "").trim();
+  const supabase = createClient();
+  if (raw) {
+    const { data: plan } = await supabase.from("membership_plans").select("id")
+      .eq("id", raw).eq("studio_id", ctx.studioId).maybeSingle();
+    if (!plan) return { ok: false, message: "That plan is not one of yours." };
+  }
+  const { data, error } = await supabase.from("studio_settings")
+    .update({ creator_upsell_plan_id: raw || null })
+    .eq("studio_id", ctx.studioId).select("studio_id");
+  if (error) return { ok: false, message: error.message };
+  if (!data?.length) return { ok: false, message: "Nothing was saved. Owners and managers only." };
+  revalidatePath("/settings");
+  return { ok: true, message: raw ? "Saved. Creators who came to class see this plan." : "Saved. Creators who came to class see the Intro Offer." };
+}

@@ -189,7 +189,7 @@ test("no em dashes in the new copy", () => {
   for (const f of ["app/member/creator/deliverables.tsx", "lib/creator-status.mjs"]) {
     assert.doesNotMatch(src(f), /—/, f);
   }
-  const page = src("app/member/creator/page.tsx");
+  const page = src("app/member/creator/creator-view.tsx");
   assert.match(page, /\{monthName\(m\)\} sessions will be posted soon\./);
   // The five emails: no em dash, Reform's sign-off.
   const emails = MIG.slice(MIG.indexOf("-- 6. The five creator emails"), MIG.indexOf("-- 7. Grants"));

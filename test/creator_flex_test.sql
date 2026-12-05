@@ -17,8 +17,9 @@
 --      month's cap seat, queues the creator wording with its push and not the
 --      flex one; the creator can book again. Met commits with the tryout
 --      bookings as paid heads: 2 pax pays 900 on the term sheet ladder.
---   6. Decision 129: a creator session straight after a running class with the
---      same coach is held open and confirms on the first creator booking.
+--   6. Decision 134 (f) replaces 134 (a)'s Decision 129 rule: an empty creator
+--      session straight after a running class with the same coach is never
+--      held open; it is cancelled at the flex cut-off as minimum not met.
 --   7. Switching back from a creator session restores its tier and minimum;
 --      anon is sixteen.
 -- =============================================================================
@@ -371,20 +372,13 @@ select expect_num('5 2 pax pays 900 on the term sheet ladder',
 select expect_text('5 she books another session straight away', t134a_book(:U3, :SA) ->> 'status', 'booked');
 
 -- =============================================================================
--- 6. Decision 129: held open after a running class
+-- 6. Decision 134 (f): never held open under Decision 129
 -- =============================================================================
 select expect_true('6 H0 (core, one booked) runs',
   (select committed_at is not null and status = 'scheduled' from class_occurrences where id = :H0));
-select expect_true('6 H1, the empty creator session right after it, is held open',
-  (select held_open_until = starts_at - interval '60 minutes' and status = 'scheduled' from class_occurrences where id = :H1));
-select expect_text('6 creator four books H1', t134a_book(:U4, :H1) ->> 'status', 'booked');
-select expect_true('6 it confirms on the first creator booking',
-  (select flex_reached_minimum_at is not null from class_occurrences where id = :H1));
-select expect_true('6 she gets the ordinary confirmation, never the waiting email',
-  exists (select 1 from notifications n join members m on m.id = n.member_id
-           where m.user_id = :U4 and n.template_key = 'booking_confirmed')
-  and not exists (select 1 from notifications n join members m on m.id = n.member_id
-           where m.user_id = :U4 and n.template_key = 'creator_session_pending'));
+select expect_text('6 H1, the empty creator session right after it, is not held open: cancelled as minimum not met',
+  (select status::text || '/' || cancellation_cause::text || '/' || coalesce(held_open_until::text, 'never held')
+     from class_occurrences where id = :H1), 'cancelled/unmet_minimum/never held');
 
 -- =============================================================================
 -- 7. Switching back, and grants

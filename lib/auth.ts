@@ -212,6 +212,10 @@ export type MemberBootstrap = {
   private_pack_credits: number;
   /** Decision 116: the free-cancel and move cut-off (and the booking lead time). */
   private_lead_time_hours: number;
+  /** Decision 134 (f): which shell the app draws: member, creator or prize. */
+  creator_shell?: string | null;
+  /** Decision 134 (f): a Creator Collab page exists for this account (invited, campaign open or paused). */
+  has_creator?: boolean | null;
 };
 
 /** Who is making this request, on the member PWA. */

@@ -22,6 +22,8 @@ export type ShellMemory = {
   memberName: string; avatarUrl: string | null;
   messagesEnabled: boolean; hasUnreadMessage: boolean;
   openOffers: number; preset: PresetKey; accent: string | null;
+  /** Decision 134 (f): the shell's tab set (member, creator or prize). */
+  creatorShell?: string;
 };
 
 let shell: ShellMemory | null = null;

@@ -3,6 +3,7 @@ import { accentSolid } from "@/lib/accent-pair";
 import Link from "next/link";
 import { formatMoney } from "@/lib/plans";
 import { memberScreen, membershipState } from "@/lib/member";
+import { creatorHomeLine } from "@/lib/creator-shell";
 import MemberShell from "@/components/member/shell";
 import { ActionForm, BookForm, QuietButton } from "@/components/member/ui";
 import IconChip from "@/components/member/icon-chip";
@@ -40,7 +41,7 @@ export const dynamic = "force-dynamic";
  * describing the class and becomes the way in.
  */
 export default async function MemberHome() {
-  const { ctx, supabase, studioName, logoUrl, preset, accent, settings , openOffers, memberName, avatarUrl} = await memberScreen();
+  const { ctx, supabase, studioName, logoUrl, preset, accent, settings , openOffers, memberName, avatarUrl, hasCreator } = await memberScreen();
   const now = Date.now();
 
   // The first of this month, in the studio's zone — not UTC, or a member in
@@ -60,7 +61,8 @@ export default async function MemberHome() {
   const [{ data: bookings }, { data: offers }, membership, { data: upcoming }, { data: monthCheckins },
          { data: challenges }, { data: meRow }, { count: guestPassCount }, { data: milestones }, { data: announcements },
          { data: waiver }, { data: pendingRows }, { data: installRow }, { data: shopItems },
-         { data: dupHolds }, { data: resHolds }, { data: flexRows }, { data: guestPlans }, { data: storeRow }, { data: autoRenew }] =
+         { data: dupHolds }, { data: resHolds }, { data: flexRows }, { data: guestPlans }, { data: storeRow }, { data: autoRenew },
+         { data: creatorHome }] =
     await Promise.all([
     supabase
       .from("bookings")
@@ -146,6 +148,9 @@ export default async function MemberHome() {
       .eq("id", ctx.studioId).maybeSingle(),
     // Decision 131: the one "Switch on auto-renew" card, while it is open.
     supabase.rpc("my_auto_renew", { p_studio_id: ctx.studioId }),
+    // Decision 134 (f): the Creator Collab card, only for an account that has one
+    // (a creator who holds a real plan; a creator-only account never sees Home).
+    hasCreator ? supabase.rpc("creator_home", { p_studio_id: ctx.studioId }) : Promise.resolve({ data: null }),
   ]);
   const autoRenewInvite = (autoRenew as { invite_open?: boolean } | null)?.invite_open === true;
   const guest = (guestPlans ?? { waiting: [], ready: [] }) as {
@@ -287,6 +292,7 @@ export default async function MemberHome() {
     ? ((await supabase.rpc("member_reservation_dues", { p_studio_id: ctx.studioId })).data ?? []) as ReservationDue[]
     : [];
 
+  const creatorCampaign = ((creatorHome as { campaigns?: unknown[] } | null)?.campaigns ?? [])[0] ?? null;
   return (
     <MemberShell openOffers={openOffers} memberName={memberName} avatarUrl={avatarUrl} studioName={studioName} logoUrl={logoUrl} preset={preset} accent={accent}>
       {/* Decision 94: a phone number is required. When it is missing, Home opens
@@ -573,6 +579,16 @@ export default async function MemberHome() {
             ))}
           </ul>
         </section>
+      )}
+
+      {/* Decision 134 (f): a creator with a real plan keeps the member app, with
+          their creator page one tap away. */}
+      {creatorCampaign && (
+        <Link href="/creator" className="m-card m-press mt-6 block p-5" data-testid="home-creator-card">
+          <p className="m-micro uppercase tracking-wide text-ink-3">Creator Collab</p>
+          <p className="m-body mt-1 text-ink">{creatorHomeLine(creatorCampaign, ctx.timeZone)}</p>
+          <span className="m-sub mt-2 inline-block font-semibold text-ink underline underline-offset-4">Open my creator page</span>
+        </Link>
       )}
 
       {/* ---- the three numbers that matter ----

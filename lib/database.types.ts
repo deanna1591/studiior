@@ -9585,6 +9585,7 @@ export type Database = {
           cover_auto_accept_enabled: boolean
           cover_escalation_hours: number
           created_at: string
+          creator_upsell_plan_id: string | null
           daily_check_enabled: boolean
           desk_pay_mode: string
           disabled_templates: string[]
@@ -9741,6 +9742,7 @@ export type Database = {
           cover_auto_accept_enabled?: boolean
           cover_escalation_hours?: number
           created_at?: string
+          creator_upsell_plan_id?: string | null
           daily_check_enabled?: boolean
           desk_pay_mode?: string
           disabled_templates?: string[]
@@ -9897,6 +9899,7 @@ export type Database = {
           cover_auto_accept_enabled?: boolean
           cover_escalation_hours?: number
           created_at?: string
+          creator_upsell_plan_id?: string | null
           daily_check_enabled?: boolean
           desk_pay_mode?: string
           disabled_templates?: string[]
@@ -10016,6 +10019,13 @@ export type Database = {
           weekly_campaigns_enabled?: boolean
         }
         Relationships: [
+          {
+            foreignKeyName: "studio_settings_creator_upsell_plan_id_fkey"
+            columns: ["creator_upsell_plan_id"]
+            isOneToOne: false
+            referencedRelation: "membership_plans"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "studio_settings_intro_offer_plan_id_fkey"
             columns: ["intro_offer_plan_id"]
@@ -11906,6 +11916,11 @@ export type Database = {
         Returns: boolean
       }
       creator_home: { Args: { p_studio_id: string }; Returns: Json }
+      creator_home_preview: { Args: { p_applicant_id: string }; Returns: Json }
+      creator_home_run: {
+        Args: { p_member_id: string; p_studio_id: string }
+        Returns: Json
+      }
       creator_import: {
         Args: { p_campaign_id: string; p_rows: Json }
         Returns: Json
@@ -12017,6 +12032,7 @@ export type Database = {
         Args: { p_name: string }
         Returns: boolean
       }
+      creator_upsell_run: { Args: { p_member_id: string }; Returns: Json }
       creator_withdraw_prize: {
         Args: { p_applicant_id: string; p_note: string }
         Returns: Json
@@ -13125,6 +13141,7 @@ export type Database = {
           checkin_closes_minutes_after: number
           checkin_opens_minutes_before: number
           country: string
+          creator_shell: string
           currency: string
           current_streak: number
           desk_pay_available: boolean
@@ -13136,6 +13153,7 @@ export type Database = {
           gift_enabled: boolean
           guarantees_enabled: boolean
           guest_passes_enabled: boolean
+          has_creator: boolean
           has_payment_provider: boolean
           has_phone: boolean
           has_unread_studio_message: boolean
@@ -13209,6 +13227,10 @@ export type Database = {
       member_covers_occurrence: {
         Args: { p_occurrence_id: string }
         Returns: boolean
+      }
+      member_creator_shell_run: {
+        Args: { p_member_id: string }
+        Returns: string
       }
       member_duplicates: { Args: { p_member_id: string }; Returns: Json }
       member_first_class: {
