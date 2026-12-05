@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
 import { topBanner, type BannerMsg } from "@/components/banner";
-import { isManagerUp, type StaffRole } from "@/lib/auth";
+import { isDeskUp, isManagerUp, type StaffRole } from "@/lib/auth";
 
 /**
  * Gather every condition that could claim the banner slot, then let priority
@@ -22,11 +22,14 @@ export async function studioBanner(
   role?: StaffRole,
 ): Promise<BannerMsg | null> {
   const canAnswerCover = role ? isManagerUp(role) : true;
-  const [failed, pastDue, cover] = await Promise.all([
-    supabase.from("payments").select("id", { count: "exact", head: true })
-      .eq("studio_id", studioId).eq("status", "failed"),
-    supabase.from("memberships").select("id", { count: "exact", head: true })
-      .eq("studio_id", studioId).eq("status", "past_due"),
+  // Decision 105 (a): both money lines count MEMBERS, from the same rows the
+  // /members?filter=payment and past_due lists show (no test accounts, no
+  // creator-only members; failed payments in the last 30 days). Desk-up only,
+  // like the list they open; an instructor's banner never carried them.
+  const [memberCounts, cover] = await Promise.all([
+    role && !isDeskUp(role)
+      ? Promise.resolve({ data: null })
+      : supabase.rpc("staff_banner_member_counts", { p_studio_id: studioId }),
     // Decision 18. The times come back so the banner can say how close the
     // soonest one is — "in 2 hours" is the whole message, and a count alone
     // makes an emergency look like a queue.
@@ -41,8 +44,9 @@ export async function studioBanner(
       .limit(20),
   ]);
 
-  const nFailed = failed.count ?? 0;
-  const nPastDue = pastDue.count ?? 0;
+  const counts = (memberCounts.data ?? {}) as { payment_failed?: number; past_due?: number };
+  const nFailed = Number(counts.payment_failed ?? 0);
+  const nPastDue = Number(counts.past_due ?? 0);
   const bill = billing ?? null;
 
   const covers = cover.data ?? [];
@@ -89,16 +93,14 @@ export async function studioBanner(
     nFailed > 0
       ? {
           kind: "payment_failed",
-          text: `${nFailed} payment${nFailed === 1 ? "" : "s"} failed and ${
-            nFailed === 1 ? "has" : "have"} not been retried.`,
+          text: `${nFailed} member${nFailed === 1 ? " has" : "s have"} a failed payment that has not been retried.`,
           action: { href: "/members?filter=payment", label: "See who" },
         }
       : null,
     nPastDue > 0
       ? {
           kind: "past_due",
-          text: `${nPastDue} membership${nPastDue === 1 ? " is" : "s are"} past due, so ${
-            nPastDue === 1 ? "that member cannot" : "those members cannot"} book.`,
+          text: `${nPastDue} member${nPastDue === 1 ? " is" : "s are"} past due, so they cannot book.`,
           action: { href: "/members?filter=past_due", label: "See who" },
         }
       : null,

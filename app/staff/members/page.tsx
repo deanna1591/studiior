@@ -9,6 +9,7 @@ import { StateChip } from "@/components/state-chip";
 import { MessageLink } from "@/components/message-link";
 import MembersSearch from "@/components/staff/members-search";
 import MembersExport from "@/components/staff/members-export";
+import { filterChip, filterFromParams } from "@/lib/member-filters";
 
 export const dynamic = "force-dynamic";
 
@@ -32,7 +33,7 @@ type Row = {
   deleted: boolean; deleted_at: string | null; merged_into: string | null;
 };
 type Counts = Record<string, number>;
-type Result = { rows: Row[]; counts: Counts; total: number };
+type Result = { rows: Row[]; counts: Counts; total: number; filter?: string; filter_known?: boolean };
 
 const FILTERS: { key: string; label: string; countKey: string }[] = [
   { key: "all", label: "All", countKey: "all" },
@@ -49,18 +50,19 @@ const FILTERS: { key: string; label: string; countKey: string }[] = [
 export default async function Members({
   searchParams,
 }: {
-  searchParams: { q?: string; filter?: string; sort?: string; ar?: string };
+  searchParams: { q?: string; filter?: string; sort?: string; ar?: string; band?: string };
 }) {
   const screen = await staffScreen("/members");
   if (screen.gate) return screen.gate;
   const { ctx, supabase, shell } = screen;
 
   const q = (searchParams.q ?? "").toString();
-  const filter = (searchParams.filter ?? "all").toString();
+  // Decision 105 (a): ?band=x (the health widget) reads as the band:x filter.
+  const asked = filterFromParams(searchParams);
   const sort = (searchParams.sort ?? "attention").toString();
 
   const { data } = await supabase.rpc("members_list", {
-    p_studio_id: ctx.studioId, p_search: q, p_filter: filter === "cancelling" || filter === "auto_renew" ? "all" : filter, p_sort: sort, p_page: 1,
+    p_studio_id: ctx.studioId, p_search: q, p_filter: asked === "cancelling" || asked === "auto_renew" ? "all" : asked, p_sort: sort, p_page: 1,
   });
   // Decision 124: members who asked to stop, switch or freeze a plan.
   const { data: changeRows } = await supabase.rpc("staff_plan_changes", { p_studio_id: ctx.studioId });
@@ -78,12 +80,17 @@ export default async function Members({
     : { data: [] as { member_id: string; state: string }[] };
   const arList = (arRows ?? []) as { member_id: string; state: string }[];
   const arCount = (s: string) => arList.filter((r) => r.state === s).length;
-  const arIds = filter === "auto_renew" ? arList.filter((r) => r.state === arState).map((r) => r.member_id) : [];
+  const arIds = asked === "auto_renew" ? arList.filter((r) => r.state === arState).map((r) => r.member_id) : [];
   const { data: arPeople } = arIds.length
     ? await supabase.from("members").select("id, first_name, last_name").in("id", arIds).order("first_name")
     : { data: [] as { id: string; first_name: string; last_name: string | null }[] };
   const exportSlug = studioRow?.slug ?? ctx.studioName;
   const res = (data ?? { rows: [], counts: {}, total: 0 }) as Result;
+  // Decision 105 (a): an unknown value lists everyone and says so; it never
+  // falls through silently.
+  const known = res.filter_known !== false;
+  const filter = known ? asked : "all";
+  const chip = filterChip(asked, res.filter_known, res.total);
   const rows = res.rows ?? [];
   const counts = res.counts ?? {};
 
@@ -154,6 +161,23 @@ export default async function Members({
               </Pill>
             )}
           </PillRow>
+          {chip && (
+            chip.unknown ? (
+              <Link href={href({ filter: null })} data-testid="members-filter-chip"
+                className="inline-flex items-center gap-2 rounded-full border border-line-2 bg-surface px-3 py-1 text-[13px] text-ink-2 hover:text-ink">
+                {chip.label}
+                <span aria-hidden="true">×</span>
+                <span className="sr-only">Clear</span>
+              </Link>
+            ) : (
+              <span data-testid="members-filter-chip"
+                className="inline-flex items-center gap-2 rounded-full border border-ink bg-ink px-3 py-1 text-[13px] text-surface">
+                {chip.label}
+                <span className="num opacity-70">{chip.count}</span>
+                <Link href={href({ filter: null })} aria-label={`Clear ${chip.label}`} className="ml-0.5 leading-none hover:opacity-70">×</Link>
+              </span>
+            )
+          )}
         </div>
       }
     >

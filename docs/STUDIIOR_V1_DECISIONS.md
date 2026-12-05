@@ -1597,6 +1597,50 @@ After a creator's session, the creator submits what the campaign asks for and th
 
 ---
 
+## 105 (a) — Dashboard member links show the members they counted (amendment, recorded 5 Dec 2026)
+
+Every link from the dashboard or the banner into the Members list opens exactly the members its number counted, and the Members page says which filter is on. This restores what Decision 86 built and the Decision 105 rewrite dropped.
+
+- **0. Today (STEP 0, read-only).**
+  - Decision 86 (migration 303) filtered can_book, attended_30d, joined_month, past_due and payment, no_app, the health bands and plan= inside the Members page. Decision 105 (migration 352) moved the page onto members_list and none of them came across. members_list (newest, migration 386) handles active, leads, unpaid, free_pending, attention, creators and deleted; any other value returns every member who is not creator-only. The page handles cancelling and auto_renew itself and never reads band= or plan=.
+  - The links: the Active members card (dashboard_kpis) passes filter=can_book, attended_30d and joined_month; the failed payments task (dashboard_tasks) passes filter=payment_failed; the health widget (dashboard_health) passes band=healthy, new, drifting, at_risk and insufficient_history; the banner (lib/banner.ts) passes filter=payment and filter=past_due; the never-invited task links to plain /members. Retention has no filtered links into /members.
+  - The tiles leave out test accounts and creator-only members; member_plan_overview and so members_list include test accounts (4 on hosted). The failed payments task and both banner lines count payments or memberships, not members. On hosted today all three are 0.
+- **1. The filters.** members_list accepts each value below. Each uses the same rule as the count that links to it, through one shared helper the count and the list both read, so the list opens to exactly the members counted. Every one of these filters leaves out test accounts and creator-only members, the same as the tiles.
+  - can_book, "Can book now": plan_state on_plan or expiring (member_plan_overview).
+  - attended_30d, "Came in the last 30 days": last visit within the last 30 days.
+  - joined_month, "Joined this month": joined on or after the first day of this month, studio time.
+  - payment_failed, "Failed payment": a payment with status failed created in the last 30 days.
+  - payment: the same filter as payment_failed, with the 30-day window.
+  - past_due, "Past due": a membership with status past_due.
+  - never_invited, "Never invited": status active, no login, an email on file, never sent an app invite.
+  - band=healthy, new, drifting, at_risk, insufficient_history: health_band equal to that band, not archived. Labels as the health chips: "Healthy", "New", "Drifting", "At risk", "Not enough history".
+  - Every flag or setting the helper reads is wrapped in coalesce.
+- **2. The counts say members.**
+  - The failed payments task, the banner's failed payment line and the banner's past due line count distinct members, and leave out test accounts and creator-only members, like the list.
+  - Wording: the task reads "{n} member has a failed payment" or "{n} members have a failed payment". The banner reads "{n} member has a failed payment that has not been retried." or "{n} members have a failed payment that has not been retried.", and "{n} member is past due, so they cannot book." or "{n} members are past due, so they cannot book."
+  - The banner's failed payment line takes the same 30-day window as the task.
+  - The never-invited task links to /members?filter=never_invited.
+  - The dashboard and Retention links are otherwise unchanged.
+- **3. The Members page.**
+  - When a filter from part 1 is on, a chip above the list shows its label and its count, with a clear button that returns to All. The chip count and the number of rows are the same.
+  - An unknown filter value never falls through silently: the list shows All, with a chip "Unknown filter" that clears it on tap.
+  - Creator-only members stay out of every filter but Creators, as in 134 (b).
+- **4. Not in this build.** Settings' "Members with the fee waived" link (/members?plan=fee_waived) is a follow-up.
+- **5. Tests.** test/members_list_filters_test.sql: for each filter, the list count equals the count that links to it on the same fixture, including a test account and a creator-only member left out of both; an unknown value returns the All set; members_list_test stays green. A node test for the chip (label, count, clear, unknown).
+- **Said out loud.**
+  - The failed payments task and the banner lines change from counting payments or memberships to counting members, so the numbers can go down where one member had two failed payments or two past due memberships.
+  - payment and payment_failed become one filter; the banner line gains the 30-day window it never had.
+
+- **Built as (Step 31), noted where it differs from the record above.**
+  - The shared helper is member_link_flags_run(studio): one row per member the dashboard counts, built on member_plan_overview, so it also leaves out archived and deleted members. dashboard_health's total, banded and band counts read it too, so a deleted member who still had a band no longer counts in the health widget.
+  - members_list takes the bands as filter values band:healthy, band:new, band:drifting, band:at_risk and band:insufficient_history; the page reads /members?band=x as band:x, so the health widget's links are unchanged. An unknown band is an unknown filter.
+  - members_list returns filter and filter_known; the chip's count is the list's total, so the two cannot differ.
+  - The banner reads its two counts from staff_banner_member_counts (desk-up). An instructor's banner never showed them (RLS hid the rows), and now does not ask.
+
+**Status:** recorded 5 Dec 2026, Go given 5 Dec 2026, built in Step 31, migration 387 (`20260833990000`). One migration: members_list re-issued byte-faithfully from migration 386 with the new filter arms and its counts, the shared filter helper (internal), dashboard_kpis, dashboard_tasks and dashboard_health re-issued to read it, and a desk-up reader for the banner's two counts; the Members page chip and unknown handling, the banner wording. No new anon surface. The embed needs no re-paste. No store build. **Amends:** Decision 105, Decision 86. **Reuses:** member_plan_overview, Decision 14 (bands), Decision 97 (c) (test accounts), 134 (b) (creator-only).
+
+---
+
 ## 131 — Recurring plans renew automatically from a saved card or Maya (recorded 4 Dec 2026)
 
 A member on a recurring plan saves a card or a Maya account once, and the plan renews itself at the end of each period. Nobody has to remember to pay, and nothing is cancelled because a charge failed.

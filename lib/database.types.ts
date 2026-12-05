@@ -12945,6 +12945,19 @@ export type Database = {
         Returns: boolean
       }
       member_is_staff_login: { Args: { p_member_id: string }; Returns: boolean }
+      member_link_flags_run: {
+        Args: { p_studio_id: string }
+        Returns: {
+          attended_30d: boolean
+          can_book: boolean
+          health_band: string
+          id: string
+          joined_month: boolean
+          never_invited: boolean
+          past_due: boolean
+          payment_failed: boolean
+        }[]
+      }
       member_live_plans: {
         Args: { p_member_id: string }
         Returns: {
@@ -14911,6 +14924,10 @@ export type Database = {
         }[]
       }
       staff_auto_renew_summary: { Args: { p_studio_id: string }; Returns: Json }
+      staff_banner_member_counts: {
+        Args: { p_studio_id: string }
+        Returns: Json
+      }
       staff_book_member: {
         Args: {
           p_member_id: string
