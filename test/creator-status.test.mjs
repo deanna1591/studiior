@@ -19,6 +19,7 @@ const TZ = "Asia/Manila";
 const src = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 const SQL = src("test/creator_deliverables_test.sql");
 const MIG = src("supabase/migrations/20260833980000_decision134b_creator_deliverables.sql");
+const MIG_C = src("supabase/migrations/20260834000000_decision134c_creator_winners.sql");
 /** A Manila wall-clock time as an instant (Manila is UTC+8, no DST). */
 const at = (local) => new Date(`${local.replace(" ", "T")}:00+08:00`).toISOString();
 
@@ -78,15 +79,17 @@ test("before the session: the stored decisions first, then booked, no-show, sign
   assert.equal(s({ invited: true, live: true, missed: true }), "booked");
   assert.equal(s({ decision: "not_selected", attended_at: SESSION }), "not_selected");
   assert.equal(s({ decision: "withdrawn", live: true }), "withdrawn");
-  assert.equal(s({ decision: "winner", attended_at: SESSION, post_submitted_at: POST, insights_submitted_at: INS }), "insights_in");
+  // Decision 134 (c): a stored winner with no prize yet reads winner (as the SQL suite).
+  assert.equal(s({ decision: "winner", attended_at: SESSION, post_submitted_at: POST, insights_submitted_at: INS }), "winner");
 });
 
-test("fourteen statuses, each labelled, the table uses the same labels", () => {
-  assert.equal(STATUSES.length, 14);
+test("nineteen statuses, each labelled, the table uses the same labels", () => {
+  // Decision 134 (b)'s fourteen and Decision 134 (c)'s five winner statuses.
+  assert.equal(STATUSES.length, 19);
   for (const k of STATUSES) assert.ok(STATUS_LABEL[k], k);
   assert.equal(TABLE_LABEL, STATUS_LABEL);
   // The migration's derived set is exactly these.
-  for (const k of STATUSES) assert.ok(MIG.includes(`'${k}'`), `the SQL returns ${k}`);
+  for (const k of STATUSES) assert.ok(MIG.includes(`'${k}'`) || MIG_C.includes(`'${k}'`), `the SQL returns ${k}`);
 });
 
 test("the status line and the closed line", () => {

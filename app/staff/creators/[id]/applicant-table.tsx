@@ -27,7 +27,7 @@ type Col = { key: string; label: string; value: (r: ApplicantRow) => string | nu
  * Decision 134: every applicant, filterable and sortable by any column, with
  * bulk invite, re-send, not selected and withdraw. Status, round, session and
  * deadlines are derived (booked, attended and no-show come from the roster);
- * deliverables come from the creator page (Build B); the score arrives with Build C.
+ * deliverables come from the creator page (Build B); the score is set on the round page (Build C).
  */
 export default function ApplicantTable({ campaignId, rows, timeZone, thumbs = {} }: {
   campaignId: string; rows: ApplicantRow[]; timeZone: string; thumbs?: Record<string, string>;
@@ -53,7 +53,7 @@ export default function ApplicantTable({ campaignId, rows, timeZone, thumbs = {}
     { key: "session", label: "Session", value: (r) => r.session_starts_at },
     { key: "deadline", label: "Post by", value: (r) => r.posting_due },
     { key: "deliverables", label: "Deliverables", value: (r) => deliverablesText(r) },
-    { key: "score", label: "Avg score", value: (r) => r.average_score },
+    { key: "score", label: "Score", value: (r) => r.average_score },
     { key: "review", label: "Review", value: (r) => (r.needs_review ? 1 : 0) },
     { key: "applied", label: "Applied", value: (r) => r.applied_at },
   ];

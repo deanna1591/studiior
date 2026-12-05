@@ -1597,6 +1597,70 @@ After a creator's session, the creator submits what the campaign asks for and th
 
 ---
 
+## 134 (c) — Scoring, winners, the prize, the per-visit Reel, and staying in the running (amendment, recorded 5 Dec 2026)
+
+Each month the owner or a manager scores the round's creators, confirms the winners on or after the selection day, and the prize is granted in the same step. Everyone else in the round moves to the next round automatically. A winner books ordinary classes with the prize and posts one Reel per visit.
+
+- **0. Today (STEP 0, read-only).**
+  - The campaign holds winners_per_round (3), prize_classes (10), prize_validity_days (30), selection_day (5) and deliverables (reel, feed_post, story at Reform). It also holds judge_user_ids and a weighted rubric (Decision 134 part 1) and not_selected_promo_id, a link to a promo code.
+  - creator_rounds is keyed on campaign and month with a cap only; a row exists only once a cap was edited (hosted: none). Nothing stores which round an applicant is in: 134 (b) reads it as the month of the attended creator session, and the selection-day lock follows from that.
+  - creator_set_decision (manager-up, bulk) stores winner (with a round), not_selected or withdrawn; winner grants nothing. creator_eligible_run makes a stored decision, and any past winner by member or Instagram handle, ineligible.
+  - The tryout is a hidden ₱0 plan made at campaign save and granted through grant_complimentary_membership, which gives the plan's credits and takes an end date. book_class skips any plan whose restrictions carry creator_campaign_id for every class but that campaign's creator sessions.
+  - Hosted, Reform: one open campaign, no round rows (every month at the default cap of 24), 8 creator sessions in December with none booked, 75 applicants (71 imported, 4 signed in, none decided), no not-selected promo. The December round's selection day is 5 January 2027.
+- **1. Scoring.**
+  - The owner or a manager gives each creator in a round one score from 1 to 5 and an optional private note, from the applicant panel or the leaderboard. Saving again replaces the score and note and keeps who scored and when.
+  - Scores are per round. A carried-over creator is scored again in the new round; the earlier round's score stays with that round.
+  - The rubric's five headings are shown as plain text beside the score control as a reminder. The rubric weights are not read for scoring, and judge_user_ids is not used.
+  - Scores and notes are never shown to creators.
+- **2. Which round a creator is in.**
+  - A creator is in the round of the month of their attended creator session, unless they carry a round override, which then names their round.
+  - The override is stored on the applicant (the round month and the round it came from), never as decision not_selected, so creator_eligible_run still counts them as eligible.
+  - The round's selection date and the selection-day lock (134 (b)) follow the creator's round, so a carried-over creator can edit their post and insights until the new round's selection day.
+- **3. Leaderboard.**
+  - Staff, People, Creators, the campaign, then "{Month} round" from the round card: its own page.
+  - Eligible this round: in the round with insights in. Sorted with unscored creators first ("Not scored yet"), then by score, then reach, then views, then the earliest post.
+  - Columns: name, status, score, reach, views, likes, saves, shares, post links, first submitted.
+  - Below the line, "Not eligible yet": everyone else in the round, with their status.
+  - Export CSV of both lists.
+- **4. Confirming winners.**
+  - From the start of the round's selection day, studio time, until the round is closed, the judge ticks up to winners_per_round eligible creators and presses "Confirm winners". A sheet lists the names and the prize ({prize_classes} classes, valid {prize_validity_days} days) before the final confirm.
+  - Confirmation is one transaction. Winners get decision winner with the round, and the prize membership (part 5) from that day. Every other creator in the round, eligible or not yet eligible, moves to the next round as an override. The round row is created if missing and closed (creator_rounds.closed_at, closed_by). One audit row. The emails in part 8.
+  - Refused: before the selection day; more than winners_per_round; a creator who is not eligible in this round; a past winner; a closed round.
+  - A closed round cannot be reopened, and winners cannot be chosen again for it.
+  - A past winner is never eligible again (creator_eligible_run, unchanged).
+  - creator_set_decision refuses winner from now on; only Confirm winners sets it. not_selected and withdrawn are unchanged.
+- **5. The prize.**
+  - Each campaign has a hidden ₱0 prize plan, made at campaign save like the tryout: a class pack of prize_classes credits, restrictions creator_campaign_id plus prize true. A change to prize_classes applies to later grants only.
+  - Granted through grant_complimentary_membership, ending prize_validity_days after the grant day.
+  - book_class gains the prize branch, re-issued byte-faithfully: a prize plan books ordinary visible classes under the normal rules and never a creator session. The tryout rule is unchanged.
+  - member_is_creator_only is unchanged, so a winner holding only the tryout and the prize plan stays out of member counts and member emails (134 (b)).
+  - "Withdraw prize" (manager-up, a note required): ends the prize membership, writes an audit row and sends creator_prize_withdrawn. The decision stays winner, so the round cannot be chosen again.
+- **6. The per-visit Reel.**
+  - Each attended booking paid by the prize membership creates one Reel row, due posting_days after the class day, end of day, studio time. One per visit.
+  - The creator page lists each visit with its date, the due date, a Reel link field (the 134 (b) Instagram rule) and its state. The staff panel lists the same visits and links.
+  - Reminders reuse creator_post_reminder with a visit variant (the class and its date), two days before and on the due day, once per day each, never after the link is in.
+  - No automated penalty; Deanna judges.
+  - The prize is used up when its credits are 0 and no booked class is ahead, or when it expires. The last visit's Reel still falls due and its reminders still run. Once that Reel is in, or past its due day, the creator is prize_ended and leaves the programme: never carried over, never eligible again.
+- **7. Statuses.** The vocabulary gains winner (the prize is live and nothing is due), winner_reel_due (a visit's Reel is due), winner_reel_in (every visit's Reel is in), winner_overdue (a visit's Reel is past its due day), and prize_ended. lib/creator-status.mjs mirrors them.
+- **8. Emails.** Each with its per-email switch and Reform's overrides in RPC voice (warm, no em dashes, "See you at the reformer!🎀" then "RPC Studio"), and a push twin opening /creator. notification_wanted lets these through for creator-only members, as it does the other creator_* emails.
+  - creator_winner, "You're one of {Month}'s RPC creators!": the prize ({prize_classes} classes, {prize_validity_days} days, valid until the end date), how to book, one Reel per visit within {posting_days} days, and a button to the booking page.
+  - creator_not_selected, "Thank you for {Month}, you're still in the running": not picked this round, still in the pool for next month with nothing to re-apply, winners are chosen on the {selection_day} of each month, they may add a fresh Reel or post before then (a link to their creator page), and {not_selected_line}. That line comes from not_selected_promo_id (the code and what it gives) and is dropped when there is none. Sent only to creators who were eligible in the round (insights in) and were not picked. A creator who was not yet eligible carries over with no email; their creator page already shows "You're in the running for {Month}."
+  - creator_prize_withdrawn: plain and kind, with the studio's note.
+- **9. The creator page.**
+  - A winner sees "Your prize" (classes left, valid until, a Book a class button) and "Your Reels" (one row per visit).
+  - A carried-over creator sees "You're in the running for {Month}. Winners are chosen on {date}.", and the post and insights controls stay open until that date.
+  - A creator carried over who later wins follows the winner path.
+- **10. Nothing public.** The leaderboard, scores and notes are staff-only (manager-up). No anon surface change: sixteen plus resend_webhook_inbox.
+- **11. Tests.** test/creator_winners_test.sql: scoring and re-scoring across rounds; the leaderboard order; each refusal (before the selection day, over the cap, a closed round, a past winner, not eligible); confirmation grants exactly prize_classes credits ending prize_validity_days after the grant day and closes the round; everyone else lands in the next round with the lock and selection date following it; winners left out of later rounds; Reel rows only for attended prize-plan bookings; reminders once per day and never after submission; prize_ended on exhaustion and on expiry, after the last Reel; a prize plan books an ordinary class and not a creator session; creator_set_decision refuses winner; RLS (a creator reads only their own rows); member counts still leave out prize-plan creators. Node tests for the statuses and the order.
+- **Said out loud.**
+  - Decision 134 had judges score against a weighted rubric. This replaces it with one score from the owner or a manager; the rubric headings stay as a reminder only.
+  - Creators not yet eligible when winners are confirmed move on too, so nobody is left in a closed round.
+  - A prize ends only after the last visit's Reel is in or overdue, so the closing visit still asks for its Reel.
+
+**Status:** recorded 5 Dec 2026, Go given 5 Dec 2026 with one amendment (creator_not_selected goes only to eligible creators not picked). Step 32, one migration: the score table, the round override on the applicant, creator_rounds.closed_at and closed_by, the prize plan at campaign save, the visit Reel table and its trigger on attended prize-plan bookings, creator_score, creator_leaderboard, creator_confirm_winners, creator_withdraw_prize, creator_submit_visit_reel, and byte-faithful re-issues of book_class, creator_campaign_save, creator_set_decision, creator_progress_run, creator_submit_post, creator_submit_insights, the reminder sweep, push_templates and the creator readers (creator_applicant_rows, creator_campaign_overview); creator_status_run and notification_wanted needed no change (the winner statuses come from creator_progress_run, and notification_wanted already lets every creator_* email through), with the three templates and Reform's overrides. The app round page, score control, confirmation sheet, Withdraw prize, CSV and the creator page sections. No new anon surface. The embed needs no re-paste. No store build. **Amends:** Decision 134 (parts 1 and 11), 134 (a) (the decision step), 134 (b) (statuses and the lock), Decision 15 (book_class, the prize branch). **Reuses:** grant_complimentary_membership, the tryout plan pattern, the notification queue and push twins, 134 (b)'s link rule and reminder sweep.
+
+---
+
 ## 105 (a) — Dashboard member links show the members they counted (amendment, recorded 5 Dec 2026)
 
 Every link from the dashboard or the banner into the Members list opens exactly the members its number counted, and the Members page says which filter is on. This restores what Decision 86 built and the Decision 105 rewrite dropped.

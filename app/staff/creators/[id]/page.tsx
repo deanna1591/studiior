@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { isManagerUp } from "@/lib/auth";
 import { staffScreen } from "@/lib/screen";
@@ -11,9 +12,11 @@ import SettingsForm, { type Campaign } from "./settings-form";
 export const dynamic = "force-dynamic";
 
 type Round = { month: string; cap: number; taken: number; selection_date: string };
+/** Decision 134 (c): a round to judge, or one already judged. */
+type Judging = { month: string; selection_date: string; closed_at: string | null; in_round: number; insights_in: number; winners: number };
 type Overview = {
   campaign: Campaign; timezone: string; today: string;
-  round: Round; next_round: Round;
+  round: Round; next_round: Round; judging: Judging[];
   funnel: Record<string, number>;
   applicants: ApplicantRow[];
 };
@@ -64,6 +67,9 @@ export default async function CreatorCampaign({ params }: { params: { id: string
         {r.taken >= r.cap && <span className="ml-1 font-medium text-coral">· Full</span>}
       </p>
       <p className="text-[12px] text-ink-3">Winners picked {dayMonth(r.selection_date)}</p>
+      <Link href={`/creators/${c.id}/round/${r.month.slice(0, 7)}`} className="mt-1 inline-block text-[12.5px] text-ink underline underline-offset-2">
+        Open the {monthName(r.month)} round
+      </Link>
       <CapForm campaignId={c.id} month={r.month} cap={r.cap} />
     </div>
   );
@@ -86,6 +92,25 @@ export default async function CreatorCampaign({ params }: { params: { id: string
         {roundCard(o.next_round, "Next month (bookable now)")}
       </div>
 
+      {/* Decision 134 (c): each round's own page, newest first. */}
+      <SectionLabel>Rounds</SectionLabel>
+      <ul className="divide-y divide-line rounded border border-line" data-testid="creator-rounds">
+        {(o.judging ?? []).map((j) => {
+          const state = j.closed_at ? `Closed · ${j.winners} ${j.winners === 1 ? "winner" : "winners"}`
+            : o.today >= j.selection_date ? "Ready to choose winners" : `Winners picked ${dayMonth(j.selection_date)}`;
+          return (
+            <li key={j.month} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-[13px]">
+              <Link href={`/creators/${c.id}/round/${j.month.slice(0, 7)}`} className="font-medium text-ink underline underline-offset-2">
+                {monthName(j.month)} round
+              </Link>
+              <span className="text-[12.5px] text-ink-2">
+                {j.in_round} in the round · {j.insights_in} with insights · <span className={!j.closed_at && o.today >= j.selection_date ? "font-semibold text-ink" : ""}>{state}</span>
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+
       <SectionLabel>Funnel</SectionLabel>
       <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-8">
         {FUNNEL.map(([k, label]) => (
@@ -96,7 +121,7 @@ export default async function CreatorCampaign({ params }: { params: { id: string
         ))}
       </dl>
       <p className="mt-1 text-[12px] text-ink-3">
-        Attendance comes from the roster check-in. Post in and insights in count submissions; scores arrive with Build C.
+        Attendance comes from the roster check-in. Post in and insights in count submissions; scored counts creators scored in their current round.
       </p>
 
       <SectionLabel>Import applicants</SectionLabel>

@@ -199,7 +199,7 @@ select expect_text('1 not_selected (a stored decision) comes first', creator_sta
 update creator_applicants set decision = 'withdrawn' where id = :A2;
 select expect_text('1 withdrawn comes first', creator_status_run(:A2, t134b_at('2026-02-11 11:00')), 'withdrawn');
 update creator_applicants set decision = 'winner', decision_round = '2026-01-01' where id = :A2;
-select expect_text('1 a stored winner keeps its deliverable status', creator_status_run(:A2, t134b_at('2026-02-11 11:00')), 'insights_in');
+select expect_text('1 a stored winner with no prize yet reads winner (Decision 134 (c))', creator_status_run(:A2, t134b_at('2026-02-11 11:00')), 'winner');
 update creator_applicants set decision = null, decision_round = null where id = :A2;
 -- 07:00 on 28 Feb in Manila is 23:00 on 27 Feb UTC: the studio day counts.
 select t134b_session('c134b000-0000-0000-0000-0000000c0003', t134b_at('2026-02-28 07:00'));

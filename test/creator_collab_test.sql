@@ -449,10 +449,14 @@ select expect_true('8 the round: this month, cap 1, 1 taken, selection on the 5t
 -- =============================================================================
 -- 9. Eligibility
 -- =============================================================================
-select expect_text('9 a winner needs a round',
-  t134_as(:OWN, format('select creator_set_decision(%L::uuid[], ''winner'', null)', (select array[cara] from t134_ids))) ->> 'err', 'PT400');
+-- Decision 134 (c): only Confirm winners sets winner (creator_winners_test.sql);
+-- creator_set_decision refuses it. Cara is stored as a winner the way it does.
+select expect_text('9 creator_set_decision refuses winner (Decision 134 (c))',
+  t134_as(:OWN, format('select creator_set_decision(%L::uuid[], ''winner'', %L)', (select array[cara] from t134_ids), (select a from t134_m))) ->> 'err', 'PT409');
+update creator_applicants set decision = 'winner', decision_round = (select a from t134_m), decision_at = now()
+ where id = (select cara from t134_ids);
 select expect_true('9 Cara is this month''s winner',
-  (t134_as(:OWN, format('select creator_set_decision(%L::uuid[], ''winner'', %L)', (select array[cara] from t134_ids), (select a from t134_m))) ->> 'ok')::boolean);
+  (select decision = 'winner' from creator_applicants where id = (select cara from t134_ids)));
 select expect_true('9 a winner is not eligible again',
   not creator_eligible_run((select cara from t134_ids)));
 -- Cara applies to the second campaign: still not eligible there.

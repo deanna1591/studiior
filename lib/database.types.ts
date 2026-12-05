@@ -2291,7 +2291,13 @@ export type Database = {
           name: string
           needs_review: boolean
           notes: string | null
+          prize_membership_id: string | null
+          prize_withdrawn_at: string | null
+          prize_withdrawn_by: string | null
+          prize_withdrawn_note: string | null
           review_reason: string | null
+          round_override: string | null
+          round_override_from: string | null
           sample_link: string | null
           studio_id: string
           tryout_membership_id: string | null
@@ -2319,7 +2325,13 @@ export type Database = {
           name?: string
           needs_review?: boolean
           notes?: string | null
+          prize_membership_id?: string | null
+          prize_withdrawn_at?: string | null
+          prize_withdrawn_by?: string | null
+          prize_withdrawn_note?: string | null
           review_reason?: string | null
+          round_override?: string | null
+          round_override_from?: string | null
           sample_link?: string | null
           studio_id: string
           tryout_membership_id?: string | null
@@ -2347,7 +2359,13 @@ export type Database = {
           name?: string
           needs_review?: boolean
           notes?: string | null
+          prize_membership_id?: string | null
+          prize_withdrawn_at?: string | null
+          prize_withdrawn_by?: string | null
+          prize_withdrawn_note?: string | null
           review_reason?: string | null
+          round_override?: string | null
+          round_override_from?: string | null
           sample_link?: string | null
           studio_id?: string
           tryout_membership_id?: string | null
@@ -2372,6 +2390,13 @@ export type Database = {
             columns: ["member_id"]
             isOneToOne: false
             referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "creator_applicants_prize_membership_id_fkey"
+            columns: ["prize_membership_id"]
+            isOneToOne: false
+            referencedRelation: "memberships"
             referencedColumns: ["id"]
           },
           {
@@ -2412,6 +2437,7 @@ export type Database = {
           not_selected_promo_id: string | null
           posting_days: number
           prize_classes: number
+          prize_plan_id: string | null
           prize_validity_days: number
           rights_text: string | null
           rubric: Json
@@ -2436,6 +2462,7 @@ export type Database = {
           not_selected_promo_id?: string | null
           posting_days?: number
           prize_classes?: number
+          prize_plan_id?: string | null
           prize_validity_days?: number
           rights_text?: string | null
           rubric?: Json
@@ -2460,6 +2487,7 @@ export type Database = {
           not_selected_promo_id?: string | null
           posting_days?: number
           prize_classes?: number
+          prize_plan_id?: string | null
           prize_validity_days?: number
           rights_text?: string | null
           rubric?: Json
@@ -2476,6 +2504,13 @@ export type Database = {
             columns: ["not_selected_promo_id"]
             isOneToOne: false
             referencedRelation: "promo_codes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "creator_campaigns_prize_plan_id_fkey"
+            columns: ["prize_plan_id"]
+            isOneToOne: false
+            referencedRelation: "membership_plans"
             referencedColumns: ["id"]
           },
           {
@@ -2640,18 +2675,24 @@ export type Database = {
         Row: {
           campaign_id: string
           cap: number | null
+          closed_at: string | null
+          closed_by: string | null
           month: string
           studio_id: string
         }
         Insert: {
           campaign_id: string
           cap?: number | null
+          closed_at?: string | null
+          closed_by?: string | null
           month: string
           studio_id: string
         }
         Update: {
           campaign_id?: string
           cap?: number | null
+          closed_at?: string | null
+          closed_by?: string | null
           month?: string
           studio_id?: string
         }
@@ -2672,6 +2713,71 @@ export type Database = {
           },
           {
             foreignKeyName: "creator_rounds_studio_id_fkey"
+            columns: ["studio_id"]
+            isOneToOne: false
+            referencedRelation: "studios"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      creator_scores: {
+        Row: {
+          applicant_id: string
+          campaign_id: string
+          id: string
+          note: string | null
+          round: string
+          score: number
+          scored_at: string
+          scored_by: string | null
+          studio_id: string
+        }
+        Insert: {
+          applicant_id: string
+          campaign_id: string
+          id?: string
+          note?: string | null
+          round: string
+          score: number
+          scored_at?: string
+          scored_by?: string | null
+          studio_id: string
+        }
+        Update: {
+          applicant_id?: string
+          campaign_id?: string
+          id?: string
+          note?: string | null
+          round?: string
+          score?: number
+          scored_at?: string
+          scored_by?: string | null
+          studio_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "creator_scores_applicant_id_fkey"
+            columns: ["applicant_id"]
+            isOneToOne: false
+            referencedRelation: "creator_applicants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "creator_scores_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: false
+            referencedRelation: "creator_campaigns"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "creator_scores_studio_id_fkey"
+            columns: ["studio_id"]
+            isOneToOne: false
+            referencedRelation: "studio_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "creator_scores_studio_id_fkey"
             columns: ["studio_id"]
             isOneToOne: false
             referencedRelation: "studios"
@@ -2724,6 +2830,97 @@ export type Database = {
           },
           {
             foreignKeyName: "creator_uploads_studio_id_fkey"
+            columns: ["studio_id"]
+            isOneToOne: false
+            referencedRelation: "studios"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      creator_visit_reels: {
+        Row: {
+          applicant_id: string
+          booking_id: string
+          campaign_id: string
+          class_day: string
+          class_name: string | null
+          created_at: string
+          due_on: string
+          id: string
+          membership_id: string
+          reel_url: string | null
+          studio_id: string
+          submitted_at: string | null
+          updated_at: string
+        }
+        Insert: {
+          applicant_id: string
+          booking_id: string
+          campaign_id: string
+          class_day: string
+          class_name?: string | null
+          created_at?: string
+          due_on: string
+          id?: string
+          membership_id: string
+          reel_url?: string | null
+          studio_id: string
+          submitted_at?: string | null
+          updated_at?: string
+        }
+        Update: {
+          applicant_id?: string
+          booking_id?: string
+          campaign_id?: string
+          class_day?: string
+          class_name?: string | null
+          created_at?: string
+          due_on?: string
+          id?: string
+          membership_id?: string
+          reel_url?: string | null
+          studio_id?: string
+          submitted_at?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "creator_visit_reels_applicant_id_fkey"
+            columns: ["applicant_id"]
+            isOneToOne: false
+            referencedRelation: "creator_applicants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "creator_visit_reels_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: true
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "creator_visit_reels_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: false
+            referencedRelation: "creator_campaigns"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "creator_visit_reels_membership_id_fkey"
+            columns: ["membership_id"]
+            isOneToOne: false
+            referencedRelation: "memberships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "creator_visit_reels_studio_id_fkey"
+            columns: ["studio_id"]
+            isOneToOne: false
+            referencedRelation: "studio_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "creator_visit_reels_studio_id_fkey"
             columns: ["studio_id"]
             isOneToOne: false
             referencedRelation: "studios"
@@ -11607,6 +11804,14 @@ export type Database = {
         Returns: Json
       }
       creator_claim: { Args: { p_token: string }; Returns: Json }
+      creator_confirm_winners: {
+        Args: {
+          p_applicant_ids: string[]
+          p_campaign_id: string
+          p_round: string
+        }
+        Returns: Json
+      }
       creator_deliverable_is_mine: {
         Args: { p_deliverable_id: string }
         Returns: boolean
@@ -11625,7 +11830,27 @@ export type Database = {
         Args: { p_applicant_ids: string[]; p_resend?: boolean }
         Returns: Json
       }
+      creator_leaderboard: {
+        Args: { p_campaign_id: string; p_round: string }
+        Returns: Json
+      }
       creator_link_ok: { Args: { p_url: string }; Returns: boolean }
+      creator_next_open_round_run: {
+        Args: { p_campaign_id: string; p_round: string }
+        Returns: string
+      }
+      creator_not_selected_line_run: {
+        Args: { p_campaign_id: string }
+        Returns: string
+      }
+      creator_prize_plan_run: {
+        Args: { p_campaign_id: string }
+        Returns: string
+      }
+      creator_prize_run: {
+        Args: { p_applicant_id: string; p_now?: string }
+        Returns: Json
+      }
       creator_progress_run: {
         Args: { p_applicant_id: string; p_now?: string }
         Returns: Json
@@ -11634,6 +11859,10 @@ export type Database = {
         Args: { p_applicant_id: string; p_kind: string; p_note: string }
         Returns: Json
       }
+      creator_round_of_run: {
+        Args: { p_applicant_id: string }
+        Returns: string
+      }
       creator_round_set_cap: {
         Args: { p_campaign_id: string; p_cap: number; p_month: string }
         Returns: Json
@@ -11641,6 +11870,15 @@ export type Database = {
       creator_round_taken_run: {
         Args: { p_campaign_id: string; p_month: string }
         Returns: number
+      }
+      creator_score: {
+        Args: {
+          p_applicant_id: string
+          p_note?: string
+          p_round: string
+          p_score: number
+        }
+        Returns: Json
       }
       creator_session_state: {
         Args: { p_occurrence_id: string }
@@ -11683,6 +11921,10 @@ export type Database = {
         }
         Returns: Json
       }
+      creator_submit_visit_reel: {
+        Args: { p_reel_url: string; p_visit_id: string }
+        Returns: Json
+      }
       creator_upload_check_run: {
         Args: { p_applicant_id: string; p_path: string }
         Returns: number
@@ -11690,6 +11932,10 @@ export type Database = {
       creator_upload_path_is_mine: {
         Args: { p_name: string }
         Returns: boolean
+      }
+      creator_withdraw_prize: {
+        Args: { p_applicant_id: string; p_note: string }
+        Returns: Json
       }
       credit_add: {
         Args: {

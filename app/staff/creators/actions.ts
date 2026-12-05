@@ -215,3 +215,49 @@ export async function setCreatorSession(occurrenceId: string, campaignId: string
   revalidatePath(`/roster/${occurrenceId}`);
   return { ok: true, message: campaignId ? "This class is now a creator session." : "Back to an ordinary class." };
 }
+
+// --- Decision 134 (c): the round page -------------------------------------------
+
+const monthWord = (ymd: string) =>
+  new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", month: "long" }).format(new Date(`${ymd.slice(0, 10)}T00:00:00Z`));
+
+/** One score from 1 to 5 and a private note for a creator in a round. */
+export async function scoreCreator(campaignId: string, applicantId: string, round: string,
+                                   score: number, note: string): Promise<CreatorState> {
+  if (!Number.isInteger(score) || score < 1 || score > 5) return { ok: false, message: "A score is a whole number from 1 to 5." };
+  const supabase = createClient();
+  const { error } = await supabase.rpc("creator_score", {
+    p_applicant_id: applicantId, p_round: round, p_score: score, p_note: note,
+  });
+  if (error) return { ok: false, message: sentence(error) };
+  revalidatePath(`/creators/${campaignId}/round/${round.slice(0, 7)}`);
+  return { ok: true, message: "Saved." };
+}
+
+/** Confirm winners: the prize for each, everyone else to the next open round, the round closed. */
+export async function confirmWinners(campaignId: string, round: string, applicantIds: string[]): Promise<CreatorState> {
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("creator_confirm_winners", {
+    p_campaign_id: campaignId, p_round: round, p_applicant_ids: applicantIds,
+  });
+  if (error) return { ok: false, message: sentence(error) };
+  const r = data as { winners: number; moved: number; emailed: number; next_round: string };
+  revalidatePath(`/creators/${campaignId}`);
+  revalidatePath(`/creators/${campaignId}/round/${round.slice(0, 7)}`);
+  return {
+    ok: true,
+    message: `${r.winners} ${r.winners === 1 ? "winner" : "winners"} confirmed. ${r.moved} moved to ${monthWord(r.next_round)}`
+      + (r.emailed > 0 ? `, ${r.emailed} emailed that they're still in the running.` : "."),
+  };
+}
+
+/** Withdraw a winner's prize, with a note the creator is emailed. */
+export async function withdrawPrize(campaignId: string, round: string, applicantId: string, note: string): Promise<CreatorState> {
+  if (!note.trim()) return { ok: false, message: "Add a note for the creator." };
+  const supabase = createClient();
+  const { error } = await supabase.rpc("creator_withdraw_prize", { p_applicant_id: applicantId, p_note: note });
+  if (error) return { ok: false, message: sentence(error) };
+  revalidatePath(`/creators/${campaignId}`);
+  revalidatePath(`/creators/${campaignId}/round/${round.slice(0, 7)}`);
+  return { ok: true, message: "Prize withdrawn. The creator has the note by email." };
+}

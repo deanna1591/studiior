@@ -55,3 +55,12 @@ export async function submitInsights(applicantId: string, paths: string[],
   revalidatePath("/creator");
   return { ok: true, message: "Thank you, your insights are in." };
 }
+
+/** Decision 134 (c): a winner's Reel link for one prize visit (own entry only). */
+export async function submitVisitReel(visitId: string, reelUrl: string): Promise<SubmitState> {
+  const supabase = createClient();
+  const { error } = await supabase.rpc("creator_submit_visit_reel", { p_visit_id: visitId, p_reel_url: reelUrl });
+  if (error) return { ok: false, message: refusal(error) };
+  revalidatePath("/creator");
+  return { ok: true, message: "Thank you, your Reel is in." };
+}

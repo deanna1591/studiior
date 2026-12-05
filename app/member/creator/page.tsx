@@ -6,6 +6,7 @@ import { BookSession, CancelSession, Followers } from "./parts";
 import { creatorSessionState } from "@/lib/creator";
 import { statusLine, type Progress } from "@/lib/creator-status";
 import { InsightsSection, PostSection } from "./deliverables";
+import { PrizeSection, ReelsSection } from "./prize";
 
 export const dynamic = "force-dynamic";
 
@@ -63,7 +64,9 @@ export default async function CreatorPage() {
                                      insights_days: c.insights_days, selection_day: c.selection_day,
                                      progress: c.progress }, tz);
         const p = c.progress;
-        const attended = !!p?.session_day;
+        // Decision 134 (c): a winner sees their prize and Reels instead of the round's steps.
+        const winner = !!p && (p.status.startsWith("winner") || p.status === "prize_ended");
+        const attended = !!p?.session_day && !winner;
         const postIn = !!p?.post?.first_submitted_at;
         const thisMonth = `${home.today.slice(0, 7)}-01`;
         const canBook = c.status === "open" && c.credits_left > 0 && !live && c.decision == null;
@@ -84,7 +87,10 @@ export default async function CreatorPage() {
               </div>
             )}
 
-            {c.booking && (
+            {winner && p && <PrizeSection progress={p} />}
+            {winner && p && <ReelsSection progress={p} />}
+
+            {c.booking && !winner && (
               <section className="m-card p-5" data-testid="creator-booking">
                 <p className="m-micro uppercase tracking-wide text-ink-3">Your session</p>
                 <p className="m-head mt-1 text-[18px] text-ink">{c.booking.name}</p>
@@ -106,7 +112,7 @@ export default async function CreatorPage() {
                                progress={p} thumbs={thumbs} timeZone={tz} />
             )}
 
-            <section className="m-card p-5" data-testid="creator-steps">
+            {!winner && <section className="m-card p-5" data-testid="creator-steps">
               <p className="m-micro uppercase tracking-wide text-ink-3">What&rsquo;s next</p>
               <ol className="mt-2 space-y-2">
                 {steps.map((s) => (
@@ -123,7 +129,7 @@ export default async function CreatorPage() {
                 ))}
               </ol>
               <p className="m-micro mt-2 text-ink-3">Times are {tz.replace("_", " ")} time.</p>
-            </section>
+            </section>}
 
             {canBook && (
               <section className="m-card p-5" data-testid="creator-sessions">
