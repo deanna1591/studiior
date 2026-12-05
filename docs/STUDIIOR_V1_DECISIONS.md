@@ -1291,6 +1291,57 @@ Every GET route handler that reads Supabase answers from the database on every r
 
 ---
 
+## 126 (b) — Book opens from the phone, the server catches up (amendment, recorded 5 Dec 2026)
+
+Tapping Book paints the rows the member last saw at once, and the fresh list replaces them when it arrives. The fresh list itself gets cheaper: one read of the classes, flex in one pass, and a slimmer row.
+
+**Why (the Step 33 measurement, 5 Dec 2026, read-only).**
+- On hosted, as a Reform member inside a rolled-back transaction, member_book_list takes 583 to 696 ms, warm or cold, for 366 classes over a 120-day window, and returns 488 KB of JSON. member_flex_states alone takes 98 to 141 ms. Step 18 measured member_book_list only locally (108 to 118 ms); the hosted database is the small tier and runs the same work about 5x slower than the Mac.
+- Where the time goes on hosted:
+  - The 17 reads run one after another inside the one function, so they add up. Before Step 18 they ran in parallel and the page waited only for the slowest.
+  - class_occurrences is read three times under row security: the list (90 ms), the locations lookup (about 85 ms) and the week dots (84 ms). Each read calls month_published() once for every one of the 1,436 classes in the window, including 528 in unpublished months and about 500 cancelled.
+  - Flex 98 to 141 ms (late_flex_book_by_run once per class, Decision 129, about 20 ms of it), coverage 68, the free class list 46, free class eligibility 41, holds 20.
+- Each class row is about 1 KB, of which about 360 bytes are the coach and class photo URLs, repeated on every row.
+- Locally, on a production build with a seed shaped like hosted (headless Chrome, 390 px, 4x CPU), a tap on Book paints the first row in about 370 ms on Fast 4G and 790 ms on Slow 4G. The rows wait for every one of the 17 reads, flex included, because the page has no loading view of its own.
+- A member in Manila also pays the round trip to Vercel in Virginia, about 230 ms (estimated, not measured end to end). No version that waits for the server can paint in under 300 ms on Fast 4G; only rows already on the phone can.
+
+- **1. Cached rows.**
+  - The Book page keeps the last list it showed in the phone's storage (localStorage, the same storage as the offline timetable from Decision 127 part 5), keyed by studio, member and last_action (the class sheet cache key, Decision 126 item 3). It survives a relaunch.
+  - It is cleared on sign-out, on an account switch and when the member changes.
+  - Sensitive fields are not cached. A cached row carries the class, its time, the coach, the chip state and the member's own booking state only: no payment and no personal data.
+  - On a tap, app/member/book/loading.tsx paints those rows at once. The selected day comes from the cached list itself. The fresh list replaces them when it arrives.
+  - A booking made in the app drops the cached list at once; a change made elsewhere (staff, another device) shows when the fresh list arrives, under a second. Seat counts and chips may be stale for under a second. Booking always goes through book_class, so a stale count can never book a full class.
+  - Only the first tap ever, or the first after sign-out or a cleared phone, waits for the server and shows today's skeleton.
+  - Nothing is cached for staff or instructors.
+- **2. One read of the classes.**
+  - member_book_list reads class_occurrences once for the window.
+  - It filters to published months and live classes before any per-row check.
+  - The locations lookup and the week dots are derived from that one read.
+  - month_published() is evaluated once per studio and month that has a class in the window, not once per row. The months come from the classes, not the window's dates, so an open-ended window (the class sheet asks for one class from -infinity to infinity) stays one month.
+- **3. Flex in one pass.**
+  - member_flex_states becomes set-based: the paid counts are one grouped read, and the book-by time is computed for all held-open classes in the same statement, never once per class.
+  - Correction at build (5 Dec 2026): late_flex_book_by_run itself is not changed. It stays the one-class form for its one-class callers (occurrence_flex_state_run); member_flex_states carries the identical expression inline. The record said both became set-based; only member_flex_states did.
+  - Decision 129 behaviour is byte-identical; test/late_flex_test.sql proves it unchanged.
+- **4. Slimmer rows.**
+  - Coach and class photo URLs are sent once in a lookup keyed by coach and class type, not on every row. The row shape is otherwise unchanged and the client applies the lookup, so nothing on screen changes.
+  - Target: the payload under 200 KB for Reform's window.
+- **5. Bars.**
+  - test/schedule_perf_test.sql gains a hosted-shaped fixture: about 1,400 classes in the window, including 500 in unpublished months and 500 cancelled, 290 flex rows and 300 members.
+  - On it, locally, member_book_list runs under 200 ms and member_flex_states under 50 ms.
+  - The existing 300 ms bar on the small fixture stays.
+  - The build report shows the hosted before and after of the same calls, read-only inside a rolled-back transaction.
+- **6. Unchanged.**
+  - Decision 55 (b): the whole range is loaded once and every day in it opens instantly.
+  - Flex as a second request and splitting the range are not done.
+  - The member app and the Webflow embed still match: the embed reads public_schedule, which this does not touch.
+  - Manila to Virginia remains. Only a region move removes it.
+
+**Proof required at build.** The migration re-issues member_book_list, member_flex_states and late_flex_book_by_run (and any _run twins) byte-faithfully from their newest definitions with only these changes. For the same member and window, the JSON before and after is identical once the photo lookup is folded back into the rows (an md5 on the local hosted-shaped seed). Grants are unchanged and the anon surface stays exactly sixteen plus resend_webhook_inbox.
+
+**Status:** recorded 5 Dec 2026, Go given 5 Dec 2026 with two adjustments (the list kept in the phone's storage, and the booking wording), built in Step 33. **Amends:** Decision 126 (items 3, 4 and 9), Decision 129 (how late_flex_book_by_run is computed, not what it returns). Deanna, 5 Dec 2026.
+
+---
+
 ## 125 (a) — An email reply keeps only what the person wrote (amendment, recorded 2 Dec 2026)
 
 When a person replies by email, the thread stores only the lines they typed. The mail client's attribution and everything after it are cut.

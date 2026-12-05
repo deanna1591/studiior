@@ -4,6 +4,7 @@ import { useTransition } from "react";
 import { signOut } from "@/app/member/actions";
 import { revokePushToken } from "@/app/member/push-actions";
 import { currentToken, store, KEY_TOKEN } from "@/lib/push-native";
+import { forgetBook } from "@/lib/book-store";
 
 /**
  * Sign out and land in the RIGHT building.
@@ -40,6 +41,8 @@ export function SignOut({
             await revokePushToken(token).catch(() => false);
             store(KEY_TOKEN, null);
           }
+          // Decision 126 (b): the signed-out member's Book list leaves the phone.
+          forgetBook();
           await signOut();
           window.location.assign(to);
         })

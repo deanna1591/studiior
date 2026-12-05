@@ -14,8 +14,11 @@ import { addDays, dayStart, fmtTime, fmtDeadlineShort, zonedDateKey } from "@/li
 import { freeEligibleSet, whichView, nearestEligibleDay } from "@/lib/free-first-view";
 import { formatMoney } from "@/lib/plans";
 import { listBookRoute } from "@/lib/book-row-route";
+import type { BookPhotos } from "@/lib/book-cache";
 import PhoneSheet from "@/components/member/phone-sheet";
 import SheetData from "@/components/member/sheet-data";
+import BookHorizon, { type HorizonText } from "@/components/member/book-horizon";
+import DropBookCache from "@/components/member/drop-book-cache";
 
 export const dynamic = "force-dynamic";
 
@@ -417,10 +420,10 @@ export default async function Book({
       endLabel: o.ends_at ? fmtTime(o.ends_at, ctx.timeZone, ctx.timeFormat) : null,
       durationLabel: mins ? `${mins} min` : "",
       instructor: o.instructors?.display_name ?? null,
-      coachAvatar: o.instructors?.avatar_url ?? null,
+      // Decision 126 (b): the coach and class photos come from one lookup
+      // (L.photos), applied by BookWeek, not carried on every row.
       // Decision 126: what the class sheet paints from on the tap.
       capacity: o.capacity, bookedCount: o.booked_count, waitlistCount: o.waitlist_count ?? null,
-      imageUrl: o.class_types?.image_url ?? null,
       imageFocusX: o.class_types?.image_focus_x ?? null, imageFocusY: o.class_types?.image_focus_y ?? null,
       room: o.rooms?.name ?? null,
       isPeak,
@@ -510,21 +513,19 @@ export default async function Book({
 
   // Decision 25: the published-horizon banner (global), rendered on the server
   // and handed to the client so it never reformats a date.
-  const horizonNode = horizon?.enabled ? (
-    <p className="m-meta mb-3 rounded-xl bg-accent-chip px-3 py-2 text-ink">
-      {horizon.published_through
-        ? <>The timetable is published through{" "}
-            {dateWord(horizon.published_through, { day: "numeric", month: "long" })}.
-            {horizon.next_unpublished && <> {dateWord(horizon.next_unpublished, { month: "long" })} opens for booking when the studio publishes it.</>}</>
-        : <>This month&rsquo;s timetable has not been published yet. Classes appear here as soon as the studio publishes it.</>}
-    </p>
-  ) : null;
+  const horizonText: HorizonText = horizon?.enabled ? {
+    publishedThrough: horizon.published_through ? dateWord(horizon.published_through, { day: "numeric", month: "long" }) : null,
+    nextUnpublished: horizon.published_through && horizon.next_unpublished ? dateWord(horizon.next_unpublished, { month: "long" }) : null,
+  } : null;
+  const horizonNode = <BookHorizon text={horizonText} />;
 
   return (
     <MemberShell openOffers={openOffers} memberName={memberName} avatarUrl={avatarUrl} studioName={studioName} logoUrl={logoUrl} preset={preset} accent={accent}>
       {/* Decision 94: a phone number is required. Book opens on the same
           cannot-be-dismissed sheet when one is missing. */}
       {!settings.hasPhone && <PhoneSheet />}
+      {/* Decision 126 (b): only the timetable is kept for the next tap. */}
+      {(!settings.hasPhone || freeView === "picker") && <DropBookCache />}
       {/* The studio's banner announcements — the tenant's own one-line message
           where members choose a class. The free-first offer is no longer a
           built-in banner (Decision 27 amendment); the "Book — first class free"
@@ -592,6 +593,12 @@ export default async function Book({
         currency={settings.currency}
         opensBeforeMin={settings.checkinOpensBefore}
         closesAfterMin={settings.checkinClosesAfter}
+        photos={L.photos ?? null}
+        cache={settings.hasPhone ? {
+          studioId: ctx.studioId, memberId: ctx.memberId, version: L.last_action ?? null, timeZone: ctx.timeZone,
+          horizonText, banners: bannerAnnouncements, privateSessions: !!settings.privateSessionsEnabled,
+          backToFreeHref: freeFirstEligible && freeList.length > 0 ? qs({ all: undefined }) : null,
+        } : null}
       />
       </>
       )}
@@ -605,8 +612,8 @@ type BookOcc = {
   booked_count: number; waitlist_count: number | null; class_type_id: string | null;
   instructor_id: string | null; guarantee_tier: string | null; flex: boolean | null;
   location_id: string | null;
-  instructors: { display_name: string; avatar_url: string | null } | null;
-  class_types: { image_url: string | null; image_focus_x: number | null; image_focus_y: number | null } | null;
+  instructors: { display_name: string } | null;
+  class_types: { image_focus_x: number | null; image_focus_y: number | null } | null;
   class_series: { guarantee_tier: string | null; flex: boolean | null } | null;
   rooms: { name: string | null } | null;
 };
@@ -629,5 +636,7 @@ type BookList = {
   dues: unknown;
   flex: unknown;
   coverage: unknown;
+  /** Decision 126 (b): the coach and class photo URLs, once. */
+  photos: BookPhotos | null;
   last_action: string | null;
 };

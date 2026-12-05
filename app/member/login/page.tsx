@@ -7,6 +7,7 @@ import type { Database } from "@/lib/database.types";
 import LoginForm from "./form";
 import { safeNext } from "@/lib/auth-redirect";
 import { loginTagline } from "@/lib/pwa";
+import ForgetBook from "@/components/member/forget-book";
 
 export const dynamic = "force-dynamic";
 
@@ -57,6 +58,8 @@ export default async function MemberLogin({
 
   return (
     <div style={vars} className="relative min-h-dvh overflow-hidden bg-paper">
+      {/* Decision 126 (b): nobody is signed in here, so no cached Book list stays. */}
+      <ForgetBook />
       {/* The field. Fixed and full bleed: it is the screen, not a backdrop. */}
       {image ? (
         // eslint-disable-next-line @next/next/no-img-element

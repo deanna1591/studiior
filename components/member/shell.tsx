@@ -2,6 +2,7 @@ import TabBar from "./tab-bar";
 import MemberHeader from "./header";
 import PullToRefresh from "./pull-to-refresh";
 import UpdatePrompt from "./update-prompt";
+import RememberShell from "./remember-shell";
 import { getMemberContext } from "@/lib/auth";
 import { themeVars, neutralAccent, type PresetKey } from "@/lib/theme";
 
@@ -57,6 +58,14 @@ export default async function MemberShell({
         {bare ? children : <PullToRefresh>{children}</PullToRefresh>}
       </main>
       <TabBar badges={{ "/": openOffers }} />
+      {/* Decision 126 (b): the cached Book paint draws this same frame (memory only). */}
+      {mctx && (
+        <RememberShell studioId={mctx.studioId} memberId={mctx.memberId}
+          studioName={studioName} logoUrl={logoUrl} memberName={memberName} avatarUrl={avatarUrl}
+          messagesEnabled={mctx.bootstrap?.messages_enabled ?? false}
+          hasUnreadMessage={mctx.bootstrap?.has_unread_studio_message ?? false}
+          openOffers={openOffers} preset={preset} accent={accent ?? null} />
+      )}
     </div>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useTransition, type ReactNode } from "react";
+import { useState, useCallback, useTransition, useEffect, type ReactNode } from "react";
 import { accentSolid } from "@/lib/accent-pair";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -10,6 +10,10 @@ import DateStrip, { type StripDay } from "@/components/member/date-strip";
 import DayView from "@/components/member/day-view";
 import DayClasses, { type Row } from "@/components/member/day-classes";
 import type { BookResult, ActionResult, CheckInResult } from "@/app/member/actions";
+import { applyPhotos, saveBookCache, dropIfVersionMoved, type BookPhotos } from "@/lib/book-cache";
+import { localStore } from "@/lib/book-store";
+import type { HorizonText } from "@/components/member/book-horizon";
+import type { StripItem } from "@/components/member/announce-strip";
 
 /**
  * The Book tab, a day at a time — but the WEEK is fetched once (1 Nov speed
@@ -47,6 +51,12 @@ export type DayBundle = {
 
 type FilterOpt = { id: string; label: string };
 
+/** Decision 126 (b): what the page hands over so the list can be kept on the phone. */
+export type BookCacheMeta = {
+  studioId: string; memberId: string; version: string | null; timeZone: string;
+  horizonText: HorizonText; banners: StripItem[]; privateSessions: boolean; backToFreeHref: string | null;
+};
+
 export default function BookWeek({
   bundles,
   initialOffset,
@@ -71,6 +81,8 @@ export default function BookWeek({
   currency,
   opensBeforeMin,
   closesAfterMin,
+  photos = null,
+  cache = null,
 }: {
   bundles: DayBundle[];
   initialOffset: number;
@@ -98,6 +110,10 @@ export default function BookWeek({
   currency: string;
   opensBeforeMin: number;
   closesAfterMin: number;
+  /** Decision 126 (b): the coach and class photo URLs, once (member_book_list.photos). */
+  photos?: BookPhotos | null;
+  /** Decision 126 (b): set on the live page only; the cached paint never saves. */
+  cache?: BookCacheMeta | null;
 }) {
   const router = useRouter();
   const [sel, setSel] = useState(initialOffset);
@@ -173,10 +189,41 @@ export default function BookWeek({
 
   const selForStrip = pendingSel ?? sel;
   const bundle = bundles.find((b) => b.offset === sel) ?? bundles[0];
-  const rows = (bundle?.rows ?? []).filter(
+  const rows = applyPhotos((bundle?.rows ?? []).filter(
     (r) => (!typeFilter || r.classTypeId === typeFilter) &&
            (!instFilter || r.instructorId === instFilter),
-  );
+  ), photos);
+
+  // Decision 126 (b): keep the list the page showed on the phone, so the next
+  // tap on Book paints it at once. The day kept is the one the page opened on.
+  useEffect(() => {
+    if (!cache) return;
+    const st = localStore();
+    dropIfVersionMoved(st, cache.studioId, cache.memberId, cache.version);
+    const shown = bundles.find((b) => b.offset === initialOffset) ?? bundles[0];
+    if (!shown) return;
+    const ids = new Set(shown.rows.map((r) => r.id));
+    const keep = (m: Record<string, string> | undefined, key: (r: Row) => string | null) => {
+      const out: Record<string, string> = {};
+      for (const r of shown.rows) { const k = key(r); if (k && m?.[k]) out[k] = m[k]; }
+      return out;
+    };
+    saveBookCache(st, {
+      studioId: cache.studioId, memberId: cache.memberId, version: cache.version,
+      timeZone: cache.timeZone, savedAt: Date.now(),
+      view: {
+        bundle: shown, initialOffset, stripDays, monthDays, monthView, monthLabel, showAll,
+        types, instructors, freeFirstEligible,
+        freeEligibleIds: freeEligibleIds.filter((id) => ids.has(id)),
+        currency, opensBeforeMin, closesAfterMin,
+        photos: { coaches: keep(photos?.coaches, (r) => r.instructorId ?? null),
+                  class_types: keep(photos?.class_types, (r) => r.classTypeId ?? null) },
+        horizonText: cache.horizonText, banners: cache.banners,
+        privateSessions: cache.privateSessions, backToFreeHref: cache.backToFreeHref,
+      },
+    });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bundles, cache?.version]);
   const filtered = !!typeFilter || !!instFilter;
   const peakLine = bundle?.peakLine ?? null;
 

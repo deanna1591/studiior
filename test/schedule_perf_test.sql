@@ -234,4 +234,168 @@ select expect_true('flex parity: the batched states equal occurrence_flex_state_
               (select * from flex_per_class except select * from flex_batched)));
 select expect_true('flex parity: same row count', (select count(*) from flex_batched) = (select count(*) from flex_per_class));
 
+-- ---- 4. Decision 126 (b): a studio shaped like Reform on hosted -----------------
+-- About 1,400 classes in the Book window (28 days back, 92 ahead): 400 live in
+-- published months (about 290 of them flex), 500 cancelled, 500 in months not
+-- yet published; 300 members; coach and class photo URLs as long as hosted's.
+-- Published: every month before the one that holds now + 62 days, so the
+-- unpublished tail always spans at least 30 days whatever today's date.
+\set H  '''123f0000-0000-0000-0002-000000000001'''
+\set HM '''123f0000-0000-0000-0002-0000000000e1'''
+\set HD '''123f0000-0000-0000-0002-0000000000d1'''
+\set HG '''123f0000-0000-0000-0002-0000000000a1'''
+\set HI '''123f0000-0000-0000-0002-0000000000b1'''
+\set HX '''123f0000-0000-0000-0002-0000000000c1'''
+insert into auth.users (id) values (:HM), (:HD), (:HG), (:HI), (:HX);
+insert into profiles (id, email) values (:HM,'123f-hm@example.com'), (:HD,'123f-hd@example.com'),
+  (:HG,'123f-hg@example.com'), (:HI,'123f-hi@example.com'), (:HX,'123f-hx@example.com');
+insert into studios (id, name, slug, timezone, currency, status) values (:H,'Shape Studio','shape-studio','Asia/Manila','PHP','active');
+insert into studio_settings (studio_id, require_waiver, flex_enabled, guarantees_enabled, booking_window_days, flex_min_bookings, core_min_bookings, publication_enabled)
+values (:H, false, true, true, 60, 2, 1, true);
+insert into locations (id, studio_id, name, is_primary) values ('123f0000-0000-0000-0002-00000000000a',:H,'Main',true);
+insert into studio_staff (studio_id, user_id, email, role) values
+  (:H, :HD, '123f-hd@example.com', 'front_desk'), (:H, :HG, '123f-hg@example.com', 'manager'),
+  (:H, :HI, '123f-hi@example.com', 'instructor');
+insert into class_types (id, studio_id, name, duration_minutes, default_capacity, image_url)
+select ('123f0000-0000-0000-0002-0000000000f' || i)::uuid, :H, 'Type ' || i, 50, 6,
+       'https://peostgzlhcssohjeikkf.supabase.co/storage/v1/object/public/class-images/' || i || '/a1b2c3d4-e5f6-7890-abcd-ef1234567890-1733300000000-reformer-flow-hero-photo.jpg'
+  from generate_series(1, 4) i;
+insert into instructors (id, studio_id, display_name, status, avatar_url)
+select ('123f0000-0000-0000-0002-0000000001' || lpad(i::text, 2, '0'))::uuid, :H, 'Coach Shape ' || i, 'active',
+       'https://peostgzlhcssohjeikkf.supabase.co/storage/v1/object/public/instructor-photos/' || i || '/b2c3d4e5-f6a7-8901-bcde-f12345678901-1733300000000-portrait.jpg'
+  from generate_series(1, 11) i;
+insert into members (id, studio_id, first_name, last_name, email, status, user_id)
+select ('123f0000-0000-0000-0002-00000000a' || lpad(i::text, 3, '0'))::uuid, :H, 'Shape', i::text,
+       '123f-h' || i || '@example.com', 'active', case when i = 1 then :HM::uuid end
+  from generate_series(1, 300) i;
+select set_config('perf.pub_end',
+  (date_trunc('month', (now() + interval '62 days') at time zone 'Asia/Manila') at time zone 'Asia/Manila')::text, false);
+insert into schedule_publications (studio_id, month, published_at, auto, classes, open_shifts)
+select :H, m::date, now(), false, 0, 0
+  from generate_series(date_trunc('month', (now() - interval '60 days') at time zone 'Asia/Manila'),
+                       (current_setting('perf.pub_end')::timestamptz at time zone 'Asia/Manila') - interval '1 month',
+                       interval '1 month') m;
+-- 900 in published months (400 live, 500 cancelled), then 500 in the unpublished tail.
+insert into class_occurrences (id, studio_id, class_type_id, location_id, instructor_id, name,
+                               starts_at, ends_at, capacity, status, flex, minimum_bookings, staffing)
+select gen_random_uuid(), :H,
+       ('123f0000-0000-0000-0002-0000000000f' || (1 + k % 4))::uuid, '123f0000-0000-0000-0002-00000000000a',
+       ('123f0000-0000-0000-0002-0000000001' || lpad((1 + k % 11)::text, 2, '0'))::uuid,
+       'Shape class ' || (k % 7),
+       t.at, t.at + interval '50 minutes', 6,
+       case when k < 900 and k % 9 >= 4 then 'cancelled' else 'scheduled' end::occurrence_status,
+       k < 900 and k % 9 < 4 and (k / 9) % 100 < 73, null, 'assigned'
+  from generate_series(0, 1399) k
+  cross join lateral (select case
+           when k < 900 then (now() - interval '28 days')
+                             + (current_setting('perf.pub_end')::timestamptz - (now() - interval '28 days') - interval '1 hour') * (k / 900.0)
+           else current_setting('perf.pub_end')::timestamptz
+                + ((now() + interval '91 days') - current_setting('perf.pub_end')::timestamptz) * ((k - 900) / 500.0)
+         end as at) t;
+-- 430 bookings over the live classes, one member with a booking in an
+-- unpublished month, in a cancelled class and in a hidden class.
+insert into bookings (studio_id, member_id, occurrence_id, status, payment_source)
+select :H, ('123f0000-0000-0000-0002-00000000a' || lpad((2 + ((o.rn * 2 + g) * 7) % 299)::text, 3, '0'))::uuid, o.id,
+       case when o.starts_at < now() then 'attended' else 'booked' end::booking_status, 'comp'
+  from (select id, starts_at, row_number() over (order by starts_at) as rn from class_occurrences
+         where studio_id = :H and status = 'scheduled' and starts_at < current_setting('perf.pub_end')::timestamptz) o,
+       generate_series(0, 1) g where (o.rn + g) % 15 <> 0 and o.rn * 2 + g < 860;
+update class_occurrences o set hidden_from_members = true
+ where id = (select id from class_occurrences where studio_id = :H and status = 'scheduled' and starts_at > now() + interval '3 days'
+              and starts_at < current_setting('perf.pub_end')::timestamptz order by starts_at limit 1);
+insert into bookings (studio_id, member_id, occurrence_id, status, payment_source)
+select :H, '123f0000-0000-0000-0002-00000000a001', x.id, 'booked', 'comp' from (
+  (select id from class_occurrences where studio_id = :H and starts_at >= current_setting('perf.pub_end')::timestamptz order by starts_at limit 1)
+  union all (select id from class_occurrences where studio_id = :H and status = 'cancelled' and starts_at > now() order by starts_at limit 1)
+  union all (select id from class_occurrences where studio_id = :H and hidden_from_members limit 1)) x;
+update class_occurrences o set booked_count = (select count(*) from bookings b where b.occurrence_id = o.id and b.status in ('booked','attended'))
+ where o.studio_id = :H;
+-- Decision 129: two classes held open, so the book-by time is in the output.
+update class_occurrences set held_open_until = starts_at - interval '30 minutes'
+ where id in (select id from class_occurrences where studio_id = :H and status = 'scheduled' and flex
+                and starts_at > now() + interval '1 day' order by starts_at limit 2);
+
+select expect_true('shape: about 1,400 classes in the Book window', (select count(*) between 1350 and 1450 from class_occurrences
+  where studio_id = :H and starts_at >= now() - interval '28 days' and starts_at < now() + interval '92 days'));
+select expect_true('shape: 500 in months not yet published', (select count(*) = 500 from class_occurrences
+  where studio_id = :H and not month_published(studio_id, starts_at)));
+select expect_true('shape: 500 cancelled', (select count(*) = 500 from class_occurrences where studio_id = :H and status = 'cancelled'));
+select expect_true('shape: 300 members', (select count(*) = 300 from members where studio_id = :H));
+
+-- The one read equals the row-security read, for every kind of caller.
+create temp table shape_parity (who text, via text, id uuid);
+grant all on shape_parity to authenticated;
+create or replace function shape_parity_collect(p_who text, p_user uuid) returns void language plpgsql as $$
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', p_user, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claim.sub', p_user::text, true);
+  insert into shape_parity select p_who, 'rls', o.id from class_occurrences o
+   where o.starts_at >= now() - interval '28 days' and o.starts_at < now() + interval '92 days';
+  insert into shape_parity select p_who, 'one read', x.id
+    from book_window_occurrences(now() - interval '28 days', now() + interval '92 days') x;
+end $$;
+grant execute on function shape_parity_collect(text, uuid) to authenticated;
+begin;
+set local role authenticated;
+select shape_parity_collect('member with bookings in unpublished, cancelled and hidden classes', '123f0000-0000-0000-0002-0000000000e1');
+select shape_parity_collect('member of the other studio', '123f0000-0000-0000-0000-0000000000e1');
+select shape_parity_collect('front desk', '123f0000-0000-0000-0002-0000000000d1');
+select shape_parity_collect('manager', '123f0000-0000-0000-0002-0000000000a1');
+select shape_parity_collect('owner of the other studio', '123f0000-0000-0000-0000-0000000000f1');
+select shape_parity_collect('instructor', '123f0000-0000-0000-0002-0000000000b1');
+select shape_parity_collect('stranger', '123f0000-0000-0000-0002-0000000000c1');
+commit;
+select expect_true('one read: the member sees their unpublished, cancelled and hidden bookings and no other unpublished class',
+  (select count(*) from shape_parity p join class_occurrences o on o.id = p.id
+    where p.who like 'member with%' and p.via = 'one read' and o.studio_id = :H
+      and (not month_published(o.studio_id, o.starts_at) or o.status = 'cancelled' or o.hidden_from_members)) = 3);
+select expect_true('one read: front desk sees the unpublished months, a member does not',
+  (select count(*) from shape_parity where who = 'front desk' and via = 'one read')
+  > (select count(*) from shape_parity where who like 'member with%' and via = 'one read'));
+select expect_true('one read: a stranger sees nothing', not exists (select 1 from shape_parity where who = 'stranger'));
+select expect_true('one read: equals the row-security read for all seven callers',
+  not exists ((select who, id from shape_parity where via = 'rls' except select who, id from shape_parity where via = 'one read')
+              union all
+              (select who, id from shape_parity where via = 'one read' except select who, id from shape_parity where via = 'rls')));
+
+-- Bars on the shape studio: member_book_list under 200 ms, member_flex_states
+-- under 50 ms. Best of three, so four suites running at once on the gate do not
+-- decide a speed bar (the plain 300 ms bar above stays a single call).
+create or replace function perf_best(label text, sql text, limit_ms int) returns void language plpgsql as $$
+declare t0 timestamptz; ms int; best int := null;
+begin
+  for i in 1..3 loop
+    t0 := clock_timestamp();
+    execute sql;
+    ms := (extract(epoch from (clock_timestamp() - t0)) * 1000)::int;
+    best := least(coalesce(best, ms), ms);
+  end loop;
+  if best >= limit_ms then raise exception 'FAIL  % took % ms at best (limit %)', label, best, limit_ms; end if;
+  raise notice 'PASS  % in % ms (best of three)', label, best;
+end $$;
+grant execute on function perf_best(text, text, int) to authenticated;
+create temp table shape_out (k text, n int);
+grant all on shape_out to authenticated;
+begin;
+set local role authenticated;
+set local statement_timeout = '8s';
+select set_config('request.jwt.claims', '{"sub":"123f0000-0000-0000-0002-0000000000e1","role":"authenticated"}', true);
+select set_config('request.jwt.claim.sub', '123f0000-0000-0000-0002-0000000000e1', true);
+select perf_best('shape: member_book_list (120 days, about 1,400 classes)', $q$select member_book_list('123f0000-0000-0000-0002-000000000001', '123f0000-0000-0000-0002-00000000a001', now() - interval '28 days', now() + interval '92 days', now() - interval '28 days', now() + interval '56 days', current_date - 28, current_date + 56)$q$, 200);
+select perf_best('shape: member_flex_states (120 days)', $q$select * from member_flex_states('123f0000-0000-0000-0002-000000000001', now() - interval '28 days', now() + interval '92 days')$q$, 50);
+insert into shape_out
+select k, n from (select member_book_list('123f0000-0000-0000-0002-000000000001', '123f0000-0000-0000-0002-00000000a001', now() - interval '28 days', now() + interval '92 days', now() - interval '28 days', now() + interval '56 days', current_date - 28, current_date + 56) j) x,
+  lateral (values ('classes', jsonb_array_length(j->'occurrences')), ('flex', jsonb_array_length(j->'flex')),
+                  ('book_by', (select count(*)::int from jsonb_array_elements(j->'flex') f where f->>'book_by' is not null)),
+                  ('bytes', length(j::text)), ('photo rows', (select count(*)::int from jsonb_array_elements(j->'occurrences') o
+                                                               where o->'instructors' ? 'avatar_url' or o->'class_types' ? 'image_url')),
+                  ('coaches', (select count(*)::int from jsonb_object_keys(j->'photos'->'coaches')))) v(k, n);
+commit;
+select expect_true('shape: the member sees about 400 live classes', (select n between 380 and 420 from shape_out where k = 'classes'));
+select expect_true('shape: about 290 flex rows', (select n between 270 and 310 from shape_out where k = 'flex'));
+select expect_true('shape: held-open classes carry their book-by time', (select n = 2 from shape_out where k = 'book_by'));
+select expect_true('shape: no row carries a photo URL; the lookup does', (select n = 0 from shape_out where k = 'photo rows')
+  and (select n = 11 from shape_out where k = 'coaches'));
+do $$ begin raise notice 'INFO  shape: member_book_list payload % bytes', (select n from shape_out where k = 'bytes'); end $$;
+
 select 'schedule_perf_test: ALL PASSED' as result;
