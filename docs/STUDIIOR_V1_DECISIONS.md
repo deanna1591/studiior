@@ -2643,7 +2643,7 @@ Inside the store app, the first screen after sign-in asks to turn on notificatio
   - The creator line and the denied card's place on /creator and /instructor are proposals in this record; the brief named "the Home card".
   - No store build, no migration and no embed re-paste.
 
-**Status:** recorded 5 Dec 2026, awaiting Go. **Amends:** Decisions 128 (part 3) and 128 (a) (part 1). **Reuses:** Decision 127 (a) (the shell check), Decision 94 (the phone sheet). Deanna, 5 Dec 2026.
+**Status:** recorded 5 Dec 2026, Go given 5 Dec 2026, built in Step 38 (commit efc03c2). App only, no migration, no store build. The iOS Open Settings button is unverified until Deanna tries it on her iPhone; the Android settings button waits for the 1.2.0 native build. **Amends:** Decisions 128 (part 3) and 128 (a) (part 1). **Reuses:** Decision 127 (a) (the shell check), Decision 94 (the phone sheet). Deanna, 5 Dec 2026.
 
 ---
 
