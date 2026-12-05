@@ -41,6 +41,8 @@ const FILTERS: { key: string; label: string; countKey: string }[] = [
   { key: "unpaid", label: "Unpaid", countKey: "unpaid" },
   { key: "free_pending", label: "Free class pending", countKey: "free_pending" },
   { key: "attention", label: "Needs attention", countKey: "attention" },
+  // Decision 134 (b): creator-only members are in no other chip.
+  { key: "creators", label: "Creators", countKey: "creators" },
   { key: "deleted", label: "Deleted", countKey: "deleted" },
 ];
 

@@ -433,13 +433,14 @@ select expect_true('8 her posting deadline is seven days after the class',
      from t134_rowsout where x ->> 'name' = 'Cara New'));
 select expect_text('8 Bea: no_show', (select x ->> 'status' from t134_rowsout where x ->> 'name' = 'Bea Already'), 'no_show');
 select expect_text('8 Dev: booked', (select x ->> 'status' from t134_rowsout where x ->> 'name' = 'Dev New'), 'booked');
-select expect_text('8 Eve: applied', (select x ->> 'status' from t134_rowsout where x ->> 'name' = 'Eve New'), 'applied');
+-- Decision 134 (b): never invited reads imported (was applied).
+select expect_text('8 Eve: imported', (select x ->> 'status' from t134_rowsout where x ->> 'name' = 'Eve New'), 'imported');
 select expect_true('8 Dev''s round is next month', (select (x ->> 'round')::date = (select b from t134_m) from t134_rowsout where x ->> 'name' = 'Dev New'));
 select expect_true('8 review flags show in the table',
   (select bool_and((x ->> 'needs_review')::boolean) from t134_rowsout where x ->> 'name' in ('Flag Reel', 'Bad Email', 'No Handle')));
 create temp table t134_ov as select t134_as(:OWN, format('select creator_campaign_overview(%L)', (select id from t134_c))) o;
 select expect_true('8 the funnel: 8 applied, 3 invited, 1 booked this round, 1 attended, 0 submitted, 0 scored',
-  (select o -> 'funnel' = '{"applied":8,"invited":3,"booked_this_round":1,"attended":1,"submitted":0,"scored":0,"winners_this_round":0}'::jsonb from t134_ov));
+  (select (o -> 'funnel') - 'by_status' = '{"applied":8,"invited":3,"booked_this_round":1,"attended":1,"submitted":0,"insights_in":0,"scored":0,"winners_this_round":0}'::jsonb from t134_ov));
 select expect_true('8 the round: this month, cap 1, 1 taken, selection on the 5th of next month',
   (select (o -> 'round' ->> 'month')::date = (select a from t134_m) and (o -> 'round' ->> 'cap')::int = 1
           and (o -> 'round' ->> 'taken')::int = 1

@@ -5,7 +5,7 @@
 // lib/image-shrink.mjs (the canvas work, node-tested via fitBox); this file only
 // adds the reference/edit presets and passes PDFs through untouched. No second
 // canvas implementation.
-import { shrinkImage } from "@/lib/image-shrink";
+import { shrinkImage, shrinkUnderBytes } from "@/lib/image-shrink";
 
 export const REFERENCE_MAX_PX = 2000; // brand references
 export const EDIT_PHOTO_MAX_PX = 1600; // post-edit photos
@@ -27,4 +27,12 @@ export function uploadExt(file: File): string {
   if (file.type === "image/png") return "png";
   if (file.type === "image/webp") return "webp";
   return "jpg";
+}
+
+// Decision 134 (b): creator screenshots (story and insights) go browser to
+// bucket. At most 1600 px, re-encoded as JPEG and stepped down in quality until
+// it fits the creator-uploads bucket's 1 MB.
+export const CREATOR_SHOT_MAX_PX = 1600;
+export async function prepareCreatorShot(file: File): Promise<File> {
+  return shrinkUnderBytes(file, { maxPx: CREATOR_SHOT_MAX_PX });
 }

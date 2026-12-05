@@ -171,6 +171,22 @@ export async function updateApplicant(_prev: CreatorState, fd: FormData): Promis
   return { ok: true, message: "Saved." };
 }
 
+/** Decision 134 (b): "Needs a fix" on a submitted post or insights, with a note the creator is emailed. */
+export async function requestFix(_prev: CreatorState, fd: FormData): Promise<CreatorState> {
+  const id = String(fd.get("campaign_id") ?? "");
+  const note = String(fd.get("note") ?? "").trim();
+  if (!note) return { ok: false, message: "Say what needs fixing." };
+  const supabase = createClient();
+  const { error } = await supabase.rpc("creator_request_fix", {
+    p_applicant_id: String(fd.get("applicant_id") ?? ""), p_kind: String(fd.get("kind") ?? ""), p_note: note,
+  });
+  if (error) {
+    return { ok: false, message: error.code === "PT403" ? "Asking for a fix is for staff of the studio." : sentence(error) };
+  }
+  revalidatePath(`/creators/${id}`);
+  return { ok: true, message: "Sent. The creator has the note by email." };
+}
+
 // --- The schedule popup's Creator session card ---------------------------------
 
 export type CreatorSessionInfo = {

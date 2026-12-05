@@ -241,6 +241,12 @@ const MEMBER_LINKS = {
   // Decision 134 (a): the creator notices open the creator page.
   creator_session_pending: [{ occurrence_id: OCC, push_body: "You're booked for 10:00 AM on Sunday 6 December." }, "app/member/creator/page.tsx"],
   creator_session_not_running: [{ occurrence_id: OCC }, "app/member/creator/page.tsx"],
+  // Decision 134 (b): deliverables, reminders and receipts open it too.
+  creator_post_reminder: [{ push_body: "Your post is due today." }, "app/member/creator/page.tsx"],
+  creator_insights_reminder: [{ push_body: "Your insights are due on Saturday 19 December." }, "app/member/creator/page.tsx"],
+  creator_post_received: [{ push_body: "Thank you, we have your post." }, "app/member/creator/page.tsx"],
+  creator_insights_received: [{ push_body: "Thank you, we have your insights." }, "app/member/creator/page.tsx"],
+  creator_fix_requested: [{ push_body: "The studio asked for a small fix to your post." }, "app/member/creator/page.tsx"],
 };
 
 test("a creator push body is its own sentence; others keep the subject", () => {

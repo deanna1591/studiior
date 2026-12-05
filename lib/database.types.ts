@@ -2501,6 +2501,98 @@ export type Database = {
           },
         ]
       }
+      creator_deliverables: {
+        Row: {
+          applicant_id: string
+          campaign_id: string
+          created_at: string
+          first_submitted_at: string | null
+          fix_note: string | null
+          fix_requested_at: string | null
+          fix_requested_by: string | null
+          id: string
+          kind: string
+          likes: number | null
+          post_url: string | null
+          reach: number | null
+          reel_url: string | null
+          saves: number | null
+          shares: number | null
+          studio_id: string
+          updated_at: string
+          views: number | null
+        }
+        Insert: {
+          applicant_id: string
+          campaign_id: string
+          created_at?: string
+          first_submitted_at?: string | null
+          fix_note?: string | null
+          fix_requested_at?: string | null
+          fix_requested_by?: string | null
+          id?: string
+          kind: string
+          likes?: number | null
+          post_url?: string | null
+          reach?: number | null
+          reel_url?: string | null
+          saves?: number | null
+          shares?: number | null
+          studio_id: string
+          updated_at?: string
+          views?: number | null
+        }
+        Update: {
+          applicant_id?: string
+          campaign_id?: string
+          created_at?: string
+          first_submitted_at?: string | null
+          fix_note?: string | null
+          fix_requested_at?: string | null
+          fix_requested_by?: string | null
+          id?: string
+          kind?: string
+          likes?: number | null
+          post_url?: string | null
+          reach?: number | null
+          reel_url?: string | null
+          saves?: number | null
+          shares?: number | null
+          studio_id?: string
+          updated_at?: string
+          views?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "creator_deliverables_applicant_id_fkey"
+            columns: ["applicant_id"]
+            isOneToOne: false
+            referencedRelation: "creator_applicants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "creator_deliverables_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: false
+            referencedRelation: "creator_campaigns"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "creator_deliverables_studio_id_fkey"
+            columns: ["studio_id"]
+            isOneToOne: false
+            referencedRelation: "studio_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "creator_deliverables_studio_id_fkey"
+            columns: ["studio_id"]
+            isOneToOne: false
+            referencedRelation: "studios"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       creator_invite_tokens: {
         Row: {
           applicant_id: string
@@ -2580,6 +2672,58 @@ export type Database = {
           },
           {
             foreignKeyName: "creator_rounds_studio_id_fkey"
+            columns: ["studio_id"]
+            isOneToOne: false
+            referencedRelation: "studios"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      creator_uploads: {
+        Row: {
+          bytes: number
+          deliverable_id: string
+          id: string
+          kind: string
+          storage_path: string
+          studio_id: string
+          uploaded_at: string
+        }
+        Insert: {
+          bytes: number
+          deliverable_id: string
+          id?: string
+          kind: string
+          storage_path: string
+          studio_id: string
+          uploaded_at?: string
+        }
+        Update: {
+          bytes?: number
+          deliverable_id?: string
+          id?: string
+          kind?: string
+          storage_path?: string
+          studio_id?: string
+          uploaded_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "creator_uploads_deliverable_id_fkey"
+            columns: ["deliverable_id"]
+            isOneToOne: false
+            referencedRelation: "creator_deliverables"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "creator_uploads_studio_id_fkey"
+            columns: ["studio_id"]
+            isOneToOne: false
+            referencedRelation: "studio_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "creator_uploads_studio_id_fkey"
             columns: ["studio_id"]
             isOneToOne: false
             referencedRelation: "studios"
@@ -11437,6 +11581,10 @@ export type Database = {
         }
         Returns: Json
       }
+      creator_applicant_is_mine: {
+        Args: { p_applicant_id: string }
+        Returns: boolean
+      }
       creator_applicant_rows: { Args: { p_campaign_id: string }; Returns: Json }
       creator_applicant_update: {
         Args: { p_applicant_id: string; p_fields: Json }
@@ -11459,6 +11607,11 @@ export type Database = {
         Returns: Json
       }
       creator_claim: { Args: { p_token: string }; Returns: Json }
+      creator_deliverable_is_mine: {
+        Args: { p_deliverable_id: string }
+        Returns: boolean
+      }
+      creator_deliverables_line: { Args: { p_list: string[] }; Returns: string }
       creator_eligible_run: {
         Args: { p_applicant_id: string }
         Returns: boolean
@@ -11470,6 +11623,15 @@ export type Database = {
       }
       creator_invite: {
         Args: { p_applicant_ids: string[]; p_resend?: boolean }
+        Returns: Json
+      }
+      creator_link_ok: { Args: { p_url: string }; Returns: boolean }
+      creator_progress_run: {
+        Args: { p_applicant_id: string; p_now?: string }
+        Returns: Json
+      }
+      creator_request_fix: {
+        Args: { p_applicant_id: string; p_kind: string; p_note: string }
         Returns: Json
       }
       creator_round_set_cap: {
@@ -11495,6 +11657,39 @@ export type Database = {
       creator_set_followers: {
         Args: { p_applicant_id: string; p_count: number }
         Returns: Json
+      }
+      creator_status_run: {
+        Args: { p_applicant_id: string; p_now?: string }
+        Returns: string
+      }
+      creator_submit_insights: {
+        Args: {
+          p_applicant_id: string
+          p_likes?: number
+          p_paths: string[]
+          p_reach?: number
+          p_saves?: number
+          p_shares?: number
+          p_views?: number
+        }
+        Returns: Json
+      }
+      creator_submit_post: {
+        Args: {
+          p_applicant_id: string
+          p_post_url?: string
+          p_reel_url?: string
+          p_story_path?: string
+        }
+        Returns: Json
+      }
+      creator_upload_check_run: {
+        Args: { p_applicant_id: string; p_path: string }
+        Returns: number
+      }
+      creator_upload_path_is_mine: {
+        Args: { p_name: string }
+        Returns: boolean
       }
       credit_add: {
         Args: {
@@ -12745,6 +12940,10 @@ export type Database = {
           state: string
         }[]
       }
+      member_is_creator_only: {
+        Args: { p_member_id: string }
+        Returns: boolean
+      }
       member_is_staff_login: { Args: { p_member_id: string }; Returns: boolean }
       member_live_plans: {
         Args: { p_member_id: string }
@@ -12812,6 +13011,7 @@ export type Database = {
         Args: { p_studio_id: string }
         Returns: {
           complimentary: boolean
+          creator_only: boolean
           credits_remaining: number
           current_plan_name: string
           desk_pay_blocked: boolean
@@ -15007,6 +15207,7 @@ export type Database = {
       sweep_class_ended_unmarked: { Args: never; Returns: Json }
       sweep_commitments: { Args: never; Returns: Json }
       sweep_cover_escalations: { Args: never; Returns: number }
+      sweep_creator_reminders: { Args: { p_now?: string }; Returns: number }
       sweep_daily_money_checks: { Args: never; Returns: Json }
       sweep_flex_rescue: { Args: { p_now?: string }; Returns: Json }
       sweep_free_duplicate_holds: { Args: never; Returns: Json }

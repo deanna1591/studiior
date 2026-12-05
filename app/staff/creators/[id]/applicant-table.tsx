@@ -3,8 +3,9 @@
 import { Fragment, useMemo, useState } from "react";
 import { useFormState } from "react-dom";
 import { buttonQuietClass, inputClass } from "@/components/ui";
-import { STATUS_LABEL, dayMonth, monthName } from "@/lib/creator";
-import { bulkAction, updateApplicant } from "../actions";
+import { dayMonth, monthName } from "@/lib/creator";
+import { STATUSES, STATUS_LABEL, STATUS_TONE, creatorCsv, type Deliverable } from "@/lib/creator-status";
+import { bulkAction, requestFix, updateApplicant } from "../actions";
 
 export type ApplicantRow = {
   id: string; name: string; email: string | null; instagram_handle: string | null; instagram_raw: string | null;
@@ -13,7 +14,10 @@ export type ApplicantRow = {
   invite_count: number; decision: string | null; decision_round: string | null;
   eligibility_override: boolean | null; eligibility_reason: string | null; eligible: boolean;
   booking_status: string | null; session_starts_at: string | null; session_name: string | null;
-  round: string | null; posting_due: string | null; deliverables: unknown; average_score: number | null;
+  round: string | null; posting_due: string | null; average_score: number | null;
+  // Decision 134 (b): due days, the lock and what is in.
+  insights_due: string | null; selection_date: string | null; locked: boolean;
+  deliverables: { post: Deliverable | null; insights: Deliverable | null } | null;
   status: string;
 };
 
@@ -23,10 +27,10 @@ type Col = { key: string; label: string; value: (r: ApplicantRow) => string | nu
  * Decision 134: every applicant, filterable and sortable by any column, with
  * bulk invite, re-send, not selected and withdraw. Status, round, session and
  * deadlines are derived (booked, attended and no-show come from the roster);
- * deliverables and score arrive with Builds B and C.
+ * deliverables come from the creator page (Build B); the score arrives with Build C.
  */
-export default function ApplicantTable({ campaignId, rows, timeZone }: {
-  campaignId: string; rows: ApplicantRow[]; timeZone: string;
+export default function ApplicantTable({ campaignId, rows, timeZone, thumbs = {} }: {
+  campaignId: string; rows: ApplicantRow[]; timeZone: string; thumbs?: Record<string, string>;
 }) {
   const [q, setQ] = useState("");
   const [status, setStatus] = useState("");
@@ -48,7 +52,7 @@ export default function ApplicantTable({ campaignId, rows, timeZone }: {
     { key: "round", label: "Round", value: (r) => r.round },
     { key: "session", label: "Session", value: (r) => r.session_starts_at },
     { key: "deadline", label: "Post by", value: (r) => r.posting_due },
-    { key: "deliverables", label: "Deliverables", value: () => null },
+    { key: "deliverables", label: "Deliverables", value: (r) => deliverablesText(r) },
     { key: "score", label: "Avg score", value: (r) => r.average_score },
     { key: "review", label: "Review", value: (r) => (r.needs_review ? 1 : 0) },
     { key: "applied", label: "Applied", value: (r) => r.applied_at },
@@ -72,22 +76,36 @@ export default function ApplicantTable({ campaignId, rows, timeZone }: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rows, q, status, reviewOnly, sort]);
 
+  const counts = useMemo(() => {
+    const c: Record<string, number> = {};
+    for (const r of rows) c[r.status] = (c[r.status] ?? 0) + 1;
+    return c;
+  }, [rows]);
+
   const toggle = (id: string) => setPicked((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   const allShown = shown.length > 0 && shown.every((r) => picked.has(r.id));
 
   return (
     <div>
+      {/* Decision 134 (b): a filter for each status, with its count. */}
+      <div className="mb-2 flex flex-wrap gap-1.5" data-testid="creator-status-filters">
+        {[["", "Every status", rows.length] as const, ...STATUSES.map((k) => [k, STATUS_LABEL[k], counts[k] ?? 0] as const)]
+          .filter(([k, , n]) => k === "" || n > 0 || status === k)
+          .map(([k, label, n]) => (
+            <button key={k || "all"} type="button" onClick={() => setStatus(k)}
+              className={`rounded-full border px-2.5 py-1 text-[12px] ${status === k ? "border-ink bg-ink text-paper" : "border-line-2 text-ink-2"}`}>
+              {label} <span className="num">{n}</span>
+            </button>
+          ))}
+      </div>
       <div className="mb-2 flex flex-wrap items-center gap-2">
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name, email, handle, pitch"
                className={`${inputClass} max-w-[280px]`} />
-        <select value={status} onChange={(e) => setStatus(e.target.value)} className={`${inputClass} max-w-[170px]`}>
-          <option value="">Every status</option>
-          {Object.entries(STATUS_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-        </select>
         <label className="flex items-center gap-1.5 text-[13px] text-ink-2">
           <input type="checkbox" checked={reviewOnly} onChange={(e) => setReviewOnly(e.target.checked)} /> Needs review
         </label>
         <span className="text-[12px] text-ink-3">{shown.length} of {rows.length}</span>
+        <button type="button" className={buttonQuietClass} onClick={() => downloadCsv(shown, timeZone)}>Export CSV</button>
       </div>
 
       <form action={action} className="mb-2 flex flex-wrap items-center gap-2">
@@ -145,21 +163,25 @@ export default function ApplicantTable({ campaignId, rows, timeZone }: {
                   <td className="py-2 pr-3">{r.instagram_handle ?? <span className="text-ink-3">{r.instagram_raw ?? "none"}</span>}</td>
                   <td className="num py-2 pr-3">{r.follower_count?.toLocaleString("en-US") ?? "–"}</td>
                   <td className="py-2 pr-3">
-                    {STATUS_LABEL[r.status] ?? r.status}
-                    {!r.eligible && !["winner", "not_selected", "withdrawn"].includes(r.status) && <span className="block text-[11px] text-ink-3">Not eligible</span>}
+                    <StatusChip status={r.status} />
+                    {r.decision === "winner" && <span className="block text-[11px] text-ink-3">Winner</span>}
+                    {!r.eligible && !["not_selected", "withdrawn"].includes(r.status) && r.decision !== "winner" && <span className="block text-[11px] text-ink-3">Not eligible</span>}
                     {r.eligibility_override != null && <span className="block text-[11px] text-ink-3">Override: {r.eligibility_reason}</span>}
                   </td>
                   <td className="py-2 pr-3">{r.round ? monthName(r.round) : "–"}</td>
                   <td className="py-2 pr-3">{r.session_starts_at ? <>{r.session_name}<span className="block text-[11.5px] text-ink-3">{fmtTime(r.session_starts_at)}</span></> : "–"}</td>
                   <td className="py-2 pr-3">{r.posting_due ? dayMonth(r.posting_due) : "–"}</td>
-                  <td className="py-2 pr-3 text-ink-3">None yet</td>
+                  <td className="py-2 pr-3 text-ink-2">{deliverablesText(r) ?? <span className="text-ink-3">None yet</span>}</td>
                   <td className="py-2 pr-3 text-ink-3">None yet</td>
                   <td className="py-2 pr-3">{r.needs_review ? <span className="font-medium text-coral">{r.review_reason ?? "Review"}</span> : ""}</td>
                   <td className="py-2 pr-3 text-ink-2">{r.applied_at ? new Intl.DateTimeFormat("en-GB", { timeZone, day: "numeric", month: "short" }).format(new Date(r.applied_at)) : "–"}</td>
                 </tr>
                 {open === r.id && (
                   <tr className="border-b border-line bg-paper">
-                    <td colSpan={cols.length + 1} className="px-3 py-3"><EditRow campaignId={campaignId} r={r} /></td>
+                    <td colSpan={cols.length + 1} className="space-y-4 px-3 py-3">
+                      <DeliverablesPanel campaignId={campaignId} r={r} thumbs={thumbs} fmtTime={fmtTime} />
+                      <EditRow campaignId={campaignId} r={r} />
+                    </td>
                   </tr>
                 )}
               </Fragment>
@@ -208,6 +230,119 @@ function EditRow({ campaignId, r }: { campaignId: string; r: ApplicantRow }) {
       <div className="flex items-center gap-2 sm:col-span-3">
         <button type="submit" className={buttonQuietClass}>Save</button>
         {res && <span className={`text-[12px] ${res.ok ? "text-ink-3" : "text-coral"}`}>{res.message}</span>}
+      </div>
+    </form>
+  );
+}
+
+/** "Post, insights" / "Post" / null: what is in. */
+function deliverablesText(r: ApplicantRow): string | null {
+  const post = !!r.deliverables?.post?.first_submitted_at;
+  const ins = !!r.deliverables?.insights?.first_submitted_at;
+  if (post && ins) return "Post, insights";
+  if (post) return "Post";
+  return null;
+}
+
+function StatusChip({ status }: { status: string }) {
+  const tone = STATUS_TONE[status];
+  return (
+    <span data-testid="creator-status-chip"
+      className={`inline-block rounded-full px-2 py-0.5 text-[11.5px] font-medium ${
+        tone === "late" ? "bg-coral/10 text-coral" : tone === "done" ? "bg-ink text-paper" : "bg-line text-ink"}`}>
+      {STATUS_LABEL[status] ?? status}
+    </span>
+  );
+}
+
+function downloadCsv(rows: ApplicantRow[], timeZone: string) {
+  const blob = new Blob([creatorCsv(rows, timeZone)], { type: "text/csv;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `creators-${new Date().toISOString().slice(0, 10)}.csv`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+/**
+ * Decision 134 (b): the applicant's post and insights. Links open in a new tab,
+ * screenshots as thumbnails (full size on tap, signed links), the numbers, the
+ * submitted and updated times, any fix note, and "Needs a fix".
+ */
+function DeliverablesPanel({ campaignId, r, thumbs, fmtTime }: {
+  campaignId: string; r: ApplicantRow; thumbs: Record<string, string>; fmtTime: (iso: string) => string;
+}) {
+  const post = r.deliverables?.post ?? null;
+  const ins = r.deliverables?.insights ?? null;
+  const times = (d: Deliverable) => (
+    <p className="text-[11.5px] text-ink-3">
+      Sent {d.first_submitted_at ? fmtTime(d.first_submitted_at) : "–"}
+      {d.first_submitted_at && d.updated_at && d.updated_at !== d.first_submitted_at && <> · updated {fmtTime(d.updated_at)}</>}
+    </p>
+  );
+  const shot = (path: string, label: string) => (
+    <a key={path} href={thumbs[path]} target="_blank" rel="noopener noreferrer" title={label}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {thumbs[path] ? <img src={thumbs[path]} alt={label} className="h-28 w-[72px] rounded border border-line object-cover" />
+        : <span className="flex h-28 w-[72px] items-center justify-center rounded border border-line text-[11px] text-ink-3">{label}</span>}
+    </a>
+  );
+  return (
+    <div className="grid gap-4 sm:grid-cols-2" data-testid="creator-panel">
+      <div>
+        <p className="text-[12px] font-semibold uppercase tracking-wide text-ink-3">Post{r.posting_due ? ` · due ${dayMonth(r.posting_due)}` : ""}</p>
+        {post?.first_submitted_at ? (
+          <div className="mt-1 space-y-1 text-[13px]">
+            {post.reel_url && <p>Reel: <a href={post.reel_url} target="_blank" rel="noopener noreferrer" className="break-all underline">{post.reel_url}</a></p>}
+            {post.post_url && <p>Feed post: <a href={post.post_url} target="_blank" rel="noopener noreferrer" className="break-all underline">{post.post_url}</a></p>}
+            <div className="flex gap-2">{post.uploads.map((u) => shot(u.path, "Story"))}</div>
+            {times(post)}
+            {post.fix_note && <p className="text-[12px] text-coral">Fix asked {post.fix_requested_at ? fmtTime(post.fix_requested_at) : ""}: {post.fix_note}</p>}
+            <FixForm campaignId={campaignId} applicantId={r.id} kind="post" />
+          </div>
+        ) : <p className="mt-1 text-[13px] text-ink-3">Nothing yet.</p>}
+      </div>
+      <div>
+        <p className="text-[12px] font-semibold uppercase tracking-wide text-ink-3">Insights{r.insights_due ? ` · due ${dayMonth(r.insights_due)}` : ""}</p>
+        {ins?.first_submitted_at ? (
+          <div className="mt-1 space-y-1 text-[13px]">
+            <div className="flex flex-wrap gap-2">{ins.uploads.map((u, i) => shot(u.path, `Insights ${i + 1}`))}</div>
+            <p className="num text-ink-2">
+              {([["views", "Views"], ["reach", "Reach"], ["likes", "Likes"], ["saves", "Saves"], ["shares", "Shares"]] as const)
+                .map(([k, label]) => `${label} ${ins[k] != null ? Number(ins[k]).toLocaleString("en-US") : "–"}`).join(" · ")}
+            </p>
+            {times(ins)}
+            {ins.fix_note && <p className="text-[12px] text-coral">Fix asked {ins.fix_requested_at ? fmtTime(ins.fix_requested_at) : ""}: {ins.fix_note}</p>}
+            <FixForm campaignId={campaignId} applicantId={r.id} kind="insights" />
+          </div>
+        ) : <p className="mt-1 text-[13px] text-ink-3">Nothing yet.</p>}
+      </div>
+      {r.selection_date && (
+        <p className="text-[12px] text-ink-3 sm:col-span-2">
+          {r.locked ? `Locked since ${dayMonth(r.selection_date)}.` : `The creator can edit until ${dayMonth(r.selection_date)}.`}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function FixForm({ campaignId, applicantId, kind }: { campaignId: string; applicantId: string; kind: "post" | "insights" }) {
+  const [open, setOpen] = useState(false);
+  const [res, action] = useFormState(requestFix, null);
+  if (!open) {
+    return <button type="button" className="text-[12.5px] text-ink underline underline-offset-4" onClick={() => setOpen(true)}>Needs a fix</button>;
+  }
+  return (
+    <form action={action} className="space-y-1.5">
+      <input type="hidden" name="campaign_id" value={campaignId} />
+      <input type="hidden" name="applicant_id" value={applicantId} />
+      <input type="hidden" name="kind" value={kind} />
+      <textarea name="note" required maxLength={1000} rows={2} placeholder="What needs fixing? The creator gets this by email."
+                className={inputClass} />
+      <div className="flex items-center gap-2">
+        <button type="submit" className={buttonQuietClass}>Send</button>
+        <button type="button" className="text-[12.5px] text-ink-3 underline" onClick={() => setOpen(false)}>Cancel</button>
+        {res && <span className={`text-[12px] ${res.ok ? "text-ink-2" : "text-coral"}`}>{res.message}</span>}
       </div>
     </form>
   );

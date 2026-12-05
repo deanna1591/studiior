@@ -20,7 +20,8 @@ type Overview = {
 
 const FUNNEL: [string, string][] = [
   ["applied", "Applied"], ["invited", "Invited"], ["booked_this_round", "Booked this round"],
-  ["attended", "Attended"], ["submitted", "Submitted"], ["scored", "Scored"], ["winners_this_round", "Winners this round"],
+  ["attended", "Attended"], ["submitted", "Post in"], ["insights_in", "Insights in"], ["scored", "Scored"],
+  ["winners_this_round", "Winners this round"],
 ];
 
 /**
@@ -39,6 +40,14 @@ export default async function CreatorCampaign({ params }: { params: { id: string
   if (error || !data) notFound();
   const o = data as unknown as Overview;
   const c = o.campaign;
+  // Decision 134 (b): signed links for every screenshot (staff of the studio read the bucket).
+  const paths = o.applicants.flatMap((a) => [
+    ...(a.deliverables?.post?.uploads ?? []), ...(a.deliverables?.insights?.uploads ?? [])].map((u) => u.path));
+  const thumbs: Record<string, string> = {};
+  if (paths.length) {
+    const { data: signed } = await supabase.storage.from("creator-uploads").createSignedUrls(paths, 3600);
+    for (const s of signed ?? []) if (s.path && s.signedUrl) thumbs[s.path] = s.signedUrl;
+  }
 
   const { data: staff } = await supabase
     .from("studio_staff").select("user_id, email, role, status")
@@ -78,7 +87,7 @@ export default async function CreatorCampaign({ params }: { params: { id: string
       </div>
 
       <SectionLabel>Funnel</SectionLabel>
-      <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
+      <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-8">
         {FUNNEL.map(([k, label]) => (
           <div key={k} className="rounded border border-line px-3 py-2">
             <dt className="text-[11.5px] text-ink-3">{label}</dt>
@@ -87,14 +96,14 @@ export default async function CreatorCampaign({ params }: { params: { id: string
         ))}
       </dl>
       <p className="mt-1 text-[12px] text-ink-3">
-        Attendance comes from the roster check-in. Submitted and scored arrive with Builds B and C.
+        Attendance comes from the roster check-in. Post in and insights in count submissions; scores arrive with Build C.
       </p>
 
       <SectionLabel>Import applicants</SectionLabel>
       <ImportCard campaignId={c.id} />
 
       <SectionLabel>Applicants</SectionLabel>
-      <ApplicantTable campaignId={c.id} rows={o.applicants} timeZone={o.timezone} />
+      <ApplicantTable campaignId={c.id} rows={o.applicants} timeZone={o.timezone} thumbs={thumbs} />
 
       <SectionLabel>Settings</SectionLabel>
       <SettingsForm campaign={c}

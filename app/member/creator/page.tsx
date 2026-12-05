@@ -4,6 +4,8 @@ import MemberShell from "@/components/member/shell";
 import { creatorSteps, monthName, ordinal, roundView, type Round } from "@/lib/creator";
 import { BookSession, CancelSession, Followers } from "./parts";
 import { creatorSessionState } from "@/lib/creator";
+import { statusLine, type Progress } from "@/lib/creator-status";
+import { InsightsSection, PostSection } from "./deliverables";
 
 export const dynamic = "force-dynamic";
 
@@ -14,6 +16,7 @@ type Campaign = {
   credits_left: number; decision: string | null; rounds: Round[]; sessions: Session[];
   booking: { id: string; occurrence_id: string; status: string; starts_at: string; ends_at: string; name: string;
              confirmed?: boolean; waiting_for?: number | null } | null;
+  progress: Progress | null;
 };
 type Home = { campaigns: Campaign[]; timezone: string; time_format: string; today: string; first_name: string; waiver_needed: boolean };
 
@@ -27,6 +30,15 @@ export default async function CreatorPage() {
   const { ctx, supabase, studioName, logoUrl, preset, accent, openOffers, memberName, avatarUrl } = await memberScreen();
   const { data } = await supabase.rpc("creator_home", { p_studio_id: ctx.studioId });
   const home = (data ?? { campaigns: [] }) as unknown as Home;
+  // Decision 134 (b): signed links for the creator's own screenshots (storage
+  // RLS lets a creator read only their own folder).
+  const paths = home.campaigns.flatMap((c) => [
+    ...(c.progress?.post?.uploads ?? []), ...(c.progress?.insights?.uploads ?? [])].map((u) => u.path));
+  const thumbs: Record<string, string> = {};
+  if (paths.length) {
+    const { data: signed } = await supabase.storage.from("creator-uploads").createSignedUrls(paths, 3600);
+    for (const s of signed ?? []) if (s.path && s.signedUrl) thumbs[s.path] = s.signedUrl;
+  }
   const tz = home.timezone ?? ctx.timeZone;
   const h12 = (home.time_format ?? ctx.timeFormat) === "12h";
   const when = (iso: string) => new Intl.DateTimeFormat("en-GB", {
@@ -48,7 +60,12 @@ export default async function CreatorPage() {
         const view = roundView(c.rounds, home.today);
         const live = c.booking && ["booked", "pending_payment", "waitlisted"].includes(c.booking.status);
         const steps = creatorSteps({ booking: c.booking, posting_days: c.posting_days,
-                                     insights_days: c.insights_days, selection_day: c.selection_day }, tz);
+                                     insights_days: c.insights_days, selection_day: c.selection_day,
+                                     progress: c.progress }, tz);
+        const p = c.progress;
+        const attended = !!p?.session_day;
+        const postIn = !!p?.post?.first_submitted_at;
+        const thisMonth = `${home.today.slice(0, 7)}-01`;
         const canBook = c.status === "open" && c.credits_left > 0 && !live && c.decision == null;
         const byMonth = view.months.map((m) => ({ m, list: c.sessions.filter((s) => s.month === m) }));
         return (
@@ -56,6 +73,8 @@ export default async function CreatorPage() {
             <div>
               <p className="m-micro uppercase tracking-wide text-ink-3">{c.campaign_name}</p>
               <h1 className="m-head text-[22px] leading-7 text-ink">Hi {home.first_name}!</h1>
+              {/* Decision 134 (b): where they are, in one line. */}
+              <p className="m-body mt-1 font-semibold text-ink" data-testid="creator-status-line">{statusLine(p)}</p>
             </div>
 
             {home.waiver_needed && (
@@ -76,6 +95,15 @@ export default async function CreatorPage() {
                 {c.booking.status === "attended" && <p className="m-sub mt-1 text-ink-2">You came. Thank you!</p>}
                 {live && <CancelSession bookingId={c.booking.id} />}
               </section>
+            )}
+
+            {attended && p && (
+              <PostSection applicantId={c.applicant_id} studioId={ctx.studioId} campaignId={c.campaign_id}
+                           progress={p} thumbs={thumbs} timeZone={tz} />
+            )}
+            {attended && p && postIn && (
+              <InsightsSection applicantId={c.applicant_id} studioId={ctx.studioId} campaignId={c.campaign_id}
+                               progress={p} thumbs={thumbs} timeZone={tz} />
             )}
 
             <section className="m-card p-5" data-testid="creator-steps">
@@ -101,7 +129,10 @@ export default async function CreatorPage() {
               <section className="m-card p-5" data-testid="creator-sessions">
                 <p className="m-micro uppercase tracking-wide text-ink-3">Pick your free session</p>
                 {view.lines.map((l) => <p key={l} className="m-body mt-2 font-semibold text-ink" data-testid="round-full">{l}</p>)}
-                {byMonth.map(({ m, list }) => (
+                {byMonth.map(({ m, list }) => list.length === 0 && m > thisMonth ? (
+                  // Decision 134 (b): next month is open but nothing is on the timetable yet.
+                  <p key={m} className="m-sub mt-3 text-ink-2" data-testid="creator-month-soon">{monthName(m)} sessions will be posted soon.</p>
+                ) : (
                   <div key={m} className="mt-3">
                     <p className="m-sub font-semibold text-ink">{monthName(m)}</p>
                     {list.length === 0 ? (

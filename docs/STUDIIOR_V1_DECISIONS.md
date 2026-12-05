@@ -1503,6 +1503,100 @@ A creator session is always a flex class with its own minimum of creators, decid
 
 ---
 
+## 134 (b) — Creator deliverables, reminders, insights, and creators are not members (amendment, recorded 5 Dec 2026)
+
+After a creator's session, the creator submits what the campaign asks for and their insights from the creator page, staff see it all with a derived status, reminders go out on their own, and a creator is never counted or emailed as a studio member. Nothing here picks winners; that is Build C.
+
+- **0. Today (STEP 0, read-only).**
+  - Reform's campaign "Creator Collab 2026-2027": posting_days 7, insights_days 7, creator_min_bookings 2, monthly_cap 24 (no per-month rows in creator_rounds), selection_day 5, winners_per_round 3, prize 10 classes for 30 days, free_classes 1, deliverables reel, feed_post and story. 75 applicants, none invited, no tryouts, no creator bookings, 8 future sessions, all in December.
+  - Applicants live in creator_applicants, invitations in creator_invite_tokens (sha256) and creator_applicants.invited_at, tryouts in creator_campaigns.tryout_plan_id (a hidden ₱0 class_pack plan with restrictions.creator_campaign_id) and creator_applicants.tryout_membership_id, creator bookings in bookings on class_occurrences with creator_campaign_id set. A session is attended when its booking is attended.
+  - creator_applicant_rows derives a status today (applied, invited, booked, waitlisted, late_cancelled, attended, no_show, winner, not_selected, withdrawn); the funnel's submitted and scored are fixed at 0.
+  - An invite makes a lead member (source creator_collab, no marketing consent); the tryout grant makes it active through the Decision 15 trigger membership_activates_lead, which only ever moves lead to active. The tryout is complimentary with no expiry, so after the class it stays an active membership with 0 credits. A creator therefore stays status active for good and lands in member counts, health, the drifting lists, convert_book_first, keep_drifting, the "new member stalled" and anniversary brief insights, challenge_opening and the members list. On hosted today there are 0 such members.
+  - Browser uploads (migration 329, lib/browser-image.ts over lib/image-shrink.mjs) shrink by pixels only; nothing caps bytes. No member uploads from the browser today (message attachments go through a server action).
+  - supabase/templates/recovery.html says "This link expires in 1 hour."; magic_link.html already says 24 hours; confirmation.html and email_change.html carry no expiry sentence. One dashboard setting covers all four; Deanna set it to 24 hours. supabase/config.toml has otp_expiry = 3600.
+  - When next month's round is open and has no creator sessions yet, the creator page shows the month with "No creator sessions on the timetable yet."
+- **1. Deliverables.**
+  - After a creator attends a creator session, two steps fall due, in order: the post, then the insights.
+  - The post is every item on the campaign's deliverables list (creator_campaigns.deliverables), not a fixed pair. reel and feed_post are each one Instagram link; story is one screenshot. Every item on the list is required before the post counts as submitted. Reform: a Reel link, a feed post link and a story screenshot.
+  - The post is due posting_days (coalesce 7) after the attended session's date in studio time, by the end of that day.
+  - Insights open once the post is submitted and are due insights_days (coalesce 7) after the day the post was first submitted, studio time, end of day. Insights are up to 4 screenshots, at least 1 to submit, plus optional whole numbers: views, reach, likes, saves, shares.
+  - A link must be an instagram.com URL whose path is a reel (/reel/ or /reels/) or a post (/p/), with or without www; anything else is refused with "That doesn't look like an Instagram link."
+  - Screenshots (story and insights) are jpeg, png or webp, shrunk in the browser to at most 1600 px and stepped down in quality until under 1 MB, and uploaded browser to bucket into a private bucket creator-uploads under {studio}/{campaign}/{applicant}/. The bucket refuses anything over 1 MB or of another type.
+  - The creator can edit either step until the round's selection day: from the start of that day, studio time, both are locked ("Submissions for {Month} closed on {selection day}."). The round is the month of the attended session; its selection day is selection_day of the following month. Every save keeps the first submitted time.
+  - Stored in creator_deliverables (one row per applicant and step: kind post or insights, reel_url, post_url, the five numbers, first_submitted_at, updated_at, fix_note, fix_requested_at, fix_requested_by) and creator_uploads (one row per screenshot: deliverable, kind story or insight, storage path, bytes, uploaded_at). RLS: a creator reads and writes only their own (through creator_applicants.member_id and members.user_id, null-safe exists()); staff of the studio read. Writes go through the functions below.
+- **2. Statuses are derived, never stored.**
+  - lib/creator-status.mjs and a matching SQL function creator_status_run(applicant_id) return exactly one of: imported, invited, signed_in, booked, attended, no_show, post_due, posted, insights_due, insights_in, overdue_post, overdue_insights, not_selected, withdrawn.
+  - In order of precedence: withdrawn and not_selected (stored decisions); then, with an attended session, insights_in (insights submitted), overdue_insights (past the insights due day with none), insights_due (post in, insights not yet), posted (post submitted today), overdue_post (past the post due day without a complete post), post_due (from the day after the session), attended (the session day itself); then no_show (no_show or late_cancelled booking, nothing live); booked (a live booking: booked, pending_payment or waitlisted); signed_in (the applicant's member has a login); invited (invited_at set); imported.
+  - A stored winner keeps showing its deliverable status until Build C adds the winner states.
+  - Overdue means past the due day with nothing complete submitted. No automated penalty; Deanna judges.
+  - The same function feeds the creator page, the staff table, the funnel and the reminder sweep. Node tests run lib/creator-status.mjs and the SQL against the same fixtures.
+- **3. Reminders and receipts.**
+  - Five templates through the existing queue, each with its per-email switch, default wording plus Reform's overrides in RPC voice (warm, no em dashes, "See you at the reformer!🎀" then "RPC Studio"), and a push twin opening /creator:
+    - creator_post_reminder: two days before the post due day and again on the due day, only while the post is not complete.
+    - creator_insights_reminder: the same for insights.
+    - creator_post_received: on first submission of the post; a short thank-you, when insights are due, and the selection day.
+    - creator_insights_received: on first submission of the insights; thank-you and the selection day.
+    - creator_fix_requested: when staff ask for a fix (part 5), with the note.
+  - Nothing is sent about a step once it is in. A received email is sent once (first submission), never on edits.
+  - One sweep, sweep_creator_reminders(now), runs in the existing every-minute studiior-notifications group. For each studio it acts once per studio-local day at 10:00, shifted by quiet hours, and dedupes on queue keys (applicant, step, due day, which reminder), so each reminder goes at most once.
+- **4. The creator page.**
+  - A status line at the top: "Book your session", "Post due Sat 19 Dec", "Post overdue since Sat 19 Dec", "Insights due Sat 26 Dec", "Insights in. Winners are chosen on 5 Jan." and the like, from the derived status.
+  - Under the session card, "Your post": the due line, one field per deliverable (Reel link, Feed post link, Story screenshot), Submit; once in, the links and the story thumbnail with "Edit".
+  - "Your insights" opens only once the post is in: the due line, up to 4 screenshots with remove, the five number fields, Submit; once in, the thumbnails and numbers with "Edit".
+  - After the selection day both show read-only with the closed line.
+  - When next month's round is open and has no creator sessions yet, the booking section shows "{Month} sessions will be posted soon." instead of the empty month.
+- **5. Staff, People, Creators.**
+  - The applicant table gains a Status column from creator_status_run with chips, and a filter for each status. The funnel counts every status.
+  - The applicant panel shows the post links (new tab), the story and insights screenshots as thumbnails (full size on tap, signed URLs), the numbers, the submitted and updated times, and any fix note with its time.
+  - "Needs a fix" (desk-up, as asked) takes a note, stores it on the deliverable with the time and who asked, writes an audit row, and sends creator_fix_requested. The status is unchanged. The /creators screens stay manager-up (Decision 134), so in practice a manager or owner presses it; a desk-up check in the function means it can move to the desk later without a migration.
+  - "Export CSV" of the table as filtered: name, email, handle, followers, status, session date, post links, story and insights present, the five numbers, submitted times.
+- **6. Creators are not members.**
+  - A creator-only member is a member whose only memberships, live or past, are campaign tryout plans (membership_plans.restrictions ->> 'creator_campaign_id' not null), with at least one. Drop-ins and guest passes do not change it; a membership on any other plan does, from that moment, and the member counts as new then (joined from that day for the readers below).
+  - member_is_creator_only(member_id), SECURITY DEFINER, internal (not callable by clients), coalesced to false.
+  - member_plan_overview gains a creator_only column. Every reader below leaves creator-only members out:
+    - Counts and tiles: dashboard_kpis (active members, came in 30 days, joined this month, at risk), dashboard_health, dashboard_tasks (never invited to the app), dashboard_facts (the member spend rank).
+    - Member health: refresh_studio_health skips them and member_health returns no band for them, so they are never new, drifting or at risk.
+    - Retention: retention_board and everything reading it (retention_counts, retention_unconverted_count), retention_outcomes.
+    - Weekly and one-off campaign audiences: campaign_audience, campaign_audience_for (and so sweep_weekly_campaigns).
+    - Convert and keep: convert_keep_sweep (convert_book_first, the drifting tasks and keep_drifting).
+    - Growth: growth_insights "members to nudge".
+    - Daily money check: daily_money_check lines about members.
+    - Morning Brief: generate_morning_brief (new member stalled, anniversary, retention risk, challenge opportunity).
+    - challenge_opening: queue_challenge_opening.
+    - members_list: left out of every chip and of the default list; a new chip "Creators" shows them, with its count.
+  - The ₱0 tryout is never a conversion: dashboard_free_first_kpi, dashboard_free_first_members, dashboard_guest_kpi, guest_pass_report and free_first_report count "converted" only on a membership that is not a campaign tryout.
+  - notification_wanted refuses, for a creator-only member: convert_*, keep_*, challenge_opening and announcement emails (on top of the campaign consent they already lack). creator_* emails and the booking and class emails about their own creator sessions still go.
+  - The Decision 15 trigger is unchanged: a creator still needs status active to book.
+  - Each function above is re-issued byte-faithfully from its newest definition with the exclusion added; _run twins kept.
+- **7. Auth email wording.**
+  - supabase/templates/recovery.html says "This link expires in 24 hours." to match the dashboard setting. supabase/config.toml otp_expiry = 86400 so local matches hosted. Deanna re-pastes recovery.html in the Supabase dashboard (Authentication, Email templates, Reset password); it is the one file.
+- **8. Not in this build.**
+  - Winners, scores and ending a round are Build C.
+  - The dashboard links /members?filter=can_book, attended_30d, joined_month and payment_failed fall through to every member in members_list today. That is a separate follow-up, not this build.
+- **9. Tests.**
+  - test/creator_deliverables_test.sql: every status in order; due days in studio time across a month boundary; link validation; the post-first rule; every deliverable on the list required; the lock from the selection day; each reminder once per day per kind and never after submission; received sent once; Needs a fix (desk-up only, audited, status unchanged); a creator-only member left out of each reader in part 6, one assertion per reader, and back in once they buy a real plan; RLS: a creator cannot read another creator's deliverables or uploads, staff can.
+  - Node: lib/creator-status.mjs against the same fixtures as the SQL; the link validator; the quality step-down landing a large image under 1 MB; the page and staff copy without em dashes.
+- **Said out loud.**
+  - The brief listed reel and feed post only; Deanna widened it to the campaign's list (5 Dec), so story is a screenshot and required at Reform.
+  - "Editable until the selection day" is read as locked from the start of the selection day, studio time.
+  - attended and posted each last one day (the session day, the post day) so the creator sees the step land; the day after, post_due and insights_due take over. late_cancelled shows as no_show and waitlisted as booked, so the list stays the fourteen asked for.
+  - Needs a fix is desk-up in the function as asked, while the screen stays manager-up from Decision 134.
+  - A member who was already a member and becomes a creator is not creator-only: they have their own memberships.
+  - New anon surface: none. Every new function is authenticated (creator-own or staff, each guarding itself) or internal. The anon count stays sixteen plus resend_webhook_inbox.
+  - No store build: the store apps load the hosted pages. The Webflow embed is not touched and needs no re-paste.
+
+- **Built as (Step 30), noted where it differs from the record above.**
+  - daily_money_check is not re-issued. Its lines about members are data integrity checks (an active plan still marked lead, a double booking, a booking in a cancelled class, attending without a waiver, a covered booking reported as owing), and each is as wrong for a creator as for anyone; leaving creators out could only hide a real problem.
+  - Three refusal reasons beyond the four named: creator_incomplete (an item on the list missing), creator_bad_upload (a path outside the creator's own folder or not in the bucket) and creator_bad_number (a number that is not a whole number, 0 or more). Each comes back as one sentence on the page.
+  - The storage policies need to know whether a path or a deliverable is the caller's own, and a creator cannot read creator_applicants under RLS. Three small SECURITY DEFINER helpers answer that (creator_applicant_is_mine, creator_deliverable_is_mine, creator_upload_path_is_mine), executable by authenticated, each answering only about the caller's own rows, null-safe.
+  - "Counts as new from that moment": a trigger on memberships (memberships_creator_joins) sets members.joined_on to the studio's today when a creator-only member gets a membership on any other plan, with one audit row (member.creator_joined). guard_member_self_update is re-issued with one branch that lets that trigger write joined_on under its own transaction flag, so the member self-update rule is unchanged.
+  - creator_applicant_rows, creator_campaign_overview and creator_home are re-issued to read the status and deliverables from creator_progress_run; the funnel adds Post in and Insights in, and counts every status.
+  - The node step-down test models the JPEG encoder's size by quality and scale; the real canvas encoder was checked in the browser (a 48 MB noise PNG landed as a 707 KB JPEG).
+
+**Status:** recorded 5 Dec 2026, Go given 5 Dec 2026, built in Step 30, migration 386 (`20260833980000`). One migration (the two tables, the bucket and its policies, creator_status_run, member_is_creator_only, creator_submit_post, creator_submit_insights, creator_request_fix, sweep_creator_reminders, the five templates with Reform's overrides, member_plan_overview with creator_only, and the readers in part 6 re-issued), the app pages, and recovery.html and config.toml. **Amends:** Decision 134 (parts on deliverables, statuses and the funnel), Decision 15 (readers, not the trigger), Decision 21, 22 and 97 (b) (the email gate). **Reuses:** migration 329 uploads, the notification queue and push twins, studio_today, quiet_hours_shift.
+
+---
+
 ## 131 — Recurring plans renew automatically from a saved card or Maya (recorded 4 Dec 2026)
 
 A member on a recurring plan saves a card or a Maya account once, and the plan renews itself at the end of each period. Nobody has to remember to pay, and nothing is cancelled because a charge failed.

@@ -16,3 +16,11 @@ export function shrinkImage(
   file: File,
   opts?: { maxPx?: number; mode?: "fit" | "square"; keepAlpha?: boolean },
 ): Promise<File>;
+
+export const UPLOAD_MAX_BYTES: number;
+export const QUALITY_STEPS: number[];
+export function stepDownToBytes<B extends { size: number }>(
+  encode: (quality: number, scale: number) => Promise<B> | B,
+  opts?: { maxBytes?: number; qualities?: number[]; minScale?: number },
+): Promise<{ blob: B; quality: number; scale: number; tried: { quality: number; scale: number; size: number }[] }>;
+export function shrinkUnderBytes(file: File, opts?: { maxPx?: number; maxBytes?: number }): Promise<File>;

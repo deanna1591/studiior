@@ -26,6 +26,9 @@ export type CreatorStep = { key: string; label: string; done: boolean; when: str
 export function creatorSteps(c: {
   booking: { status: string; starts_at: string } | null;
   posting_days?: number; insights_days?: number; selection_day?: number;
+  progress?: { post_day?: string | null; insights_due?: string | null;
+               post?: { first_submitted_at: string | null } | null;
+               insights?: { first_submitted_at: string | null } | null } | null;
 }, timeZone: string): CreatorStep[];
 export function ordinal(n: number): string;
 export const STATUS_LABEL: Record<string, string>;
