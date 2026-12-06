@@ -11,6 +11,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
   hourLabel, slotLabel, tintLevel, ruleSentence, stripItems, outcomeLine, actionsFor, pushPrefill, RULE_LABEL,
+  doneLabel, doneSummary, doneLine, doneActions, seriesScopeNote,
 } from "../lib/demand.mjs";
 
 const peso = (c) => `₱${(c / 100).toLocaleString("en-US")}`;
@@ -138,4 +139,73 @@ test("137: wiring", () => {
   // demand_signals is declared without a references clause.
   const t = mig.slice(mig.indexOf("create table demand_signals"), mig.indexOf("create index demand_signals_studio_created"));
   assert.ok(!/references/i.test(t));
+});
+
+// --- Decision 137 (a), Step 47: a demand action is done once a week ----------------
+
+test("137 (a) 1: the done line and its expansion", () => {
+  assert.equal(doneSummary(3), "3 done this week");
+  assert.equal(doneSummary(1), "1 done this week");
+  assert.equal(doneSummary(0), null);
+  const d = { action: "make_core", rule: "make_core", at: "2026-12-06T21:55:26Z", who: "Deanna",
+              slot: { dow: 6, hr: 14, type_key: "x", type_name: "Reformer Flow" } };
+  assert.equal(doneLine(d, { tz: "Asia/Manila" }), "Sat 2 PM Reformer Flow: Made core, 7 Dec, Deanna");
+  assert.equal(doneLine({ ...d, who: null }, { format: "24h", tz: "Asia/Manila" }), "Sat 14:00 Reformer Flow: Made core, 7 Dec");
+  const board = readFileSync("app/staff/schedule/demand-board.tsx", "utf8");
+  assert.ok(board.includes('data-testid="demand-done"'));
+  assert.ok(board.includes("aria-expanded={showDone}"));
+  assert.ok(board.includes("{doneSummary(done.length)}"));
+  assert.ok(!board.includes('{s?.done && <span className="ml-1 text-[12px] text-lime-text">Done</span>}'),
+    "a done slot is no longer listed with a Done tag; it has left the list");
+  const list = readFileSync("app/staff/retention/demand-list.tsx", "utf8");
+  assert.ok(list.includes('data-testid="demand-list-done"') && list.includes("doneSummary(done.length)"));
+});
+
+test("137 (a) 2 and 3: the repeat refused and outcomes deduplicated, in the migration", () => {
+  const mig = readFileSync("supabase/migrations/20260834130000_decision137a_demand_once.sql", "utf8");
+  assert.ok(mig.includes("raise exception 'Already done.' using errcode = 'PT409'"));
+  assert.ok(mig.includes("pg_advisory_xact_lock"));
+  // the refusal comes before any change and before the audit insert
+  const i = mig.indexOf("raise exception 'Already done.'");
+  assert.ok(i > 0 && i < mig.indexOf("set_series_guarantee(o.series_id, 'core'") && i < mig.indexOf("insert into audit_logs (studio_id, actor_user_id, action"));
+  assert.ok(mig.includes("select distinct on (date_trunc('week', (a0.created_at at time zone v_tz)::date)"));
+  assert.ok(!/delete\s+from\s+audit_logs/i.test(mig), "no audit row is deleted");
+  assert.ok(mig.includes("'done_this_week', v_done"));
+  const act = readFileSync("app/staff/schedule/demand-actions.ts", "utf8");
+  assert.ok(act.includes('already: error.message === "Already done."'));
+});
+
+test("137 (a) 4: the button turns into Done with the date at once", () => {
+  assert.equal(doneLabel("2026-12-06T21:55:26Z", "Asia/Manila"), "Done 7 Dec");
+  assert.deepEqual(doneActions({ done: { action: "hide", at: "t" }, done_all: [{ action: "make_core", at: "a" }, { action: "hide", at: "t" }] })
+    .map((x) => x.action), ["make_core", "hide"]);
+  assert.deepEqual(doneActions({ done: { action: "hide", at: "t" } }).map((x) => x.action), ["hide"]);
+  assert.deepEqual(doneActions(null), []);
+  const board = readFileSync("app/staff/schedule/demand-board.tsx", "utf8");
+  // the state is set as soon as demandAct answers, before the refresh
+  const set = board.indexOf("setDoneNow((d) => ({ ...d, [action]: new Date().toISOString() }))");
+  const refresh = board.indexOf("router.refresh()", set);
+  assert.ok(set > 0 && refresh > set);
+  assert.ok(board.includes("disabled={pending || !!at ||"));
+  assert.ok(board.includes("{at ? doneLabel(at, tz) : label[a]}"));
+  // the sheet reads the slot from the latest layer, and resets per slot
+  assert.ok(board.includes("layer.slots.find((s) => keyOf(s) === openKey)"));
+  assert.ok(board.includes('<SlotSheet key={openKey ?? ""}'));
+});
+
+test("137 (a) 5: a series action on a two-weekday series says what it touches", () => {
+  assert.equal(seriesScopeNote({ dow: 6, hr: 14 }, [5, 6]),
+    "This series also runs on Friday. Only its Saturday 2 PM classes change, and Saturdays added to the timetable later take the series' own tier.");
+  assert.equal(seriesScopeNote({ dow: 2, hr: 18 }, [2, 4, 6], "24h"),
+    "This series also runs on Thursday and Saturday. Only its Tuesday 18:00 classes change, and Tuesdays added to the timetable later take the series' own tier.");
+  assert.equal(seriesScopeNote({ dow: 1, hr: 7 }, [1]), null);
+  assert.equal(seriesScopeNote({ dow: 1, hr: 7 }, null), null);
+  assert.ok(!seriesScopeNote({ dow: 6, hr: 14 }, [5, 6]).includes("\u2014"), "no em dash");
+  const mig = readFileSync("supabase/migrations/20260834130000_decision137a_demand_once.sql", "utf8");
+  assert.ok(mig.includes("v_res := demand_weekday_tier_run(o.series_id, v_dow, v_hr, 'core'::guarantee_tier, null, v_from);"));
+  assert.ok(mig.includes("v_res := demand_weekday_tier_run(o.series_id, v_dow, v_hr, 'flex'::guarantee_tier, coalesce(v_flexmin, 2), v_from);"));
+  const helper = mig.slice(mig.indexOf("create or replace function demand_weekday_tier_run"), mig.indexOf("create or replace function demand_layer"));
+  assert.ok(!/update class_series/i.test(helper), "the series row is not touched");
+  const board = readFileSync("app/staff/schedule/demand-board.tsx", "utf8");
+  assert.ok(board.includes('data-testid="demand-series-note"'));
 });

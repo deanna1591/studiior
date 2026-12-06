@@ -1448,6 +1448,22 @@ Today (STEP 0, 2 Dec):
 
 ---
 
+## 137 (a) — A demand action is done once a week (amendment, recorded 7 Dec 2026)
+
+On 7 Dec at 05:55 Manila the owner pressed each of Reform's three actions twice, 22 to 44 seconds apart: six separate demand_act calls, six audit rows. Each second call ran set_series_guarantee again with the same tier and date and got the same answer; the tiers did not change a second time, but every class in the series was rewritten and its updated_at moved again. No email or push was queued. The sheet gave no sign the first press had worked, so the second press is the expected behaviour, and the fix is in the product.
+
+- **1. This week's actions.** A slot with an action already done this week (its local week, the same weekday, hour and class type) leaves the list. The list ends with one line, "{n} done this week", which expands to the done actions (slot, action, date, who). With none done, no line.
+- **2. One press per slot, action and week.** demand_act refuses a repeat of the same action on the same slot in the same week with "Already done." (PT409) and writes nothing: no timetable change and no audit row. A different action on the same slot is not a repeat. Send a push counts as done when pressed, since that press is what is logged.
+- **3. Outcomes.** One entry per week, slot and action, the latest. The duplicate rows already on hosted are hidden by this rule; no audit row is deleted or changed.
+- **4. The sheet.** After a successful press the button turns at once into "Done {date}" (the studio's date format) and cannot be pressed again; reopening the sheet that week shows the same.
+- **Tests.** SQL: a repeat refused with the sentence and no second audit row, the series untouched by the repeat (updated_at unchanged), a different action allowed, last week's action not a repeat; the list's done count; outcomes deduplicated over a fixture with two identical rows. Node: the done line and its expansion, the Done button.
+
+**Found, not part of this brief (needs its own decision).** Make core on Sat 2 PM Reformer Flow ran at series scope, and that series also holds the Friday 2 PM Reformer Flow classes. The Fridays from 18 Dec became core too (18 Dec with Kai, then 8, 15, 22 and 29 Jan with no coach yet), and Fri 2 PM has had nobody booked in any of its five weeks, which is the opposite of the evidence. Fri 11 Dec stays flex (before the 12 Dec start). Proposed as 137 (a) part 5, only with Deanna's Go: a series-scope action changes only the classes at the slot's own weekday and hour, as Hide already does, and the sheet says so. **Included at Go (7 Dec 2026).** Undoing the Fridays on hosted is separate: either Deanna switches each of the five back to flex from the class itself (none has a booking, so no cancel confirmation), or an authorised one-off hosted write.
+
+**Status:** recorded 7 Dec 2026; Go given 7 Dec 2026 with part 5 included; building in Step 47. **Amends:** Decision 137.
+
+---
+
 ## 137 — Timetable demand insights (recorded 6 Dec 2026)
 
 The owner sees, on the Schedule itself, which slots fill, which sit empty, which cost a holding fee for nobody and which members wanted but could not book, with a short list of suggested changes. Every suggestion is one tap to act on and nothing changes on its own. Phase A (Step 45) measured Reform read-only; Phase B (Step 46) builds what is below; Phase C comes later.

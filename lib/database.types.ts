@@ -12658,6 +12658,17 @@ export type Database = {
         Args: { p_kind: string; p_occurrence_id: string; p_reason?: string }
         Returns: boolean
       }
+      demand_weekday_tier_run: {
+        Args: {
+          p_dow: number
+          p_from: string
+          p_hr: number
+          p_min: number
+          p_series_id: string
+          p_tier: Database["public"]["Enums"]["guarantee_tier"]
+        }
+        Returns: Json
+      }
       demo_purge_census: { Args: { p_studio_id: string }; Returns: Json }
       demo_purge_preview: { Args: { p_studio_id: string }; Returns: Json }
       desk_member_credit: {

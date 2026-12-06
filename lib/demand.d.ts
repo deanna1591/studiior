@@ -21,9 +21,15 @@ export type DemandSlot = {
     occurrence_id: string; starts_at: string; series_id: string | null; instructor_id: string | null;
     coach: string | null; capacity: number; booked: number; tier: string | null;
     budget: { budget: number; used: number } | null;
+    series_days?: number[] | null;
   } | null;
   rule: DemandRule | null; evidence: DemandEvidence | null;
   done: { action: DemandAction; at: string } | null;
+  done_all?: { action: DemandAction; at: string }[];
+};
+export type DemandDone = {
+  action: DemandAction; rule: DemandRule | null; at: string; who: string | null;
+  slot: { dow: number; hr: number; type_key: string; type_name: string };
 };
 export type DemandStrip = {
   week: string; is_launch: boolean | null; bookings: number; bookings_prev: number; prev_is_launch: boolean;
@@ -41,6 +47,7 @@ export type DemandLayer = {
   strip: DemandStrip; slots: DemandSlot[];
   actions: { dow: number; hr: number; type_key: string; type_name: string; rule: DemandRule;
              evidence: DemandEvidence; next_occurrence_id: string | null; next_starts_at: string | null }[];
+  done_this_week?: DemandDone[];
   outcomes: DemandOutcome[];
 };
 
@@ -62,3 +69,10 @@ export function outcomeLine(o: DemandOutcome): string;
 export function actionsFor(rule: DemandRule | null, nextTier: string | null | undefined): DemandAction[];
 export function pushPrefill(slot: { dow: number; hr: number; type_name?: string },
   opts?: { format?: TimeFormat; freeSeats?: number | null }): { title: string; body: string; link: string };
+export function shortDate(at: string, tz?: string): string;
+export function doneLabel(at: string, tz?: string): string;
+export function doneSummary(n: number): string | null;
+export function doneLine(d: DemandDone, opts?: { format?: TimeFormat; tz?: string }): string;
+export function doneActions(slot: DemandSlot | null | undefined): { action: DemandAction; at: string }[];
+export function seriesScopeNote(slot: { dow: number; hr: number }, seriesDays: number[] | null | undefined,
+  format?: TimeFormat): string | null;

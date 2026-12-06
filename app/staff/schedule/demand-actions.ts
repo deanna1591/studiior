@@ -6,7 +6,7 @@ import { getStaffContext } from "@/lib/auth";
 
 export type DemandActResult =
   | { ok: true; message: string; pushHref?: string }
-  | { ok: false; message: string; confirm?: { booked: number; min: number } };
+  | { ok: false; message: string; confirm?: { booked: number; min: number }; already?: boolean };
 
 const DONE: Record<string, string> = {
   make_core: "Made core. It runs whatever the bookings.",
@@ -43,7 +43,8 @@ export async function demandAct(input: {
     p_applies_from: input.appliesFrom ?? undefined,
     p_confirm_cancel: input.confirmCancel ?? false,
   });
-  if (error) return { ok: false, message: error.message };
+  // Decision 137 (a): a repeat this week is refused in SQL and changes nothing.
+  if (error) return { ok: false, message: error.message, already: error.message === "Already done." };
   const res = data as { ok?: boolean; reason?: string; booked?: number; min?: number } | null;
   if (!res || res.ok === false) {
     if (res?.reason === "confirm_cancel") {

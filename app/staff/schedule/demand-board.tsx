@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { formatMoney } from "@/lib/format-money";
 import {
   DOW, RULE_LABEL, TINT_LABEL, ACTION_LABEL, hourLabel, slotLabel, tintLevel, ruleSentence, stripItems,
-  outcomeLine, actionsFor, pushPrefill,
+  outcomeLine, actionsFor, pushPrefill, doneLabel, doneSummary, doneLine, doneActions, seriesScopeNote,
   type DemandLayer, type DemandSlot, type DemandAction, type TintLevel, type DemandRule,
 } from "@/lib/demand";
 import { demandAct } from "./demand-actions";
@@ -35,7 +35,14 @@ export default function DemandBoard({ layer, currency, timeFormat }: {
   layer: DemandLayer; currency: string; timeFormat: "12h" | "24h";
 }) {
   const money = (c: number) => formatMoney(c, currency);
-  const [open, setOpen] = useState<DemandSlot | null>(null);
+  // Decision 137 (a): the sheet follows the slot in the latest layer, not the
+  // copy it opened with, so a refresh after a press reaches it.
+  const [openKey, setOpenKey] = useState<string | null>(null);
+  const [showDone, setShowDone] = useState(false);
+  const keyOf = (s: { dow: number; hr: number; type_key: string }) => `${s.dow}-${s.hr}-${s.type_key}`;
+  const open = openKey ? layer.slots.find((s) => keyOf(s) === openKey) ?? null : null;
+  const setOpen = (s: DemandSlot | null) => setOpenKey(s ? keyOf(s) : null);
+  const done = layer.done_this_week ?? [];
   const tz = layer.timezone;
 
   const hours = useMemo(() => Array.from(new Set(layer.slots.map((s) => s.hr))).sort((a, b) => a - b), [layer.slots]);
@@ -91,12 +98,35 @@ export default function DemandBoard({ layer, currency, timeFormat }: {
                         <span className="mr-1.5 inline-block rounded-sm px-1 text-[10px] font-semibold uppercase leading-[15px]"
                               style={{ background: BADGE[a.rule].bg, color: BADGE[a.rule].fg }}>{RULE_LABEL[a.rule]}</span>
                         <span className="text-[13px] text-ink">{slotLabel(a, timeFormat)}</span>
-                        {s?.done && <span className="ml-1 text-[12px] text-lime-text">Done</span>}
                       </button>
                     </li>
                   );
                 })}
               </ul>
+            )}
+            {done.length > 0 && (
+              <div className="mt-2" data-testid="demand-done">
+                <button type="button" onClick={() => setShowDone((v) => !v)} aria-expanded={showDone}
+                        className="text-[13px] text-lime-text underline-offset-4 hover:underline">
+                  {doneSummary(done.length)}
+                </button>
+                {showDone && (
+                  <ul className="mt-1.5 space-y-1 text-[12px] leading-[17px] text-ink-2">
+                    {done.map((d, i) => {
+                      const s = findSlot(d.slot.dow, d.slot.hr, d.slot.type_key);
+                      return (
+                        <li key={i}>
+                          {s ? (
+                            <button type="button" onClick={() => setOpen(s)} className="text-left hover:text-ink">
+                              {doneLine(d, { format: timeFormat, tz })}
+                            </button>
+                          ) : doneLine(d, { format: timeFormat, tz })}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </div>
             )}
           </div>
           {layer.outcomes.length > 0 && (
@@ -176,7 +206,7 @@ export default function DemandBoard({ layer, currency, timeFormat }: {
       </div>
 
       {open && (
-        <SlotSheet slot={open} tz={tz} money={money} timeFormat={timeFormat} onClose={() => setOpen(null)} />
+        <SlotSheet key={openKey ?? ""} slot={open} tz={tz} money={money} timeFormat={timeFormat} onClose={() => setOpen(null)} />
       )}
     </section>
   );
@@ -189,6 +219,10 @@ function SlotSheet({ slot, tz, money, timeFormat, onClose }: {
   const [pending, start] = useTransition();
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [confirmFlex, setConfirmFlex] = useState(false);
+  // Decision 137 (a) part 4: a press shows Done at once, before the refresh lands.
+  const [doneNow, setDoneNow] = useState<Partial<Record<DemandAction, string>>>({});
+  const doneAt: Partial<Record<DemandAction, string>> = { ...doneNow };
+  for (const d of doneActions(slot)) doneAt[d.action] = doneAt[d.action] ?? d.at;
   useEffect(() => {
     const k = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
     window.addEventListener("keydown", k);
@@ -222,10 +256,12 @@ function SlotSheet({ slot, tz, money, timeFormat, onClose }: {
         appliesFrom: action === "make_core" || action === "switch_flex" ? nextDateKey : null,
         confirmCancel, push,
       });
+      if (r.ok || ("already" in r && r.already)) setDoneNow((d) => ({ ...d, [action]: new Date().toISOString() }));
+      if (r.ok) setConfirmFlex(false);
       if (r.ok && r.pushHref) { router.push(r.pushHref); return; }
       if (!r.ok && r.confirm) { setConfirmFlex(true); }
       setMsg({ ok: r.ok, text: r.message });
-      if (r.ok) router.refresh();
+      if (r.ok || ("already" in r && r.already)) router.refresh();
     });
   }
 
@@ -254,8 +290,10 @@ function SlotSheet({ slot, tz, money, timeFormat, onClose }: {
         ) : (
           <p className="mt-3 text-[14px] leading-[20px] text-ink-2">No change suggested for this slot this week.</p>
         )}
-        {slot.done && (
-          <p className="mt-2 text-[13px] text-lime-text">Done this week: {ACTION_LABEL[slot.done.action]}.</p>
+        {Object.keys(doneAt).length > 0 && (
+          <p className="mt-2 text-[13px] text-lime-text">
+            Done this week: {(Object.keys(doneAt) as DemandAction[]).map((a) => ACTION_LABEL[a]).join(", ")}.
+          </p>
         )}
 
         <h3 className="mt-5 text-[12px] font-semibold uppercase tracking-[0.06em] text-ink-3">The last {slot.weeks.length} weeks with classes</h3>
@@ -307,14 +345,25 @@ function SlotSheet({ slot, tz, money, timeFormat, onClose }: {
               </p>
             )}
 
+            {next.series_id && (actions.includes("make_core") || actions.includes("switch_flex"))
+              && seriesScopeNote(slot, next.series_days, timeFormat) && (
+              <p className="mt-2 text-[13px] leading-[18px] text-ink-2" data-testid="demand-series-note">
+                {seriesScopeNote(slot, next.series_days, timeFormat)}
+              </p>
+            )}
+
             <div className="mt-4 flex flex-wrap gap-2">
-              {actions.map((a, i) => (
-                <button key={a} type="button" disabled={pending || (a === "make_core" && overBudget)}
-                        onClick={() => act(a)} className={i === 0 ? buttonClass : buttonQuietClass}>
-                  {label[a]}
-                </button>
-              ))}
-              {confirmFlex && (
+              {actions.map((a, i) => {
+                const at = doneAt[a];
+                return (
+                  <button key={a} type="button" data-done={at ? "true" : undefined}
+                          disabled={pending || !!at || (a === "make_core" && overBudget)}
+                          onClick={() => act(a)} className={i === 0 && !at ? buttonClass : buttonQuietClass}>
+                    {at ? doneLabel(at, tz) : label[a]}
+                  </button>
+                );
+              })}
+              {confirmFlex && !doneAt.switch_flex && (
                 <button type="button" disabled={pending} onClick={() => act("switch_flex", true)} className={buttonQuietClass}>
                   Switch and cancel it
                 </button>
