@@ -1467,7 +1467,7 @@ On 7 Dec at 05:55 Manila the owner pressed each of Reform's three actions twice,
 - Part 5: a series counts as running on more than one weekday when its rrule names two days or any of its future classes sits at another weekday or hour. Such a series gets the per-class part of set_series_guarantee, narrowed to the slot's weekday and hour, through a new internal function, demand_weekday_tier_run; the series row is left alone. A one-weekday series goes through set_series_guarantee exactly as before. Classes added to the timetable later take the series' own tier, and the sheet says so.
 - There is no studio date-format setting, so "Done {date}" uses the Demand layer's own short date ("7 Dec") in the studio's timezone.
 - The sheet now reads its slot from the latest layer (it used to keep the copy it opened with, so a refresh never reached it, which is why the first press looked like nothing had happened).
-- The Fridays: the authorised one-off write on 7 Dec put the five Fri 2 PM Reformer Flow classes back to flex. The series row is still core from 12 Dec (the Saturday action set it), so a Friday added to the timetable later would be made core; that is not changed here.
+- The Fridays: the authorised one-off write on 7 Dec put the five Fri 2 PM Reformer Flow classes back to flex. The series row was still core from 12 Dec (the Saturday action set it), so a later Friday would have been made core; a second authorised one-off write the same day split the series, the Fridays into a new flex series of their own and the Saturdays kept on the original, core.
 
 ---
 
