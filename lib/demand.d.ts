@@ -1,0 +1,64 @@
+export type DemandRule = "make_core" | "promote" | "flex_it" | "consolidate";
+export type DemandAction = "make_core" | "switch_flex" | "hide" | "push";
+export type TintLevel = "none" | "empty" | "low" | "mid" | "fills" | "high";
+export type TimeFormat = "12h" | "24h";
+
+export type DemandEvidence = {
+  n_weeks?: number; flex3?: number; core_empty_paid?: number; zero_weeks?: number; waitlist?: number;
+  wanted?: number; wanted_by?: { waitlist?: number; checkout?: number; open?: number; refused?: number };
+  avg_booked?: number; free_seats?: number; next_tier?: string | null; holding_week_cents?: number | null;
+  merge_into?: { hr: number; type_name: string; avg_booked: number } | null; flex_min?: number;
+};
+export type DemandWeek = {
+  week: string; booked: number; capacity: number; tier: string; coaches: string[]; ran: number; n_classes: number;
+  holding_cents: number; holding_empty: number; waitlist: number; checkout: number; open: number; refused: number;
+};
+export type DemandSlot = {
+  dow: number; hr: number; type_key: string; type_name: string; avg_booked: number | null;
+  weeks: DemandWeek[];
+  launch: { week: string; booked: number; tier: string; capacity: number } | null;
+  next: {
+    occurrence_id: string; starts_at: string; series_id: string | null; instructor_id: string | null;
+    coach: string | null; capacity: number; booked: number; tier: string | null;
+    budget: { budget: number; used: number } | null;
+  } | null;
+  rule: DemandRule | null; evidence: DemandEvidence | null;
+  done: { action: DemandAction; at: string } | null;
+};
+export type DemandStrip = {
+  week: string; is_launch: boolean | null; bookings: number; bookings_prev: number; prev_is_launch: boolean;
+  has_prev: boolean; wanted: number; wanted_signals: number; flex_lost_1: number; holding_cents: number;
+  holding_classes: number; ran: number; scheduled: number; busiest: { dow: number; hr: number; booked: number } | null;
+};
+export type DemandOutcome = {
+  at: string; action: DemandAction; rule: DemandRule | null;
+  slot: { dow: number; hr: number; type_key: string; type_name: string };
+  ready: boolean; before: number | null; after: number | null;
+};
+export type DemandLayer = {
+  week: string; last_week: string; launch_week: string | null; timezone: string;
+  computed_at: string | null; roll_up_ms: number | null; signals_from: string | null; signals_ready: boolean;
+  strip: DemandStrip; slots: DemandSlot[];
+  actions: { dow: number; hr: number; type_key: string; type_name: string; rule: DemandRule;
+             evidence: DemandEvidence; next_occurrence_id: string | null; next_starts_at: string | null }[];
+  outcomes: DemandOutcome[];
+};
+
+export const DOW: string[];
+export const DOW_LONG: string[];
+export const RULES: DemandRule[];
+export const RULE_LABEL: Record<DemandRule, string>;
+export const TINT_LABEL: Record<TintLevel, string>;
+export const ACTION_LABEL: Record<DemandAction, string>;
+export function hourLabel(hr: number, format?: TimeFormat): string;
+export function slotLabel(slot: { dow: number; hr: number; type_name?: string }, format?: TimeFormat): string;
+export function tintLevel(avg: number | null | undefined): TintLevel;
+export function ruleSentence(rule: DemandRule | null, ev: DemandEvidence | null,
+  opts?: { money?: (cents: number) => string; format?: TimeFormat }): string;
+export function stripItems(strip: DemandStrip | null,
+  opts?: { signalsReady?: boolean; money?: (cents: number) => string; format?: TimeFormat }):
+  { key: string; label: string; value: string; sub: string | null }[];
+export function outcomeLine(o: DemandOutcome): string;
+export function actionsFor(rule: DemandRule | null, nextTier: string | null | undefined): DemandAction[];
+export function pushPrefill(slot: { dow: number; hr: number; type_name?: string },
+  opts?: { format?: TimeFormat; freeSeats?: number | null }): { title: string; body: string; link: string };

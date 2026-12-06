@@ -10,6 +10,8 @@ import InstructorFilter from "./instructor-filter";
 import ShowAllToggle from "./show-all-toggle";
 import FillPanel from "./fill/panel";
 import PublishForm from "@/app/staff/publish/publish-form";
+import { Segmented } from "@/components/ui";
+import DemandView from "./demand-view";
 
 export const dynamic = "force-dynamic";
 
@@ -27,7 +29,7 @@ export const dynamic = "force-dynamic";
  */
 export default async function Schedule({
   searchParams,
-}: { searchParams: { d?: string; view?: string; all?: string; instructor?: string } }) {
+}: { searchParams: { d?: string; view?: string; all?: string; instructor?: string; layer?: string } }) {
   const screen = await staffScreen("/schedule");
   if (screen.gate) return screen.gate;
   const { ctx, supabase, shell } = screen;
@@ -45,6 +47,24 @@ export default async function Schedule({
 
   const view = searchParams.view === "week" ? "week"
     : searchParams.view === "month" ? "month" : "day";
+
+  // Decision 137: the Demand layer, beside Classes. Owners and managers only
+  // (this page already is), and demand_layer refuses anyone else itself.
+  const layerToggle = (demand: boolean) => (
+    <Segmented options={[
+      { href: `/schedule?d=${searchParams.d ?? ""}&view=${view}`.replace("d=&", ""), label: "Classes", active: !demand },
+      { href: `/schedule?layer=demand&view=${view}${searchParams.d ? `&d=${searchParams.d}` : ""}`, label: "Demand", active: demand },
+    ]} />
+  );
+  if (searchParams.layer === "demand") {
+    return (
+      <AppShell {...shell} title="Schedule"
+                actions={<>{layerToggle(true)}<NavLink href="/retention">Growth</NavLink></>}>
+        <DemandView supabase={supabase} studioId={ctx.studioId} currency={ctx.currency}
+                    timeFormat={ctx.timeFormat === "12h" ? "12h" : "24h"} />
+      </AppShell>
+    );
+  }
   // The instructor filter: "" = all, an id, or "unassigned". It applies across
   // all three views and travels with every navigation.
   const instructorFilter = typeof searchParams.instructor === "string" ? searchParams.instructor : "";
@@ -395,6 +415,7 @@ export default async function Schedule({
     <AppShell {...shell} title="Schedule"
               actions={
                 <>
+                  {layerToggle(false)}
                   {everyone.length > 1 && (
                     <InstructorFilter anchor={anchor} view={view} value={instructorFilter}
                                       instructors={instructors ?? []} />

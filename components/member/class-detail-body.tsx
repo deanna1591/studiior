@@ -20,6 +20,7 @@ import { heldUntilLine, HOLDING_LABEL } from "@/lib/checkout";
 import { BOOKING_CLOSED_LABEL } from "@/lib/booking-closed";
 import { HoldCountdown, PaymentPendingActions } from "@/components/member/payment-pending";
 import { CHECKING_LINE } from "@/lib/sheet-seed";
+import DemandOpenBeacon from "@/components/member/demand-open-beacon";
 
 /**
  * One class, in full — the body shared by the full page (`/class/[id]`) and the
@@ -199,6 +200,8 @@ export default function ClassDetailBody({
 
   return (
     <>
+      {/* Decision 137: the page open, recorded after render, never awaited. */}
+      <DemandOpenBeacon occurrenceId={occ.id} />
       {type?.image_url && (
         // eslint-disable-next-line @next/next/no-img-element
         // Perf (1 Nov): the class hero is the above-the-fold LCP — eager + async

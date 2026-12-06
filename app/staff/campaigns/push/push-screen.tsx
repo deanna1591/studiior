@@ -34,7 +34,7 @@ function customPath(url: string, origin: string) {
 }
 
 export default function PushScreen({
-  studioName, slug, timeZone, plans, audiences, history, initial,
+  studioName, slug, timeZone, plans, audiences, history, initial, prefill = null,
 }: {
   studioName: string;
   slug: string;
@@ -43,11 +43,14 @@ export default function PushScreen({
   audiences: { id: string; name: string }[];
   history: HistoryRow[];
   initial: Preview | null;
+  /** Decision 137: "Send a push" from the Demand layer opens this prefilled.
+   *  Nothing sends until the owner presses Send. */
+  prefill?: { title: string; body: string; link: string } | null;
 }) {
   const router = useRouter();
-  const [title, setTitle] = useState("");
-  const [body, setBody] = useState("");
-  const [linkKind, setLinkKind] = useState("home");
+  const [title, setTitle] = useState(prefill?.title ?? "");
+  const [body, setBody] = useState(prefill?.body ?? "");
+  const [linkKind, setLinkKind] = useState(prefill?.link ?? "home");
   const [buyPlan, setBuyPlan] = useState("");
   const [custom, setCustom] = useState("");
   const [aud, setAud] = useState<Audience>({ kind: "everyone" });

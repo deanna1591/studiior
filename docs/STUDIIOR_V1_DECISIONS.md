@@ -1448,6 +1448,73 @@ Today (STEP 0, 2 Dec):
 
 ---
 
+## 137 — Timetable demand insights (recorded 6 Dec 2026)
+
+The owner sees, on the Schedule itself, which slots fill, which sit empty, which cost a holding fee for nobody and which members wanted but could not book, with a short list of suggested changes. Every suggestion is one tap to act on and nothing changes on its own. Phase A (Step 45) measured Reform read-only; Phase B (Step 46) builds what is below; Phase C comes later.
+
+- **0. Today (Step 45, read-only).**
+  - Real data starts the week of 9 Nov: four full weeks (9, 16, 23 and 30 Nov), and the current week is 7 Dec.
+  - About 115 slots a week, of which 11 to 25 ran. 368 of 457 slot-weeks had zero bookings.
+  - The waitlist is unused (3 joins, 0 offers). 30 abandoned class checkouts came from 24 members.
+  - Holding fees: every core class that did not run paid the ₱400 holding fee with 0 heads, ₱14,400 over the four weeks.
+  - 30 of 119 slots switched tier within the four weeks, and 77 of 115 time slots changed coach, so a slot cannot be keyed on its coach or its tier.
+  - Nothing records a member opening a class page without booking, or a Book tap the server refused.
+  - The staff Schedule has no view toggle beside its Day, Week and Month buttons today (only Show all on Day), so "beside Classes and Pay" in the brief means a new two-way toggle, Classes and Demand; Pay stays its own page (app/staff/pay). Growth today is the Growth section on the Retention page plus the per-class Growth chip on the Schedule (growth_insights, Decision 106).
+  - A weekly roll-up of the ledger below over all of Reform's history ran in 109 ms on hosted.
+- **1. The ledger.**
+  - A slot is weekday × local start hour × class type, in the studio's timezone. The coach is evidence on the sheet, never part of the key.
+  - One record per slot-week: the classes of one slot in one week collapse into one row.
+  - Booked means any member hold (booked, attended, no-show, reserved, checkout hold) that the member did not cancel themselves. A cancel by staff or by the class not running still counts as demand.
+  - The tier (core or flex) is read per week, from that week's occurrence, so a slot that switched tier is judged on each week as it was.
+  - A week in which the slot had no class at all (hidden, closed, not scheduled) is left out, not counted as zero.
+  - Launch week (the week of 9 Nov for Reform; in general the studio's first week with a member booking) is left out of every rule count and shown separately on the sheet as "Launch week".
+  - "The last 4 weeks with data" means the four most recent complete weeks in which the slot had a class, launch week excluded.
+- **2. The rules (Phase B: four live, two deferred).**
+  - **Flex it.** A slot that was core, and paid the holding fee with 0 heads, in 2 of the last 4 weeks with data. Suggests switching it to flex.
+  - **Make core.** A flex slot that reached 3 or more booked in 3 of the last 4 weeks with data. Suggests making it core from the next week that is not yet published or has no bookings.
+  - **Promote.** 3 or more distinct members who wanted the slot and did not get it (joined the waitlist, abandoned a checkout, opened the class page without booking, or had a Book tap refused) and the class has 2 or more free seats. Booking the same hour on another day is not counted as wanting the slot. Suggests a push to members.
+  - **Consolidate.** A slot with 0 booked in every one of the last 4 weeks with data and no waitlist. Suggests hiding it or merging it into the adjacent hour that does fill, and names the holding fee saved when it is core.
+  - **Add a class** and **Move it** are recorded but not built until the two new signals have 4 weeks of data. Intended evidence: Add a class, a slot whose class is full or near full and whose wanted-but-could-not-book count stays at 3 or more for 3 of 4 weeks with no free seat nearby; Move it, a slot whose refused taps and page opens cluster at the adjacent hour while its own bookings stay under 3.
+  - A slot shows at most one rule, in this order: Make core, Promote, Flex it, Consolidate.
+- **3. The two new signals.**
+  - Class-page opens without a booking, and Book taps the server refused (full, outside the booking window, no valid plan and the like, with the refusal code).
+  - Written by a fire-and-forget beacon from the member app: the open after the class sheet has rendered, the refusal after book_class has already answered. A slow or failed beacon never delays or changes either.
+  - Into an add-only table holding plain ids (studio, member, occurrence), the kind, the refusal code and the time. No foreign key to class_occurrences: a foreign key would take a key-share lock on the class row, which conflicts with book_class's row lock.
+  - The writer is service-only, called from a server route that resolves the signed-in member. A signed-out visitor is dropped, not stored. Member app only; the Webflow embed sends nothing.
+  - Rows older than 90 days are purged by the existing housekeeping.
+  - No change to book_class, member_class_sheet, member_book_list, member_bootstrap, public_schedule, instructor_week or any coach function.
+  - Until 4 weeks of signals exist, the strip says "not yet recorded" for them, and Promote runs on waitlist and abandoned checkouts alone.
+- **4. The Demand layer on the staff Schedule (owners and managers only).**
+  - A two-way toggle, Classes and Demand, beside the Day, Week and Month buttons. Front desk and coaches do not see it, and the data behind it is refused to them at the function, not hidden in the menu.
+  - In Demand, each slot is tinted by its average booked over the last 4 weeks with data, and carries a badge for the rule it meets.
+  - A bite-size strip above the calendar: bookings this week and the change from last week; wanted but could not book (with "not yet recorded" until the signals exist); flex classes lost with 1 booked; holding fees paid on empty cores; classes that ran out of those scheduled; the busiest window.
+  - A "This week's actions" list beside the strip, one line per badge.
+  - Tapping a slot opens a sheet: the recommendation in plain words; the evidence lines (each week's booked, tier and coach, launch week shown apart); the coach's core budget used and left this week; the holding-fee line.
+  - One-tap actions, each calling an existing function: Make core from {date} (set_series_guarantee with p_applies_from, or set_occurrence_day_tier for one class); Switch to flex (set_series_guarantee with tier flex, or set_occurrence_day_tier); Hide this slot (set_occurrence_visibility); Send a push (opens the push broadcast composer prefilled; push_broadcast_send sends only when the owner presses Send).
+  - Nothing applies on its own. Every action writes its evidence (the rule, the weeks, the numbers) to an audit row, and four weeks later the sheet and the actions list show an outcome line: bookings in the four weeks before against the four weeks after.
+  - Coach core budgets stay hard limits: Make core is refused by the existing function when the coach is over budget, and the sheet shows the budget before the tap.
+- **5. The roll-up.**
+  - A weekly service-only job writes the ledger and the rule results into a staff-only summary table, read by the Demand layer and the Growth section. The Schedule reads the table, never the raw bookings.
+  - growth_insights (Decision 106) keeps running unchanged. The Growth section on the Retention page becomes the list view of the same actions.
+- **6. Phase C (later, not built in Step 46).** A weekly owner email with the top three actions and last week's outcomes; outcome scoring to tune the thresholds.
+- **7. Security.** No new anon surface: exactly sixteen functions plus resend_webhook_inbox. The signal writer and the roll-up are service-only; the read functions check is_manager_up with coalesce. The new tables have RLS and grants (the signal table has no client grant at all). Every flag and setting read is wrapped in coalesce. Revokes by OID from public, anon and authenticated.
+- **8. Tests.**
+  - SQL, on a fixture shaped like Reform (core and flex slots, a slot that switches tier within the four weeks, a coach change inside a slot, a week with no class, a launch week with bookings): each live rule fires when it should and not one week short; launch week is excluded from every count; a no-class week is excluded; a member's own cancel does not count as booked and a staff cancel does; the one-tap actions write their evidence and refuse a coach over budget; the signal writer refuses a client role and drops a signed-out caller; the purge; front desk and a caller with no staff row get nothing; anon sixteen.
+  - Node: the beacon fires after render and after the book_class answer and never awaits.
+  - Screenshots: the Demand layer, the strip and the slot sheet.
+- **9. After deploy.** Embed re-paste: no (the embed sends no signal and shows nothing new). No store build.
+
+**Said out loud.**
+- There is no Pay toggle on the Schedule to sit beside. The toggle is Classes and Demand; Pay stays where it is.
+- set_occurrence_day_tier takes p_confirm_cancel. Switching a single class to flex that already has bookings goes through that confirmation as today, not around it.
+- "Make core from {date}" uses set_series_guarantee's p_applies_from, so earlier weeks are not re-tiered and no one already booked is repriced.
+- The brief did not give the intended evidence for Add a class and Move it, nor an order when a slot meets two rules; the wording in part 2 is mine and is the thing to correct before Go if it is wrong.
+- Promote rests on waitlist joins and abandoned checkouts until the signals have four weeks of data, and the waitlist is barely used at Reform today, so expect few Promote badges at first.
+
+**Status:** recorded 6 Dec 2026 as Step 46, waiting for Deanna's Go.
+
+---
+
 ## 136 — A location has an address (recorded 6 Dec 2026)
 
 A studio enters its street, an optional landmark and its city once, in Settings. The address reaches the email footer, the creator reminder and calendar invites, and the booking confirmation and reminders gain a "Get directions" link to Google Maps.

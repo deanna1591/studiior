@@ -5,6 +5,8 @@ import { AppShell, Denied } from "@/components/ui";
 import { growthProposals, growthMonday } from "@/lib/dashboard";
 import RetentionBoard, { type RetentionRow } from "./board";
 import GrowthSection from "./growth";
+import DemandActionsList from "./demand-list";
+import type { DemandLayer } from "@/lib/demand";
 import Link from "next/link";
 import { shortDate } from "@/lib/auto-renew";
 
@@ -31,7 +33,7 @@ export default async function RetentionScreen() {
   }
 
   const [{ data }, { data: outcomesData }, { data: studio }, { data: aiSetting },
-         { data: bounced }, { data: failures }, growth, { data: payFailedRaw }] = await Promise.all([
+         { data: bounced }, { data: failures }, growth, { data: payFailedRaw }, demand] = await Promise.all([
     supabase.rpc("retention_board", { p_studio_id: ctx.studioId }),
     supabase.rpc("retention_outcomes", { p_studio_id: ctx.studioId }),
     supabase.from("studios").select("name").eq("id", ctx.studioId).maybeSingle(),
@@ -43,6 +45,8 @@ export default async function RetentionScreen() {
     manager ? growthProposals(supabase, ctx.studioId, growthMonday(ctx.timeZone)) : Promise.resolve(null),
     // Decision 131: automatic renewals whose charge failed.
     supabase.rpc("retention_payment_failed", { p_studio_id: ctx.studioId }),
+    // Decision 137: the timetable actions, the list view of the Demand layer.
+    manager ? supabase.rpc("demand_layer", { p_studio_id: ctx.studioId }) : Promise.resolve(null),
   ]);
   const payFailed = (payFailedRaw ?? []) as { member_id: string; member_name: string | null; plan_name: string;
     attempts: number; blocked: boolean; reason: string | null; next_try: string | null; failed_at: string | null }[];
@@ -96,6 +100,10 @@ export default async function RetentionScreen() {
           In the last day, {failTotal} {failTotal === 1 ? "email" : "emails"} failed to send
           {failParts.length > 0 ? ` (${failParts.join(", ")})` : ""}.
         </p>
+      )}
+      {manager && demand?.data && (
+        <DemandActionsList layer={demand.data as unknown as DemandLayer}
+                           timeFormat={ctx.timeFormat === "12h" ? "12h" : "24h"} currency={ctx.currency} />
       )}
       {manager && <GrowthSection payload={growth?.payload ?? null} />}
       {/* Decision 131: a failed automatic renewal, with the reason and the next try. */}

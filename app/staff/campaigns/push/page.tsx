@@ -12,7 +12,9 @@ export const dynamic = "force-dynamic";
  * (quiet hours 21:00 to 08:00 move it to 08:00), confirm on one sheet. The
  * history below shows each broadcast's numbers. Every rule is in the database.
  */
-export default async function PushBroadcastsScreen() {
+export default async function PushBroadcastsScreen({
+  searchParams = {},
+}: { searchParams?: { title?: string; body?: string; link?: string } }) {
   const screen = await staffScreen("/campaigns/push");
   if (screen.gate) return screen.gate;
   const { ctx, supabase, shell } = screen;
@@ -42,6 +44,11 @@ export default async function PushBroadcastsScreen() {
         audiences={(audiences ?? []).map((a) => ({ id: a.id, name: a.name }))}
         history={(history ?? []) as HistoryRow[]}
         initial={first as unknown as Preview | null}
+        prefill={searchParams.title || searchParams.body ? {
+          title: String(searchParams.title ?? "").slice(0, 200),
+          body: String(searchParams.body ?? "").slice(0, 600),
+          link: ["home", "book", "plan", "buy", "shop", "messages"].includes(String(searchParams.link)) ? String(searchParams.link) : "home",
+        } : null}
       />
     </AppShell>
   );

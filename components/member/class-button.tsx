@@ -8,6 +8,7 @@ import Link from "next/link";
 import { haptic } from "@/lib/haptics";
 import { classButtonState, flexWaitingLabel } from "@/lib/class-button";
 import type { BookResult, CheckInResult } from "@/app/member/actions";
+import { sendDemandSignal } from "@/lib/demand-beacon";
 
 /**
  * Decision 68 — the one class button, four states.
@@ -118,6 +119,8 @@ export default function ClassButton({
         onChange?.(false);
         setMsg(res.message);
         haptic("warning");
+        // Decision 137: book_class has already answered; record the refusal.
+        sendDemandSignal("refused", occurrenceId, ("reason" in res && res.reason) || "refused");
       } else {
         (memberChanged(), router.refresh());
         setOptimistic(null);

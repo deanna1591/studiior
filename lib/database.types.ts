@@ -3132,6 +3132,237 @@ export type Database = {
           },
         ]
       }
+      demand_recommendations: {
+        Row: {
+          created_at: string
+          dow: number
+          evidence: Json
+          hr: number
+          instructor_id: string | null
+          next_occurrence_id: string | null
+          next_starts_at: string | null
+          rule: string
+          series_id: string | null
+          studio_id: string
+          type_key: string
+          type_name: string
+          week: string
+        }
+        Insert: {
+          created_at?: string
+          dow: number
+          evidence: Json
+          hr: number
+          instructor_id?: string | null
+          next_occurrence_id?: string | null
+          next_starts_at?: string | null
+          rule: string
+          series_id?: string | null
+          studio_id: string
+          type_key: string
+          type_name: string
+          week: string
+        }
+        Update: {
+          created_at?: string
+          dow?: number
+          evidence?: Json
+          hr?: number
+          instructor_id?: string | null
+          next_occurrence_id?: string | null
+          next_starts_at?: string | null
+          rule?: string
+          series_id?: string | null
+          studio_id?: string
+          type_key?: string
+          type_name?: string
+          week?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "demand_recommendations_studio_id_fkey"
+            columns: ["studio_id"]
+            isOneToOne: false
+            referencedRelation: "studio_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "demand_recommendations_studio_id_fkey"
+            columns: ["studio_id"]
+            isOneToOne: false
+            referencedRelation: "studios"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      demand_runs: {
+        Row: {
+          ms: number | null
+          ran_at: string
+          recommendations: number | null
+          slot_weeks: number | null
+          studio_id: string
+          week: string
+        }
+        Insert: {
+          ms?: number | null
+          ran_at?: string
+          recommendations?: number | null
+          slot_weeks?: number | null
+          studio_id: string
+          week: string
+        }
+        Update: {
+          ms?: number | null
+          ran_at?: string
+          recommendations?: number | null
+          slot_weeks?: number | null
+          studio_id?: string
+          week?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "demand_runs_studio_id_fkey"
+            columns: ["studio_id"]
+            isOneToOne: false
+            referencedRelation: "studio_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "demand_runs_studio_id_fkey"
+            columns: ["studio_id"]
+            isOneToOne: false
+            referencedRelation: "studios"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      demand_signals: {
+        Row: {
+          created_at: string
+          id: number
+          kind: string
+          member_id: string
+          occurrence_id: string
+          reason: string | null
+          studio_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: never
+          kind: string
+          member_id: string
+          occurrence_id: string
+          reason?: string | null
+          studio_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: never
+          kind?: string
+          member_id?: string
+          occurrence_id?: string
+          reason?: string | null
+          studio_id?: string
+        }
+        Relationships: []
+      }
+      demand_slot_weeks: {
+        Row: {
+          booked: number
+          booked_members: string[]
+          capacity: number
+          coaches: string[]
+          computed_at: string
+          dow: number
+          flex_lost_1: number
+          holding_cents: number
+          holding_empty: number
+          hr: number
+          instructor_id: string | null
+          is_launch: boolean
+          n_classes: number
+          ran: number
+          series_id: string | null
+          studio_id: string
+          tier: string
+          type_key: string
+          type_name: string
+          wanted_checkout: string[]
+          wanted_open: string[]
+          wanted_refused: string[]
+          wanted_waitlist: string[]
+          week: string
+        }
+        Insert: {
+          booked: number
+          booked_members?: string[]
+          capacity: number
+          coaches?: string[]
+          computed_at?: string
+          dow: number
+          flex_lost_1?: number
+          holding_cents?: number
+          holding_empty?: number
+          hr: number
+          instructor_id?: string | null
+          is_launch?: boolean
+          n_classes: number
+          ran: number
+          series_id?: string | null
+          studio_id: string
+          tier: string
+          type_key: string
+          type_name: string
+          wanted_checkout?: string[]
+          wanted_open?: string[]
+          wanted_refused?: string[]
+          wanted_waitlist?: string[]
+          week: string
+        }
+        Update: {
+          booked?: number
+          booked_members?: string[]
+          capacity?: number
+          coaches?: string[]
+          computed_at?: string
+          dow?: number
+          flex_lost_1?: number
+          holding_cents?: number
+          holding_empty?: number
+          hr?: number
+          instructor_id?: string | null
+          is_launch?: boolean
+          n_classes?: number
+          ran?: number
+          series_id?: string | null
+          studio_id?: string
+          tier?: string
+          type_key?: string
+          type_name?: string
+          wanted_checkout?: string[]
+          wanted_open?: string[]
+          wanted_refused?: string[]
+          wanted_waitlist?: string[]
+          week?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "demand_slot_weeks_studio_id_fkey"
+            columns: ["studio_id"]
+            isOneToOne: false
+            referencedRelation: "studio_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "demand_slot_weeks_studio_id_fkey"
+            columns: ["studio_id"]
+            isOneToOne: false
+            referencedRelation: "studios"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       device_tokens: {
         Row: {
           app_version: string | null
@@ -11725,6 +11956,15 @@ export type Database = {
         Args: { p_bucket: number; p_member_id: string }
         Returns: string
       }
+      checkin_refused_run: {
+        Args: {
+          p_booking_id: string
+          p_extra?: Json
+          p_path: string
+          p_reason: string
+        }
+        Returns: Json
+      }
       checkin_slug_studio: { Args: { p_slug: string }; Returns: string }
       checkout_hold_class: {
         Args: { p_occurrence_id: string; p_plan_id?: string }
@@ -12076,6 +12316,11 @@ export type Database = {
         Args: { p_fields: Json; p_studio_id: string }
         Returns: Json
       }
+      creator_cancel_by_run: { Args: { p_booking_id: string }; Returns: string }
+      creator_cancel_line_run: {
+        Args: { p_booking_id: string }
+        Returns: string
+      }
       creator_claim: { Args: { p_token: string }; Returns: Json }
       creator_confirm_winners: {
         Args: {
@@ -12083,6 +12328,10 @@ export type Database = {
           p_campaign_id: string
           p_round: string
         }
+        Returns: Json
+      }
+      creator_confirmed_payload_run: {
+        Args: { p_booking_id: string }
         Returns: Json
       }
       creator_deliverable_is_mine: {
@@ -12135,6 +12384,10 @@ export type Database = {
       }
       creator_progress_run: {
         Args: { p_applicant_id: string; p_now?: string }
+        Returns: Json
+      }
+      creator_reminder_payload_run: {
+        Args: { p_booking_id: string }
         Returns: Json
       }
       creator_request_fix: {
@@ -12380,6 +12633,30 @@ export type Database = {
       deliver_notification: {
         Args: { p_notification_id: string }
         Returns: number
+      }
+      demand_act: {
+        Args: {
+          p_action: string
+          p_applies_from?: string
+          p_confirm_cancel?: boolean
+          p_occurrence_id: string
+          p_scope?: string
+        }
+        Returns: Json
+      }
+      demand_coach_core_count_run: {
+        Args: { p_instructor_id: string; p_week: string }
+        Returns: number
+      }
+      demand_layer: { Args: { p_studio_id: string }; Returns: Json }
+      demand_rollup_run: {
+        Args: { p_studio_id: string; p_today?: string }
+        Returns: Json
+      }
+      demand_rollup_sweep_all: { Args: { p_now?: string }; Returns: Json }
+      demand_signal_record: {
+        Args: { p_kind: string; p_occurrence_id: string; p_reason?: string }
+        Returns: boolean
       }
       demo_purge_census: { Args: { p_studio_id: string }; Returns: Json }
       demo_purge_preview: { Args: { p_studio_id: string }; Returns: Json }
@@ -13236,6 +13513,14 @@ export type Database = {
         Returns: boolean
       }
       late_flex_words: { Args: { p_items: string[] }; Returns: string }
+      location_address_line: {
+        Args: { p_location_id: string }
+        Returns: string
+      }
+      location_directions_url: {
+        Args: { p_location_id: string }
+        Returns: string
+      }
       mark_assignment_confirmed: {
         Args: { p_occurrence_id: string }
         Returns: Json
@@ -14454,6 +14739,10 @@ export type Database = {
         Returns: number
       }
       queue_booking_notifications: {
+        Args: { p_booking_id: string }
+        Returns: number
+      }
+      queue_booking_reminder_run: {
         Args: { p_booking_id: string }
         Returns: number
       }
@@ -15960,6 +16249,7 @@ export type Database = {
         }
         Returns: Json
       }
+      url_component_encode: { Args: { p: string }; Returns: string }
       verify_stripe_signature: {
         Args: { p_payload: string; p_secret: string; p_signature: string }
         Returns: boolean
