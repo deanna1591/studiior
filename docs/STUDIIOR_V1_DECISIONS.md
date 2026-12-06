@@ -2118,7 +2118,7 @@ A creator whose application link is not a clean Instagram profile can still be i
   - Share links such as vt.tiktok.com are accepted by their shape alone; the studio sees the link as the creator gave it.
   - The member app and the Webflow embed: nothing here touches public_schedule or the embed, so no re-paste. Web pages the store app already loads: no store build.
 
-**Status:** recorded 6 Dec 2026, awaiting Go. **Amends:** Decisions 134 (the invite and the import's review note), 134 (b) (the post link) and 134 (c) (the prize reel link). Deanna, 6 Dec 2026.
+**Status:** recorded 6 Dec 2026, Go given 6 Dec 2026, built in Step 41, migration 396 (`20260834080000`), commit cd7af31. Build notes: the row shows the handle under the link when one is stored; Reform's three flagged rows each pass every remaining invite check after deploy. **Amends:** Decisions 134 (the invite and the import's review note), 134 (b) (the post link) and 134 (c) (the prize reel link). Deanna, 6 Dec 2026.
 
 ---
 
