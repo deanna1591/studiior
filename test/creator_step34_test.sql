@@ -3,7 +3,7 @@
 -- UUID space c134d000, checked free. Run after `supabase db reset`
 -- (run-suites gives it its own database).
 -- =============================================================================
---   1. 80 (g): "Send me a test" of each of the eleven creator emails returns ok
+--   1. 80 (g): "Send me a test" of each of the thirteen creator emails (eleven, and 134 (j)'s two) returns ok
 --      with nothing stripped and no {token} left, from an open campaign and,
 --      at a studio with none, from placeholders; the values come from the
 --      campaign; existing keys keep their values.
@@ -88,22 +88,24 @@ grant select on t34_c to authenticated;
 select expect_true('setup: the campaign exists', (select id is not null from t34_c));
 
 -- =============================================================================
--- 1. 80 (g): the eleven creator emails in "Send me a test"
+-- 1. 80 (g): the thirteen creator emails in "Send me a test"
 -- =============================================================================
 create temp table t34_keys(k text);
 insert into t34_keys values ('creator_invitation'), ('creator_session_pending'), ('creator_session_not_running'),
   ('creator_post_reminder'), ('creator_post_received'), ('creator_insights_reminder'), ('creator_insights_received'),
-  ('creator_fix_requested'), ('creator_winner'), ('creator_not_selected'), ('creator_prize_withdrawn');
+  ('creator_fix_requested'), ('creator_winner'), ('creator_not_selected'), ('creator_prize_withdrawn'),
+  -- Decision 134 (j): the creator reminder and confirmation.
+  ('creator_session_reminder'), ('creator_session_confirmed');
 grant select on t34_keys to authenticated;
 
 create temp table t34_sent as
 select k, t34_as(:OWN, format('select send_template_test(%L, %L)', :S, k)) as r from t34_keys;
-select expect_num('1 all eleven test sends return ok (no missing-token refusal)',
-  (select count(*) from t34_sent where r ->> 'ok' = 'true'), 11);
+select expect_num('1 all thirteen test sends return ok (no missing-token refusal)',
+  (select count(*) from t34_sent where r ->> 'ok' = 'true'), 13);
 select expect_text('1 no test send was refused',
   (select string_agg(k || ': ' || coalesce(r ->> 'msg', ''), '; ') from t34_sent where r ->> 'ok' is distinct from 'true'), null);
-select expect_num('1 eleven test notifications kept (a stripped token deletes the row)',
-  (select count(*) from notifications where studio_id = :S and dedupe_key like 'tpl_test:creator_%'), 11);
+select expect_num('1 thirteen test notifications kept (a stripped token deletes the row)',
+  (select count(*) from notifications where studio_id = :S and dedupe_key like 'tpl_test:creator_%'), 13);
 select expect_num('1 no unfilled {token} in any subject, text or html',
   (select count(*) from notifications n cross join lateral render_notification(n.id) x
     where n.studio_id = :S and n.dedupe_key like 'tpl_test:creator_%'
@@ -128,8 +130,8 @@ select expect_true('1 an existing key keeps its value (month, time, book_url unc
 select pg_sleep(1.1);
 create temp table t34_sent2 as
 select k, t34_as(:OWN2, format('select send_template_test(%L, %L)', :S2, k)) as r from t34_keys;
-select expect_num('1 with no campaign, all eleven still send ok from placeholders',
-  (select count(*) from t34_sent2 where r ->> 'ok' = 'true'), 11);
+select expect_num('1 with no campaign, all thirteen still send ok from placeholders',
+  (select count(*) from t34_sent2 where r ->> 'ok' = 'true'), 13);
 select expect_true('1 the placeholders',
   (select j ->> 'campaign_name' = 'Creator Collab' and j ->> 'cap' = '24' and j ->> 'winners' = '3'
           and j ->> 'prize_classes' = '10' and j ->> 'rights' like '%No Campaign Studio may reshare%'

@@ -2094,6 +2094,52 @@ A creator who signed in by link can set a password, and anyone signed out can as
 
 ---
 
+## 134 (j) — Creators are reminded, and a late cancel forfeits the free class (amendment, recorded 6 Dec 2026)
+
+A creator is told, before the session and in every booking email, when they can still cancel and what a late cancel or a no-show costs. The rules themselves already hold; this records them and makes them visible.
+
+- **0. Today (STEP 0, read-only).**
+  - A creator booking gets the generic emails. On booking: creator_session_pending when the session is under its minimum (no cut-off sentence), or the generic booking_confirmed when it is already confirmed. When the session fills: the generic flex_booking_confirmed ("Your class is going ahead"). Reminder: the generic class_reminder (Reform's override "Tomorrow: {class_name}, {when_short} at {when_time}"), 12 hours before (Reform's reminder_hours_before), saying only "Manage my booking". No creator email names the cancellation cut-off or what a late cancel costs.
+  - The reminder is not swept: queue_booking_notifications schedules it when the booking is made. On hosted, 11 generic class_reminder rows are scheduled for the 11 live creator bookings (8 to 27 Dec).
+  - Reform: cancellation_cutoff_minutes 720 (12 hours), late_cancel_consumes_credit true, late cancel and no-show fees 0. The tryout plan holds 1 credit. Creator sessions are decided at the flex cut-off, 8 PM the night before (13 to 20 hours ahead), so always before the 12-hour cancellation cut-off.
+  - On-time cancel: the credit returns (cancellation_refund), the seat and the round seat are freed, the creator may book again. Late cancel: the credit is used, the booking stays as late_cancelled, the round seat is freed, the coach keeps the head (class_seats_used_run counts late_cancelled). No-show: the credit is used, the booking stays as no_show, the round seat stays taken, the coach keeps the head. Either way book_class refuses another session (creator_only: no tryout credit left, never a drop-in), the creator was never attended so nothing carries over, and creator_progress_run reports both as no_show ("Your session was missed", staff chip "No-show").
+  - The creator page shows "Cancel this session" whenever the booking is live, even past the cut-off, with "Cancel this session?" and no consequence. The Intro Offer card (creator_upsell_run) shows only after an attended creator session.
+- **1. The creator reminder.**
+  - New email and push creator_session_reminder, with its own per-email switch like every other email, and a Reform override in RPC voice.
+  - Sent 24 hours before the session to each live creator-session booking, instead of the generic class_reminder (a creator booking gets one reminder, never both). A booking made less than 24 hours before gets none, as today.
+  - Content: the date, the time, the coach, the studio address line (the location's address when one is stored, otherwise left out), and the cancel line: "Cancel by {cutoff} on your creator page if you cannot make it. After that, or if you do not come, your free creator class is used and cannot be rebooked." {cutoff} is the studio's cancellation cut-off for that session.
+  - When the session is still undecided at the moment the reminder goes out, it adds "We'll confirm by {cutoff}." with the flex cut-off. A decided session gets no such line. A session that does not run has its reminder cancelled, as today.
+  - The 11 generic reminders already scheduled on hosted for live creator bookings are repointed by the migration to creator_session_reminder at 24 hours before (any whose 24-hour mark has passed by deploy keep their current time, so none is lost).
+  - Reform override, proposed wording. Subject: "{first_name}, your creator session is tomorrow at {time}". Body: "Hi {first_name}," / "Your creator session is tomorrow, {date} at {time}, with {coach}.{confirm_line}{address_line}" / "Bring water and your grip socks, and come 10 minutes early to settle in." / "{cancel_line}" / "Open my creator page: {creator_url}" / "See you at the reformer!🎀" / "RPC Studio", each a paragraph with a blank line between.
+- **2. The booking emails carry the cancel line.**
+  - New token {cancel_line}, the same sentence as in the reminder, with the cancellation cut-off for that session.
+  - creator_session_pending gains {cancel_line} (default template and Reform's override).
+  - New creator_session_confirmed (email and push, per-email switch, Reform override in RPC voice) with {cancel_line}. It replaces the generic flex_booking_confirmed for creator bookings when the session fills, and the generic booking_confirmed when a creator books a session that is already confirmed. Reform wording, proposed. Subject: "{first_name}, your creator session on {date} is confirmed". Body: "Hi {first_name}," / "Good news, your creator session at {time} on {date} with {coach} is going ahead." / "{cancel_line}" / "Open my creator page: {creator_url}" / "See you at the reformer!🎀" / "RPC Studio".
+- **3. The rules, recorded as they stand.**
+  - A creator may cancel from the creator page until the studio's cancellation cut-off (or a later free_cancel_until when the studio moved the session), and the tryout credit returns; they may book another session in any open month with seats.
+  - A late cancel or a no-show uses the tryout credit. The booking stays on the roster as late_cancelled or no_show, the coach is paid the head, the creator cannot book another creator session on that credit, and they are not carried over.
+  - No reservation fee, late cancel fee or no-show fee is ever charged to a creator.
+- **4. The creator page.**
+  - Before the cut-off the session card shows "Cancel by {cutoff}" and the Cancel button.
+  - After the cut-off, while still booked, it shows "Cancellation closed. If you cannot come, your free class is used." and no Cancel button. Leaving a waitlist stays free at any time.
+  - After a late cancel or a no-show the status line reads "Free class used", with the Intro Offer card beneath it: creator_upsell_run shows the card after a late cancel or a no-show on a creator session as well as after attending, under all its other conditions as today.
+- **5. Separate statuses.**
+  - creator_progress_run (and so creator_status_run) returns late_cancelled for a late cancel and no_show for a no-show, instead of no_show for both. When a creator has both, no_show wins.
+  - The app's status list gains late_cancelled: staff chip "Late cancel" and "No-show", both in the late tone, both in the status filter and the CSV. Both count as "free class used", and both read "Free class used" on the creator page.
+- **6. Security.** No new client-callable function. Re-issued functions keep their grants and are re-issued byte-faithfully from the newest definition with only these changes; every flag read is coalesced; anon stays exactly sixteen, plus the insert-only resend_webhook_inbox.
+- **Said out loud.**
+  - The reminder moves from 12 to 24 hours for creators only, so it arrives before the 12-hour cut-off and leaves time to cancel. Every other class keeps its reminder as today.
+  - Reform's location has no address stored, so the address line is left out of Reform's creator emails until one is added in Settings.
+  - A late cancel frees the round seat (Decision 7) while the coach keeps the head; a no-show keeps both.
+  - The Intro Offer card opens with "Loved your class?" (134 (f)), which does not fit a creator who never came. After a late cancel or a no-show it drops that opening and reads "Our {plan} gives you {credits} classes in {days} days"; after attending it is unchanged. To confirm at Go.
+  - A campaign that gives more than one free class: a late cancel or no-show uses one, and the creator may still book with what is left; the status line still reads "Free class used" until they book again.
+  - The generic class_reminder says "tomorrow" in its wording, which is wrong whenever the class is later the same day (a 4 PM class reminded 12 hours before, at 4 AM). Not changed here.
+  - The member app and the Webflow embed: nothing here touches public_schedule or the embed, so no re-paste. No store build.
+
+**Status:** recorded 6 Dec 2026, awaiting Go. **Amends:** Decisions 134 (the creator booking), 134 (a) (the creator session emails), 134 (b) (the status line) and 134 (f) (the Intro Offer card). Deanna, 6 Dec 2026.
+
+---
+
 ## 134 (i) — A review note never blocks an invite, and TikTok counts (amendment, recorded 6 Dec 2026)
 
 A creator whose application link is not a clean Instagram profile can still be invited, and a creator may post on Instagram or TikTok.

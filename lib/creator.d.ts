@@ -36,6 +36,9 @@ export function ordinal(n: number): string;
 export const STATUS_LABEL: Record<string, string>;
 export const CREATOR_REASONS: Record<string, string>;
 export function creatorSessionState(a: { confirmed: boolean; waitingFor: number | null }): string | null;
+export const CANCEL_CLOSED: string;
+export function sessionCancel(booking: { status: string; cancel_by?: string | null } | null | undefined, nowIso: string):
+  { canCancel: boolean; closed: boolean; cancelBy: string | null } | null;
 export const ADD_CREATOR_SENTENCES: { name: string; handle: string; email: string; followers: string };
 export type AddCreatorFields = {
   name: string; instagram_handle: string | null; email: string;

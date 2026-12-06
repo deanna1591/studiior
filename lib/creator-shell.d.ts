@@ -5,6 +5,6 @@ export const CREATOR_TABS: ShellTab[];
 export function tabsFor(side: unknown): ShellTab[] | null;
 export function accountRowAllowed(side: unknown, href: string): boolean;
 export function sideSwitch(side: unknown, hasCreator: boolean): { href: string; label: string; sub: string } | null;
-export type Upsell = { plan_id: string; name: string; credits: number | null; validity_days: number | null };
+export type Upsell = { plan_id: string; name: string; credits: number | null; validity_days: number | null; missed?: boolean };
 export function upsellLine(u: Upsell | null | undefined): string | null;
 export function creatorHomeLine(c: any, timeZone: string, now?: string): string | null;

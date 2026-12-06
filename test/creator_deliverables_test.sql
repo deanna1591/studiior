@@ -166,7 +166,7 @@ select expect_text('1 booked: a waitlisted booking shows as booked', creator_sta
 update bookings set status = 'booked' where id = 'c134b000-0000-0000-0000-0000000b0001';
 select expect_text('1 booked: a live booking', creator_status_run(:A2), 'booked');
 update bookings set status = 'late_cancelled', cancelled_at = now() where id = 'c134b000-0000-0000-0000-0000000b0001';
-select expect_text('1 no_show: a late cancel shows as no_show', creator_status_run(:A2), 'no_show');
+select expect_text('1 late_cancelled: a late cancel reads apart (Decision 134 (j))', creator_status_run(:A2), 'late_cancelled');
 update bookings set status = 'no_show' where id = 'c134b000-0000-0000-0000-0000000b0001';
 select expect_text('1 no_show', creator_status_run(:A2), 'no_show');
 update bookings set status = 'attended' where id = 'c134b000-0000-0000-0000-0000000b0001';

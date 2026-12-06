@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { creatorSteps, monthName, ordinal, roundView, type Round } from "@/lib/creator";
 import { BookSession, CancelSession, Followers } from "./parts";
-import { creatorSessionState } from "@/lib/creator";
+import { CANCEL_CLOSED, creatorSessionState, sessionCancel } from "@/lib/creator";
 import { statusLine, type Progress } from "@/lib/creator-status";
 import { upsellLine, type Upsell } from "@/lib/creator-shell";
 import { InsightsSection, PostSection } from "./deliverables";
@@ -13,7 +13,7 @@ export type Campaign = {
   follower_count: number | null; posting_days: number; insights_days: number; selection_day: number;
   credits_left: number; decision: string | null; rounds: Round[]; sessions: Session[];
   booking: { id: string; occurrence_id: string; status: string; starts_at: string; ends_at: string; name: string;
-             confirmed?: boolean; waiting_for?: number | null } | null;
+             confirmed?: boolean; waiting_for?: number | null; cancel_by?: string | null } | null;
   progress: Progress | null;
 };
 export type Home = { campaigns: Campaign[]; timezone: string; time_format: string; today: string; first_name: string;
@@ -34,6 +34,11 @@ export default function CreatorView({ home, thumbs, studioId, fallbackTz, fallba
   }).format(new Date(iso)).replace(/\b(am|pm)\b/, (m) => m.toUpperCase());
 
   const upsell = upsellLine(home.upsell);
+  const nowIso = new Date().toISOString();
+  // Decision 134 (j): after a late cancel or a no-show the Intro Offer card sits
+  // under the status line; otherwise at the end, as before.
+  const missedAbove = !!upsell && !!home.upsell?.missed
+    && home.campaigns.some((c) => c.progress?.status === "late_cancelled" || c.progress?.status === "no_show");
   return (
     <>
       {home.campaigns.length === 0 ? (
@@ -45,6 +50,8 @@ export default function CreatorView({ home, thumbs, studioId, fallbackTz, fallba
       ) : home.campaigns.map((c) => {
         const view = roundView(c.rounds, home.today);
         const live = c.booking && ["booked", "pending_payment", "waitlisted"].includes(c.booking.status);
+        const cancel = sessionCancel(c.booking, nowIso);
+        const missed = c.progress?.status === "late_cancelled" || c.progress?.status === "no_show";
         const steps = creatorSteps({ booking: c.booking, posting_days: c.posting_days,
                                      insights_days: c.insights_days, selection_day: c.selection_day,
                                      progress: c.progress }, tz);
@@ -65,6 +72,8 @@ export default function CreatorView({ home, thumbs, studioId, fallbackTz, fallba
               <p className="m-body mt-1 font-semibold text-ink" data-testid="creator-status-line">{statusLine(p)}</p>
             </div>
 
+            {missed && missedAbove && home.upsell && <UpsellCard line={upsell!} planId={home.upsell.plan_id} />}
+
             {home.waiver_needed && (
               <div className="m-card p-4">
                 <p className="m-body text-ink">Please sign the studio waiver before your class.</p>
@@ -84,7 +93,14 @@ export default function CreatorView({ home, thumbs, studioId, fallbackTz, fallba
                 {/* Decision 134 (a): a creator session runs like flex. */}
                 {c.booking.status === "booked" && <SessionState confirmed={!!c.booking.confirmed} waitingFor={c.booking.waiting_for ?? null} />}
                 {c.booking.status === "attended" && <p className="m-sub mt-1 text-ink-2">You came. Thank you!</p>}
-                {live && <CancelSession bookingId={c.booking.id} />}
+                {/* Decision 134 (j): the cut-off, and no button after it. */}
+                {cancel?.cancelBy && (
+                  <p className="m-sub mt-2 text-ink-2" data-testid="creator-cancel-by">Cancel by {when(cancel.cancelBy)}</p>
+                )}
+                {cancel?.closed && (
+                  <p className="m-sub mt-2 text-ink-2" data-testid="creator-cancel-closed">{CANCEL_CLOSED}</p>
+                )}
+                {live && cancel?.canCancel && <CancelSession bookingId={c.booking.id} />}
               </section>
             )}
 
@@ -169,16 +185,20 @@ export default function CreatorView({ home, thumbs, studioId, fallbackTz, fallba
         );
       })}
       {/* Decision 134 (f) and (g): a quiet card for a creator with no real plan who came to class. */}
-      {upsell && home.upsell && (
-        <section className="m-card mt-4 p-5" data-testid="creator-upsell">
-          <p className="m-body text-ink">{upsell}</p>
-          <Link href={`/buy/${home.upsell.plan_id}`} className="m-sub mt-3 inline-block rounded-full px-4 py-2 font-semibold"
-                style={{ background: "var(--accent-solid)", color: "var(--accent-on-solid, #fff)" }}>
-            Buy
-          </Link>
-        </section>
-      )}
+      {upsell && home.upsell && !missedAbove && <UpsellCard line={upsell} planId={home.upsell.plan_id} className="mt-4" />}
     </>
+  );
+}
+
+function UpsellCard({ line, planId, className = "" }: { line: string; planId: string; className?: string }) {
+  return (
+    <section className={`m-card p-5 ${className}`} data-testid="creator-upsell">
+      <p className="m-body text-ink">{line}</p>
+      <Link href={`/buy/${planId}`} className="m-sub mt-3 inline-block rounded-full px-4 py-2 font-semibold"
+            style={{ background: "var(--accent-solid)", color: "var(--accent-on-solid, #fff)" }}>
+        Buy
+      </Link>
+    </section>
   );
 }
 

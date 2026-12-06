@@ -1,5 +1,5 @@
 export type CreatorStatus =
-  | "imported" | "invited" | "signed_in" | "booked" | "attended" | "no_show"
+  | "imported" | "invited" | "signed_in" | "booked" | "attended" | "late_cancelled" | "no_show"
   | "post_due" | "posted" | "insights_due" | "insights_in"
   | "overdue_post" | "overdue_insights"
   | "winner" | "winner_reel_due" | "winner_reel_in" | "winner_overdue" | "prize_ended"
