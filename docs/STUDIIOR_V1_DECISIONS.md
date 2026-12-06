@@ -2024,6 +2024,44 @@ Every creator account has a creator side and a member side, and moves between th
 
 ---
 
+## 134 (h) — A creator can always sign in (amendment, recorded 5 Dec 2026)
+
+A creator who signed in by link can set a password, and anyone signed out can ask for a sign-in link from the login page. Members, creators and coaches all get the link option.
+
+- **0. Today (STEP 0, read-only).**
+  - "Send my sign-in link" on /creator/{token} calls Supabase signInWithOtp (shouldCreateUser true). The link returns to the studio's own /auth/callback with next=/creator/{token}; the Magic Link template's button carries token_hash and type=magiclink, so the callback verifies it with verifyOtp and works on any device. The callback then runs claim_member_by_email and claimWaitingPlans and goes to next.
+  - Session: the store app and the web keep the same session. The shell keeps the web view's cookies between launches; the Supabase cookie lasts 400 days and the access token refreshes hourly with refresh-token rotation. The hosted session limits are dashboard settings and were not read.
+  - A signed-in person can set their own password with updateUser({ password }) on the public key; /reset (Decision 84) already does this. "Secure password change" on hosted is a dashboard setting and was not read; it is off locally.
+  - /login has email and password (signInWithPassword), then Forgot (Decision 84, /forgot, the same answer whether or not the address has an account), Create an account (carrying next), Instructor login and Gift. next is cleaned by safeNext (Decision 41). The only signInWithOtp in the app is the creator page.
+  - The Magic Link template ("Your sign-in link for your studio's booking app") carries no studio and no next of its own, so the same template serves a link asked for from /login. The hosted pasted copy was not read; the repo copy says "Tap the button to sign in to your studio's booking app. No password needed."
+  - Supabase gives every account created by link a random password, so whether a person has chosen a password cannot be read from Supabase: on hosted all 329 logins show one, the 6 creators included. Of the 6 creators with a login, 5 have a password sign-in on record and none a link sign-in.
+  - The invitation's sign-in paragraph is {account_line} (134 (g)), built inside creator_invite and template_sample_context; the platform default and Reform's override both print it.
+- **1. Set a password.**
+  - "Has a password" is the app's own password_set mark on the login (Supabase user metadata), written on sign-up, on a finished password reset, on every password sign-in and on saving the card.
+  - The creator page shows a "Set a password" card at the top only in a session opened by link (the session's sign-in method) and only while the login has no password_set mark. One field with show and hide, 8 characters minimum, Save. Save sets the password on the signed-in session (client call, no server key) and writes the mark; the card is gone for good.
+  - "Later" hides the card until the next visit.
+  - If the save fails because the session is not recent enough (Supabase "Secure password change"), the card says "Open your sign-in link again to set a password." instead of an error.
+  - A member who signs in with a password never sees it.
+- **2. A sign-in link from the login page.**
+  - /login and /instructor/login gain "Email me a sign-in link" under the password field: enter the email, one tap, and the Supabase magic link is sent for an existing login only (never creates one).
+  - The answer is always "If that email has an account, the link is on its way", whether or not the address has an account, so nothing leaks. Supabase rate-limits the sends.
+  - The link signs in and honours next (Decision 41). It works for members, creators and coaches.
+  - The callback skips the member claim when next is a coach page (/instructor and below), as it already does for /reset, so a coach with no member row lands on the coach side instead of /signup.
+- **3. The invitation.**
+  - The new-person {account_line} gains one sentence at the end: "You can set a password afterwards so you never need the link again." The existing-account line is unchanged.
+  - One migration re-issues creator_invite and template_sample_context byte-faithfully with only that sentence added, so the platform default and Reform's override both carry it with no template edit.
+- **4. Sessions.** Both the store app and the web keep today's session; the link option is for anyone signed out.
+- **5. Security.** No anon surface change: the link and the password are Supabase Auth calls, not database functions. anon stays exactly sixteen.
+- **Said out loud.**
+  - The password_set mark is in user metadata, which the signed-in person can write themselves. It only decides whether a card is shown, so writing it changes nothing else.
+  - A member who has a password but signs in by link before signing in with that password again sees the card until they save it or next sign in with the password; saving sets the password they choose.
+  - An unknown email on /login receives no email at all, and the screen says the same sentence.
+  - The member app and the Webflow embed: nothing here touches public_schedule or the embed, so no re-paste. Web pages the store app already loads: no store build.
+
+**Status:** recorded 5 Dec 2026, awaiting Go. **Amends:** Decisions 134 (invite email, the sign-in link), 134 (g) ({account_line}), 41 (the callback) and 84 (the login page). Deanna, 5 Dec 2026.
+
+---
+
 ## 131 — Recurring plans renew automatically from a saved card or Maya (recorded 4 Dec 2026)
 
 A member on a recurring plan saves a card or a Maya account once, and the plan renews itself at the end of each period. Nobody has to remember to pay, and nothing is cancelled because a charge failed.

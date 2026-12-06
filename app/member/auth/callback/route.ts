@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import type { Database } from "@/lib/database.types";
-import { safeNext, confirmDestination } from "@/lib/auth-redirect";
+import { safeNext, confirmDestination, isCoachNext } from "@/lib/auth-redirect";
 import { claimWaitingPlans } from "@/lib/guest-claim";
 import { resolveHost } from "@/lib/tenant";
 
@@ -75,6 +75,13 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   // sets no session and /reset shows "expired", so this holds for failed too.
   if (next === "/reset" || next.startsWith("/reset?")) {
     return NextResponse.redirect(new URL(next, base));
+  }
+
+  // Decision 134 (h): a sign-in link to a coach page. A coach may have no
+  // member row, so the member claim below would send them to /signup; skip it,
+  // as for /reset. A failed link returns to the coach login.
+  if (isCoachNext(next)) {
+    return NextResponse.redirect(new URL(failed ? "/instructor/login" : next, base));
   }
 
   if (failed) {

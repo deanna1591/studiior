@@ -2,6 +2,8 @@ import { memberScreen } from "@/lib/member";
 import MemberShell from "@/components/member/shell";
 import CreatorView, { type Home } from "./creator-view";
 import PushDeniedCard from "@/components/member/push-denied";
+import SetPasswordCard from "@/components/member/set-password-card";
+import { showPasswordCard } from "@/lib/password-card";
 
 export const dynamic = "force-dynamic";
 
@@ -16,6 +18,19 @@ export default async function CreatorPage() {
   const { ctx, supabase, studioName, logoUrl, preset, accent, openOffers, memberName, avatarUrl } = await memberScreen();
   const { data } = await supabase.rpc("creator_home", { p_studio_id: ctx.studioId });
   const home = (data ?? { campaigns: [] }) as unknown as Home;
+  // Decision 134 (h): the session's sign-in methods (amr) and the login's
+  // password_set mark, from the verified JWT. "Later" is checked in the card.
+  // The token's copy of the mark can be older than the login (a card saved in
+  // this session), so when the token says "show", the login itself decides:
+  // one getUser call, only for a link session without the mark.
+  const { data: auth } = await supabase.auth.getClaims();
+  let askPassword = showPasswordCard({
+    amr: auth?.claims?.amr, meta: auth?.claims?.user_metadata, later: false,
+  });
+  if (askPassword) {
+    const { data: fresh } = await supabase.auth.getUser();
+    askPassword = showPasswordCard({ amr: auth?.claims?.amr, meta: fresh.user?.user_metadata, later: false });
+  }
   // Decision 134 (b): signed links for the creator's own screenshots (storage
   // RLS lets a creator read only their own folder).
   const paths = home.campaigns.flatMap((c) => [
@@ -29,6 +44,8 @@ export default async function CreatorPage() {
     <MemberShell openOffers={openOffers} memberName={memberName} avatarUrl={avatarUrl}
                  studioName={studioName} logoUrl={logoUrl} preset={preset} accent={accent}
                  title="Creator Collab">
+      {/* Decision 134 (h): signed in by link, no password yet. */}
+      {askPassword && <SetPasswordCard />}
       {/* Decision 128 (b): the phone refused notifications (store app only). */}
       <PushDeniedCard appName={studioName} />
       <CreatorView home={home} thumbs={thumbs} studioId={ctx.studioId} fallbackTz={ctx.timeZone} fallbackFormat={ctx.timeFormat} />

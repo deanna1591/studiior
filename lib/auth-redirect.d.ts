@@ -7,3 +7,4 @@ export function confirmDestination(
   claimReason: string | null | undefined,
   next: string | null | undefined,
 ): string;
+export function isCoachNext(next: unknown): boolean;

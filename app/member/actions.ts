@@ -8,7 +8,9 @@ import { getMemberContext } from "@/lib/auth";
 import { stripeFor } from "@/lib/stripe";
 import { memberOrigin, currentMemberOrigin, currentSlug } from "@/lib/tenant";
 import { claimWaitingPlans } from "@/lib/guest-claim";
-import { buildAuthCallback } from "@/lib/auth-redirect";
+import { buildAuthCallback, safeNext } from "@/lib/auth-redirect";
+import { markPasswordSet } from "@/lib/password-mark";
+import { linkRequest } from "@/lib/password-card";
 import { requestOutcome, resetNext, validateNewPassword } from "@/lib/password-reset";
 import { fmtDeadlineShort } from "@/lib/time";
 import { cancelResult } from "@/lib/cancel-notice";
@@ -21,11 +23,13 @@ export type SignInResult = { error: string } | { ok: true } | null;
 
 export async function signIn(_prev: SignInResult, formData: FormData): Promise<SignInResult> {
   const supabase = createClient();
-  const { error } = await supabase.auth.signInWithPassword({
+  const { data: signed, error } = await supabase.auth.signInWithPassword({
     email: String(formData.get("email") ?? ""),
     password: String(formData.get("password") ?? ""),
   });
   if (error) return { error: error.message };
+  // Decision 134 (h): this login has a password; never blocks the sign-in.
+  await markPasswordSet(supabase, signed.user?.user_metadata);
   // Decision 118: signing in with a verified email claims every plan paid for
   // under it (Home then shows "Your {plan} is ready"). Never blocks the sign-in.
   const slug = currentSlug();
@@ -578,7 +582,8 @@ export async function signUp(_prev: ClaimState, fd: FormData): Promise<ClaimStat
   const { error } = await supabase.auth.signUp({
     email, password,
     options: {
-      data: { full_name: fullName },
+      // Decision 134 (h): the password_set mark, so the set-a-password card never shows.
+      data: { full_name: fullName, password_set: true },
       emailRedirectTo: origin ? buildAuthCallback(origin, next) : undefined,
     },
   });
@@ -624,7 +629,10 @@ export async function completePasswordReset(_prev: ClaimState, fd: FormData): Pr
   if ("error" in check) return check;
 
   const supabase = createClient();
-  const { error } = await supabase.auth.updateUser({ password: String(fd.get("password") ?? "") });
+  // Decision 134 (h): a finished reset writes the password_set mark too.
+  const { error } = await supabase.auth.updateUser({
+    password: String(fd.get("password") ?? ""), data: { password_set: true },
+  });
   if (error) {
     return /session|jwt|logged|auth/i.test(error.message)
       ? { error: "This reset link has expired. Request a new one." }
@@ -975,4 +983,27 @@ export async function payAtDesk(_prev: ActionResult, formData: FormData): Promis
 
   revalidateMember();
   return { ok: true, message: "You're booked in. Pay at the studio when you arrive." };
+}
+
+/**
+ * Decision 134 (h): "Email me a sign-in link" on /login and /instructor/login.
+ * Supabase sends its Magic Link email to an EXISTING login only
+ * (shouldCreateUser false); the link returns through this studio's
+ * /auth/callback to the page's own next (Decision 41). The answer is the same
+ * whether or not the address has an account, and whatever Supabase says
+ * (including its rate limit), so nothing about the address leaks.
+ */
+export async function sendSignInLink(_prev: ClaimState, fd: FormData): Promise<ClaimState> {
+  const req = linkRequest(fd.get("email"));
+  if ("error" in req) return req;
+  const coach = String(fd.get("role") ?? "") === "instructor";
+  const next = safeNext(String(fd.get("next") ?? (coach ? "/instructor" : "/")));
+  const origin = currentMemberOrigin();
+  if (!origin) return { ok: true };
+  const supabase = createClient();
+  await supabase.auth.signInWithOtp({
+    email: req.email,
+    options: { emailRedirectTo: buildAuthCallback(origin, next), shouldCreateUser: false },
+  }).catch(() => null);
+  return { ok: true };
 }

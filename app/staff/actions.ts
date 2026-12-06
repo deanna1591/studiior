@@ -68,7 +68,10 @@ export async function completePasswordReset(
   if ("error" in check) return check.error;
 
   const supabase = createClient();
-  const { error } = await supabase.auth.updateUser({ password: String(fd.get("password") ?? "") });
+  // Decision 134 (h): a finished reset writes the password_set mark too.
+  const { error } = await supabase.auth.updateUser({
+    password: String(fd.get("password") ?? ""), data: { password_set: true },
+  });
   if (error) {
     return /session|jwt|logged|auth/i.test(error.message)
       ? "This reset link has expired. Request a new one."

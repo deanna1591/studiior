@@ -3,6 +3,7 @@
 import { signIn } from "../actions";
 import { accentSolid } from "@/lib/accent-pair";
 import { useAuthAction } from "@/components/member/ui";
+import SignInLink from "@/components/member/signin-link";
 
 function Submit({ pending }: { pending: boolean }) {
   return (
@@ -63,6 +64,8 @@ export default function LoginForm({ onImage, next = "/" }: { onImage: boolean; n
         <input name="password" type="password" required autoComplete="current-password"
                className={field} />
       </label>
+      {/* Decision 134 (h): a sign-in link instead of the password. */}
+      <SignInLink next={next} role="member" tone={onImage ? "glass" : "ink"} />
 
       <Submit pending={pending} />
     </form>

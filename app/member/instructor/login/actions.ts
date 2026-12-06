@@ -1,6 +1,7 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
+import { markPasswordSet } from "@/lib/password-mark";
 
 export type SignInState = { error: string } | { ok: true } | null;
 
@@ -16,11 +17,13 @@ export async function instructorSignIn(
   _prev: SignInState, form: FormData,
 ): Promise<SignInState> {
   const supabase = createClient();
-  const { error } = await supabase.auth.signInWithPassword({
+  const { data: signed, error } = await supabase.auth.signInWithPassword({
     email: String(form.get("email") ?? "").trim(),
     password: String(form.get("password") ?? ""),
   });
   if (error) return { error: "That email and password do not match." };
+  // Decision 134 (h): this login has a password; never blocks the sign-in.
+  await markPasswordSet(supabase, signed.user?.user_metadata);
 
   const { data } = await supabase.rpc("my_instructor");
   if (!data) {

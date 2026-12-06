@@ -2,6 +2,7 @@
 
 import { PrimaryButton, useAuthAction } from "@/components/member/ui";
 import { instructorSignIn } from "./actions";
+import SignInLink from "@/components/member/signin-link";
 
 export default function LoginForm() {
   const { error, pending, onSubmit } = useAuthAction(instructorSignIn, "/instructor");
@@ -13,6 +14,8 @@ export default function LoginForm() {
       <label className="m-sub mt-4 block text-ink-2" htmlFor="password">Password</label>
       <input id="password" name="password" type="password" required autoComplete="current-password"
              className="m-tap mt-1 w-full rounded-xl border border-[color:var(--line-2)] bg-[color:var(--surface)] px-3 text-[15px] text-ink" />
+      {/* Decision 134 (h): a sign-in link instead of the password. */}
+      <div className="mt-3"><SignInLink next="/instructor" role="instructor" tone="ink" /></div>
       {error && (
         <p className="mt-3 text-[13px] leading-[19px] text-ink" role="alert"
            style={{ borderLeft: "3px solid var(--coral)", paddingLeft: 8 }}>

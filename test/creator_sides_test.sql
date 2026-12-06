@@ -199,6 +199,23 @@ select expect_true('1 both render with the line in place and no placeholder left
                    and r.text_body like '%' || (n.payload ->> 'invite_url') || '%')
      from notifications n cross join lateral render_notification(n.id) r
     where n.template_key = 'creator_invitation' and n.studio_id = :S));
+-- Decision 134 (h): the new-person line ends with the set-a-password sentence;
+-- the existing-account line does not carry it; both renders and the "Send me a
+-- test" sample carry it, the platform default and Reform's override alike.
+select expect_true('134h the new-person line ends with the set-a-password sentence',
+  (select n.payload ->> 'account_line' like '%no password needed. You can set a password afterwards so you never need the link again.'
+     from notifications n where n.template_key = 'creator_invitation' and n.member_id = t134g_mem('c134g-new@creator.example')));
+select expect_true('134h the existing-account line is unchanged',
+  (select n.payload ->> 'account_line' not like '%set a password%'
+     from notifications n where n.template_key = 'creator_invitation' and n.member_id = 'c134a000-0000-0000-0000-00000000ae01'));
+select expect_true('134h the new-person render carries the sentence in text and html',
+  (select bool_and(r.text_body like '%You can set a password afterwards so you never need the link again.%'
+                   and r.html_body like '%You can set a password afterwards so you never need the link again.%')
+     from notifications n cross join lateral render_notification(n.id) r
+    where n.template_key = 'creator_invitation' and n.studio_id = :S and n.payload ->> 'invite_url' like '%/creator/%'));
+select expect_true('134h the Send me a test sample carries the sentence',
+  (select template_sample_context(:S, 'sample@example.com', 'Mari') ->> 'account_line'
+          like '%You can set a password afterwards so you never need the link again.'));
 create temp table t134g_rs as
 select t134g_as(:OWN, format('select creator_invite(%L::uuid[], true)', array[t134g_app('c134g-existing@example.com')])) as r;
 select expect_true('1 a re-send to the existing login stays the existing-account email, audited again',
