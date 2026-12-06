@@ -395,13 +395,24 @@ update bookings set status = 'attended' where id = (select (j ->> 'booking_id'):
 select expect_text('5 another creator cannot add Bea''s Reel',
   t134c_as(:U1, format('select creator_submit_visit_reel(%L, %L)', (select id from creator_visit_reels where applicant_id = :BEA),
      'https://www.instagram.com/reel/XYZ/')) ->> 'err', 'PT403');
-select expect_text('5 the Instagram rule',
+select expect_text('5 the link rule (Decision 134 (i)): a TikTok profile is not a video',
   t134c_as(:U2, format('select creator_submit_visit_reel(%L, %L)', (select id from creator_visit_reels where applicant_id = :BEA),
      'https://tiktok.com/@bea/1')) ->> 'reason', 'creator_bad_link');
+select expect_text('5 134i the prize reel refuses with the post step''s sentence',
+  t134c_as(:U2, format('select creator_submit_visit_reel(%L, %L)', (select id from creator_visit_reels where applicant_id = :BEA),
+     'https://linktr.ee/bea')) ->> 'msg', 'That doesn''t look like an Instagram or TikTok link.');
 select expect_text('5 Bea adds her Reel: winner_reel_in',
   t134c_as(:U2, format('select creator_submit_visit_reel(%L, %L)', (select id from creator_visit_reels where applicant_id = :BEA),
      'instagram.com/reel/BEA1/')) ->> 'status', 'winner_reel_in');
 select expect_text('5 the link is normalised', (select reel_url from creator_visit_reels where applicant_id = :BEA), 'https://instagram.com/reel/BEA1/');
+select expect_text('5 134i a TikTok video link is taken for the prize reel',
+  t134c_as(:U2, format('select creator_submit_visit_reel(%L, %L)', (select id from creator_visit_reels where applicant_id = :BEA),
+     'https://www.tiktok.com/@bea.moves/video/7412345678901234567')) ->> 'status', 'winner_reel_in');
+select expect_text('5 134i stored as given', (select reel_url from creator_visit_reels where applicant_id = :BEA),
+  'https://www.tiktok.com/@bea.moves/video/7412345678901234567');
+-- Back to the Instagram link the rest of this section expects.
+select t134c_as(:U2, format('select creator_submit_visit_reel(%L, %L)', (select id from creator_visit_reels where applicant_id = :BEA),
+  'instagram.com/reel/BEA1/')) is not null as restored;
 -- A second visit, then the credits spent down so it is the last one.
 select t134c_as(:U2, format('select to_jsonb(book_class(%L::uuid, %L::uuid, ''member''))', 'c134c000-0000-0000-0000-0000000c0011', t134c_mem(:BEA)));
 update memberships set credits_remaining = 0 where id = (select prize_membership_id from creator_applicants where id = :BEA);

@@ -9,7 +9,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
-  STATUSES, STATUS_LABEL, creatorProgress, statusLine, closedLine, instagramLinkOk, INSTAGRAM_LINK,
+  STATUSES, STATUS_LABEL, creatorProgress, statusLine, closedLine, creatorLinkOk, CREATOR_LINK, CREATOR_LINK_PARTS,
   BAD_LINK, creatorCsv, CSV_HEADERS, shortDay, selectionDate,
 } from "../lib/creator-status.mjs";
 import { STATUS_LABEL as TABLE_LABEL } from "../lib/creator.mjs";
@@ -109,20 +109,38 @@ test("the status line and the closed line", () => {
   assert.ok(MIG.includes("raise exception 'Submissions for % closed on %.'"));
 });
 
-test("the Instagram link rule matches creator_link_ok", () => {
+test("the link rule matches creator_link_ok (Decision 134 (i)): Instagram reel or post, TikTok video or share link", () => {
   for (const ok of ["https://www.instagram.com/reel/Abc_1-2/", "https://instagram.com/reels/XYZ", "instagram.com/reel/Abc_1-2/?igsh=xyz",
-                    "http://www.instagram.com/p/DEF/?img_index=1", "https://www.instagram.com/p/def/", "  https://www.instagram.com/reel/a  "]) {
-    assert.equal(instagramLinkOk(ok), true, ok);
+                    "http://www.instagram.com/p/DEF/?img_index=1", "https://www.instagram.com/p/def/", "  https://www.instagram.com/reel/a  ",
+                    "https://www.tiktok.com/@kai.x_chan/video/7412345678901234567?lang=en", "tiktok.com/@one/video/1", "m.tiktok.com/@one/video/2/",
+                    "https://vt.tiktok.com/ZSp78UXcC/", "vt.tiktok.com/ZSp7DvefL", "https://www.tiktok.com/t/ZT8abc/", "tiktok.com/t/ZT8abc"]) {
+    assert.equal(creatorLinkOk(ok), true, ok);
   }
-  for (const bad of ["https://www.tiktok.com/@one/video/1", "https://instagram.com/one", "https://www.instagram.com/stories/one/123",
-                     "https://evil.com/instagram.com/reel/a", "https://instagram.com.evil.com/reel/a", "", null]) {
-    assert.equal(instagramLinkOk(bad), false, String(bad));
+  for (const bad of ["https://www.tiktok.com/@one", "https://tiktok.com/@bea/1", "https://instagram.com/one", "https://www.instagram.com/stories/one/123",
+                     "https://evil.com/instagram.com/reel/a", "https://instagram.com.evil.com/reel/a", "https://evil.com/vt.tiktok.com/x",
+                     "https://vt.tiktok.com.evil.com/x", "https://linktr.ee/one", "https://www.youtube.com/watch?v=1", "", null]) {
+    assert.equal(creatorLinkOk(bad), false, String(bad));
   }
-  // The SQL uses the very same pattern (double backslashes in the migration's string).
-  const sqlPattern = /btrim\(p_url\) ~\* '([^']+)'/.exec(MIG)[1].replace(/\\\\/g, "\\");
-  assert.equal(sqlPattern, INSTAGRAM_LINK.source.replace(/\\\//g, "/"));
-  assert.equal(BAD_LINK, "That doesn't look like an Instagram link.");
-  assert.ok(MIG.includes("'That doesn''t look like an Instagram link.'"));
+  // The SQL builds the very same pattern from the same four parts, in order.
+  const MIG_I = src("supabase/migrations/20260834080000_decision134i_review_tiktok.sql");
+  const fn = MIG_I.slice(MIG_I.indexOf("FUNCTION public.creator_link_ok"));
+  let at = fn.indexOf("~* ('^(https?://)?('");
+  assert.ok(at > 0, "the SQL pattern starts the same way");
+  CREATOR_LINK_PARTS.forEach((part, i) => {
+    const lit = `'${i === 0 ? "" : "|"}${part}'`;
+    const found = fn.indexOf(lit, at);
+    assert.ok(found > at, `part ${i} in order: ${lit}`);
+    at = found;
+  });
+  assert.ok(fn.indexOf("')/?([?#].*)?$'), false)", at) > at, "and ends the same way");
+  assert.equal(CREATOR_LINK.source.replace(/\\\//g, "/"), `^(https?://)?(${CREATOR_LINK_PARTS.join("|")})/?([?#].*)?$`);
+  assert.equal(BAD_LINK, "That doesn't look like an Instagram or TikTok link.");
+  assert.equal(MIG_I.split("'That doesn''t look like an Instagram or TikTok link.'").length - 1, 2, "submit_post and the prize reel");
+  assert.ok(!MIG_I.includes("'That doesn''t look like an Instagram link.'"));
+  for (const f of ["app/member/creator/deliverables.tsx", "app/member/creator/prize.tsx"]) {
+    const s = src(f);
+    assert.ok(s.includes("if (!creatorLinkOk(") && s.includes("text: BAD_LINK"), f);
+  }
 });
 
 test("the CSV: the agreed columns, the table as filtered, quoted where needed", () => {

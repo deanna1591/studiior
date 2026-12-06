@@ -17,6 +17,7 @@
 --  10. Paused and closed; switching back.
 --  11. The creator's own functions: claim, home, followers.
 --  12. Grants: anon is sixteen, nothing creator is anon.
+--  13. Decision 134 (i): a review note never refuses an invite; a bad email does.
 -- =============================================================================
 \set ON_ERROR_STOP on
 set client_min_messages to notice;
@@ -258,11 +259,13 @@ grant select on t134_ids to authenticated;
 
 select expect_text('3 a desk user cannot invite',
   t134_as(:DESK, format('select creator_invite(%L::uuid[], false)', (select array[bea] from t134_ids))) ->> 'err', 'PT403');
-select expect_true('3 invite five: three sent, the reel and bad-email rows skipped for review',
-  (select x ->> 'sent' = '3' and jsonb_array_length(x -> 'skipped') = 2
-          and (select count(*) from jsonb_array_elements(x -> 'skipped') s where s ->> 'reason' = 'needs review') = 2
+-- Decision 134 (i): the review note no longer refuses; the flagged reel row is
+-- invited in section 13 on its own campaign, so these counts stay as they were.
+select expect_true('3 invite four: three sent, the bad-email row skipped for its email',
+  (select x ->> 'sent' = '3' and jsonb_array_length(x -> 'skipped') = 1
+          and x -> 'skipped' -> 0 ->> 'reason' = 'no valid email'
      from (select t134_as(:OWN, format('select creator_invite(%L::uuid[], false)',
-             (select array[bea, cara, dev, flag, bad] from t134_ids))) x) y));
+             (select array[bea, cara, dev, bad] from t134_ids))) x) y));
 select expect_true('3 Cara and Dev got member rows with source creator_collab (active once the tryout is granted, Decision 15)',
   (select count(*) = 2 and bool_and(status = 'active')
      from members where studio_id = :S and source = 'creator_collab'
@@ -583,3 +586,39 @@ select expect_true('12 the internals are closed to signed-in users',
   not has_function_privilege('authenticated', 'creator_round_taken_run(uuid, date)', 'execute')
   and not has_function_privilege('authenticated', 'creator_eligible_run(uuid)', 'execute')
   and not has_function_privilege('authenticated', 'creator_campaign_validate_run(uuid, jsonb)', 'execute'));
+
+-- =============================================================================
+-- 13. Decision 134 (i): a review note never blocks an invite
+-- =============================================================================
+create temp table t134i_c as
+select (t134_as(:OWN, format('select creator_campaign_save(%L, null, %L)', :S, '{"name":"Third"}')) ->> 'id')::uuid as id;
+grant select on t134i_c to authenticated;
+select expect_true('13 three flagged rows imported to the third campaign',
+  (select x ->> 'added' = '3' and x ->> 'needs_review' = '3'
+     from (select t134_as(:OWN, format('select creator_import(%L, %L)', (select id from t134i_c), '[
+  {"name":"Tia Tok","email":"tia@creator.example","instagram_handle":null,"instagram_raw":"https://www.tiktok.com/@tiatok","sample_link":"https://vt.tiktok.com/ZSp78UXcC/","needs_review":true,"review_reason":"Not an Instagram profile link"},
+  {"name":"Rey Reel","email":"rey@creator.example","instagram_handle":"@rey","instagram_raw":"https://www.instagram.com/reel/DdsSgqeyHcT/?evlk=x","needs_review":true,"review_reason":"A reel or post link, not a profile"},
+  {"name":"Nia Bad","email":"nia-at-example","instagram_handle":"@nia","instagram_raw":"@nia","needs_review":true,"review_reason":"Invalid email"}
+]')) x) y));
+create temp table t134i_ids as
+select (select id from creator_applicants where campaign_id = (select id from t134i_c) and name = 'Tia Tok') tia,
+       (select id from creator_applicants where campaign_id = (select id from t134i_c) and name = 'Rey Reel') rey,
+       (select id from creator_applicants where campaign_id = (select id from t134i_c) and name = 'Nia Bad') nia;
+grant select on t134i_ids to authenticated;
+create temp table t134i_inv as
+select t134_as(:OWN, format('select creator_invite(%L::uuid[], false)', (select array[tia, rey, nia] from t134i_ids))) x;
+select expect_text('13 the TikTok-link row and the reel-link row are invited, the bad email is not',
+  (select x ->> 'sent' from t134i_inv), '2');
+select expect_true('13 the TikTok-link row is invited (needs review is informational)',
+  (select invited_at is not null and needs_review from creator_applicants where id = (select tia from t134i_ids)));
+select expect_true('13 the reel-link row is invited',
+  (select invited_at is not null and needs_review from creator_applicants where id = (select rey from t134i_ids)));
+select expect_true('13 the bad email is refused with its reason, as today',
+  (select jsonb_array_length(x -> 'skipped') = 1 and x -> 'skipped' -> 0 ->> 'reason' = 'no valid email'
+          and x -> 'skipped' -> 0 ->> 'name' = 'Nia Bad' from t134i_inv));
+select expect_true('13 nobody is skipped for a review note any more',
+  (select not exists (select 1 from jsonb_array_elements(x -> 'skipped') s where s ->> 'reason' = 'needs review') from t134i_inv));
+select expect_text('13 the note stays on the row until staff edit it',
+  (select review_reason from creator_applicants where id = (select tia from t134i_ids)), 'Not an Instagram profile link');
+select expect_true('13 the bad-email row is not invited',
+  (select invited_at is null from creator_applicants where id = (select nia from t134i_ids)));

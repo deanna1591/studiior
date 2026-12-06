@@ -227,10 +227,24 @@ select expect_text('2 a creator cannot submit for someone else',
 select expect_text('2 nor can a stranger',
   t134b_as(:OUT, format('select creator_submit_post(%L, %L, %L, null)', :A1,
     'https://www.instagram.com/reel/abc/', 'https://www.instagram.com/p/def/')) ->> 'err', 'PT403');
-select expect_text('2 a link that is not Instagram is refused',
+select expect_text('2 a link that is neither Instagram nor TikTok is refused (Decision 134 (i))',
   t134b_as(:U1, format('select creator_submit_post(%L, %L, %L, null)', :A1,
-    'https://www.tiktok.com/@one/video/1', 'https://www.instagram.com/p/def/')) ->> 'msg',
-  'That doesn''t look like an Instagram link.');
+    'https://www.youtube.com/watch?v=abc', 'https://www.instagram.com/p/def/')) ->> 'msg',
+  'That doesn''t look like an Instagram or TikTok link.');
+select expect_text('2 a TikTok profile is not a video and is refused',
+  t134b_as(:U1, format('select creator_submit_post(%L, %L, %L, null)', :A1,
+    'https://www.tiktok.com/@one', 'https://www.instagram.com/p/def/')) ->> 'reason', 'creator_bad_link');
+-- Decision 134 (i): the link rule, each accepted shape and each refused one.
+select expect_true('2 134i an Instagram reel link is accepted', creator_link_ok('https://www.instagram.com/reel/DdsSgqeyHcT/?evlk=x'));
+select expect_true('2 134i an Instagram post link is accepted', creator_link_ok('instagram.com/p/Abc_1/'));
+select expect_true('2 134i a TikTok video link is accepted', creator_link_ok('https://www.tiktok.com/@kai.x_chan/video/7412345678901234567?lang=en'));
+select expect_true('2 134i an m.tiktok.com video link is accepted', creator_link_ok('m.tiktok.com/@kai/video/1'));
+select expect_true('2 134i a vt.tiktok.com share link is accepted', creator_link_ok('https://vt.tiktok.com/ZSp78UXcC/'));
+select expect_true('2 134i a tiktok.com/t share link is accepted', creator_link_ok('tiktok.com/t/ZT8abc'));
+select expect_true('2 134i other links are refused',
+  not creator_link_ok('https://linktr.ee/kai') and not creator_link_ok('https://www.tiktok.com/@kai')
+  and not creator_link_ok('https://evil.com/vt.tiktok.com/x') and not creator_link_ok('https://vt.tiktok.com.evil.com/x')
+  and not creator_link_ok('https://instagram.com/kai') and not creator_link_ok(null));
 select expect_text('2 an Instagram profile link is refused (creator_bad_link)',
   t134b_as(:U1, format('select creator_submit_post(%L, %L, %L, null)', :A1,
     'https://www.instagram.com/reel/abc/', 'https://instagram.com/one')) ->> 'reason', 'creator_bad_link');
@@ -350,6 +364,11 @@ select expect_text('3 a reel-only campaign takes the reel alone',
     'https://www.instagram.com/reel/only/')) ->> 'status', 'posted');
 select expect_true('3 and stores no feed post link',
   (select post_url is null from creator_deliverables where applicant_id = :A4 and kind = 'post'));
+select expect_text('3 134i a TikTok video link is taken as the reel (an edit)',
+  t134b_as('c134b000-0000-0000-0000-0000000000e4', format('select creator_submit_post(%L, %L, null, null)', :A4,
+    'vt.tiktok.com/ZSp78UXcC/')) ->> 'status', 'posted');
+select expect_text('3 134i and stored as given, with https added as for Instagram',
+  (select reel_url from creator_deliverables where applicant_id = :A4 and kind = 'post'), 'https://vt.tiktok.com/ZSp78UXcC/');
 update creator_campaigns set deliverables = array['reel','feed_post','story'] where id = (select id from t134b_c);
 
 -- =============================================================================

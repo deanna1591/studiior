@@ -6,7 +6,7 @@ import { accentSolid } from "@/lib/accent-pair";
 import { createClient } from "@/lib/supabase/client";
 import { prepareCreatorShot } from "@/lib/browser-image";
 import {
-  BAD_LINK, DELIVERABLE_LABEL, closedLine, instagramLinkOk, shortDay, studioDay,
+  BAD_LINK, DELIVERABLE_LABEL, closedLine, creatorLinkOk, shortDay, studioDay,
   type Deliverable, type Progress,
 } from "@/lib/creator-status";
 import { submitInsights, submitPost } from "./actions";
@@ -99,7 +99,7 @@ export function PostSection(props: Common) {
     for (const [k, v] of [["reel", reel], ["feed_post", feed]] as const) {
       if (!list.includes(k)) continue;
       if (!v.trim()) return setMsg({ ok: false, text: "Add every link before you submit." });
-      if (!instagramLinkOk(v)) return setMsg({ ok: false, text: BAD_LINK });
+      if (!creatorLinkOk(v)) return setMsg({ ok: false, text: BAD_LINK });
     }
     if (list.includes("story") && !file && !story) {
       return setMsg({ ok: false, text: "Add a screenshot of your story before you submit." });

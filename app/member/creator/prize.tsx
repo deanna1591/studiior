@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { accentSolid } from "@/lib/accent-pair";
-import { BAD_LINK, instagramLinkOk, shortDay, type Progress, type Visit } from "@/lib/creator-status";
+import { BAD_LINK, creatorLinkOk, shortDay, type Progress, type Visit } from "@/lib/creator-status";
 import { submitVisitReel } from "./actions";
 
 const fieldClass = "m-tap w-full rounded-lg border border-line-2 bg-surface px-3 text-[15px] text-ink";
@@ -68,7 +68,7 @@ function VisitRow({ v, ended }: { v: Visit; ended: boolean }) {
     e.preventDefault();
     setMsg(null);
     if (!url.trim()) return setMsg({ ok: false, text: "Add your Reel link." });
-    if (!instagramLinkOk(url)) return setMsg({ ok: false, text: BAD_LINK });
+    if (!creatorLinkOk(url)) return setMsg({ ok: false, text: BAD_LINK });
     setBusy(true);
     const res = await submitVisitReel(v.id, url.trim());
     setBusy(false);

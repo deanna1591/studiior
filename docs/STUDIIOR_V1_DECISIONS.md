@@ -2094,6 +2094,34 @@ A creator who signed in by link can set a password, and anyone signed out can as
 
 ---
 
+## 134 (i) — A review note never blocks an invite, and TikTok counts (amendment, recorded 6 Dec 2026)
+
+A creator whose application link is not a clean Instagram profile can still be invited, and a creator may post on Instagram or TikTok.
+
+- **0. Today (STEP 0, read-only).**
+  - Reform's campaign has three rows with a review note, all from the CSV import, none invited: Francesca Tanaka (Instagram cell a tiktok.com profile, no handle stored, "Not an Instagram profile link"), Erica Joy Lagason (instagram.com/@itsmeecayieee, handle stored later, "Not an Instagram profile link") and Christine Kyle Marcos (an instagram.com reel link, "A reel or post link, not a profile"). Each has a valid email, is not a coach and passes creator_eligible_run; the campaign is open.
+  - The note comes from the importer's handle check (normaliseHandle in lib/creator.mjs). creator_invite (newest definition, migration 394) skips any row with needs_review set, reason "needs review", before it reads the email. The Invite button itself is never disabled; the row shows the note in red.
+  - The post step's link check is creator_link_ok in the database (used by creator_submit_post and creator_submit_visit_reel) and instagramLinkOk in lib/creator-status.mjs (used by the post step and the prize reel). Both accept only an instagram.com /reel/, /reels/ or /p/ link, with or without www or https. The sentence is "That doesn't look like an Instagram link."
+- **1. A review note is informational.**
+  - creator_invite and the Invite button no longer refuse a row for its review note. Of creator_invite's refusals only "needs review" goes; the others stay exactly as today: another studio, campaign not open, no valid email (sentence as today), a coach's email, not eligible, already invited, and not invited yet on a re-send.
+  - The applicant row shows the Instagram cell as given (instagram_raw) with a chip instead of the red note: "TikTok" when its host is tiktok.com or a subdomain of it, "Link" for any other link that is not a clean instagram.com profile (a reel or post link, a bio-link page, an instagram.com address the handle check could not read). A row with a clean handle shows no chip.
+  - The review note text stays visible in the row, in ordinary text, until staff edit it. The needs_review flag and the Review filter are unchanged.
+- **2. Instagram or TikTok on the post step and the prize reel.**
+  - Each deliverable link on the post step and the prize-winner's reel accept the same links: an instagram.com reel or post link (/reel/, /reels/ or /p/, with or without www or https, as today) or a tiktok.com video link: tiktok.com/@user/video/{id} (with or without www or m), or a share link vt.tiktok.com/{code} or tiktok.com/t/{code}.
+  - One rule in two places that match: creator_link_ok in the database and the app's validator in lib/creator-status.mjs.
+  - Refusal sentence, everywhere the old one was used: "That doesn't look like an Instagram or TikTok link."
+  - Story screenshots are unchanged.
+- **3. Nothing else changes.** The CSV importer and Add a creator keep the same checks and still set the review note for a link that is not an Instagram profile. Deliverables, insights, scoring, winners and the prize are unchanged.
+- **4. Security.** No new function is reachable by a client role. The re-issued functions keep their grants; anon stays exactly sixteen, plus the insert-only resend_webhook_inbox.
+- **Said out loud.**
+  - A creator with no Instagram handle (Francesca) is invited with her TikTok link shown as given; the invitation and the creator page do not need a handle.
+  - Share links such as vt.tiktok.com are accepted by their shape alone; the studio sees the link as the creator gave it.
+  - The member app and the Webflow embed: nothing here touches public_schedule or the embed, so no re-paste. Web pages the store app already loads: no store build.
+
+**Status:** recorded 6 Dec 2026, awaiting Go. **Amends:** Decisions 134 (the invite and the import's review note), 134 (b) (the post link) and 134 (c) (the prize reel link). Deanna, 6 Dec 2026.
+
+---
+
 ## 131 — Recurring plans renew automatically from a saved card or Maya (recorded 4 Dec 2026)
 
 A member on a recurring plan saves a card or a Maya account once, and the plan renews itself at the end of each period. Nobody has to remember to pay, and nothing is cancelled because a charge failed.

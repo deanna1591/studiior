@@ -15,6 +15,7 @@ export const IGNORED_HEADERS: string[];
 export function autoMap(headers: string[]): Record<string, number>;
 export function normaliseHandle(raw: string | null | undefined): { handle: string | null; flag: string | null };
 export function isValidEmail(e: string | null | undefined): boolean;
+export function linkChip(raw: string | null | undefined): "TikTok" | "Link" | null;
 export function buildImport(table: string[][], mapping: Record<string, number>): ImportReport;
 export function monthName(ymd: string): string;
 export function dayMonth(ymd: string): string;

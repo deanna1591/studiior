@@ -185,3 +185,35 @@ test("134 (a): the popup line names the campaign and its minimum, and tier cards
   const form = read("app/staff/creators/[id]/settings-form.tsx");
   assert.match(form, /"creator_min_bookings", "Creator session minimum", "A creator session runs when this many creators have booked by the flex cut-off\."/);
 });
+
+// Decision 134 (i): a review note never blocks an invite; the row shows a chip.
+test("134i: the link chip beside the Instagram cell as given", async () => {
+  const { linkChip } = await import("../lib/creator.mjs");
+  assert.equal(linkChip("https://www.tiktok.com/@kaixchan"), "TikTok");
+  assert.equal(linkChip("vt.tiktok.com/ZSp78UXcC/"), "TikTok");
+  assert.equal(linkChip("https://m.tiktok.com/@a"), "TikTok");
+  assert.equal(linkChip("https://www.instagram.com/reel/DdsSgqeyHcT/?evlk=x"), "Link", "a reel link");
+  assert.equal(linkChip("https://www.instagram.com/@itsmeecayieee"), "Link", "an instagram.com address the handle check cannot read");
+  assert.equal(linkChip("https://linktr.ee/kai"), "Link", "a bio-link page");
+  assert.equal(linkChip("https://tiktok.com.evil.com/x"), "Link", "not tiktok.com");
+  for (const none of ["@good_handle", "good_handle", "https://instagram.com/good_handle", "https://www.instagram.com/bea.moves/?igsh=x", "", null, "bad handle!"]) {
+    assert.equal(linkChip(none), null, String(none));
+  }
+});
+
+test("134i: the wiring", () => {
+  const rd = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
+  const mig = rd("supabase/migrations/20260834080000_decision134i_review_tiktok.sql");
+  const inv = mig.slice(mig.indexOf("FUNCTION public.creator_invite"), mig.indexOf("FUNCTION public.creator_link_ok"));
+  assert.ok(!inv.includes("'needs review'"), "the review note no longer refuses");
+  for (const kept of ["'another studio'", "'campaign not open'", "'no valid email'", "'Coaches cannot join the creator programme on their coach account.'",
+                      "'not eligible'", "'not invited yet'", "'already invited'"]) assert.ok(inv.includes(kept), kept);
+  const table = rd("app/staff/creators/[id]/applicant-table.tsx");
+  assert.ok(table.includes("<InstagramCell handle={r.instagram_handle} raw={r.instagram_raw} />"), "the chip cell");
+  assert.ok(table.includes('data-testid="link-chip"') && table.includes("const chip = linkChip(raw);"));
+  assert.ok(!table.includes('text-coral">{r.review_reason'), "the note is no longer red");
+  assert.ok(table.includes('data-testid="review-note">{r.needs_review ? (r.review_reason ?? "Review") : ""}'), "the note stays, plain");
+  // The importer and Add a creator keep their checks.
+  const lib = rd("lib/creator.mjs");
+  assert.ok(lib.includes('return { handle: null, flag: "Not an Instagram profile link" }') && lib.includes("errors.instagram_handle = ADD_CREATOR_SENTENCES.handle"));
+});

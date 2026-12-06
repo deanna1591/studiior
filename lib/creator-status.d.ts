@@ -53,8 +53,9 @@ export function nextReelDue(visits: { reel_url: string | null; due_on: string }[
 export function runningLine(p: Partial<Progress> | null | undefined): string | null;
 export function statusLine(p: Partial<Progress> | null | undefined): string;
 export function closedLine(p: Partial<Progress> | null | undefined): string | null;
-export const INSTAGRAM_LINK: RegExp;
-export function instagramLinkOk(url: string | null | undefined): boolean;
+export const CREATOR_LINK_PARTS: string[];
+export const CREATOR_LINK: RegExp;
+export function creatorLinkOk(url: string | null | undefined): boolean;
 export const BAD_LINK: string;
 export const DELIVERABLE_LABEL: Record<string, string>;
 export const CSV_HEADERS: string[];

@@ -3,7 +3,7 @@
 import { Fragment, useMemo, useState } from "react";
 import { useFormState } from "react-dom";
 import { buttonQuietClass, inputClass } from "@/components/ui";
-import { dayMonth, monthName } from "@/lib/creator";
+import { dayMonth, linkChip, monthName } from "@/lib/creator";
 import { STATUSES, STATUS_LABEL, STATUS_TONE, creatorCsv, type Deliverable } from "@/lib/creator-status";
 import { bulkAction, requestFix, updateApplicant } from "../actions";
 
@@ -163,7 +163,7 @@ export default function ApplicantTable({ campaignId, rows, timeZone, thumbs = {}
                     </button>
                     <span className="block text-[11.5px] text-ink-3">{r.email ?? "no email"}</span>
                   </td>
-                  <td className="py-2 pr-3">{r.instagram_handle ?? <span className="text-ink-3">{r.instagram_raw ?? "none"}</span>}</td>
+                  <td className="py-2 pr-3"><InstagramCell handle={r.instagram_handle} raw={r.instagram_raw} /></td>
                   <td className="num py-2 pr-3">{r.follower_count?.toLocaleString("en-US") ?? "–"}</td>
                   <td className="py-2 pr-3">
                     <StatusChip status={r.status} />
@@ -176,7 +176,8 @@ export default function ApplicantTable({ campaignId, rows, timeZone, thumbs = {}
                   <td className="py-2 pr-3">{r.posting_due ? dayMonth(r.posting_due) : "–"}</td>
                   <td className="py-2 pr-3 text-ink-2">{deliverablesText(r) ?? <span className="text-ink-3">None yet</span>}</td>
                   <td className="py-2 pr-3 text-ink-3">None yet</td>
-                  <td className="py-2 pr-3">{r.needs_review ? <span className="font-medium text-coral">{r.review_reason ?? "Review"}</span> : ""}</td>
+                  {/* Decision 134 (i): the note is informational, ordinary text, never a blocker. */}
+                  <td className="py-2 pr-3 text-[12px] text-ink-2" data-testid="review-note">{r.needs_review ? (r.review_reason ?? "Review") : ""}</td>
                   <td className="py-2 pr-3 text-ink-2">{r.applied_at ? new Intl.DateTimeFormat("en-GB", { timeZone, day: "numeric", month: "short" }).format(new Date(r.applied_at)) : "–"}</td>
                 </tr>
                 {open === r.id && (
@@ -193,6 +194,25 @@ export default function ApplicantTable({ campaignId, rows, timeZone, thumbs = {}
         </table>
       </div>
     </div>
+  );
+}
+
+/**
+ * Decision 134 (i): a TikTok or other link is shown as given with a chip
+ * (TikTok / Link); a clean handle shows as before.
+ */
+function InstagramCell({ handle, raw }: { handle: string | null; raw: string | null }) {
+  const chip = linkChip(raw);
+  if (!chip) return handle ? <>{handle}</> : <span className="text-ink-3">{raw ?? "none"}</span>;
+  return (
+    <span className="block max-w-[220px]">
+      <span className="break-all text-[12.5px] text-ink">{raw}</span>
+      <span data-testid="link-chip"
+            className="ml-1.5 inline-block rounded-full border border-line-2 px-2 py-[1px] align-middle text-[11px] font-semibold text-ink-2">
+        {chip}
+      </span>
+      {handle && <span className="block text-[11.5px] text-ink-3">{handle}</span>}
+    </span>
   );
 }
 
