@@ -2140,6 +2140,20 @@ A creator is told, before the session and in every booking email, when they can 
 
 ---
 
+## 134 (j) — Note: What's next after a missed session (recorded 6 Dec 2026)
+
+After a late cancel or a no-show, What's next on the creator page shows only the session step, reading "Free class used", and the Intro Offer card.
+
+- **Today.** creatorSteps (lib/creator.mjs) still lists come to class, post, insights and winners after a missed session, with their "within 7 days" lines, so the page reads as if the creator still has work to do.
+- **The change.** When the booking is late_cancelled or no_show, creatorSteps returns only the book step ("Free class used"). The attend, post, insights and winners steps are hidden. The Intro Offer card (134 (j) part 4) sits in What's next under that step, and not also under the status line, so it shows once. With no Intro Offer to show (creator_upsell_run returns nothing), What's next is the one step.
+- **A campaign with more than one free class.** Once the creator books again the booking is live and every step returns as today.
+- **Tests.** Node: creatorSteps for late_cancelled and no_show returns the one step; attended and live bookings keep every step. A screenshot of the missed state at 375 px.
+- **Said out loud.** The brief named the post and insights steps; this also hides come to class and winners, since "only" leaves nothing else. App only, no SQL, no store build, no embed re-paste.
+
+**Status:** recorded 6 Dec 2026, Go given 6 Dec 2026. **Amends:** Decision 134 (j) (part 4 and the 134 (b) What's next). Deanna, 6 Dec 2026.
+
+---
+
 ## 134 (i) — A review note never blocks an invite, and TikTok counts (amendment, recorded 6 Dec 2026)
 
 A creator whose application link is not a clean Instagram profile can still be invited, and a creator may post on Instagram or TikTok.
@@ -2788,6 +2802,47 @@ Inside the store app, the first screen after sign-in asks to turn on notificatio
   - No store build, no migration and no embed re-paste.
 
 **Status:** recorded 5 Dec 2026, Go given 5 Dec 2026, built in Step 38 (commit efc03c2). App only, no migration, no store build. The iOS Open Settings button is unverified until Deanna tries it on her iPhone; the Android settings button waits for the 1.2.0 native build. **Amends:** Decisions 128 (part 3) and 128 (a) (part 1). **Reuses:** Decision 127 (a) (the shell check), Decision 94 (the phone sheet). Deanna, 5 Dec 2026.
+
+---
+
+## 128 (c) — A cancelled booking's push is skipped (amendment, recorded 6 Dec 2026)
+
+When a booking is cancelled, late cancelled, removed by staff, rebooked or its class is cancelled, any push for it that has not gone out is skipped, the same way its email reminder is already cleared. A member never gets a push about a class they are no longer in.
+
+- **0. Today (STEP 0, read-only).**
+  - A push row is written beside its email by push_enqueue_run, with the email's dedupe key plus ":push" and notification_id pointing at the email row. dispatch_push claims only rows that are scheduled and due; reconcile_push_sends writes deliveries only for rows dispatch claimed. A skipped row is never claimed, so it is never sent.
+  - When a booking goes to cancelled or late_cancelled, tg_cancel_booking_notifications cancels its scheduled booking_confirmed and class_reminder emails. For push it skips only the creator reminder (134 (j)), with reason "booking cancelled". Every other push for the booking stays scheduled and goes out.
+  - Every cancel path ends in that one status change: the member's cancel and late cancel (cancel_booking), staff removal (staff_remove_booking calls cancel_booking), a cancelled class (cancel_occurrence calls cancel_booking for each live booking), and the sweeps, plan changes, merges and deletions that set a booking cancelled.
+  - Rebook is the exception. rebook_run and move_booking_here move the booking to the other class in place, with its status unchanged, so no booking trigger runs and nothing is cleared or queued.
+  - Push rows keyed to a booking on hosted carry these keys: booking_confirmed (booking_confirmed, flex_booking_pending, creator_session_pending), free_booking_confirmed and free_confirmed (free_booking_confirmed), and class_reminder (class_reminder, creator_session_reminder).
+  - Hosted push_outbox, 6 Dec: one unsent row in all. It is the class_reminder push 9df8d733, due 22 Dec at 9:00 PM Manila, for booking 3e10bb69 on the REFORMER FLOW creator session of 23 Dec at 9:00 AM. The booking was cancelled on 6 Dec at 8:06 AM, before migration 397, and its email reminder is already cancelled. Every other row is done.
+  - Found on hosted: after a rebook the email reminder still follows the old class. Of the 15 rebooks so far, 12 reminders went out at the old class's time and 3 were later cancelled; none was queued for the new class. Example: a booking moved from Saturday 21 November 8:00 PM to Monday 23 November 11:00 AM got its reminder at 8:00 AM on Saturday 21 November.
+- **1. The rule.**
+  - Whenever a booking leaves booked, waitlisted or pending_payment for cancelled or late_cancelled, by any path, every push_outbox row keyed to it that is still scheduled is marked skipped, skip_reason booking_cancelled, done_at now.
+  - Keyed to the booking means its dedupe key carries the booking id (the keys in part 0), or its notification_id is an email the same trigger cancels.
+  - The notices that say a class is off are never skipped by this rule: class_cancelled, flex_booking_not_confirmed, creator_session_not_running and join_released. A member whose class is cancelled still gets that push.
+  - The 134 (j) creator reminder clause folds into this rule, and its reason becomes booking_cancelled.
+- **2. One trigger, not every path.** tg_cancel_booking_notifications is re-issued byte-faithfully with the wider push clause. Because every cancel path in part 0 ends in the status change, no cancel path is re-issued for this. A future cancel path is covered the day it is written.
+- **3. Rebook.**
+  - When a booking moves to another class (rebook_run or move_booking_here), the old class's unsent reminder push is skipped, reason booking_cancelled. The trigger also fires on a change of class, not only of status.
+  - Confirmed at Go: the old class's email reminder is cancelled the same way, and a fresh reminder, email and push, is queued for the new class at the studio's reminder offset (12 hours at Reform; 24 hours for a creator session, as 134 (j)). Today the reminder follows the old class (part 0).
+  - The rebook confirmation (booking_rebooked) is untouched.
+- **4. Never sent.** dispatch_push claims only scheduled rows, so a skipped row is never posted and reconcile_push_sends writes no delivery for it. A push already claimed by dispatch (in flight, under a minute) cannot be called back.
+- **5. Tests.** A new SQL suite, with a member and a device token for each case:
+  - Each path: the member's cancel, a late cancel, staff removal, a cancelled class, rebook_run and move_booking_here. After it, the booking's confirmation and reminder pushes are skipped with booking_cancelled, its email reminder is cancelled, and for rebook a new reminder, email and push, is queued for the new class at the reminder offset.
+  - A cancelled class keeps its class_cancelled push scheduled.
+  - A booking that stays live, is attended or is a no-show keeps its pushes.
+  - Another member's pushes in the same class are untouched.
+  - dispatch_push posts none of the skipped rows and reconcile_push_sends writes no delivery for them.
+- **6. The hosted clean-up.** After deploy, one authorised one-off hosted write, run only on Deanna's dated authorisation line for a one-off hosted write. The list is taken again, read-only, just before it. Every unsent push_outbox row whose booking is cancelled or late_cancelled is marked skipped, booking_cancelled. As of 6 Dec that is the one row in part 0. One audit row records it. No email row changes; the one for 3e10bb69 is already cancelled.
+- **7. Security.** No new client-callable function. The re-issued trigger function keeps its grants; every flag read is coalesced; anon stays exactly sixteen, plus the insert-only resend_webhook_inbox.
+- **Said out loud.**
+  - Part 3's email half goes past the first brief, which named the push only. Deanna confirmed it at Go.
+  - A rebooked booking is not cancelled, but its old reminder push is skipped with reason booking_cancelled, as the brief names it, rather than a reason of its own.
+  - Hosted has one stray row, not a backlog; the trigger has been clearing creator reminders since 134 (j).
+  - No app change, no store build, no embed re-paste.
+
+**Status:** recorded 6 Dec 2026, Go given 6 Dec 2026 with the rebook email fix included. **Amends:** Decisions 128 (part 4) and 134 (j) (the creator reminder push). **Reuses:** Decision 92 (rebook from the roster). Deanna, 6 Dec 2026.
 
 ---
 

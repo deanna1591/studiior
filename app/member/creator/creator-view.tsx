@@ -35,8 +35,8 @@ export default function CreatorView({ home, thumbs, studioId, fallbackTz, fallba
 
   const upsell = upsellLine(home.upsell);
   const nowIso = new Date().toISOString();
-  // Decision 134 (j): after a late cancel or a no-show the Intro Offer card sits
-  // under the status line; otherwise at the end, as before.
+  // Decision 134 (j) note: after a late cancel or a no-show the Intro Offer card
+  // sits in What's next, under "Free class used"; otherwise at the end, as before.
   const missedAbove = !!upsell && !!home.upsell?.missed
     && home.campaigns.some((c) => c.progress?.status === "late_cancelled" || c.progress?.status === "no_show");
   return (
@@ -71,8 +71,6 @@ export default function CreatorView({ home, thumbs, studioId, fallbackTz, fallba
               {/* Decision 134 (b): where they are, in one line. */}
               <p className="m-body mt-1 font-semibold text-ink" data-testid="creator-status-line">{statusLine(p)}</p>
             </div>
-
-            {missed && missedAbove && home.upsell && <UpsellCard line={upsell!} planId={home.upsell.plan_id} />}
 
             {home.waiver_needed && (
               <div className="m-card p-4">
@@ -129,6 +127,7 @@ export default function CreatorView({ home, thumbs, studioId, fallbackTz, fallba
                   </li>
                 ))}
               </ol>
+              {missed && missedAbove && home.upsell && <UpsellCard line={upsell!} planId={home.upsell.plan_id} inset />}
               <p className="m-micro mt-2 text-ink-3">Times are {tz.replace("_", " ")} time.</p>
             </section>}
 
@@ -190,9 +189,9 @@ export default function CreatorView({ home, thumbs, studioId, fallbackTz, fallba
   );
 }
 
-function UpsellCard({ line, planId, className = "" }: { line: string; planId: string; className?: string }) {
+function UpsellCard({ line, planId, className = "", inset = false }: { line: string; planId: string; className?: string; inset?: boolean }) {
   return (
-    <section className={`m-card p-5 ${className}`} data-testid="creator-upsell">
+    <section className={inset ? "mt-3 border-t border-line-2 pt-3" : `m-card p-5 ${className}`} data-testid="creator-upsell">
       <p className="m-body text-ink">{line}</p>
       <Link href={`/buy/${planId}`} className="m-sub mt-3 inline-block rounded-full px-4 py-2 font-semibold"
             style={{ background: "var(--accent-solid)", color: "var(--accent-on-solid, #fff)" }}>

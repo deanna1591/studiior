@@ -77,7 +77,8 @@ test("the wiring", () => {
   assert.ok(view.includes("{live && cancel?.canCancel && <CancelSession bookingId={c.booking.id} />}"), "no button after the cut-off");
   assert.ok(view.includes('data-testid="creator-cancel-by">Cancel by {when(cancel.cancelBy)}'));
   assert.ok(view.includes('data-testid="creator-cancel-closed">{CANCEL_CLOSED}'));
-  assert.ok(view.includes("{missed && missedAbove && home.upsell && <UpsellCard"), "the card under the status line");
+  assert.ok(view.includes("{missed && missedAbove && home.upsell && <UpsellCard line={upsell!} planId={home.upsell.plan_id} inset />}"), "the card in What's next");
+  assert.equal(view.split("<UpsellCard ").length - 1, 2, "one card when missed, one otherwise, never both");
   const tpl = read("lib/templates.mjs");
   assert.ok(tpl.includes('key: "creator_session_reminder"') && tpl.includes('key: "creator_session_confirmed"'));
   const mig = read("supabase/migrations/20260834090000_decision134j_creator_reminders.sql");
@@ -92,4 +93,30 @@ test("the step line agrees", async () => {
   const { creatorSteps } = await import("../lib/creator.mjs");
   const steps = creatorSteps({ booking: { status: "late_cancelled", starts_at: "2026-12-08T02:00:00Z" }, posting_days: 7, insights_days: 7, selection_day: 5, progress: null }, "Asia/Manila");
   assert.equal(steps[0].when, "Free class used");
+});
+
+test("134 (j) note: after a missed session What's next is the one step", async () => {
+  const { creatorSteps } = await import("../lib/creator.mjs");
+  const base = { posting_days: 7, insights_days: 7, selection_day: 5, progress: null };
+  for (const status of ["late_cancelled", "no_show"]) {
+    const steps = creatorSteps({ ...base, booking: { status, starts_at: "2026-12-08T02:00:00Z" } }, "Asia/Manila");
+    assert.deepEqual(steps.map((s) => s.key), ["book"], status);
+    assert.equal(steps[0].when, "Free class used");
+  }
+  for (const status of ["booked", "attended", "waitlisted"]) {
+    const steps = creatorSteps({ ...base, booking: { status, starts_at: "2026-12-08T02:00:00Z" } }, "Asia/Manila");
+    assert.deepEqual(steps.map((s) => s.key), ["book", "attend", "post", "insights", "winners"], status);
+  }
+  assert.equal(creatorSteps({ ...base, booking: null }, "Asia/Manila").length, 5, "no booking yet keeps every step");
+});
+
+test("128 (c): one trigger, every path, and the rebook reminder", () => {
+  const mig = read("supabase/migrations/20260834100000_decision128c_push_skip_rebook.sql");
+  assert.ok(mig.includes("after update of status, occurrence_id on public.bookings"), "fires on a rebook too");
+  assert.ok(mig.includes("set status = 'skipped', skip_reason = 'booking_cancelled', done_at = now()"));
+  assert.ok(mig.includes("split_part(dedupe_key, ':', 2) = new.id::text"), "every push keyed to the booking");
+  assert.ok(mig.includes("template_key not in ('class_cancelled', 'flex_booking_not_confirmed',"), "the class-is-off notices still go");
+  assert.ok(mig.includes("n := n + queue_booking_reminder_run(b.id);"), "a new booking's reminder is the same helper");
+  assert.ok(mig.includes("perform queue_booking_reminder_run(new.id);"), "a rebook queues the new reminder");
+  assert.ok(!mig.includes("'booking cancelled'"), "one reason, booking_cancelled");
 });

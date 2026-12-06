@@ -260,7 +260,7 @@ select expect_text('4 the reminder is cancelled',
   (select status::text from notifications where dedupe_key = 'class_reminder:' || t134j_bk(:U3, :C)), 'cancelled');
 select expect_text('4 and its push is skipped',
   (select status || '/' || skip_reason from push_outbox where dedupe_key = 'class_reminder:' || t134j_bk(:U3, :C) || ':push'),
-  'skipped/booking cancelled');
+  'skipped/booking_cancelled');
 select expect_text('4 her status is back to signed in',
   creator_status_run((select id from creator_applicants where member_id = t134j_mem(:U3))), 'signed_in');
 select expect_text('4 she books B', t134j_book(:U3, :B) ->> 'status', 'booked');
