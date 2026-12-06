@@ -9,6 +9,7 @@ import ImportCard from "./import-card";
 import AddCreator from "./add-creator";
 import ApplicantTable, { type ApplicantRow } from "./applicant-table";
 import SettingsForm, { type Campaign } from "./settings-form";
+import ToastHost from "@/components/staff/toast-host";
 
 export const dynamic = "force-dynamic";
 
@@ -141,6 +142,7 @@ export default async function CreatorCampaign({ params, searchParams }: {
       <SettingsForm campaign={c}
         staff={(staff ?? []).map((s) => ({ user_id: s.user_id as string, email: s.email, role: s.role }))}
         promos={(promos ?? []).map((p) => ({ id: p.id, code: p.code, status: p.status }))} />
+      <ToastHost />
     </AppShell>
   );
 }

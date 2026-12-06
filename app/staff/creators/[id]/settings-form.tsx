@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
-import { useFormState } from "react-dom";
-import { buttonClass, inputClass } from "@/components/ui";
+import { useEffect, useState } from "react";
+import { useFormState, useFormStatus } from "react-dom";
+import { Notice, buttonClass, inputClass } from "@/components/ui";
 import { saveSettings } from "../actions";
 
 export type Campaign = {
@@ -27,6 +27,11 @@ const NUMS: [keyof Campaign, string, string][] = [
   ["prize_validity_days", "Prize pack: valid for (days)", ""],
 ];
 
+function Save() {
+  const { pending } = useFormStatus();
+  return <button type="submit" className={buttonClass} disabled={pending}>{pending ? "Saving…" : "Save settings"}</button>;
+}
+
 /** Decision 134: the campaign's settings. The database validates every value. */
 export default function SettingsForm({ campaign: c, staff, promos }: {
   campaign: Campaign;
@@ -36,6 +41,12 @@ export default function SettingsForm({ campaign: c, staff, promos }: {
   const [res, action] = useFormState(saveSettings, null);
   const [rubric, setRubric] = useState(c.rubric);
   const total = rubric.reduce((s, r) => s + (Number(r.weight) || 0), 0);
+  // Every save is confirmed, a repeat save included: the page toast (ToastHost
+  // on the campaign page) fires on each success; the inline Notice by the
+  // button carries the result, an error in coral and kept until the next save.
+  useEffect(() => {
+    if (res?.ok) window.dispatchEvent(new CustomEvent("studiior:toast", { detail: res.message }));
+  }, [res]);
   return (
     <form action={action} className="space-y-4 rounded border border-line bg-surface px-4 py-4">
       <input type="hidden" name="campaign_id" value={c.id} />
@@ -92,10 +103,10 @@ export default function SettingsForm({ campaign: c, staff, promos }: {
         </select>
         <span className="block text-[11px] font-normal text-ink-3">Sent with the not-selected email in Build C.</span>
       </label>
-      <div className="flex items-center gap-3">
-        <button type="submit" className={buttonClass}>Save settings</button>
-        {res && <span className={`text-[12.5px] ${res.ok ? "text-ink-2" : "text-coral"}`}>{res.message}</span>}
-      </div>
+      {res && <div role={res.ok ? "status" : "alert"} data-testid="creator-settings-result">
+        <Notice kind={res.ok ? "ok" : "error"}>{res.message}</Notice>
+      </div>}
+      <Save />
     </form>
   );
 }
