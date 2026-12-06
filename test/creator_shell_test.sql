@@ -291,8 +291,9 @@ select expect_text('4 outside the window: refused',
 update studio_settings set require_waiver = true where studio_id = :S;
 insert into waiver_versions (studio_id, format, body, content_hash) values
   (:S, 'text', 'Creator Shell Studio waiver.', encode(digest('Creator Shell Studio waiver.','sha256'),'hex'));
+-- Decision 35 (d): the waiver refusal is returned as a reason, not raised.
 select expect_text('4 without the waiver: refused as for any member',
-  t134f_as(:U2, format('select self_check_in(%L, null, null, null)', (select b_now2 from t134f_b))) ->> 'err', 'PT422');
+  t134f_as(:U2, format('select self_check_in(%L, null, null, null)', (select b_now2 from t134f_b))) ->> 'reason', 'waiver');
 update studio_settings set require_waiver = false where studio_id = :S;
 
 -- =============================================================================

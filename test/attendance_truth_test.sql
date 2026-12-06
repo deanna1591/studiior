@@ -145,4 +145,52 @@ select expect_eq('B_bf is now attended',
   (select status::text from bookings where id='a75fa75f-0000-0000-0000-0000000b00bf'), 'attended');
 select expect_eq('backfill run again flips nothing', bf()::text, '0');
 
+-- --- Decision 35 (d): desk, coach and QR refusals leave one audit row ---------
+-- A cancelled booking on OF_live (not booked), as the owner on each path.
+insert into bookings (id, studio_id, occurrence_id, member_id, status, source, payment_source, booked_at, cancelled_at) values
+  ('a75fa75f-0000-0000-0000-0000000b35d1','a75fa75f-0000-0000-0000-000000000001','a75fa75f-0000-0000-0000-0000000f001e',
+   'a75fa75f-0000-0000-0000-0000000d0002','cancelled','member','drop_in', now()-interval '1 h', now()-interval '30 min');
+select expect_eq('35d desk: not booked comes back as a reason',
+  rci('a75fa75f-0000-0000-0000-00000000000f','a75fa75f-0000-0000-0000-0000000b35d1','staff'), 'not_booked');
+select expect_eq('35d coach: not booked comes back as a reason',
+  rci('a75fa75f-0000-0000-0000-00000000000f','a75fa75f-0000-0000-0000-0000000b35d1','instructor'), 'not_booked');
+select expect_eq('35d desk code (qr): not booked comes back as a reason',
+  rci('a75fa75f-0000-0000-0000-00000000000f','a75fa75f-0000-0000-0000-0000000b35d1','qr'), 'not_booked');
+select expect_eq('35d one row per path, desk, instructor and qr',
+  (select string_agg(after ->> 'path', ',' order by after ->> 'path') from audit_logs
+    where action = 'checkin.refused' and entity_id = 'a75fa75f-0000-0000-0000-0000000b35d1'
+      and after ->> 'reason' = 'not_booked' and actor_user_id = 'a75fa75f-0000-0000-0000-00000000000f'), 'desk,instructor,qr');
+select expect_eq('35d the cancelled booking is unchanged',
+  (select status::text from bookings where id='a75fa75f-0000-0000-0000-0000000b35d1'), 'cancelled');
+-- A stranger (PT403) still raises and writes nothing.
+select expect_eq('35d a stranger still gets PT403',
+  rci('a75fa75f-0000-0000-0000-0000000000ff','a75fa75f-0000-0000-0000-0000000b35d1','staff'), 'ERR:PT403');
+select expect_eq('35d and leaves no row',
+  (select count(*)::text from audit_logs where action = 'checkin.refused'
+     and actor_user_id = 'a75fa75f-0000-0000-0000-0000000000ff'), '0');
+-- The window trigger: a booked seat on OF1 (ended two days ago), window on.
+insert into bookings (id, studio_id, occurrence_id, member_id, status, source, payment_source, booked_at) values
+  ('a75fa75f-0000-0000-0000-0000000b35d2','a75fa75f-0000-0000-0000-000000000001','a75fa75f-0000-0000-0000-0000000f0001',
+   'a75fa75f-0000-0000-0000-0000000d0005','booked','member','drop_in', now()-interval '3 days');
+update studio_settings set checkin_window_enforced = true where studio_id = 'a75fa75f-0000-0000-0000-000000000001';
+select expect_eq('35d desk: the window trigger comes back as the reason window',
+  rci('a75fa75f-0000-0000-0000-00000000000f','a75fa75f-0000-0000-0000-0000000b35d2','staff'), 'window');
+select expect_eq('35d the window row keeps the trigger''s own sentence',
+  (exists (select 1 from audit_logs where action = 'checkin.refused' and entity_id = 'a75fa75f-0000-0000-0000-0000000b35d2'
+             and after ->> 'reason' = 'window' and after ->> 'path' = 'desk' and after ->> 'message' like 'check-in closed%'))::text, 'true');
+select expect_eq('35d the window refusal wrote no check-in and left the booking booked',
+  (select status::text || ':' || (select count(*) from check_ins where booking_id = b.id)::text
+     from bookings b where b.id = 'a75fa75f-0000-0000-0000-0000000b35d2'), 'booked:0');
+update studio_settings set checkin_window_enforced = false where studio_id = 'a75fa75f-0000-0000-0000-000000000001';
+-- The waiver trigger: a current waiver this member has not signed.
+update members set waiver_signed_at = null where id = 'a75fa75f-0000-0000-0000-0000000d0005';
+update studio_settings set require_waiver = true where studio_id = 'a75fa75f-0000-0000-0000-000000000001';
+insert into waiver_versions (studio_id, format, body, content_hash, requires_resign) values
+  ('a75fa75f-0000-0000-0000-000000000001','text','Sign here','hash-35d', true);
+select expect_eq('35d coach: the waiver trigger comes back as the reason waiver',
+  rci('a75fa75f-0000-0000-0000-00000000000f','a75fa75f-0000-0000-0000-0000000b35d2','instructor'), 'waiver');
+select expect_eq('35d the waiver row is recorded on the coach path',
+  (exists (select 1 from audit_logs where action = 'checkin.refused' and entity_id = 'a75fa75f-0000-0000-0000-0000000b35d2'
+             and after ->> 'reason' = 'waiver' and after ->> 'path' = 'instructor'))::text, 'true');
+
 select 'attendance_truth_test OK' as result;

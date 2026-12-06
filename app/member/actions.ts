@@ -11,6 +11,7 @@ import { claimWaitingPlans } from "@/lib/guest-claim";
 import { buildAuthCallback, safeNext } from "@/lib/auth-redirect";
 import { markPasswordSet } from "@/lib/password-mark";
 import { linkRequest } from "@/lib/password-card";
+import { selfRefusal, type CheckInAnswer } from "@/lib/checkin-refusal";
 import { requestOutcome, resetNext, validateNewPassword } from "@/lib/password-reset";
 import { fmtDeadlineShort } from "@/lib/time";
 import { cancelResult } from "@/lib/cancel-notice";
@@ -295,21 +296,8 @@ export async function dismissInstallCard(): Promise<{ ok: boolean }> {
 // Decision 35 — member self check-in at the door. The client requests browser
 // geolocation on the button press and sends whatever it gets; the geofence,
 // window and waiver live in self_check_in(). Every refusal is a sentence.
-const SELF_CHECKIN_REASONS: Record<string, string> = {
-  not_found: "That booking no longer exists.",
-  not_booked: "You're not booked into this class.",
-  class_not_scheduled: "That class isn't running.",
-  month_not_published: "That class isn't open for check-in yet.",
-  window_closed: "Check-in isn't open for this class right now.",
-  // Decision 68 — the exact reason sentences under the button. Decision 35
-  // amendment (10 Nov 2026): the instructor is the staff in the room now
-  // (Decision 81), so the fallback is "check in with your instructor", not the desk.
-  no_location: "Turn on location to check in, or check in with your instructor.",
-  too_far: "You're too far from the studio to check in.",
-  low_accuracy: "Your phone can't place you closely enough. Try again outside.",
-  studio_has_no_location: "Self check-in isn't set up here. Check in with your instructor.",
-};
-
+// Decision 35 (d): the sentences live in lib/checkin-refusal.mjs, shared with
+// the desk and the coach; the waiver and window refusals are reasons now.
 export type CheckInResult = { ok: boolean; message: string } | null;
 
 export async function selfCheckIn(
@@ -330,11 +318,9 @@ export async function selfCheckIn(
     if (error.code === "PT422") return { ok: false, message: "Please sign the studio waiver in the app before checking in." };
     return { ok: false, message: error.message };
   }
-  const r = data as unknown as { ok: boolean; reason?: string; already?: boolean; distance_m?: number } | null;
+  const r = data as unknown as CheckInAnswer;
   if (!r) return { ok: false, message: "No response." };
-  if (!r.ok) {
-    return { ok: false, message: SELF_CHECKIN_REASONS[r.reason ?? ""] ?? "You couldn't be checked in. Show your code at the desk." };
-  }
+  if (!r.ok) return { ok: false, message: selfRefusal(r) };
   revalidateMember();
   return { ok: true, message: r.already ? "You're already checked in." : "You're checked in. See you in there." };
 }

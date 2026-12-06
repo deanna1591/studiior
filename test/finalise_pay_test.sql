@@ -216,6 +216,43 @@ select expect_eq('pay_statement carries heads_paid = 6 for OG1',
    where l ->> 'name' = 'OG1'), '6');
 select set_config('request.jwt.claim.sub', '', false);
 
+-- --- Decision 35 (d): a late attendance refreshes the count only -------------
+-- OG1 was finalised in place in an OPEN period: 4 checked in, paid on 6.
+-- (OG1 shares OG2's period, closed above for the adjustment cases; the
+-- open-period case reopens it, and the closed case below closes it again.)
+update pay_periods set status = 'open'
+ where id = (select period_id from instructor_pay_records where occurrence_id = '75d075d0-0000-0000-0000-00000000a001' and type='class');
+-- Member 5 (a no-show) is marked attended late: a check-in appears.
+update bookings set status = 'attended' where id = '75d075d0-0000-0000-0000-0000ba001005';
+insert into check_ins (studio_id, booking_id, member_id, occurrence_id, method, checked_in_at)
+values ('75d075d0-0000-0000-0000-000000000001','75d075d0-0000-0000-0000-0000ba001005',
+        '75d075d0-0000-0000-0000-0000000d0005','75d075d0-0000-0000-0000-00000000a001','staff', now()-interval '2 days 1 h');
+select expect_eq('35d the finalised line in an open period refreshes its count',
+  finalise_pay_true_up('75d075d0-0000-0000-0000-00000000a001') ->> 'checked_in', '5');
+select expect_eq('35d basis checked_in is now 5', rec_checked('75d075d0-0000-0000-0000-00000000a001'), '5');
+select expect_eq('35d the amount is untouched (120000)', rec_amt('75d075d0-0000-0000-0000-00000000a001')::text, '120000');
+select expect_eq('35d heads_paid is untouched (6)', rec_basis('75d075d0-0000-0000-0000-00000000a001','heads_paid'), '6');
+select expect_eq('35d heads_consumed is untouched (4)', rec_basis('75d075d0-0000-0000-0000-00000000a001','heads_consumed'), '4');
+select expect_eq('35d finalised_at is kept', (rec_basis('75d075d0-0000-0000-0000-00000000a001','finalised_at') is not null)::text, 'true');
+-- Mark no-show at reconciliation (the owner, a finalised day) takes it back to 4.
+update class_occurrences set attendance_finalised_at = now() where id = '75d075d0-0000-0000-0000-00000000a001';
+select set_config('request.jwt.claim.sub', '75d075d0-0000-0000-0000-0000000000a9', false);
+select staff_mark_no_show('75d075d0-0000-0000-0000-0000ba001005', 'Decision 35 (d) test correction');
+select set_config('request.jwt.claim.sub', '', false);
+select expect_eq('35d Mark no-show on a finalised day refreshes the count back to 4',
+  rec_checked('75d075d0-0000-0000-0000-00000000a001'), '4');
+select expect_eq('35d and the amount is still 120000', rec_amt('75d075d0-0000-0000-0000-00000000a001')::text, '120000');
+-- A CLOSED period is never touched.
+update pay_periods set status = 'closed'
+ where id = (select period_id from instructor_pay_records where occurrence_id = '75d075d0-0000-0000-0000-00000000a001' and type='class');
+insert into check_ins (studio_id, booking_id, member_id, occurrence_id, method, checked_in_at)
+values ('75d075d0-0000-0000-0000-000000000001','75d075d0-0000-0000-0000-0000ba001006',
+        '75d075d0-0000-0000-0000-0000000d0006','75d075d0-0000-0000-0000-00000000a001','staff', now()-interval '2 days 1 h');
+select expect_eq('35d a closed period: the true-up answers already and writes nothing',
+  coalesce(finalise_pay_true_up('75d075d0-0000-0000-0000-00000000a001') ->> 'checked_in', 'none'), 'none');
+select expect_eq('35d the closed line keeps checked_in 4', rec_checked('75d075d0-0000-0000-0000-00000000a001'), '4');
+select expect_eq('35d the closed line keeps 120000', rec_amt('75d075d0-0000-0000-0000-00000000a001')::text, '120000');
+
 -- --- anon surface and the inbox table -----------------------------------------
 select expect_eq('anon surface is EXACTLY SIXTEEN',
   (select count(*)::text from pg_proc p join pg_namespace n on n.oid=p.pronamespace

@@ -1018,6 +1018,38 @@ Found 30 Nov: three alerts and recoveries for Reform (08:00, 09:15 and 13:30 UTC
 
 ---
 
+## 35 (d) — A late attendance refreshes the line, and a refused check-in leaves a trace (amendment, recorded 6 Dec 2026)
+
+When a member is marked attended after the day is finalised, the coach's pay line shows the new checked-in count without changing what the coach is paid. Every refused check-in, at the door, by the coach or at the desk, leaves one audit row, and the desk now shows why a check-in was refused.
+
+- **0. Today (read-only, hosted, 6 Dec 2026).**
+  - Mari Vargas, REFORMER POWER, Sat 5 Dec 4:00 PM Manila: booked on 4 Dec from her class pack. The class committed at 4:04 PM with 1 booked at the cut-off and its pay line was written then. The sweep marked her no-show and finalised the day at 12:22 AM on 6 Dec. The owner marked her attended at 8:09 AM ("5 mins late"), which wrote a staff check-in dated 4:00 PM.
+  - Between 3:30 and 4:30 PM there is no check_ins row, no audit row and no timeline entry for her. Her waiver was signed on 24 Nov and the window (15 minutes either side) ran 3:45 to 5:05 PM, so neither trigger would have refused her. A refused attempt stores nothing today, so the data cannot say whether a 4:05 PM attempt reached the database.
+  - The line's words come from the pay record's stored basis (lib/pay-statement.mjs classLineText). finalise_pay_true_up wrote checked_in 0 at finalisation. staff_mark_attended calls it, but it returns at once for a finalised line, so the count stays 0.
+  - The amount is ₱900: heads paid 1 (the cut-off count, one seat used), 1 to 2 people ₱900 on the term sheet. Marking a no-show attended does not change the seats used. It is held because the coach did not confirm the class.
+  - The desk check-in (app/staff/actions.ts) ignores record_check_in's answer, so "not booked" or "not found" looks like success. The coach button and the member's own check-in show the refusal.
+- **1. The line refreshes.**
+  - finalise_pay_true_up is re-issued byte-faithfully with one change in the already-finalised branch: when the line's pay period is still open, it rewrites only the stored checked_in on that line from check_ins (distinct members), as the in-place path counts it.
+  - Amount, heads paid, seats used and every other basis key are untouched. A line in a closed period, and an adjustment written for a closed period, are never touched.
+  - Mark attended and Mark no-show at reconciliation both reach it through staff_mark_attended and staff_mark_no_show as today, so the count follows either correction.
+- **2. The desk shows the refusal.** The desk check-in button reads record_check_in's answer and shows the same sentences the coach button shows: "They aren't booked into this class." for not booked and "That could not be recorded." otherwise; the window and waiver sentences are unchanged. App only.
+- **3. A refused check-in leaves a trace.**
+  - Every refused check-in writes one audit row, action checkin.refused, entity the booking, with the reason, the path (self, instructor, desk or qr) and who tried (the actor). Refusals never change the booking or write a check_in.
+  - Reasons: not_found, not_booked, class_not_scheduled, month_not_published, window_closed, no_location, too_far, low_accuracy, studio_has_no_location, waiver (no signed waiver) and window (the window trigger).
+  - A raised error rolls back everything in its transaction, an audit row included. So record_check_in and self_check_in catch the window and waiver refusals themselves, write the row, and return the refusal as a reason instead of raising. The app maps those reasons to today's sentences, so members, coaches and the desk read the same words as now.
+  - A caller who is not staff at that studio, or not the booking's member, still gets PT403 and writes no row: that is an outsider, not a refused check-in, and logging it would let anyone write audit rows into any studio.
+  - The coach's QR scan and the desk's code check-in reach record_check_in, so they are covered there.
+- **4. Mari's line.** After deploy, one authorised hosted write refreshes Mari Vargas's 5 Dec 4:00 PM line to 1 checked in. ₱900 and every other field are unchanged, and it writes an audit row.
+- **5. Security.** No new anon surface; anon stays exactly sixteen. The re-issued functions keep their grants.
+- **Said out loud.**
+  - Returning the window and waiver refusals as reasons, instead of raising, changes the functions' contract. Every caller in the app is updated in the same build. A caller that only checks for an error would read a refusal as success, which is the desk bug in item 2; the tests cover each caller.
+  - The refreshed count can be higher than the heads paid. "1 booked, 1 checked in, paid on 1" is true; pay follows the seat (Decision 75 (j)), not the body.
+  - The member app and the Webflow embed: nothing here touches public_schedule or the embed, so no re-paste. No store build.
+
+**Status:** recorded 6 Dec 2026, awaiting Go. **Amends:** Decisions 35 (check-in), 35 (c) (attendance corrections) and 75 (j) (the line's words only, not the pay). Deanna, 6 Dec 2026.
+
+---
+
 ## 35 (c) — Attendance can be corrected for reconciliation (amendment, recorded 30 Nov 2026)
 
 On any past class's roster, a manager or owner can Mark no-show on a booking that is attended or booked, and Mark attended on a no-show, at any time after the class, including after attendance finalisation and while the class's pay period is open, with a required reason. If the class's pay period is closed, the correction is still allowed with a reason and is recorded on the closed period's history ("Attendance corrected after close: {member}, {class}, {from} to {to}, {reason}, {who}"); it never reopens the period. Desk staff and coaches keep today's 35 (a) and 35 (b) rules.

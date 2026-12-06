@@ -177,9 +177,11 @@ select expect_eq('a studio that has not set coordinates -> studio_has_no_locatio
   'studio_has_no_location');
 
 -- --- Waiver at the door (studio D): stale -> PT422 at self AND the desk -------
-select expect_eq('a stale waiver is refused at self check-in (PT422)',
+-- Decision 35 (d): returned as the reason 'waiver' (not raised), so the
+-- checkin.refused audit row survives.
+select expect_eq('a stale waiver is refused at self check-in (reason waiver)',
   sci('5e1c5e1c-0000-0000-0000-0000000000d3','5e1c5e1c-0000-0000-0000-0000000b0d03', 14.6005,120.9842, 10),
-  'ERR:PT422');
+  'waiver');
 -- The desk door: a direct check_ins insert (as staff) hits the same trigger.
 do $$ begin
   insert into check_ins (studio_id, booking_id, member_id, occurrence_id, method)
@@ -230,5 +232,29 @@ exception
     reset role;
     raise exception 'FAIL  checkin_health blocked a health-column write (%)', sqlstate;
 end $$;
+
+-- --- Decision 35 (d): every refused self check-in leaves one audit row -------
+select expect_true('35d self: one checkin.refused row per reason seen above',
+  (select count(*) = 6 from (select distinct after ->> 'reason' r from audit_logs
+     where action = 'checkin.refused' and after ->> 'path' = 'self'
+       and after ->> 'reason' in ('window_closed','no_location','too_far','low_accuracy','studio_has_no_location','waiver')) x));
+select expect_true('35d self: too_far carries the distance',
+  (select bool_and((after ->> 'distance_m')::int between 300 and 360) from audit_logs
+    where action = 'checkin.refused' and after ->> 'reason' = 'too_far'));
+select expect_true('35d self: the row names the booking, the member and who tried',
+  (select bool_and(entity_id = '5e1c5e1c-0000-0000-0000-0000000b0a02'
+                   and after ->> 'member_id' is not null
+                   and actor_user_id = '5e1c5e1c-0000-0000-0000-0000000000a1')
+     from audit_logs where action = 'checkin.refused' and after ->> 'reason' = 'window_closed'));
+select expect_true('35d self: the waiver refusal is recorded against the stale-waiver booking',
+  exists (select 1 from audit_logs where action = 'checkin.refused' and after ->> 'reason' = 'waiver'
+             and entity_id = '5e1c5e1c-0000-0000-0000-0000000b0d03'));
+select expect_true('35d self: another member''s attempt (PT403) writes no row',
+  not exists (select 1 from audit_logs where action = 'checkin.refused'
+                 and actor_user_id = '5e1c5e1c-0000-0000-0000-0000000000a2'));
+select expect_true('35d self: a refusal never changes the booking',
+  (select status = 'booked' from bookings where id = '5e1c5e1c-0000-0000-0000-0000000b0a02')
+  and (select status = 'booked' from bookings where id = '5e1c5e1c-0000-0000-0000-0000000b0d03')
+  and not exists (select 1 from check_ins where booking_id in ('5e1c5e1c-0000-0000-0000-0000000b0a02','5e1c5e1c-0000-0000-0000-0000000b0d03')));
 
 do $$ begin raise notice 'self_checkin_test: all assertions passed'; end $$;

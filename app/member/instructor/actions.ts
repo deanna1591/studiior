@@ -1,5 +1,6 @@
 "use server";
 
+import { refused, staffRefusal, type CheckInAnswer } from "@/lib/checkin-refusal";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { validateWeek, type Day } from "@/lib/availability";
@@ -324,11 +325,9 @@ export async function checkInMember(
     if (error.code === "PT422") return { error: "They need to sign the studio waiver first." };
     return { error: error.message };
   }
-  const res = data as { ok: boolean; reason?: string } | null;
-  if (res && !res.ok) {
-    if (res.reason === "not_booked") return { error: "They aren't booked into this class." };
-    return { error: "That could not be recorded." };
-  }
+  // Decision 35 (d): window and waiver refusals now come back as reasons.
+  const res = data as CheckInAnswer;
+  if (refused(res)) return { error: staffRefusal(res) };
   revalidatePath(`/instructor/roster/${occurrenceId}`);
   return { ok: "In." };
 }
@@ -372,7 +371,9 @@ export async function scanCheckIn(
     if (insErr.code === "PT422") return { error: `${m.first_name} needs to sign the studio waiver first.` };
     return { error: insErr.message };
   }
-  const r = res as { ok: boolean; already?: boolean } | null;
+  const r = res as CheckInAnswer;
+  // Decision 35 (d): read the answer; a refusal is not "is in".
+  if (refused(r)) return { error: staffRefusal(r, m.first_name) };
   revalidatePath(`/instructor/roster/${occurrenceId}`);
   if (r?.already) return { ok: `${m.first_name} is already in.` };
   return { ok: `${m.first_name} ${m.last_name} is in.` };
