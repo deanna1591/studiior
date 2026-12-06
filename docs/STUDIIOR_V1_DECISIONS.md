@@ -2842,7 +2842,7 @@ When a booking is cancelled, late cancelled, removed by staff, rebooked or its c
   - Hosted has one stray row, not a backlog; the trigger has been clearing creator reminders since 134 (j).
   - No app change, no store build, no embed re-paste.
 
-**Status:** recorded 6 Dec 2026, Go given 6 Dec 2026 with the rebook email fix included, built in Step 43, migration 398 (`20260834100000`), commit 4fc8e6f. Build notes: the reminder tail of queue_booking_notifications became queue_booking_reminder_run, unchanged, so a rebook queues the same reminder; a rebook retires the old reminder's keys (email and push) with ":moved:" so the new one can take the slot; move_booking_here is the coach's same-day move. The hosted clean-up (part 6) waits for Deanna's line. **Amends:** Decisions 128 (part 4) and 134 (j) (the creator reminder push). **Reuses:** Decision 92 (rebook from the roster). Deanna, 6 Dec 2026.
+**Status:** recorded 6 Dec 2026, Go given 6 Dec 2026 with the rebook email fix included, built in Step 43, migration 398 (`20260834100000`), commit 4fc8e6f. Build notes: the reminder tail of queue_booking_notifications became queue_booking_reminder_run, unchanged, so a rebook queues the same reminder; a rebook retires the old reminder's keys (email and push) with ":moved:" so the new one can take the slot; move_booking_here is the coach's same-day move. The hosted clean-up (part 6) was done 6 Dec 2026 on Deanna's line: push 9df8d733 skipped, one audit row. **Amends:** Decisions 128 (part 4) and 134 (j) (the creator reminder push). **Reuses:** Decision 92 (rebook from the roster). Deanna, 6 Dec 2026.
 
 ---
 
