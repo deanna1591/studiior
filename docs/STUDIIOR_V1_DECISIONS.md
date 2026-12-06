@@ -1485,7 +1485,7 @@ A studio enters its street, an optional landmark and its city once, in Settings.
 - {address_line} already exists in the creator reminder as a full sentence. It keeps that sentence form there rather than becoming the bare address, so Reform's override text does not change around it.
 - The footer printed line2, postal_code and country when set. No hosted location has an address, so dropping them changes nothing anyone has seen.
 
-**Status:** recorded 6 Dec 2026 as Step 44, Go given 6 Dec 2026. Deanna, 6 Dec 2026.
+**Status:** recorded 6 Dec 2026 as Step 44, Go given 6 Dec 2026, built in Step 44, migration 399 (`20260834110000`), commit df195fc. Build notes: no column was added; three internal helpers (location_address_line, location_directions_url, url_component_encode); render_email fills the two tokens from the class's own location, else the primary one. Correction to part 0: Reform's creator_session_reminder override already used the {button} marker, so it gets the button form, as does booking_confirmed (base and Reform), which has a Manage button; class_reminder (base and Reform) and the base creator reminder get the plain link line. The creator reminder shown after Deanna fills the address waits for her to fill it. Deanna, 6 Dec 2026.
 
 ---
 
