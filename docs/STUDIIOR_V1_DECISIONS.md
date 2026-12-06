@@ -1460,7 +1460,14 @@ On 7 Dec at 05:55 Manila the owner pressed each of Reform's three actions twice,
 
 **Found, not part of this brief (needs its own decision).** Make core on Sat 2 PM Reformer Flow ran at series scope, and that series also holds the Friday 2 PM Reformer Flow classes. The Fridays from 18 Dec became core too (18 Dec with Kai, then 8, 15, 22 and 29 Jan with no coach yet), and Fri 2 PM has had nobody booked in any of its five weeks, which is the opposite of the evidence. Fri 11 Dec stays flex (before the 12 Dec start). Proposed as 137 (a) part 5, only with Deanna's Go: a series-scope action changes only the classes at the slot's own weekday and hour, as Hide already does, and the sheet says so. **Included at Go (7 Dec 2026).** Undoing the Fridays on hosted is separate: either Deanna switches each of the five back to flex from the class itself (none has a booking, so no cancel confirmation), or an authorised one-off hosted write.
 
-**Status:** recorded 7 Dec 2026; Go given 7 Dec 2026 with part 5 included; building in Step 47. **Amends:** Decision 137.
+**Status:** recorded 7 Dec 2026; Go given 7 Dec 2026 with part 5 included; built in Step 47, migration 401 (`20260834130000`), commit `4483650`. **Amends:** Decision 137.
+
+**Build notes (Step 47).**
+- The repeat check sits behind an advisory lock on studio, slot, action and week, so two presses at the same moment queue and the second is refused.
+- Part 5: a series counts as running on more than one weekday when its rrule names two days or any of its future classes sits at another weekday or hour. Such a series gets the per-class part of set_series_guarantee, narrowed to the slot's weekday and hour, through a new internal function, demand_weekday_tier_run; the series row is left alone. A one-weekday series goes through set_series_guarantee exactly as before. Classes added to the timetable later take the series' own tier, and the sheet says so.
+- There is no studio date-format setting, so "Done {date}" uses the Demand layer's own short date ("7 Dec") in the studio's timezone.
+- The sheet now reads its slot from the latest layer (it used to keep the copy it opened with, so a refresh never reached it, which is why the first press looked like nothing had happened).
+- The Fridays: the authorised one-off write on 7 Dec put the five Fri 2 PM Reformer Flow classes back to flex. The series row is still core from 12 Dec (the Saturday action set it), so a Friday added to the timetable later would be made core; that is not changed here.
 
 ---
 
