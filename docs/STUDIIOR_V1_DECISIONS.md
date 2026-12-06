@@ -1046,7 +1046,7 @@ When a member is marked attended after the day is finalised, the coach's pay lin
   - The refreshed count can be higher than the heads paid. "1 booked, 1 checked in, paid on 1" is true; pay follows the seat (Decision 75 (j)), not the body.
   - The member app and the Webflow embed: nothing here touches public_schedule or the embed, so no re-paste. No store build.
 
-**Status:** recorded 6 Dec 2026, awaiting Go. **Amends:** Decisions 35 (check-in), 35 (c) (attendance corrections) and 75 (j) (the line's words only, not the pay). Deanna, 6 Dec 2026.
+**Status:** built in Step 40, 6 Dec 2026 (migration 395, commit 329b011). Build notes: Mark no-show did not refresh the count before and now does on a finalised day; a refusal with no booking writes no row; the coach window refusal shows the window sentence; the coach scan now reads the answer. Mari's line refreshed by the authorised one-off of 6 Dec 2026 (0 to 1 checked in, ₱900 unchanged). **Amends:** Decisions 35 (check-in), 35 (c) (attendance corrections) and 75 (j) (the line's words only, not the pay). Deanna, 6 Dec 2026.
 
 ---
 
