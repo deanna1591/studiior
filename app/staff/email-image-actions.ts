@@ -1,5 +1,6 @@
 "use server";
 
+import { addressLine } from "@/lib/location-address";
 import { createClient } from "@/lib/supabase/server";
 import { getStaffContext } from "@/lib/auth";
 import { renderBody } from "@/lib/email-body";
@@ -69,9 +70,8 @@ export async function emailFrameChrome(): Promise<EmailFrameChrome | null> {
   const ig = (s.instagram_handle ?? "").trim();
   const contact = [s.contact_email, s.contact_phone, ig ? `@${ig}` : null]
     .filter(Boolean).join(" · ") || null;
-  const a = (loc?.address ?? {}) as Record<string, string>;
-  const address = [a.line1, a.line2, a.city, a.postal_code, a.country]
-    .map((x) => (x ?? "").trim()).filter(Boolean).join(", ") || null;
+  // Decision 136: street, landmark if any, city, as the email footer prints it.
+  const address = addressLine(loc?.address as Record<string, unknown> | null) || null;
   return {
     studioName: s.name,
     logoUrl: s.logo_url ?? null,

@@ -1448,6 +1448,47 @@ Today (STEP 0, 2 Dec):
 
 ---
 
+## 136 — A location has an address (recorded 6 Dec 2026)
+
+A studio enters its street, an optional landmark and its city once, in Settings. The address reaches the email footer, the creator reminder and calendar invites, and the booking confirmation and reminders gain a "Get directions" link to Google Maps.
+
+- **0. Today (STEP 0, read-only).**
+  - locations.address (jsonb), latitude, longitude, self_checkin_radius_m, self_checkin_accuracy_cap_m and self_checkin_requires_location already exist. No column is missing.
+  - Nothing writes the address. Settings, Studio, "Location & self check-in" (location-panel.tsx) edits only the coordinates, the radius, the accuracy cap and the location switch; the setup wizard and provisioning do not set it.
+  - The readers join line1, line2, city, postal_code and country: the email footer (render_email), the creator reminder's {address_line} (creator_reminder_payload_run, " The studio is at …."), the calendar invite location (ics_studio_location, used by the member and instructor events) and the composer preview (email-image-actions.ts). The location panel reads postcode instead of postal_code. Each shows nothing when the address is empty.
+  - {where_line} is the room (", in Studio A") in every function that sets it: booking confirmed, class reminder, class moved, shift approved, instructor assigned. Reform's booking_confirmed override does not use it.
+  - Neither closure notice has an address. No member screen shows an address; the member app reads latitude and longitude only for self check-in.
+  - None of the six templates below uses the {button} marker today.
+  - Hosted: Reform's one location has no address and has coordinates (14.4405, 120.9998). It is the only active location on hosted. Reform has its own overrides of booking_confirmed, class_reminder and creator_session_reminder.
+- **1. {where_line} stays the room line, unchanged.**
+- **2. The address line.**
+  - The address is street, landmark if any, then city, joined with ", ", from the locations.address keys line1, landmark and city. One SQL helper builds it, and every reader below uses that helper.
+  - It feeds the email footer, the creator reminder's address line and the calendar invite location. The creator reminder keeps its sentence: {address_line} there reads " The studio is at " plus the address plus ".", as today.
+  - The keys line2, postal_code and country are no longer printed. The panel writes line1, landmark and city, and reads postal_code (fixing the postcode mismatch), leaving any other key in the jsonb as it is.
+  - An empty address keeps today's behaviour: no footer line, no creator sentence, no invite location.
+- **3. The directions link, {directions_link}.**
+  - A Google Maps search link: from latitude and longitude when both are set, otherwise from the address line. Empty when neither exists, and then nothing prints, not even the label.
+  - Rendered as "Get directions": as a button (the [label](url){button} marker) in a template that already uses buttons, and as a plain link line otherwise.
+  - Added to the base booking_confirmed, class_reminder and creator_session_reminder, and to Reform's three overrides, by anchored exact replace inside the migration. The migration raises if an anchor is missing, the way the Step 14e build (Decision 121 (a)) and 134 (g) edited overrides. No separate one-off hosted write.
+  - The token is added to render_email's known-optional list and to template_sample_context, so a preview shows it and a studio without it loses nothing.
+- **4. Settings.**
+  - Settings, Studio, "Location & self check-in" gains an Address block above the map fields: Street, Landmark (optional, for example "2nd floor, beside the pharmacy") and City.
+  - Saved with the usual Saved notice, by owners and managers only, with the rows-affected check. The panel's existing Google Maps help link uses the same address.
+- **5. Security.** No new anon surface: exactly sixteen functions plus resend_webhook_inbox. Any new helper is closed to client roles unless a guarded caller needs it. Every flag and setting read is wrapped in coalesce.
+- **6. Tests.**
+  - SQL: the address line with all three parts, without a landmark, and empty; the footer, the creator sentence and the invite location from it; the directions link from latitude and longitude, from the address alone, and empty with neither; each of the three base templates and Reform's three overrides prints "Get directions" with a link and prints nothing when the link is empty; the migration's anchors present; anon sixteen.
+  - Node: the panel's save keeps the three keys and reads postal_code.
+- **7. After deploy.** Once Deanna fills Reform's address, the creator reminder is rendered from hosted, read-only, for the report. Embed re-paste: no (the embed shows no address). No store build.
+
+**Said out loud.**
+- The brief named {where_line} as an address reader. It is the room line, so it is left alone and the address travels in its own tokens.
+- {address_line} already exists in the creator reminder as a full sentence. It keeps that sentence form there rather than becoming the bare address, so Reform's override text does not change around it.
+- The footer printed line2, postal_code and country when set. No hosted location has an address, so dropping them changes nothing anyone has seen.
+
+**Status:** recorded 6 Dec 2026 as Step 44, Go given 6 Dec 2026. Deanna, 6 Dec 2026.
+
+---
+
 ## 135 — Studio push broadcasts (recorded 5 Dec 2026)
 
 An owner or manager can send a short push to a chosen group of members who have push on and have agreed to marketing, now or at a set time. It is push only: no email goes with it. Members can turn these off without turning off their booking pushes.

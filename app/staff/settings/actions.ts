@@ -2,6 +2,8 @@
 
 import { normaliseDeskPayMode } from "@/lib/desk-pay-mode";
 import { revalidatePath } from "next/cache";
+import { addressLine, mergeAddress } from "@/lib/location-address";
+import type { Json } from "@/lib/database.types";
 import { createClient } from "@/lib/supabase/server";
 import { getStaffContext } from "@/lib/auth";
 import { clampInt, cutoffMinutes } from "@/lib/booking-rules";
@@ -823,6 +825,35 @@ export async function saveWaiver(_prev: PlainState, fd: FormData): Promise<Plain
     message: requires
       ? "New waiver published. Members will be asked to sign it again before booking."
       : "New waiver published. Existing signatures still stand.",
+  };
+}
+
+// Decision 136: the primary location's address (street, landmark, city). The
+// three keys are merged into the jsonb, so any other key already there stays.
+export async function saveLocationAddress(_prev: PlainState, fd: FormData): Promise<PlainState> {
+  const ctx = await getStaffContext();
+  if (!ctx) return { ok: false, message: "You are not signed in." };
+  const field = (k: string) => String(fd.get(k) ?? "").trim().slice(0, 200);
+
+  const supabase = createClient();
+  const { data: loc, error: readError } = await supabase.from("locations")
+    .select("id, address").eq("studio_id", ctx.studioId).eq("is_primary", true).maybeSingle();
+  if (readError) return { ok: false, message: readError.message };
+  if (!loc) return { ok: false, message: "This studio has no location to save an address on." };
+
+  const address = mergeAddress(loc.address as Record<string, unknown> | null, {
+    line1: field("line1"), landmark: field("landmark"), city: field("city"),
+  });
+  const { data, error } = await supabase.from("locations")
+    .update({ address: address as Json | null }).eq("id", loc.id).eq("studio_id", ctx.studioId).select("id");
+  if (error) return { ok: false, message: error.message };
+  if (!data?.length) return { ok: false, message: "Nothing was saved. Owners and managers only." };
+  revalidatePath("/settings/studio");
+  return {
+    ok: true,
+    message: addressLine(address)
+      ? "Saved. Emails and calendar invites now show this address."
+      : "Saved. The address is cleared.",
   };
 }
 

@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { useFormState, useFormStatus } from "react-dom";
 import { Notice, buttonQuietClass } from "@/components/ui";
-import { saveLocationGeofence, type PlainState } from "./actions";
+import { saveLocationAddress, saveLocationGeofence, type PlainState } from "./actions";
+import { addressLine, directionsUrl } from "@/lib/location-address";
 
 function Save() {
   const { pending } = useFormStatus();
@@ -30,17 +31,15 @@ export default function LocationPanel({ loc }: { loc: Loc }) {
   const [state, action] = useFormState<PlainState, FormData>(saveLocationGeofence, null);
   const [requires, setRequires] = useState(loc?.self_checkin_requires_location ?? true);
 
-  const addr = loc?.address as Record<string, string> | null | undefined;
-  const addrText = addr
-    ? [addr.line1, addr.line2, addr.city, addr.postcode, addr.country].filter(Boolean).join(", ")
-    : "";
-  const mapsHref =
-    loc?.latitude != null && loc?.longitude != null
-      ? `https://www.google.com/maps?q=${loc.latitude},${loc.longitude}`
-      : `https://www.google.com/maps/search/${encodeURIComponent(addrText || loc?.name || "")}`;
+  // Decision 136: the help link and the emails build the same Google Maps link.
+  const addr = (loc?.address ?? null) as Record<string, unknown> | null;
+  const mapsHref = directionsUrl({ latitude: loc?.latitude, longitude: loc?.longitude, address: addr })
+    ?? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(loc?.name ?? "")}`;
 
   return (
-    <form action={action} className="max-w-2xl space-y-4">
+    <div className="max-w-2xl space-y-8">
+    <AddressForm addr={addr} />
+    <form action={action} className="space-y-4">
       {state && <Notice kind={state.ok ? "ok" : "error"}>{state.message}</Notice>}
 
       <p className="text-[13px] leading-[19px] text-ink-2">
@@ -92,6 +91,46 @@ export default function LocationPanel({ loc }: { loc: Loc }) {
         </span>
       </label>
 
+      <Save />
+    </form>
+    </div>
+  );
+}
+
+/**
+ * Decision 136: street, landmark and city, saved on the primary location. The
+ * email footer, the creator reminder and calendar invites print them; the
+ * booking emails' "Get directions" link uses them when no coordinates are set.
+ */
+function AddressForm({ addr }: { addr: Record<string, unknown> | null }) {
+  const [state, action] = useFormState<PlainState, FormData>(saveLocationAddress, null);
+  const v = (k: string) => (typeof addr?.[k] === "string" ? (addr[k] as string) : "");
+  const line = addressLine(addr);
+  return (
+    <form action={action} className="space-y-4">
+      {state && <Notice kind={state.ok ? "ok" : "error"}>{state.message}</Notice>}
+      <div>
+        <h3 className="text-[14px] font-semibold text-ink">Address</h3>
+        <p className="mt-1 text-[13px] leading-[19px] text-ink-2">
+          Shown in your emails and calendar invites. Leave it blank and they show no address.
+        </p>
+      </div>
+      <label className="block">
+        <span className="mb-1 block text-[13px] font-medium text-ink">Street</span>
+        <input name="line1" defaultValue={v("line1")} className={field} maxLength={200}
+               placeholder="12 Acacia Street" autoComplete="off" />
+      </label>
+      <label className="block">
+        <span className="mb-1 block text-[13px] font-medium text-ink">Landmark (optional)</span>
+        <input name="landmark" defaultValue={v("landmark")} className={field} maxLength={200}
+               placeholder="2nd floor, beside the pharmacy" autoComplete="off" />
+      </label>
+      <label className="block">
+        <span className="mb-1 block text-[13px] font-medium text-ink">City</span>
+        <input name="city" defaultValue={v("city")} className={field} maxLength={200}
+               placeholder="Las Piñas" autoComplete="off" />
+      </label>
+      {line && <p className="text-[12px] text-ink-3">Members see: {line}</p>}
       <Save />
     </form>
   );

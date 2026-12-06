@@ -90,7 +90,7 @@ select expect_like('SA frame: 600px table', (select html_body from render_notifi
 select expect_like('SA frame: MSO ghost table', (select html_body from render_notification('e8040000-0000-0000-0000-0000000000f1')), '%[if mso]%');
 select expect_like('SA frame: logo img on white', (select html_body from render_notification('e8040000-0000-0000-0000-0000000000f1')), '%<img src="https://cdn.example.com/logo.png"%');
 select expect_like('SA frame: @instagram link', (select html_body from render_notification('e8040000-0000-0000-0000-0000000000f1')), '%instagram.com/framestudio%');
-select expect_like('SA frame: address in footer', (select html_body from render_notification('e8040000-0000-0000-0000-0000000000f1')), '%12 High Street, Prague, 11000, CZ%');
+select expect_like('SA frame: address in footer (Decision 136: street, landmark, city)', (select html_body from render_notification('e8040000-0000-0000-0000-0000000000f1')), '%12 High Street, Prague<br>%');
 select expect_like('SA frame: manage-emails link', (select html_body from render_notification('e8040000-0000-0000-0000-0000000000f1')), '%Choose which emails you get%');
 select expect_like('SA frame: accent rule uses the studio accent', (select html_body from render_notification('e8040000-0000-0000-0000-0000000000f1')), '%height:3px;width:44px;background:#B85C38%');
 

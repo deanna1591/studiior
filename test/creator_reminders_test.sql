@@ -194,8 +194,13 @@ select expect_text('1 the reminder: date, time, coach, undecided, the address',
     where n.member_id = t134j_mem(:U1) and n.template_key = 'creator_session_reminder'),
   'Your creator session is tomorrow, ' || (select d0 from t134j_w) || ' at 10:00 AM with Kai. We''ll confirm by 6:00 PM on '
     || (select d1 from t134j_w) || '. The studio is at 12 Reformer Street, Makati.');
-select expect_text('1 the reminder: the cancel line',
+-- Decision 136: "Get directions" follows the address, from the address (no coordinates).
+select expect_text('1 the reminder: Get directions',
   (select split_part(r.text_body, E'\n\n', 3) from notifications n, lateral render_notification(n.id) r
+    where n.member_id = t134j_mem(:U1) and n.template_key = 'creator_session_reminder'),
+  'Get directions: https://www.google.com/maps/search/?api=1&query=12%20Reformer%20Street%2C%20Makati');
+select expect_text('1 the reminder: the cancel line',
+  (select split_part(r.text_body, E'\n\n', 4) from notifications n, lateral render_notification(n.id) r
     where n.member_id = t134j_mem(:U1) and n.template_key = 'creator_session_reminder'),
   'Cancel by 10:00 PM on ' || (select d1 from t134j_w)
     || ' on your creator page if you cannot make it. After that, or if you do not come, your free creator class is used and cannot be rebooked.');
