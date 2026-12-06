@@ -2058,7 +2058,7 @@ A creator who signed in by link can set a password, and anyone signed out can as
   - An unknown email on /login receives no email at all, and the screen says the same sentence.
   - The member app and the Webflow embed: nothing here touches public_schedule or the embed, so no re-paste. Web pages the store app already loads: no store build.
 
-**Status:** recorded 5 Dec 2026, awaiting Go. **Amends:** Decisions 134 (invite email, the sign-in link), 134 (g) ({account_line}), 41 (the callback) and 84 (the login page). Deanna, 5 Dec 2026.
+**Status:** recorded 5 Dec 2026, Go given 5 Dec 2026, built in Step 39, migration 394 (`20260834060000`), commit 917ca11. Build notes: the page reads the mark from the session token and, only when that says show, asks for the login itself, because the token keeps the old metadata until it is renewed (Save also renews it); typing the password the login already has is refused by Supabase for the whole update, so the mark is then written on its own; a coach link that fails returns to the coach login. **Amends:** Decisions 134 (invite email, the sign-in link), 134 (g) ({account_line}), 41 (the callback) and 84 (the login page). Deanna, 5 Dec 2026.
 
 ---
 
