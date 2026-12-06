@@ -1511,7 +1511,17 @@ The owner sees, on the Schedule itself, which slots fill, which sit empty, which
 - The brief did not give the intended evidence for Add a class and Move it, nor an order when a slot meets two rules; the wording in part 2 is mine and is the thing to correct before Go if it is wrong.
 - Promote rests on waitlist joins and abandoned checkouts until the signals have four weeks of data, and the waitlist is barely used at Reform today, so expect few Promote badges at first.
 
-**Status:** recorded 6 Dec 2026 as Step 46, waiting for Deanna's Go.
+**Status:** recorded 6 Dec 2026; Go given 6 Dec 2026; built in Step 46, migration 400 (`20260834120000`), commit `2fa16ad`. Phase C not built.
+
+**Build notes and corrections (Step 46).**
+- The coach budget is a hard limit only in demand_act. Decision 106(a) says the budget informs and does not block, and set_series_guarantee and growth_apply still do not enforce it; Make core from the Demand sheet refuses over budget with "Raise the budget on their profile first." (PT409).
+- The signal writer runs as the signed-in member, not a service role: there is no service-role client in the app. demand_signal_record is granted to authenticated and writes only the caller's own member row at the class's studio; a caller with no member row there writes nothing; anon has no grant. The anon surface stays sixteen.
+- There is no housekeeping job, so the 90-day signal purge rides the demand sweep.
+- Launch week is the week of studio_opened_on (Reform: 9 Nov 2026).
+- The cron runs daily at 16:42 UTC (00:42 Manila), not weekly at one minute past the hour, because step16_test allows at most three job starts in any minute; the sweep still rolls up once per studio per local week.
+- Hide hides the class, or for the series every future scheduled class at that weekday and hour.
+- Growth gains "Timetable actions this week" above the 106 cards.
+- The first hosted roll-up for Reform took 364 ms: 529 slot-weeks, three recommendations (Switch to flex: Mon 6 PM Reformer Power and Thu 7 PM Reformer Burn; Make core: Sat 2 PM Reformer Flow).
 
 ---
 
