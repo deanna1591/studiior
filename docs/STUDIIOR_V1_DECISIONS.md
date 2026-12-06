@@ -2136,7 +2136,7 @@ A creator is told, before the session and in every booking email, when they can 
   - The generic class_reminder says "tomorrow" in its wording, which is wrong whenever the class is later the same day (a 4 PM class reminded 12 hours before, at 4 AM). Not changed here.
   - The member app and the Webflow embed: nothing here touches public_schedule or the embed, so no re-paste. No store build.
 
-**Status:** recorded 6 Dec 2026, awaiting Go. **Amends:** Decisions 134 (the creator booking), 134 (a) (the creator session emails), 134 (b) (the status line) and 134 (f) (the Intro Offer card). Deanna, 6 Dec 2026.
+**Status:** recorded 6 Dec 2026, Go given 6 Dec 2026, built in Step 42, migration 397 (`20260834090000`), commit 3de86bc. Build notes: "tomorrow" is {when_word} (today for a reminder kept at its time on the session day); the address line is the location address assembled by key; "We'll confirm by" also drops once the session reaches its minimum, as the page reads it confirmed; template_sample_context carries the new tokens. **Amends:** Decisions 134 (the creator booking), 134 (a) (the creator session emails), 134 (b) (the status line) and 134 (f) (the Intro Offer card). Deanna, 6 Dec 2026.
 
 ---
 
