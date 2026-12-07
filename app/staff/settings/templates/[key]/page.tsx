@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { isManagerUp } from "@/lib/auth";
 import { staffScreen } from "@/lib/screen";
 import { AppShell, Denied } from "@/components/ui";
-import { isEditableTemplate, templateLabel, templateEntry, placeholdersFrom, templateFeature, globalTokens } from "@/lib/templates";
+import { isEditableTemplate, templateLabel, templateEntry, placeholdersFrom, templateFeature, globalTokens, whenLine } from "@/lib/templates";
 import TemplateEditor from "@/components/staff/template-editor";
 
 const FEATURE_LABEL: Record<string, string> = {
@@ -36,7 +36,7 @@ export default async function TemplateEditScreen({ params }: { params: { key: st
     supabase.from("notification_templates_overrides").select("subject, body")
       .eq("studio_id", ctx.studioId).eq("key", key).maybeSingle(),
     supabase.from("studio_settings")
-      .select("disabled_templates, flex_enabled, free_first_class_enabled, guest_passes_enabled, challenges_enabled, guarantees_enabled")
+      .select("disabled_templates, flex_enabled, free_first_class_enabled, guest_passes_enabled, challenges_enabled, guarantees_enabled, reminder_hours_before")
       .eq("studio_id", ctx.studioId).maybeSingle(),
     supabase.from("products").select("id", { count: "exact", head: true }).eq("studio_id", ctx.studioId),
   ]);
@@ -83,7 +83,7 @@ export default async function TemplateEditScreen({ params }: { params: { key: st
         const e = templateEntry(key);
         return e ? (
           <p className="mb-4 max-w-2xl text-[13px] leading-[19px] text-ink-2">
-            <span className="font-medium text-ink">{e.audience}</span> · {e.when}
+            <span className="font-medium text-ink">{e.audience}</span> · {whenLine(e.when, { reminderHours: settings?.reminder_hours_before })}
           </p>
         ) : null;
       })()}

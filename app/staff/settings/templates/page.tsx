@@ -2,7 +2,7 @@ import Link from "next/link";
 import { isManagerUp } from "@/lib/auth";
 import { staffScreen } from "@/lib/screen";
 import { AppShell, Denied } from "@/components/ui";
-import { TEMPLATE_GROUPS, featureSet, isTemplateVisible } from "@/lib/templates";
+import { TEMPLATE_GROUPS, featureSet, isTemplateVisible, whenLine } from "@/lib/templates";
 
 export const dynamic = "force-dynamic";
 
@@ -25,7 +25,7 @@ export default async function TemplatesScreen() {
     supabase.from("notification_templates_overrides").select("key").eq("studio_id", ctx.studioId),
     supabase.from("notification_templates").select("key"),
     supabase.from("studio_settings")
-      .select("disabled_templates, flex_enabled, free_first_class_enabled, guest_passes_enabled, challenges_enabled, guarantees_enabled, messages_enabled")
+      .select("disabled_templates, flex_enabled, free_first_class_enabled, guest_passes_enabled, challenges_enabled, guarantees_enabled, messages_enabled, reminder_hours_before")
       .eq("studio_id", ctx.studioId).maybeSingle(),
     supabase.from("products").select("id", { count: "exact", head: true }).eq("studio_id", ctx.studioId),
   ]);
@@ -67,7 +67,7 @@ export default async function TemplatesScreen() {
                 <span className="min-w-0">
                   <span className="block text-[13px] text-ink">{k.label}</span>
                   <span className="mt-0.5 block text-[12px] leading-[17px] text-ink-3">
-                    {k.audience} · {k.when}
+                    {k.audience} · {whenLine(k.when, { reminderHours: settings?.reminder_hours_before })}
                   </span>
                 </span>
                 <span className="flex shrink-0 items-center gap-2 pt-0.5">

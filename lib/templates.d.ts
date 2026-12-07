@@ -22,3 +22,6 @@ export function templateKeysForMaster(master: "convert" | "keep" | string): Temp
 export function placeholdersFrom(...texts: (string | null | undefined)[]): string[];
 
 export function globalTokens(key: string): string[];
+
+/** Decision 36 (b): fills {reminder_hours} with the studio's reminder hours. */
+export function whenLine(when: string | null | undefined, opts?: { reminderHours?: number | null }): string;
