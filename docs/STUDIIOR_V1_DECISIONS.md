@@ -1449,6 +1449,41 @@ Today (STEP 0, 2 Dec):
 
 ---
 
+## Audit wording fixes, 7 Dec (recorded 7 Dec 2026)
+
+The wording and small-behaviour findings of the Step 51 audit, and the not-selected gap found while rendering Step 53, in one bundle. One line each.
+
+- **1. creator_not_selected.** {not_selected_line} renders with no surrounding blank lines when it is empty. This is a renderer rule and applies to every optional line token; Reform's override is rewritten by anchored replace only if the rule alone does not close the gap.
+- **2. creator_session_pending.** The "waiting for a few more creators" sentence becomes the token {waiting_line}, which is empty once the session's minimum is met.
+- **3. creator_session_confirmed and its reminder.** The cancel line is dropped when the cancel cut-off has already passed at send time.
+- **4. Creator invitation and creator page.** "We pick {winners} winner" or "winners", the plural following the count. The deliverables sentence and the step label are built from the campaign's deliverables list (Reel, feed post, story), and links are asked for as "Instagram or TikTok".
+- **5. Member Home.** "Coming up" leaves out hidden and cancelled classes. "Classes left" leaves out campaign plans (the tryout and the prize).
+- **6. Staff Creators page.** Dates in studio time, as "6 Dec". The helper text "in Build C" is removed. One label, "Collab type". Rows untick after Invite. Rounds before the campaign's start are not shown.
+- **7. Demand wording with guarantees off.** The "always" tier is named "Always runs", the holding-fee sentence is left out, and counts read "{n} always-run classes".
+- **8. Push compose preview.** The preview shows today's date and time in studio time.
+- **9. Active members.** The dashboard tile and the Members page use one definition of an active member, the 105 (a) shared helper. The activity feed shows "Creator Collab" in place of creator_collab.
+- **10. App copy.** lib/pay-copy leaves out the desk sentence when desk_pay_mode is staff_only. The member's notification settings read "{n} hours before class" from the studio setting. The coach Me page shows its "nothing to download" line on the web only. Checkout hides "Continue to pay" when no payment provider is connected.
+- **11. Emails.** flex_rescue_* and free_rescue_* use the tokens the data provides for the class time and the cut-off. xendit_purchase_failed gets a platform default with no em dash and a Reform override in RPC voice, seeded by the migration. The owner alarm emails open "Hi {first_name}" and sign off "Studiior". instructor_late_flex_off and join_released carry {class_name} and {day} in their subjects. Website message emails to the owner carry the full first message.
+- **12. Demand beacon.** The member lookup requires deleted_at is null.
+
+**Build notes (Step 54).**
+- **1.** The rule lives in render_email, after the unfilled tokens are stripped: in the text part three or more line breaks become one blank line and leading blank lines go; in the HTML part an empty paragraph is removed. It applies to every email, so Reform's not-selected override needed no rewrite. A blank line inside a quoted message stays one blank line.
+- **2.** {waiting_line} is filled while `creator_session_short_run` (new, internal) says the session is under its minimum: booked, attended, no-show and pending seats, no coach joins, against occurrence_guarantee_run's minimum; an unknown minimum counts as short. The line carries Reform's second sentence ("If it does not fill in time, your free class stays yours and you can pick another session straight away.") for every studio, and the push says the waiting sentence only while short. Reform's override and the platform default have the sentence as its own paragraph.
+- **3.** creator_cancel_line_run returns nothing once the cut-off has passed. deliver_notification fills creator_session_confirmed's cancel line again at send time, as the reminder already re-reads its payload.
+- **4.** `creator_winners_words` and `creator_deliverables_words` (new, internal) give {winners_words} ("1 winner") and {deliverables_words} ("a Reel, a feed post and a story", in the campaign's order; none set reads "a Reel and a feed post"); creator_invite and template_sample_context add them. The step label reads "Post your Reel, feed post and story".
+- **5.** Home's Coming up reads only classes not hidden from members. creator_home returns `campaign_plan_ids` (every campaign's tryout and prize plan) and Classes left is redone without them.
+- **6.** Rows untick after any bulk action that worked (Invite, Re-send invite, Mark not selected, Withdraw), not only Invite. A round is shown from the month the campaign was created, in studio time.
+- **7.** In chips and rows the word is "always runs"; a greyed Make core row reads "It always runs".
+- **8.** The preview clock ticks every 30 seconds.
+- **9.** members_list's Active count and filter read member_link_flags_run's can_book, as the tile does (at the audit Reform's Members page said 26 and the tile 22). The feed label is fixed where it is read (dashboard_activity, so the 72 rows already on hosted read "Creator Collab") and where it is written (rebuild_timeline_rows, member_activity).
+- **10.** The pay copy keys on member_bootstrap's desk_pay_available, which is false for staff_only and also for a member blocked from paying at the desk. The settings line reads the studio's hours through `studio_reminder_hours` (new: signed-in callers, the caller's own studio only, otherwise nothing). With no provider, checkout says "Paying online is not set up yet. Ask {studio} to book you in."
+- **11.** Both rescue emails' payloads gain `time` and `cutoff_time`. Reform already had its own xendit_purchase_failed override (with a Try again button), so the seed changed nothing; the platform default now signs off "See you soon!" then the studio name. Each line of a website message is quoted.
+- **Reform's overrides.** Six rewritten by anchored replace through `step54_rewrite_overrides_run` (new, internal), one `template.override_rewritten` audit row each: creator_invitation `0f4c52c5`, creator_session_pending `40d7bf14`, instructor_late_flex_off `e6f94d06`, join_released `b68145bd`, public_schedule_alert `bf47bc40`, public_schedule_recovered `b3e4a846`. A second run finds no anchors and writes nothing.
+
+**Status:** Go given 7 Dec 2026; built in Step 54, migration 406 (`20260834180000`), commit `77b4dea`. **Amends:** Decisions 134 (the creator pages and emails, 134 (c) and 134 (j)), 137, 105 (a), 103 (p) (staff_only pay at the studio), 40 (Xendit), 125 (website messages). **Found by:** the Step 51 audit and the Step 53 renders.
+
+---
+
 ## 134 (c) — Note: the not-selected email's Intro Offer line is built from the plan (recorded 7 Dec 2026)
 
 Reform's creator_not_selected override ends with "Our Intro Offer gives you 3 classes in 14 days" typed into the text and a link that reads `[See the Intro Offer](INTRO_BUY_LINK)`. Rendered, the link is the literal placeholder and {button} comes out empty. It has not sent yet; the first send is when December winners are confirmed, about 5 Jan 2027.
@@ -1464,7 +1499,7 @@ Reform's creator_not_selected override ends with "Our Intro Offer gives you 3 cl
 
 **Build notes (Step 53).** The tokens come from `creator_intro_offer_run(studio, member)` (new, internal, service role only). "On sale" is the creator Intro Offer card's own rule: active, public, a buyable type, Xendit connected, plan_sale_refusal_run empty, seats left; the plan also needs credits and a validity, or both tokens stay empty. A member who has already had the trial (Decision 62) gets neither. The button reads "See the {plan_name}" ("See the Intro Offer" for Reform), an accent button like {button}. render_email gains a general pairing: a payload key ending in `_table` or `_button` that has an `_html` twin takes the twin in the HTML part. Reform's sentence loses its typed ending "made for exactly this moment", as the line is now built. Rendered on hosted (read-only, rolled back): on sale, the line and the button to /buy/d4dc5b4f; off sale, neither; no INTRO_BUY_LINK either way. Audit row `a15c67a0` holds the before and after.
 
-**Found while rendering, not changed.** Reform's override has `{not_selected_line}` on its own between the intro button and "Open my creator page" (text) and wrapped in `<p>…</p>` (HTML). When the campaign has no thank-you code, as Reform's has none today, the text part shows two extra blank lines and the HTML an empty paragraph, with or without the Intro Offer. This was so before Step 53 and is not new; the smallest fix is the same anchored rewrite (`{not_selected_line}` directly before "Open my creator page", no `<p>` around it in the HTML), which needs its own Go.
+**Found while rendering, not changed.** Reform's override has `{not_selected_line}` on its own between the intro button and "Open my creator page" (text) and wrapped in `<p>…</p>` (HTML). When the campaign has no thank-you code, as Reform's has none today, the text part shows two extra blank lines and the HTML an empty paragraph, with or without the Intro Offer. This was so before Step 53 and is not new; the smallest fix is the same anchored rewrite (`{not_selected_line}` directly before "Open my creator page", no `<p>` around it in the HTML), which needs its own Go. Closed by Step 54 (Audit wording fixes, 7 Dec, item 1), in the renderer.
 
 **Status:** Go given 7 Dec 2026; built in Step 53, migration 405 (`20260834170000`), commit `e9ed484`. **Amends:** Decision 134 (c) (the not-selected email). **Reuses:** 134 (f) part 3 (the upsell plan), Decision 118 (/buy/{plan}). **Found by:** the Step 51 audit.
 
