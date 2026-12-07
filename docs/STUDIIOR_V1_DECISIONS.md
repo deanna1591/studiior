@@ -1467,7 +1467,7 @@ A member who has had the intro offer can never buy it again (Decision 62), yet t
   - The convert emails already go only to members with no membership at all, so they need no change.
 - **7. Tests.** Node tests for the three screens (a member with trial_used true does not get the trial plan on My plan or the signed-in /buy list, and is sent to /buy from /buy/{trial plan}), and that a first-timer and a creator-only member are unchanged. Screenshots of My plan and the /buy list for a member who has had the intro, on the local production build.
 
-**Status:** recorded 7 Dec 2026. App only, no migration; the anon count stays sixteen. The embed needs no re-paste. No store build. Hosted on 7 Dec: 12 Reform members have held the Intro Offer and will stop seeing it. **Amends:** Decision 62 (the sentence on My plan and /buy/{plan} gives way to hiding the plan), Decision 118 (the signed-in /buy list). **Reuses:** member_bootstrap.trial_used (Decision 62).
+**Status:** recorded 7 Dec 2026; Go given 7 Dec 2026; built in Step 49, app only, commit `b326ee9`. No migration; the anon count stays sixteen. The embed needs no re-paste. No store build. Hosted on 7 Dec: 12 Reform members have held the Intro Offer and will stop seeing it. **Amends:** Decision 62 (the sentence on My plan and /buy/{plan} gives way to hiding the plan), Decision 118 (the signed-in /buy list). **Reuses:** member_bootstrap.trial_used (Decision 62).
 
 ---
 
