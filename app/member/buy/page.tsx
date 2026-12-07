@@ -9,6 +9,8 @@ import SaleWindowSwitch from "@/components/member/sale-window-switch";
 import { windowState } from "@/lib/plan-ics";
 import { currentMemberOrigin } from "@/lib/tenant";
 import type { BuyablePlan } from "@/lib/buy-plans";
+import { getMemberContext } from "@/lib/auth";
+import { hideUsedIntro } from "@/lib/intro-offer";
 
 export const dynamic = "force-dynamic";
 
@@ -33,6 +35,11 @@ export default async function BuyAll() {
     );
   }
   const origin = currentMemberOrigin() ?? "";
+  // Decision 88 (g): the session is read only to filter. A signed-in member of
+  // this studio who has had the intro offer does not see the trial plans;
+  // signed out (ctx null) the list is exactly as before.
+  const ctx = await getMemberContext();
+  const listed = hideUsedIntro(studio.listed, ctx?.bootstrap?.trial_used ?? false);
   // A coming-soon plan flips to this card at its start, so it shows the price
   // it has from then (start_price is only set while the start is ahead).
   const planCard = (plan: BuyablePlan, p = { ...plan, price: plan.start_price ?? plan.price }) => (
@@ -68,7 +75,7 @@ export default async function BuyAll() {
         <section className="m-card p-5">
           <p className="m-body text-ink">{offlineBuyLine(studio.staff_only)}</p>
         </section>
-      ) : studio.listed.length === 0 ? (
+      ) : listed.length === 0 ? (
         <section className="m-card p-5">
           <p className="m-body text-ink">There are no plans on sale online right now. Ask the studio.</p>
         </section>
@@ -78,7 +85,7 @@ export default async function BuyAll() {
             Buy now, no account needed. Your plan starts on the day you set up your account, so you lose no days.
           </p>
           <ul className="space-y-3">
-            {studio.listed.map((p) => {
+            {listed.map((p) => {
               const live = planCard(p);
               // A plan with no window is rendered exactly as before.
               if (!p.sale_starts_at && !p.sale_ends_at) return <li key={p.id}>{live}</li>;

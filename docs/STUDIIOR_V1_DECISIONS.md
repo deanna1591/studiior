@@ -1448,6 +1448,29 @@ Today (STEP 0, 2 Dec):
 
 ---
 
+## 88 (g) — The intro offer disappears once used (amendment, recorded 7 Dec 2026)
+
+A member who has had the intro offer can never buy it again (Decision 62), yet three member screens still show it to them with a refusal sentence where Buy would be. From now on, a member who has had theirs simply does not see it.
+
+- **1. The rule and the flag.** The rule is Decision 62's, unchanged: the member has ever held a membership on any trial plan of the studio, in any status. It is the same test xendit_begin_purchase and plan_guest_intro_ok use. The screens read the existing member_bootstrap.trial_used. There is no new flag and no migration.
+- **2. My plan.** When trial_used is true, every trial plan is left out of the plan list. The Decision 62 sentence in place of Buy is no longer shown there.
+- **3. The /buy list, signed in.** The page reads the session only to filter. For a signed-in member of the studio with trial_used true, the trial plans are left out of the list. Everything else on the page is unchanged.
+- **4. /buy/{plan}, signed in.** A signed-in member with trial_used true who opens a trial plan's page directly (an old link, a bookmark) is sent to /buy. The Decision 62 sentence is no longer shown there.
+- **5. No explanatory line.** The member sees the other plans only, with nothing saying the intro offer was hidden.
+- **6. Unchanged.**
+  - A first-timer (trial_used false) sees the intro offer everywhere, as today.
+  - A creator-only member still sees it (134 (b)): their tryout is a class pack, not a trial plan, so trial_used is false for them.
+  - Class checkout and the creator Intro Offer card (Home and the creator page) already hide it and are not touched.
+  - The exclusive intro window rule (Decision 78) is unchanged.
+  - Signed out, /buy and /buy/{plan} are unchanged: eligibility is decided when the purchase is claimed (Decision 118, plan_guest_intro_ok).
+  - Staff screens, Record a payment and its sentence, and the database refusals are unchanged.
+  - The convert emails already go only to members with no membership at all, so they need no change.
+- **7. Tests.** Node tests for the three screens (a member with trial_used true does not get the trial plan on My plan or the signed-in /buy list, and is sent to /buy from /buy/{trial plan}), and that a first-timer and a creator-only member are unchanged. Screenshots of My plan and the /buy list for a member who has had the intro, on the local production build.
+
+**Status:** recorded 7 Dec 2026. App only, no migration; the anon count stays sixteen. The embed needs no re-paste. No store build. Hosted on 7 Dec: 12 Reform members have held the Intro Offer and will stop seeing it. **Amends:** Decision 62 (the sentence on My plan and /buy/{plan} gives way to hiding the plan), Decision 118 (the signed-in /buy list). **Reuses:** member_bootstrap.trial_used (Decision 62).
+
+---
+
 ## 137 (b) — An action shows the classes it will change (amendment, recorded 7 Dec 2026)
 
 A Demand action today changes a set of classes the owner never sees: every class at the slot's weekday and hour from a date, and on a one-weekday series the series row as well. On 7 Dec a Make core on Sat 2 PM reached the Friday classes of the same series. 30 of Reform's 74 active series run on two or more weekdays. The sheet now lists the classes first, and the owner ticks what changes.

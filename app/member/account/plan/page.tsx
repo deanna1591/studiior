@@ -7,7 +7,8 @@ import { PlanRows } from "@/components/member/classes-tile";
 import { studioToday } from "@/lib/tz";
 import MemberShell from "@/components/member/shell";
 import { Icon } from "@/components/member/icons";
-import { formatMoney, isOnlineBuyable, INTRO_USED_SENTENCE } from "@/lib/plans";
+import { formatMoney, isOnlineBuyable } from "@/lib/plans";
+import { hideUsedIntro } from "@/lib/intro-offer";
 import { planPrices } from "@/lib/plan-prices";
 import { withPrice } from "@/lib/promo";
 import { PriceAmount, PromoTagChip } from "@/components/price-tag";
@@ -125,8 +126,10 @@ export default async function Plan({ searchParams }: { searchParams: { return?: 
   const introActive = ((introWin as { active?: boolean } | null)?.active) === true;
   const hideExclusivePlan = !!introCfg?.intro_offer_exclusive && !!introCfg?.intro_offer_plan_id && !introActive;
   // Decision 132: a plan outside its sale window is not offered.
-  const shownCatalogue = (catalogue ?? []).filter((p) => isOnSale(p)).filter(
-    (p) => !(hideExclusivePlan && p.id === introCfg!.intro_offer_plan_id));
+  // Decision 88 (g): once the member has had the intro offer, the trial plans
+  // are left out (no sentence in their place).
+  const shownCatalogue = hideUsedIntro((catalogue ?? []).filter((p) => isOnSale(p)).filter(
+    (p) => !(hideExclusivePlan && p.id === introCfg!.intro_offer_plan_id)), settings.trialUsed);
   const unbookedGroup = (unbookedGroupRes as unknown as {
     id: string; group_size: number; membership_plans: { name: string } | null } | null);
   const seatOf = new Map((seats ?? []).map((s) => [s.plan_id, s]));
@@ -203,14 +206,10 @@ export default async function Plan({ searchParams }: { searchParams: { return?: 
                   <CreditApplied creditCents={settings.reservationCreditCents} priceCents={pp.price_cents} currency={p.currency} showNet />
                   {/* Decision 40/66: buy online when the studio has Xendit — a
                       pack, drop-in, trial, or a recurring plan one period at a
-                      time (renew by hand). Decision 62: show the intro-once
-                      sentence in place of Buy when the member has already had the trial. */}
+                      time (renew by hand). Decision 88 (g): a used trial never
+                      reaches here (hideUsedIntro above). */}
                   {settings.xenditEnabled && isOnlineBuyable(p.type) && (
-                    p.type === "trial" && settings.trialUsed ? (
-                      <p className="m-sub mt-3 rounded-xl border-l-2 border-coral bg-coral-tint px-3 py-2 text-ink">
-                        {INTRO_USED_SENTENCE}
-                      </p>
-                    ) : soldOutIds.has(p.id) ? (
+                    soldOutIds.has(p.id) ? (
                       <p className="m-sub mt-3 rounded-xl border-l-2 border-coral bg-coral-tint px-3 py-2 text-ink">
                         {SOLD_OUT_SENTENCE}
                       </p>

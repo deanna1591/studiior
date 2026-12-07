@@ -7,7 +7,9 @@ import { anonStudio } from "@/lib/anon-studio";
 import { createClient } from "@/lib/supabase/server";
 import MemberShell from "@/components/member/shell";
 import { Icon } from "@/components/member/icons";
-import { formatMoney, isOnlineBuyable, INTRO_USED_SENTENCE } from "@/lib/plans";
+import { formatMoney, isOnlineBuyable } from "@/lib/plans";
+import { usedIntroRedirect } from "@/lib/intro-offer";
+import { redirect } from "next/navigation";
 import type { PlanPrice } from "@/lib/promo";
 import { PriceAmount, PromoTagChip } from "@/components/price-tag";
 import CreditApplied from "@/components/member/credit-applied";
@@ -216,6 +218,11 @@ export default async function Buy({ params, searchParams }: { params: { plan: st
 
   if (!plan || !isBuyable(plan)) return unavailable;
 
+  // Decision 88 (g): a member who has had the intro offer and opens the trial
+  // plan's page directly (an old link, a bookmark) goes to the plan list.
+  const introGone = usedIntroRedirect(plan, settings.trialUsed);
+  if (introGone) redirect(introGone);
+
   // Decision 132: outside the sale window the plan says why, instead of a buy button.
   const saleLine = saleRefusal(plan, ctx.timeZone, ctx.timeFormat);
   if (saleLine && windowState(plan) === "before") {
@@ -255,12 +262,6 @@ export default async function Buy({ params, searchParams }: { params: { plan: st
     // class_pack and trial are both a count of classes over a window.
     : [plan.credits != null ? `${plan.credits} class${plan.credits === 1 ? "" : "es"}` : null,
        plan.validity_days ? `use within ${plan.validity_days} days` : null];
-
-  // Decision 62: an intro offer is bought once per person. Show the sentence in
-  // place of Buy when this member has already had the studio's trial. The
-  // database refuses either way (activate_purchase / xendit_begin_purchase); the
-  // screen just says why before the member taps.
-  const introUsed = plan.type === "trial" && settings.trialUsed;
 
   // Decision 57: a second pack is a legitimate purchase — say so when they
   // already hold this plan live. Decision 24: a capped plan that is full takes
@@ -307,7 +308,7 @@ export default async function Buy({ params, searchParams }: { params: { plan: st
         {plan.description && <p className="m-body mt-3 text-ink">{plan.description}</p>}
         <p className="m-sub mt-2 text-ink-3">{includes.filter(Boolean).join(" · ")}</p>
 
-        {alreadyHas && !introUsed && (
+        {alreadyHas && (
           <p className="m-sub mt-3 text-ink-2">
             {plan.type === "recurring"
               ? <>You already have {plan.name}. This renews it for another period.</>
@@ -315,11 +316,7 @@ export default async function Buy({ params, searchParams }: { params: { plan: st
           </p>
         )}
 
-        {introUsed ? (
-          <p className="m-sub mt-4 rounded-xl border-l-2 border-coral bg-coral-tint px-3 py-2 text-ink">
-            {INTRO_USED_SENTENCE}
-          </p>
-        ) : exclusiveLocked ? (
+        {exclusiveLocked ? (
           <p className="m-sub mt-4 rounded-xl border-l-2 border-coral bg-coral-tint px-3 py-2 text-ink">
             This offer is just for your intro. Take a free class first, and it opens up.
           </p>

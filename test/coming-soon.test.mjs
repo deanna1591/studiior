@@ -129,7 +129,9 @@ test("a plan with no window is always on and never flips", () => {
   assert.equal(msToNextFlip(plain, NOW), null);
   const buy = read("app/member/buy/page.tsx");
   assert.match(buy, /if \(!p\.sale_starts_at && !p\.sale_ends_at\) return <li key=\{p\.id\}>\{live\}<\/li>;/);
-  assert.match(buy, /studio\.listed\.map/);
+  // Decision 88 (g): the page maps studio.listed through hideUsedIntro.
+  assert.match(buy, /const listed = hideUsedIntro\(studio\.listed,/);
+  assert.match(buy, /\{listed\.map/);
   assert.match(buy, /<SaleWindowSwitch[\s\S]*before=\{<ComingSoonCard/);
 });
 
