@@ -1449,6 +1449,88 @@ Today (STEP 0, 2 Dec):
 
 ---
 
+## 134 (c) — Note: the not-selected email's Intro Offer line is built from the plan (recorded 7 Dec 2026)
+
+Reform's creator_not_selected override ends with "Our Intro Offer gives you 3 classes in 14 days" typed into the text and a link that reads `[See the Intro Offer](INTRO_BUY_LINK)`. Rendered, the link is the literal placeholder and {button} comes out empty. It has not sent yet; the first send is when December winners are confirmed, about 5 Jan 2027.
+
+- **1. Two new tokens.**
+  - {intro_offer_line}: "Loved your class and want to keep going? Our {plan_name} gives you {credits} classes in {validity_days} days." The plan name, credits and validity come from the plan row, never typed.
+  - {intro_offer_button}: a real accent button, "See the {plan_name}", to that plan's buy page (/buy/{plan}) on the studio's member host. In the plain-text part it is "See the {plan_name}: {link}".
+- **2. Which plan.** The same plan the creator Intro Offer card uses (134 (f) part 3): coalesce(creator_upsell_plan_id, intro_offer_plan_id). For Reform today that is the Intro Offer, 3 classes in 14 days.
+- **3. Dropped when there is no offer.** Both tokens render empty, and their lines with them, when no plan is set or the plan is not on sale (the plan_sale_refusal_run rules: inactive, not public, outside its sale window, or full). The rest of the email is unchanged.
+- **4. The templates.** Reform's override is rewritten by anchored replace: the typed Intro Offer sentence becomes {intro_offer_line}, and the `[See the Intro Offer](INTRO_BUY_LINK){button}` line becomes {intro_offer_button}, in body, body_text and body_html. The platform default gains the same two tokens after its "you're still in the running" paragraph. The replace is anchored on the exact current text; if the text is not found, nothing is written and the migration says so.
+- **5. Test sends.** template_sample_context fills both tokens from the studio's plan as described, so a test send of creator_not_selected passes.
+- **6. Tests.** The email rendered with the intro plan on sale (line and button present, numbers from the plan, the link to /buy/{plan}) and with it off sale and unset (both gone, no blank gap, no INTRO_BUY_LINK anywhere); Reform's override after the replace has neither INTRO_BUY_LINK nor the typed "3 classes in 14 days".
+
+**Build notes (Step 53).** The tokens come from `creator_intro_offer_run(studio, member)` (new, internal, service role only). "On sale" is the creator Intro Offer card's own rule: active, public, a buyable type, Xendit connected, plan_sale_refusal_run empty, seats left; the plan also needs credits and a validity, or both tokens stay empty. A member who has already had the trial (Decision 62) gets neither. The button reads "See the {plan_name}" ("See the Intro Offer" for Reform), an accent button like {button}. render_email gains a general pairing: a payload key ending in `_table` or `_button` that has an `_html` twin takes the twin in the HTML part. Reform's sentence loses its typed ending "made for exactly this moment", as the line is now built. Rendered on hosted (read-only, rolled back): on sale, the line and the button to /buy/d4dc5b4f; off sale, neither; no INTRO_BUY_LINK either way. Audit row `a15c67a0` holds the before and after.
+
+**Found while rendering, not changed.** Reform's override has `{not_selected_line}` on its own between the intro button and "Open my creator page" (text) and wrapped in `<p>…</p>` (HTML). When the campaign has no thank-you code, as Reform's has none today, the text part shows two extra blank lines and the HTML an empty paragraph, with or without the Intro Offer. This was so before Step 53 and is not new; the smallest fix is the same anchored rewrite (`{not_selected_line}` directly before "Open my creator page", no `<p>` around it in the HTML), which needs its own Go.
+
+**Status:** Go given 7 Dec 2026; built in Step 53, migration 405 (`20260834170000`), commit `e9ed484`. **Amends:** Decision 134 (c) (the not-selected email). **Reuses:** 134 (f) part 3 (the upsell plan), Decision 118 (/buy/{plan}). **Found by:** the Step 51 audit.
+
+---
+
+## 134 (e) — Note: the importer keeps the follower count (recorded 7 Dec 2026)
+
+The creator importer reads a Followers column ("followers" or "follower count", matched like the other headers) and the preview shows it, but creator_import's insert has no follower_count column, so the number is lost. Decision 134 says it is stored. Locally, a CSV with 1,300, 800 and 300 followers imported three creators with no count.
+
+- **1. The fix.** creator_import stores follower_count from the file when the cell is a whole number (commas allowed, as Add a creator by hand already accepts). A blank or unreadable cell stores nothing and does not send the row to review.
+- **2. Existing rows.** Untouched. The 75 creators Reform imported on 4 Dec keep what they have (22 carry a count today); a missing count can still be set from the creator's panel.
+- **3. Tests.** An import with a Followers column stores each count; an import without one stores null and otherwise behaves as today; a duplicate in the file keeps the first row's count.
+
+**Build notes (Step 53).** creator_import stores the count when the cell, with commas and spaces removed, is 1 to 9 digits; anything else stores null. Correction to part 3: the importer already keeps the newest of duplicate rows in a file (not the first), so a duplicate keeps the count of the row it keeps; the tests follow that.
+
+**Status:** Go given 7 Dec 2026; built in Step 53, migration 405 (`20260834170000`), commit `e9ed484`. **Amends:** Decision 134 (the import), 134 (e). **Found by:** the Step 51 audit.
+
+---
+
+## 137 (c) — A hidden slot stays reachable, and can be unhidden (amendment, recorded 7 Dec 2026)
+
+After Hide, the Demand sheet looks for the slot's next class but skips hidden classes. Once the next three weeks are hidden it reads "No class in this slot in the next three weeks, so there is nothing to act on." The "Done {date}" state never shows, the classes left unticked cannot be reached from the sheet, and there is no way back.
+
+- **1. The sheet reads hidden classes too.** The slot panel and its class list include the slot's hidden classes. A hidden class is listed with "Hidden" as today's Hide list shows it.
+- **2. All hidden.** When every class of the slot in the list is hidden, the sheet shows the done state with "Hidden until {date}", the date of the last hidden class, in the Demand layer's short date ("1 Feb").
+- **3. Unhide.** A new action on the same sheet, "Unhide", owners and managers only (the database decides). It uses the same list as Hide: the slot's hidden classes are listed and pre-ticked, classes already visible are greyed, and the button reads "Unhide {n} classes" ("Unhide 1 class"). It applies per class, only to the ticked ones, and never touches the series row. One audit row, the same shape as the other Demand actions, and the done line reads "Unhid {n} classes ({first} to {last})". The once-a-week rule (137 (a)) applies to Unhide as its own action.
+- **4. Unchanged.** Hide, Make core and Switch to flex, the per-week coach budget and the Growth list are unchanged. Unhide sends no email and no push.
+- **5. Tests.** SQL: the slot panel with every class hidden returns the hidden classes and the done state; Unhide changes only the ticked classes, refuses a non-manager (and a caller with no staff row), writes one audit row, and a repeat in the same week is refused with "Already done." Node: the "Hidden until" line and the Unhide button label. A screenshot of the sheet for an all-hidden slot.
+
+**Build notes (Step 53).** demand_layer's `next` reads hidden classes too, visible first, and gains `hidden` and `hidden_until` (the last future hidden class at the slot, creator sessions and privates excluded). When the slot's next class is hidden the sheet offers Unhide only, with "Hidden until {date}" above the list; otherwise Unhide is offered beside Hide when the list holds a hidden class. Unhide always needs ticked classes (PT422 "Tick at least one class."), never takes the series tick (as Hide already refused it), and calls set_occurrence_visibility per class, which writes its own audit row as well as the one Demand row. Screenshots on the local stack: the all-hidden sheet and the sheet after unhiding two.
+
+**Status:** Go given 7 Dec 2026; built in Step 53, migration 405 (`20260834170000`), commit `e9ed484`. **Amends:** Decision 137, 137 (a), 137 (b). **Found by:** the Step 51 audit.
+
+---
+
+## 35 (e) — A coach can undo a mistaken no-show (amendment, recorded 7 Dec 2026)
+
+35 (b) says "Mark attended reverses a mistaken no-show", and staff_mark_attended already allows the class's coach on a no-show until the day is finalised. The coach roster only shows Mark attended on a booked row, so a coach who mis-taps Mark no-show cannot undo it, and the member keeps the lost class until staff step in.
+
+- **1. The roster.** On the coach roster, a no-show row ("Did not come") shows Mark attended once the class has started and until the day is finalised. It calls the same function staff use, with the same audit row and Journey line, and gives the class or credit back exactly as a staff correction does today.
+- **2. After finalisation.** As today: owners and managers only, with a reason, from the staff side. The coach roster shows no button on a finalised day.
+- **3. Unchanged.** Mark no-show, check-in and the staff roster are unchanged. No email to the member.
+- **4. Tests.** SQL: the class's coach marks a no-show attended before finalisation (status attended, credit back, one audit row); after finalisation the coach is refused; a coach of another class is refused. Node or a screenshot: the button shows on a no-show row before finalisation and not after.
+
+**Build notes (Step 53).** The roster button shows on a "Did not come" row once the class has started and while the day has no attendance_finalised_at (`lib/roster-undo.mjs`). Correction to part 1: switching back to attended does not return the class itself, which attending also uses; it returns a reservation fee's credit, voids the no-show infraction and lifts the desk-pay strike, exactly as staff_mark_attended does for staff (Step 10). Screenshots on the local stack: the no-show row with Mark attended, and the row after ("Here").
+
+**Status:** Go given 7 Dec 2026; built in Step 53, migration 405 (`20260834170000`), commit `e9ed484`. App only: the database already allows it. **Amends:** Decision 35 (b). **Found by:** the Step 51 audit.
+
+---
+
+## 101 (b) — The digest's class lists are real tables again (amendment, recorded 7 Dec 2026)
+
+Decision 101 (a) gives the coach digest a "Going ahead" table and a "Cancelled, not enough bookings" table. The payload carries only going_ahead_text and cancelled_text, plain text with line breaks. Reform's override used {going_ahead_table} and {cancelled_table}, which did not exist, so for about a week the digest went out with no classes; the authorised one-off write of 7 Dec (audit `b2c6adad`) switched it to the _text tokens. In the HTML part those lines now sit in one paragraph and run together ("Running 7:00 PM REFORMER FLOW 1 of 6 8:00 PM, ..."), and the sign-off has no blank line between "Thank you!" and "RPC Studio".
+
+- **1. Two HTML tokens.** The digest payload gains {going_ahead_table} and {cancelled_table}: real HTML tables inside the 80a frame, one class per row (Time, Class, Booked as "4 of 6" and "1 of 3 needed"), and an empty list as one line ("No classes going ahead." / "Nothing cancelled."), as 101 (a) says.
+- **2. The text twins.** {going_ahead_text} and {cancelled_text} stay as they are, one class per line, so any template using them keeps working. In the plain-text part, {going_ahead_table} and {cancelled_table} render as the same lines as the _text twins, so both parts list one class per line.
+- **3. Held-open line.** The held-open classes line stays with the going-ahead list, as it renders today.
+- **4. Reform's override.** Rewritten by anchored replace: {going_ahead_text} and {cancelled_text} become {going_ahead_table} and {cancelled_table} in body, body_text and body_html, and "Thank you!" and "RPC Studio" get a blank line between them (in the HTML, two paragraphs). If the anchored text is not found, nothing is written and the migration says so.
+- **5. Tests.** The digest rendered with two classes going ahead and two cancelled: the HTML has two tables of two rows each and the plain text lists four lines, one class per line; an empty list renders its one line; Reform's override renders with no missing tokens and the blank line in the sign-off.
+
+**Build notes (Step 53).** Named 101 (b) at Go so it does not clash with Decision 101's own part (a). instructor_digest_block adds `going_ahead_table` and `cancelled_table` (the `_text` lines) with `_table_html` twins (the existing tables), paired by render_email as in the 134 (c) note. The `_html` tables are not wrapped in `<p>`. An empty list reads "Nothing running." or "Nothing cancelled.", as the existing payload already says. Digests already queued were given the four keys from what they held (one on hosted). Rendered on hosted (read-only): tonight's digest for Coach Elaine, Mon 7 Dec, two tables in the HTML, one class per line in the text, the held-open line kept, the blank line in the sign-off. Audit row `df203ee0` holds the before and after.
+
+**Status:** Go given 7 Dec 2026; built in Step 53, migration 405 (`20260834170000`), commit `e9ed484`. **Amends:** Decision 101 (a). **Found by:** the Step 51 audit.
+
+---
+
 ## 36 (b) — A class reminder says "today" or "tomorrow" correctly (amendment, recorded 7 Dec 2026)
 
 Reform reminds 12 hours before a class (reminder_hours_before is 12), but every class reminder says "tomorrow". A class at 12:00 PM or later is reminded on the same day, so the member reads "See you tomorrow at 12:00 PM" on the morning of the class. Six such emails went out from 2 to 5 Dec, and three more are queued (Tue 8 Dec 00:00 for the 12:00 class, Fri 11 Dec 06:00 for the 18:00 class, Tue 15 Dec 07:00 for the 19:00 class). The bug is older than this week.
