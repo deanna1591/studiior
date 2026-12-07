@@ -1466,7 +1466,14 @@ A Demand action today changes a set of classes the owner never sees: every class
 - **10. Growth.** The Growth list stays a list; each row opens the Demand layer with that slot's sheet open. No tick boxes there.
 - **11. Tests.** SQL: the pre-tick rule, the other-weekday list, a mixed tick set applied per class, the series row untouched (and set when the one-weekday tick is on), greyed classes refused, the repeat rule, the per-week budget refusal, the notice per booked member, the 21 (h) confirmation past the cut-off. Node: the button label, the tick helpers, the collapsed count. A screenshot of the sheet on a two-weekday series with one class already at the target and one with bookings.
 
-**Status:** recorded 7 Dec 2026 as Step 48, waiting for Deanna's Go. **Amends:** Decision 137 and 137 (a) (part 5: a one-weekday series no longer changes its series row unless the tick is on).
+**Status:** recorded 7 Dec 2026; Go given 7 Dec 2026; built in Step 48, migration 402 (`20260834140000`), commit `c9039d4`. **Amends:** Decision 137 and 137 (a) (part 5: a one-weekday series no longer changes its series row unless the tick is on).
+
+**Build notes (Step 48).**
+- The one-weekday tick calls set_series_guarantee from the day after the series' last class on the timetable, not from the first ticked class. Every class already on the timetable keeps exactly what the ticks gave it (an unticked class keeps its tier), and only classes the generator adds later follow the series. The tick's label shows that date.
+- The class list is the slot's series (or the one-off itself): future, scheduled, not yet committed, not a creator session. The main list is the slot's own weekday and hour for the next 8 weeks; later ones sit behind "Show more" and stay pre-ticked.
+- A class this action already changed this week is greyed with "Done this week", the same as a class already at the target; the button turns into "Done {date}" once none of the slot's own classes is left to change and nothing is ticked.
+- Switch to flex on a class with bookings sends the day_tier_flex notice through a new internal function, demand_flex_class_run (closed to every client role), which sets the class to flex with the studio's flex minimum and queues the notice once per booked member. A class past its cut-off and under the minimum goes through set_occurrence_day_tier with the confirmation, as 21 (h) does today.
+- The old five-argument demand_act is dropped; the 137 (a) whole-slot path stays inside the new signature for calls with no class list (Send a push uses it).
 
 ---
 
