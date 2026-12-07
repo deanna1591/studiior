@@ -26,6 +26,7 @@ const DONE: Record<string, string> = {
   make_core: "Made core. It runs whatever the bookings.",
   switch_flex: "Switched to flex. It runs when it reaches its minimum.",
   hide: "Hidden from members.",
+  unhide: "Back on the timetable for members.",
   push: "Opening the push composer.",
 };
 
@@ -38,7 +39,7 @@ const DONE: Record<string, string> = {
  */
 export async function demandAct(input: {
   occurrenceId: string;
-  action: "make_core" | "switch_flex" | "hide" | "push";
+  action: "make_core" | "switch_flex" | "hide" | "unhide" | "push";
   scope: "series" | "class";
   appliesFrom?: string | null;
   confirmCancel?: boolean;

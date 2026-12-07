@@ -277,8 +277,10 @@ test("137 (b) 3 and 6: the 21 (h) line, the note and the one-weekday tick", () =
   for (const t of [line, SERIES_NOTE, seriesTickLabel("2027-02-02")]) assert.ok(!t.includes("—"), "no em dash");
   const board = readFileSync("app/staff/schedule/demand-board.tsx", "utf8");
   assert.ok(board.includes('const [setSeries, setSetSeries] = useState(true);'), "ticked by default");
-  assert.ok(board.includes('chosen !== "hide" && !!data?.one_weekday'), "the tick is not offered for Hide");
-  assert.ok(board.includes('chosen !== "hide" && !!data?.series_id && !data.one_weekday'), "the note on a multi-weekday series");
+  // Step 53 (137 (c)): Hide and Unhide share the visibility rule.
+  assert.ok(board.includes('const visibility = chosen === "hide" || chosen === "unhide";'), "Hide and Unhide are the visibility actions");
+  assert.ok(board.includes('!visibility && !!data?.one_weekday'), "the tick is not offered for Hide or Unhide");
+  assert.ok(board.includes('!visibility && !!data?.series_id && !data.one_weekday'), "the note on a multi-weekday series");
   assert.ok(board.includes('on && action === "switch_flex" && c.late_flex'), "21 (h) only for ticked late classes on flex");
 });
 

@@ -7,7 +7,7 @@ import {
   DOW, RULE_LABEL, TINT_LABEL, ACTION_LABEL, hourLabel, slotLabel, tintLevel, ruleSentence, stripItems,
   outcomeLine, actionsFor, pushPrefill, doneLabel, doneSummary, doneLine, doneActions,
   atTarget, appliedThisWeek, initialTicks, splitClasses, alsoLabel, actionButtonLabel, SERIES_NOTE,
-  seriesTickLabel, lateFlexLine,
+  seriesTickLabel, lateFlexLine, hiddenUntilLine, withUnhide,
   type DemandLayer, type DemandSlot, type DemandAction, type TintLevel, type DemandRule,
   type DemandClass, type DemandSlotClasses,
 } from "@/lib/demand";
@@ -217,6 +217,8 @@ export default function DemandBoard({ layer, currency, timeFormat, initialSlot }
   );
 }
 
+type TierAction = "make_core" | "switch_flex" | "hide" | "unhide";
+
 function SlotSheet({ slot, tz, money, timeFormat, onClose }: {
   slot: DemandSlot; tz: string; money: (c: number) => string; timeFormat: "12h" | "24h"; onClose: () => void;
 }) {
@@ -239,11 +241,17 @@ function SlotSheet({ slot, tz, money, timeFormat, onClose }: {
   const overBudget = !!budget && next?.tier !== "core" && next?.tier !== "always" && budget.used + 1 > budget.budget;
   const holding = slot.evidence?.holding_week_cents
     ?? Math.max(0, ...slot.weeks.filter((w) => w.holding_empty > 0).map((w) => w.holding_cents));
-  const actions = next ? actionsFor(slot.rule, next.tier) : [];
-  // Decision 137 (b): the tier actions show the classes they will change.
-  const tierActions = actions.filter((a): a is "make_core" | "switch_flex" | "hide" => a !== "push");
-  const [chosen, setChosen] = useState<DemandAction | null>(tierActions[0] ?? null);
   const [data, setData] = useState<DemandSlotClasses | null>(null);
+  // Decision 137 (c): a slot whose next class is hidden (every class in the next
+  // three weeks is) is done: it says until when, and offers Unhide only. A slot
+  // with some hidden classes later on offers Unhide beside its usual actions.
+  const hiddenUntil = hiddenUntilLine(next, tz);
+  const actions: DemandAction[] = !next ? []
+    : next.hidden ? ["unhide"]
+    : withUnhide(actionsFor(slot.rule, next.tier), data?.classes);
+  // Decision 137 (b): the tier actions show the classes they will change.
+  const tierActions = actions.filter((a): a is TierAction => a !== "push");
+  const [chosen, setChosen] = useState<DemandAction | null>(tierActions[0] ?? null);
   const [loadErr, setLoadErr] = useState<string | null>(null);
   const [ticks, setTicks] = useState<Set<string>>(new Set());
   const [showMore, setShowMore] = useState(false);
@@ -272,10 +280,11 @@ function SlotSheet({ slot, tz, money, timeFormat, onClose }: {
   const today = new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit", timeZone: tz }).format(new Date());
   const groups = splitClasses(data?.classes ?? [], { today, weeks: 8 });
   const legacyDone = !!chosen && (data?.done_whole_slot ?? []).includes(chosen);
-  const isTier = chosen === "make_core" || chosen === "switch_flex" || chosen === "hide";
+  const isTier = chosen === "make_core" || chosen === "switch_flex" || chosen === "hide" || chosen === "unhide";
   const n = ticks.size;
-  const showNote = isTier && chosen !== "hide" && !!data?.series_id && !data.one_weekday;
-  const showSeriesTick = isTier && chosen !== "hide" && !!data?.one_weekday && !!data.series_from;
+  const visibility = chosen === "hide" || chosen === "unhide";
+  const showNote = isTier && !visibility && !!data?.series_id && !data.one_weekday;
+  const showSeriesTick = isTier && !visibility && !!data?.one_weekday && !!data.series_from;
   // Done once the slot's own classes have nothing left to change and nothing is ticked;
   // ticking a class on another weekday brings the count back.
   const allDone = isTier && !!data && !legacyDone && n === 0 && !!doneAt[chosen]
@@ -316,7 +325,7 @@ function SlotSheet({ slot, tz, money, timeFormat, onClose }: {
   const tierWord = (c: DemandClass) => (c.hidden ? "hidden" : c.tier === "flex" ? "flex" : "core");
 
   function row(c: DemandClass) {
-    const action = chosen as "make_core" | "switch_flex" | "hide";
+    const action = chosen as TierAction;
     const there = atTarget(c, action);
     const applied = !there && appliedThisWeek(c, action, data?.applied);
     const can = !there && !applied && !legacyDone;
@@ -331,7 +340,7 @@ function SlotSheet({ slot, tz, money, timeFormat, onClose }: {
           <span className="min-w-0 flex-1 text-[13px] leading-[18px] text-ink">
             {when}{c.coach ? `, ${c.coach}` : ""}
             <span className="text-ink-2">. {c.booked} booked, {tierWord(c)}
-              {there ? `. Already ${action === "make_core" ? "core" : action === "switch_flex" ? "flex" : "hidden"}` : ""}
+              {there ? `. Already ${action === "make_core" ? "core" : action === "switch_flex" ? "flex" : action === "unhide" ? "visible" : "hidden"}` : ""}
               {applied ? ". Done this week" : ""}.</span>
             {on && action === "switch_flex" && c.late_flex && (
               <span className="mt-0.5 block text-[12px] leading-[17px] text-coral-deep" data-testid="demand-late">
@@ -344,7 +353,7 @@ function SlotSheet({ slot, tz, money, timeFormat, onClose }: {
     );
   }
 
-  const tierLabel: Record<"make_core" | "switch_flex" | "hide", string> = { make_core: "Make core", switch_flex: "Switch to flex", hide: "Hide" };
+  const tierLabel: Record<TierAction, string> = { make_core: "Make core", switch_flex: "Switch to flex", hide: "Hide", unhide: "Unhide" };
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end bg-black/20" onClick={onClose}>
@@ -363,6 +372,9 @@ function SlotSheet({ slot, tz, money, timeFormat, onClose }: {
           <p className="mt-3 text-[14px] leading-[20px] text-ink">{ruleSentence(slot.rule, slot.evidence, { money, format: timeFormat })}</p>
         ) : (
           <p className="mt-3 text-[14px] leading-[20px] text-ink-2">No change suggested for this slot this week.</p>
+        )}
+        {hiddenUntil && (
+          <p className="mt-2 text-[13px] font-medium text-ink" data-testid="demand-hidden-until">{hiddenUntil}.</p>
         )}
         {Object.keys(doneAt).length > 0 && (
           <p className="mt-2 text-[13px] text-lime-text">

@@ -1,5 +1,5 @@
 export type DemandRule = "make_core" | "promote" | "flex_it" | "consolidate";
-export type DemandAction = "make_core" | "switch_flex" | "hide" | "push";
+export type DemandAction = "make_core" | "switch_flex" | "hide" | "unhide" | "push";
 export type TintLevel = "none" | "empty" | "low" | "mid" | "fills" | "high";
 export type TimeFormat = "12h" | "24h";
 
@@ -22,6 +22,7 @@ export type DemandSlot = {
     coach: string | null; capacity: number; booked: number; tier: string | null;
     budget: { budget: number; used: number } | null;
     series_days?: number[] | null;
+    hidden?: boolean; hidden_until?: string | null;
   } | null;
   rule: DemandRule | null; evidence: DemandEvidence | null;
   done: { action: DemandAction; at: string } | null;
@@ -104,3 +105,5 @@ export const SERIES_NOTE: string;
 export function seriesTickLabel(seriesFrom: string, tz?: string): string;
 export function lateFlexLine(booked: number, money?: (cents: number) => string): string;
 export function appliedPhrase(action: DemandAction, count: number | null | undefined, first?: string | null, last?: string | null): string;
+export function hiddenUntilLine(next: DemandSlot["next"] | null | undefined, tz?: string): string | null;
+export function withUnhide(actions: DemandAction[], classes: DemandClass[] | null | undefined): DemandAction[];

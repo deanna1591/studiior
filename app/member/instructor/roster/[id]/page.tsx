@@ -20,6 +20,7 @@ import MarkNoShow from "@/components/staff/mark-no-show";
 import ReservationChip, { type SeatState } from "@/components/staff/reservation-chip";
 import SeatFeeActions from "@/components/staff/seat-fee-actions";
 import { formatMoney as fmtFee } from "@/lib/format-money";
+import { coachCanUndoNoShow } from "@/lib/roster-undo";
 
 export const dynamic = "force-dynamic";
 
@@ -195,6 +196,12 @@ export default async function RosterPage({ params }: { params: { id: string } })
                     finalised, the coach marks a booked member attended. */}
                 {!m.checked_in && m.booking_status === "booked"
                   && afterWindow && !occRow?.attendance_finalised_at && (
+                  <MarkAttended bookingId={m.booking_id} occurrenceId={r.occurrence_id} />
+                )}
+                {/* Decision 35 (e): a no-show marked by mistake is switched back
+                    by the class's coach until the day is finalised (the same
+                    function staff use). After that, owners and managers only. */}
+                {coachCanUndoNoShow(m, classStarted, !!occRow?.attendance_finalised_at) && (
                   <MarkAttended bookingId={m.booking_id} occurrenceId={r.occurrence_id} />
                 )}
                 {/* Decision 35 (b): once the class has started, until the day is
