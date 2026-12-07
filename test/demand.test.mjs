@@ -121,7 +121,7 @@ test("137: wiring", () => {
   assert.match(page, /searchParams\.layer === "demand"/);
   const board = readFileSync("app/staff/schedule/demand-board.tsx", "utf8");
   for (const s of ['data-testid="demand-strip"', 'data-testid="demand-sheet"', "This week&rsquo;s actions",
-                   "Make core from ", "Switch to flex", "Hide this slot", "Send a push", "demand-budget", "demand-holding"]) {
+                   "actionButtonLabel(chosen, n)", "Switch to flex", "Send a push", "demand-budget", "demand-holding"]) {
     assert.ok(board.includes(s), s);
   }
   const act = readFileSync("app/staff/schedule/demand-actions.ts", "utf8");
@@ -186,8 +186,9 @@ test("137 (a) 4: the button turns into Done with the date at once", () => {
   const set = board.indexOf("setDoneNow((d) => ({ ...d, [action]: new Date().toISOString() }))");
   const refresh = board.indexOf("router.refresh()", set);
   assert.ok(set > 0 && refresh > set);
-  assert.ok(board.includes("disabled={pending || !!at ||"));
-  assert.ok(board.includes("{at ? doneLabel(at, tz) : label[a]}"));
+  // 137 (b): the apply button reads Done with the date once nothing is left to tick
+  assert.ok(board.includes("doneLabel(doneAt[chosen] as string, tz) : actionButtonLabel(chosen, n)"));
+  assert.ok(board.includes("{doneAt.push ? doneLabel(doneAt.push, tz) : \"Send a push\"}"));
   // the sheet reads the slot from the latest layer, and resets per slot
   assert.ok(board.includes("layer.slots.find((s) => keyOf(s) === openKey)"));
   assert.ok(board.includes('<SlotSheet key={openKey ?? ""}'));
@@ -208,4 +209,93 @@ test("137 (a) 5: a series action on a two-weekday series says what it touches", 
   assert.ok(!/update class_series/i.test(helper), "the series row is not touched");
   const board = readFileSync("app/staff/schedule/demand-board.tsx", "utf8");
   assert.ok(board.includes('data-testid="demand-series-note"'));
+});
+
+// --- Decision 137 (b): an action shows the classes it will change ---------------------
+import {
+  atTarget, tickable, initialTicks, splitClasses, alsoLabel, actionButtonLabel, SERIES_NOTE,
+  seriesTickLabel, lateFlexLine, appliedPhrase, slotHref,
+} from "../lib/demand.mjs";
+
+const cls = (o) => ({ occurrence_id: o.id, starts_at: `${o.date}T06:00:00Z`, date: o.date, dow: o.dow ?? 6, hr: 14,
+  own: o.own ?? true, coach: "Ann", instructor_id: "i", booked: o.booked ?? 0, paid: o.booked ?? 0, capacity: 6,
+  tier: o.tier ?? "flex", hidden: !!o.hidden, late_flex: !!o.late });
+
+test("137 (b) 5: the button label, singular and plural", () => {
+  assert.equal(actionButtonLabel("make_core", 4), "Make core for 4 classes");
+  assert.equal(actionButtonLabel("make_core", 1), "Make core for 1 class");
+  assert.equal(actionButtonLabel("switch_flex", 3), "Switch 3 to flex");
+  assert.equal(actionButtonLabel("switch_flex", 1), "Switch 1 to flex");
+  assert.equal(actionButtonLabel("hide", 2), "Hide 2 classes");
+  assert.equal(actionButtonLabel("hide", 1), "Hide 1 class");
+  assert.equal(actionButtonLabel("make_core", 0), "Make core for 0 classes");
+  const board = readFileSync("app/staff/schedule/demand-board.tsx", "utf8");
+  assert.ok(board.includes("disabled={pending || n === 0 || legacyDone || !data}"), "disabled with nothing ticked");
+});
+
+test("137 (b) 1 and 4: pre-ticks are the slot's own classes that can change; already there is greyed", () => {
+  const list = [
+    cls({ id: "a", date: "2026-12-12" }),
+    cls({ id: "b", date: "2026-12-19", tier: "core" }),
+    cls({ id: "c", date: "2026-12-26", booked: 2 }),
+    cls({ id: "f", date: "2026-12-11", dow: 5, own: false }),
+    cls({ id: "h", date: "2027-01-02", hidden: true }),
+  ];
+  assert.deepEqual(initialTicks(list, "make_core", {}), ["a", "c", "h"]);
+  assert.deepEqual(initialTicks(list, "switch_flex", {}), ["b"]);
+  assert.deepEqual(initialTicks(list, "hide", {}), ["a", "b", "c"]);
+  assert.equal(atTarget(list[1], "make_core"), true);
+  assert.equal(atTarget({ ...list[1], tier: "always" }, "make_core"), true);
+  assert.equal(atTarget(list[4], "hide"), true);
+  // applied this week (the repeat rule) is greyed too
+  assert.equal(tickable(list[0], "make_core", { make_core: ["a"] }), false);
+  assert.deepEqual(initialTicks(list, "make_core", { make_core: ["a"] }), ["c", "h"]);
+  assert.deepEqual(initialTicks(null, "make_core", null), []);
+});
+
+test("137 (b) 1 and 2: 8 weeks then Show more; the other weekdays collapsed with a count", () => {
+  const own = Array.from({ length: 10 }, (_, k) => cls({ id: `o${k}`, date: new Date(Date.UTC(2026, 11, 12 + 7 * k)).toISOString().slice(0, 10) }));
+  const fri = Array.from({ length: 12 }, (_, k) => cls({ id: `f${k}`, dow: 5, own: false, date: new Date(Date.UTC(2026, 11, 11 + 7 * k)).toISOString().slice(0, 10) }));
+  const g = splitClasses([...own, ...fri], { today: "2026-12-07", weeks: 8 });
+  assert.equal(g.main.length, 8);
+  assert.equal(g.more.length, 2);
+  assert.equal(g.also.length, 12);
+  assert.equal(alsoLabel(g.also), "12 more classes on Fri");
+  assert.equal(alsoLabel([fri[0]]), "1 more class on Fri");
+  assert.equal(alsoLabel([fri[0], { ...fri[1], dow: 1 }]), "2 more classes on Mon and Fri");
+  assert.equal(alsoLabel([]), null);
+  const board = readFileSync("app/staff/schedule/demand-board.tsx", "utf8");
+  assert.ok(board.includes("const [showAlso, setShowAlso] = useState(false);"), "collapsed by default");
+  assert.ok(board.includes("Show more ({groups.more.length})"));
+});
+
+test("137 (b) 3 and 6: the 21 (h) line, the note and the one-weekday tick", () => {
+  const line = lateFlexLine(1, (c) => `₱${c / 100}`);
+  assert.equal(line, "This class has 1 booked and its cut-off has passed. Switching to Flex cancels it now and pays the coach ₱0.");
+  assert.equal(SERIES_NOTE, "New classes in this series keep the series' current setting. Change it in Series if you want every future class to follow.");
+  assert.equal(seriesTickLabel("2027-02-02"), "Also set the series from 2 Feb so future classes follow");
+  for (const t of [line, SERIES_NOTE, seriesTickLabel("2027-02-02")]) assert.ok(!t.includes("—"), "no em dash");
+  const board = readFileSync("app/staff/schedule/demand-board.tsx", "utf8");
+  assert.ok(board.includes('const [setSeries, setSetSeries] = useState(true);'), "ticked by default");
+  assert.ok(board.includes('chosen !== "hide" && !!data?.one_weekday'), "the tick is not offered for Hide");
+  assert.ok(board.includes('chosen !== "hide" && !!data?.series_id && !data.one_weekday'), "the note on a multi-weekday series");
+  assert.ok(board.includes('on && action === "switch_flex" && c.late_flex'), "21 (h) only for ticked late classes on flex");
+});
+
+test("137 (b) 9 and 10: the done line carries the count and dates; Growth links to the sheet", () => {
+  assert.equal(appliedPhrase("make_core", 4, "2026-12-12", "2027-01-02"), "Made core for 4 classes (12 Dec to 2 Jan)");
+  assert.equal(appliedPhrase("switch_flex", 1, "2026-12-12", "2026-12-12"), "Switched 1 to flex (12 Dec)");
+  assert.equal(appliedPhrase("hide", 2, "2026-12-12", "2026-12-19"), "Hid 2 classes (12 Dec to 19 Dec)");
+  assert.equal(appliedPhrase("make_core", null), "Made core");
+  const d = { action: "make_core", rule: "make_core", at: "2026-12-06T21:55:26Z", who: "Deanna", count: 4, first: "2026-12-12", last: "2027-01-02",
+              slot: { dow: 6, hr: 14, type_key: "x", type_name: "Reformer Flow" } };
+  assert.equal(doneLine(d, { tz: "Asia/Manila" }), "Sat 2 PM Reformer Flow: Made core for 4 classes (12 Dec to 2 Jan), 7 Dec, Deanna");
+  assert.equal(slotHref({ dow: 6, hr: 14, type_key: "abc" }), "/schedule?layer=demand&slot=6-14-abc");
+  assert.equal(slotHref({ dow: 1, hr: 7, type_key: "name:mat flow" }), "/schedule?layer=demand&slot=1-7-name%3Amat%20flow");
+  const list = readFileSync("app/staff/retention/demand-list.tsx", "utf8");
+  assert.ok(list.includes("href={slotHref(a)}"));
+  const page = readFileSync("app/staff/schedule/page.tsx", "utf8");
+  assert.ok(page.includes("slot={typeof searchParams.slot === \"string\" ? searchParams.slot : null}"));
+  const act = readFileSync("app/staff/schedule/demand-actions.ts", "utf8");
+  assert.ok(act.includes('rpc("demand_slot_classes"') && act.includes("p_occurrence_ids") && act.includes("p_set_series"));
 });

@@ -5,10 +5,13 @@ import { useRouter } from "next/navigation";
 import { formatMoney } from "@/lib/format-money";
 import {
   DOW, RULE_LABEL, TINT_LABEL, ACTION_LABEL, hourLabel, slotLabel, tintLevel, ruleSentence, stripItems,
-  outcomeLine, actionsFor, pushPrefill, doneLabel, doneSummary, doneLine, doneActions, seriesScopeNote,
+  outcomeLine, actionsFor, pushPrefill, doneLabel, doneSummary, doneLine, doneActions,
+  atTarget, appliedThisWeek, initialTicks, splitClasses, alsoLabel, actionButtonLabel, SERIES_NOTE,
+  seriesTickLabel, lateFlexLine,
   type DemandLayer, type DemandSlot, type DemandAction, type TintLevel, type DemandRule,
+  type DemandClass, type DemandSlotClasses,
 } from "@/lib/demand";
-import { demandAct } from "./demand-actions";
+import { demandAct, loadSlotClasses } from "./demand-actions";
 import { buttonClass, buttonQuietClass } from "@/components/ui";
 
 const TINT_BG: Record<TintLevel, string> = {
@@ -31,13 +34,15 @@ function weekLabel(d: string) {
     .format(new Date(`${d}T00:00:00Z`));
 }
 
-export default function DemandBoard({ layer, currency, timeFormat }: {
+export default function DemandBoard({ layer, currency, timeFormat, initialSlot }: {
   layer: DemandLayer; currency: string; timeFormat: "12h" | "24h";
+  /** 137 (b) 10: the Growth list opens the board on a slot's sheet ("dow-hr-type_key"). */
+  initialSlot?: string | null;
 }) {
   const money = (c: number) => formatMoney(c, currency);
   // Decision 137 (a): the sheet follows the slot in the latest layer, not the
   // copy it opened with, so a refresh after a press reaches it.
-  const [openKey, setOpenKey] = useState<string | null>(null);
+  const [openKey, setOpenKey] = useState<string | null>(initialSlot ?? null);
   const [showDone, setShowDone] = useState(false);
   const keyOf = (s: { dow: number; hr: number; type_key: string }) => `${s.dow}-${s.hr}-${s.type_key}`;
   const open = openKey ? layer.slots.find((s) => keyOf(s) === openKey) ?? null : null;
@@ -230,47 +235,116 @@ function SlotSheet({ slot, tz, money, timeFormat, onClose }: {
   }, [onClose]);
 
   const next = slot.next;
-  const nextDate = next
-    ? new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: tz })
-        .format(new Date(next.starts_at))
-    : null;
-  const nextDateKey = next
-    ? new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit", timeZone: tz })
-        .format(new Date(next.starts_at))
-    : null;
   const budget = next?.budget ?? null;
   const overBudget = !!budget && next?.tier !== "core" && next?.tier !== "always" && budget.used + 1 > budget.budget;
   const holding = slot.evidence?.holding_week_cents
     ?? Math.max(0, ...slot.weeks.filter((w) => w.holding_empty > 0).map((w) => w.holding_cents));
   const actions = next ? actionsFor(slot.rule, next.tier) : [];
+  // Decision 137 (b): the tier actions show the classes they will change.
+  const tierActions = actions.filter((a): a is "make_core" | "switch_flex" | "hide" => a !== "push");
+  const [chosen, setChosen] = useState<DemandAction | null>(tierActions[0] ?? null);
+  const [data, setData] = useState<DemandSlotClasses | null>(null);
+  const [loadErr, setLoadErr] = useState<string | null>(null);
+  const [ticks, setTicks] = useState<Set<string>>(new Set());
+  const [showMore, setShowMore] = useState(false);
+  const [showAlso, setShowAlso] = useState(false);
+  const [setSeries, setSetSeries] = useState(true);
+  const occId = next?.occurrence_id ?? null;
 
-  function act(action: DemandAction, confirmCancel = false) {
+  async function reload(action: DemandAction | null) {
+    if (!occId) return;
+    const r = await loadSlotClasses(occId);
+    if (!r.ok) { setLoadErr(r.message); return; }
+    setLoadErr(null);
+    setData(r.data);
+    setTicks(new Set(action && action !== "push" ? initialTicks(r.data.classes, action, r.data.applied) : []));
+  }
+  useEffect(() => { void reload(chosen); }, [occId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  function choose(a: DemandAction) {
+    setChosen(a); setConfirmFlex(false); setMsg(null);
+    if (data) setTicks(new Set(initialTicks(data.classes, a, data.applied)));
+  }
+  function toggle(id: string) {
+    setTicks((t) => { const n = new Set(t); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  }
+
+  const today = new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit", timeZone: tz }).format(new Date());
+  const groups = splitClasses(data?.classes ?? [], { today, weeks: 8 });
+  const legacyDone = !!chosen && (data?.done_whole_slot ?? []).includes(chosen);
+  const isTier = chosen === "make_core" || chosen === "switch_flex" || chosen === "hide";
+  const n = ticks.size;
+  const showNote = isTier && chosen !== "hide" && !!data?.series_id && !data.one_weekday;
+  const showSeriesTick = isTier && chosen !== "hide" && !!data?.one_weekday && !!data.series_from;
+  // Done once the slot's own classes have nothing left to change and nothing is ticked;
+  // ticking a class on another weekday brings the count back.
+  const allDone = isTier && !!data && !legacyDone && n === 0 && !!doneAt[chosen]
+    && initialTicks(data.classes, chosen, data.applied).length === 0;
+
+  function pressPush() {
     if (!next) return;
-    if (action === "hide" && !window.confirm(`Hide ${slotLabel(slot, timeFormat)} from members, from ${nextDate} on? Anyone already booked keeps their seat.`)) return;
     setMsg(null);
     start(async () => {
-      const push = action === "push" ? pushPrefill(slot, { format: timeFormat, freeSeats: next.capacity - next.booked }) : null;
-      const scope = action === "push" || !next.series_id ? "class" : "series";
-      const r = await demandAct({
-        occurrenceId: next.occurrence_id, action, scope,
-        appliesFrom: action === "make_core" || action === "switch_flex" ? nextDateKey : null,
-        confirmCancel, push,
-      });
-      if (r.ok || ("already" in r && r.already)) setDoneNow((d) => ({ ...d, [action]: new Date().toISOString() }));
-      if (r.ok) setConfirmFlex(false);
+      const push = pushPrefill(slot, { format: timeFormat, freeSeats: next.capacity - next.booked });
+      const r = await demandAct({ occurrenceId: next.occurrence_id, action: "push", scope: "class", push });
+      if (r.ok || ("already" in r && r.already)) setDoneNow((d) => ({ ...d, push: new Date().toISOString() }));
       if (r.ok && r.pushHref) { router.push(r.pushHref); return; }
-      if (!r.ok && r.confirm) { setConfirmFlex(true); }
       setMsg({ ok: r.ok, text: r.message });
-      if (r.ok || ("already" in r && r.already)) router.refresh();
     });
   }
 
-  const label: Record<DemandAction, string> = {
-    make_core: `Make core from ${nextDate ?? "the next class"}`,
-    switch_flex: "Switch to flex",
-    hide: "Hide this slot",
-    push: "Send a push",
-  };
+  function pressTier(confirmCancel = false) {
+    if (!next || !isTier || n === 0) return;
+    const action = chosen;
+    if (action === "hide" && !window.confirm(`Hide ${n === 1 ? "this class" : `these ${n} classes`} from members? Anyone already booked keeps their seat.`)) return;
+    setMsg(null);
+    start(async () => {
+      const r = await demandAct({
+        occurrenceId: next.occurrence_id, action, scope: "class", confirmCancel,
+        occurrenceIds: Array.from(ticks), setSeries: showSeriesTick && setSeries,
+      });
+      if (r.ok || ("already" in r && r.already)) setDoneNow((d) => ({ ...d, [action]: new Date().toISOString() }));
+      if (r.ok) setConfirmFlex(false);
+      if (!r.ok && r.confirm) setConfirmFlex(true);
+      setMsg({ ok: r.ok, text: r.message });
+      if (r.ok || ("already" in r && r.already)) { await reload(action); router.refresh(); }
+    });
+  }
+
+  const dayFmt = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: tz });
+  const timeFmt = new Intl.DateTimeFormat("en-GB", { hour: "numeric", minute: "2-digit", hour12: timeFormat === "12h", timeZone: tz });
+  const tierWord = (c: DemandClass) => (c.hidden ? "hidden" : c.tier === "flex" ? "flex" : "core");
+
+  function row(c: DemandClass) {
+    const action = chosen as "make_core" | "switch_flex" | "hide";
+    const there = atTarget(c, action);
+    const applied = !there && appliedThisWeek(c, action, data?.applied);
+    const can = !there && !applied && !legacyDone;
+    const on = can && ticks.has(c.occurrence_id);
+    const when = `${dayFmt.format(new Date(c.starts_at))}, ${timeFmt.format(new Date(c.starts_at)).replace(" ", " ").toLowerCase()}`;
+    return (
+      <li key={c.occurrence_id} data-testid="demand-class" data-greyed={can ? undefined : "true"}
+          className={can ? "" : "opacity-50"}>
+        <label className={`flex items-start gap-2 py-1 ${can ? "cursor-pointer" : "cursor-not-allowed"}`}>
+          <input type="checkbox" className="mt-[3px]" checked={on} disabled={!can || pending}
+                 onChange={() => toggle(c.occurrence_id)} />
+          <span className="min-w-0 flex-1 text-[13px] leading-[18px] text-ink">
+            {when}{c.coach ? `, ${c.coach}` : ""}
+            <span className="text-ink-2">. {c.booked} booked, {tierWord(c)}
+              {there ? `. Already ${action === "make_core" ? "core" : action === "switch_flex" ? "flex" : "hidden"}` : ""}
+              {applied ? ". Done this week" : ""}.</span>
+            {on && action === "switch_flex" && c.late_flex && (
+              <span className="mt-0.5 block text-[12px] leading-[17px] text-coral-deep" data-testid="demand-late">
+                {lateFlexLine(c.booked, money)}
+              </span>
+            )}
+          </span>
+        </label>
+      </li>
+    );
+  }
+
+  const tierLabel: Record<"make_core" | "switch_flex" | "hide", string> = { make_core: "Make core", switch_flex: "Switch to flex", hide: "Hide" };
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end bg-black/20" onClick={onClose}>
@@ -322,13 +396,9 @@ function SlotSheet({ slot, tz, money, timeFormat, onClose }: {
 
         {next && (
           <>
-            <h3 className="mt-5 text-[12px] font-semibold uppercase tracking-[0.06em] text-ink-3">Next class</h3>
-            <p className="mt-1.5 text-[13px] leading-[18px] text-ink">
-              {nextDate}, {next.tier === "flex" ? "flex" : "core"}, {next.booked} of {next.capacity} booked{next.coach ? `, ${next.coach}` : ""}.
-            </p>
             {budget && next.coach && (
-              <p className="mt-1 text-[13px] leading-[18px] text-ink" data-testid="demand-budget">
-                {next.coach} holds {budget.used} of {budget.budget} core {budget.budget === 1 ? "class" : "classes"} that week
+              <p className="mt-4 text-[13px] leading-[18px] text-ink" data-testid="demand-budget">
+                {next.coach} holds {budget.used} of {budget.budget} core {budget.budget === 1 ? "class" : "classes"} the week of the next class
                 {budget.used >= budget.budget ? ", none left" : `, ${budget.budget - budget.used} left`}.
               </p>
             )}
@@ -339,33 +409,80 @@ function SlotSheet({ slot, tz, money, timeFormat, onClose }: {
                   ? `Core: if it does not run, the coach is paid the ${money(holding)} holding fee.`
                   : "Core: if it does not run, the coach is paid the holding fee."}
             </p>
-            {overBudget && actions.includes("make_core") && (
+            {overBudget && chosen === "make_core" && (
               <p className="mt-2 border-l-[3px] bg-amber-tint px-2.5 py-1.5 text-[13px] text-ink" style={{ borderLeftColor: "var(--amber)" }}>
-                Making it core takes {next.coach} past their budget. Raise it on their profile first.
+                Making the next class core takes {next.coach} past their budget. Raise it on their profile first.
               </p>
             )}
 
-            {next.series_id && (actions.includes("make_core") || actions.includes("switch_flex"))
-              && seriesScopeNote(slot, next.series_days, timeFormat) && (
-              <p className="mt-2 text-[13px] leading-[18px] text-ink-2" data-testid="demand-series-note">
-                {seriesScopeNote(slot, next.series_days, timeFormat)}
-              </p>
+            {tierActions.length > 1 && (
+              <div className="mt-4 flex flex-wrap gap-1.5" role="tablist" data-testid="demand-choose">
+                {tierActions.map((a) => (
+                  <button key={a} type="button" role="tab" aria-selected={chosen === a} onClick={() => choose(a)}
+                          className={`rounded-full border px-3 py-1 text-[13px] ${chosen === a ? "border-ink bg-ink text-paper" : "border-line text-ink-2 hover:border-ink-3"}`}>
+                    {tierLabel[a]}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {isTier && (
+              <div className="mt-3" data-testid="demand-classes">
+                <h3 className="text-[12px] font-semibold uppercase tracking-[0.06em] text-ink-3">Classes this changes</h3>
+                {loadErr && <p className="mt-1.5 text-[13px] text-ink">{loadErr}</p>}
+                {!data && !loadErr && <p className="mt-1.5 text-[13px] text-ink-2">Loading the classes.</p>}
+                {data && (
+                  <>
+                    <ul className="mt-1">{groups.main.map(row)}</ul>
+                    {groups.more.length > 0 && (showMore
+                      ? <ul>{groups.more.map(row)}</ul>
+                      : <button type="button" onClick={() => setShowMore(true)} className="mt-1 text-[13px] text-lime-text underline-offset-4 hover:underline">
+                          Show more ({groups.more.length})
+                        </button>)}
+                    {groups.main.length === 0 && groups.more.length === 0 && (
+                      <p className="mt-1.5 text-[13px] text-ink-2">No upcoming class in this slot can change.</p>
+                    )}
+                    {groups.also.length > 0 && (
+                      <div className="mt-3" data-testid="demand-also">
+                        <button type="button" onClick={() => setShowAlso((v) => !v)} aria-expanded={showAlso}
+                                className="text-[13px] text-ink-2 hover:text-ink">
+                          Also in this series: {alsoLabel(groups.also)} {showAlso ? "▴" : "▾"}
+                        </button>
+                        {showAlso && <ul className="mt-1">{groups.also.map(row)}</ul>}
+                      </div>
+                    )}
+                    {showNote && (
+                      <p className="mt-3 text-[13px] leading-[18px] text-ink-2" data-testid="demand-series-note">{SERIES_NOTE}</p>
+                    )}
+                    {showSeriesTick && (
+                      <label className="mt-3 flex items-start gap-2 text-[13px] leading-[18px] text-ink" data-testid="demand-series-tick">
+                        <input type="checkbox" className="mt-[3px]" checked={setSeries} disabled={pending}
+                               onChange={(e) => setSetSeries(e.target.checked)} />
+                        <span>{seriesTickLabel(data.series_from as string, tz)}</span>
+                      </label>
+                    )}
+                  </>
+                )}
+              </div>
             )}
 
             <div className="mt-4 flex flex-wrap gap-2">
-              {actions.map((a, i) => {
-                const at = doneAt[a];
-                return (
-                  <button key={a} type="button" data-done={at ? "true" : undefined}
-                          disabled={pending || !!at || (a === "make_core" && overBudget)}
-                          onClick={() => act(a)} className={i === 0 && !at ? buttonClass : buttonQuietClass}>
-                    {at ? doneLabel(at, tz) : label[a]}
-                  </button>
-                );
-              })}
-              {confirmFlex && !doneAt.switch_flex && (
-                <button type="button" disabled={pending} onClick={() => act("switch_flex", true)} className={buttonQuietClass}>
-                  Switch and cancel it
+              {isTier && (
+                <button type="button" data-testid="demand-apply" data-done={allDone || legacyDone ? "true" : undefined}
+                        disabled={pending || n === 0 || legacyDone || !data}
+                        onClick={() => pressTier()} className={allDone || legacyDone ? buttonQuietClass : buttonClass}>
+                  {(allDone || legacyDone) && doneAt[chosen] ? doneLabel(doneAt[chosen] as string, tz) : actionButtonLabel(chosen, n)}
+                </button>
+              )}
+              {confirmFlex && chosen === "switch_flex" && (
+                <button type="button" disabled={pending} onClick={() => pressTier(true)} className={buttonQuietClass}>
+                  Switch and cancel
+                </button>
+              )}
+              {actions.includes("push") && (
+                <button type="button" data-done={doneAt.push ? "true" : undefined} disabled={pending || !!doneAt.push}
+                        onClick={pressPush} className={tierActions.length === 0 && !doneAt.push ? buttonClass : buttonQuietClass}>
+                  {doneAt.push ? doneLabel(doneAt.push, tz) : "Send a push"}
                 </button>
               )}
             </div>

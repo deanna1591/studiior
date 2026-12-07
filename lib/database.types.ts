@@ -12640,13 +12640,19 @@ export type Database = {
           p_applies_from?: string
           p_confirm_cancel?: boolean
           p_occurrence_id: string
+          p_occurrence_ids?: string[]
           p_scope?: string
+          p_set_series?: boolean
         }
         Returns: Json
       }
       demand_coach_core_count_run: {
         Args: { p_instructor_id: string; p_week: string }
         Returns: number
+      }
+      demand_flex_class_run: {
+        Args: { p_min: number; p_occurrence_id: string }
+        Returns: Json
       }
       demand_layer: { Args: { p_studio_id: string }; Returns: Json }
       demand_rollup_run: {
@@ -12658,6 +12664,7 @@ export type Database = {
         Args: { p_kind: string; p_occurrence_id: string; p_reason?: string }
         Returns: boolean
       }
+      demand_slot_classes: { Args: { p_occurrence_id: string }; Returns: Json }
       demand_weekday_tier_run: {
         Args: {
           p_dow: number

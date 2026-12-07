@@ -284,8 +284,8 @@ select expect_true('h1 demand_weekday_tier_run is closed to anon and authenticat
   not has_function_privilege('anon', 'demand_weekday_tier_run(uuid,int,int,guarantee_tier,int,date)', 'execute')
   and not has_function_privilege('authenticated', 'demand_weekday_tier_run(uuid,int,int,guarantee_tier,int,date)', 'execute'));
 select expect_true('h2 demand_act and demand_layer are still authenticated, never anon',
-  has_function_privilege('authenticated', 'demand_act(uuid,text,text,date,boolean)', 'execute')
-  and not has_function_privilege('anon', 'demand_act(uuid,text,text,date,boolean)', 'execute')
+  has_function_privilege('authenticated', 'demand_act(uuid,text,text,date,boolean,uuid[],boolean)', 'execute')
+  and not has_function_privilege('anon', 'demand_act(uuid,text,text,date,boolean,uuid[],boolean)', 'execute')
   and has_function_privilege('authenticated', 'demand_layer(uuid)', 'execute')
   and not has_function_privilege('anon', 'demand_layer(uuid)', 'execute'));
 select expect_num('h3 anon surface is sixteen',

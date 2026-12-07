@@ -29,7 +29,7 @@ export const dynamic = "force-dynamic";
  */
 export default async function Schedule({
   searchParams,
-}: { searchParams: { d?: string; view?: string; all?: string; instructor?: string; layer?: string } }) {
+}: { searchParams: { d?: string; view?: string; all?: string; instructor?: string; layer?: string; slot?: string } }) {
   const screen = await staffScreen("/schedule");
   if (screen.gate) return screen.gate;
   const { ctx, supabase, shell } = screen;
@@ -61,7 +61,8 @@ export default async function Schedule({
       <AppShell {...shell} title="Schedule"
                 actions={<>{layerToggle(true)}<NavLink href="/retention">Growth</NavLink></>}>
         <DemandView supabase={supabase} studioId={ctx.studioId} currency={ctx.currency}
-                    timeFormat={ctx.timeFormat === "12h" ? "12h" : "24h"} />
+                    timeFormat={ctx.timeFormat === "12h" ? "12h" : "24h"}
+                    slot={typeof searchParams.slot === "string" ? searchParams.slot : null} />
       </AppShell>
     );
   }

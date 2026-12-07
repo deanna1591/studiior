@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { formatMoney } from "@/lib/format-money";
-import { RULE_LABEL, slotLabel, ruleSentence, outcomeLine, doneSummary, doneLine, type DemandLayer } from "@/lib/demand";
+import { RULE_LABEL, slotLabel, slotHref, ruleSentence, outcomeLine, doneSummary, doneLine, type DemandLayer } from "@/lib/demand";
 
 /**
  * Decision 137: the list view of the Demand layer's actions, on the Growth part
@@ -30,9 +30,9 @@ export default function DemandActionsList({ layer, timeFormat, currency }: {
           {layer.actions.map((a) => {
             return (
               <li key={`${a.dow}-${a.hr}-${a.type_key}`} className="py-2">
-                <p className="text-[13px] text-ink">
+                <Link href={slotHref(a)} className="text-[13px] text-ink hover:underline underline-offset-4" data-testid="demand-list-row">
                   <span className="font-medium">{RULE_LABEL[a.rule]}:</span> {slotLabel(a, timeFormat)}
-                </p>
+                </Link>
                 <p className="text-[12px] leading-[17px] text-ink-2">{ruleSentence(a.rule, a.evidence, { money, format: timeFormat })}</p>
               </li>
             );
@@ -43,7 +43,7 @@ export default function DemandActionsList({ layer, timeFormat, currency }: {
         <details className="mt-2" data-testid="demand-list-done">
           <summary className="cursor-pointer text-[13px] text-lime-text">{doneSummary(done.length)}</summary>
           <ul className="mt-1.5 space-y-1 text-[12px] leading-[17px] text-ink-2">
-            {done.map((d, i) => <li key={i}>{doneLine(d, { format: timeFormat, tz: layer.timezone })}</li>)}
+            {done.map((d, i) => <li key={i}><Link href={slotHref(d.slot)} className="hover:text-ink">{doneLine(d, { format: timeFormat, tz: layer.timezone })}</Link></li>)}
           </ul>
         </details>
       )}

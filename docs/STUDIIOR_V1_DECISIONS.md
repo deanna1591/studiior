@@ -1448,6 +1448,28 @@ Today (STEP 0, 2 Dec):
 
 ---
 
+## 137 (b) — An action shows the classes it will change (amendment, recorded 7 Dec 2026)
+
+A Demand action today changes a set of classes the owner never sees: every class at the slot's weekday and hour from a date, and on a one-weekday series the series row as well. On 7 Dec a Make core on Sat 2 PM reached the Friday classes of the same series. 30 of Reform's 74 active series run on two or more weekdays. The sheet now lists the classes first, and the owner ticks what changes.
+
+- **1. The list.** Every Demand action sheet (Make core, Switch to flex, Hide) lists, above the button, the classes it will change: date, time, coach, bookings and current tier (for Hide, whether it is visible). The slot's own weekday-and-hour classes from the action's start date are pre-ticked. The main list shows at most the next 8 weeks, with "Show more" for the rest.
+- **2. Also in this series.** If the slot's series also runs on other weekdays, those classes sit under "Also in this series", collapsed by default with a count ("12 more classes on Fri"), opening on tap, every one unticked, so the owner includes them only on purpose.
+- **3. Bookings and the 21 (h) line.** A class with bookings shows the count. On Switch to flex, a class past its cut-off and under the flex minimum shows the 21 (h) line ("This class has {n} booked and its cut-off has passed. Switching to Flex cancels it now and pays the coach ₱0.") and the press asks the 21 (h) confirmation for it; before the cut-off there is no warning, the count only.
+- **4. Already there.** A class already at the target (already core, already flex, already hidden) is listed greyed and unticked and cannot be ticked.
+- **5. The button.** It reads "Make core for {n} classes", "Switch {n} to flex" or "Hide {n} classes" (one class: "Make core for 1 class", "Switch 1 to flex", "Hide 1 class") and applies only to the ticked classes, one by one. With nothing ticked the button is disabled.
+- **6. The series row.** The per-class apply never touches the series row.
+  - Multi-weekday series: a note under the list reads "New classes in this series keep the series' current setting. Change it in Series if you want every future class to follow."
+  - One-weekday series: instead of the note, a tick "Also set the series from {date} so future classes follow", ticked by default. Ticked, demand_act calls set_series_guarantee from that date after the per-class apply; unticked, per-class only. Not shown for Hide (visibility has no series setting).
+- **7. Booked members on Switch to flex.** Each ticked class with bookings sends its booked members the existing notice that the class now needs its minimum to run (the day_tier_flex notice, as a single-class switch does today), once per member per class.
+- **8. The coach budget.** Make core checks the budget for the week of each ticked class. If any week goes over, the whole press is refused and nothing changes, with the coach and the week named: "{coach} would hold {n} core classes in the week of {date}, budget {budget}. Raise the budget on their profile first."
+- **9. Outcomes and done this week.** The audit row records the classes applied (ids and dates) and the count; the done line and Outcomes read "Made core for 4 classes (12 Dec to 2 Jan)". A repeat press follows 137 (a) and is refused with "Already done." unless the ticked set includes at least one class this action has not yet been applied to this week; then only those classes change.
+- **10. Growth.** The Growth list stays a list; each row opens the Demand layer with that slot's sheet open. No tick boxes there.
+- **11. Tests.** SQL: the pre-tick rule, the other-weekday list, a mixed tick set applied per class, the series row untouched (and set when the one-weekday tick is on), greyed classes refused, the repeat rule, the per-week budget refusal, the notice per booked member, the 21 (h) confirmation past the cut-off. Node: the button label, the tick helpers, the collapsed count. A screenshot of the sheet on a two-weekday series with one class already at the target and one with bookings.
+
+**Status:** recorded 7 Dec 2026 as Step 48, waiting for Deanna's Go. **Amends:** Decision 137 and 137 (a) (part 5: a one-weekday series no longer changes its series row unless the tick is on).
+
+---
+
 ## 137 (a) — A demand action is done once a week (amendment, recorded 7 Dec 2026)
 
 On 7 Dec at 05:55 Manila the owner pressed each of Reform's three actions twice, 22 to 44 seconds apart: six separate demand_act calls, six audit rows. Each second call ran set_series_guarantee again with the same tier and date and got the same answer; the tiers did not change a second time, but every class in the series was rewritten and its updated_at moved again. No email or push was queued. The sheet gave no sign the first press had worked, so the second press is the expected behaviour, and the fix is in the product.

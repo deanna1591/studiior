@@ -29,6 +29,7 @@ export type DemandSlot = {
 };
 export type DemandDone = {
   action: DemandAction; rule: DemandRule | null; at: string; who: string | null;
+  count?: number | null; first?: string | null; last?: string | null;
   slot: { dow: number; hr: number; type_key: string; type_name: string };
 };
 export type DemandStrip = {
@@ -40,6 +41,7 @@ export type DemandOutcome = {
   at: string; action: DemandAction; rule: DemandRule | null;
   slot: { dow: number; hr: number; type_key: string; type_name: string };
   ready: boolean; before: number | null; after: number | null;
+  count?: number | null; first?: string | null; last?: string | null;
 };
 export type DemandLayer = {
   week: string; last_week: string; launch_week: string | null; timezone: string;
@@ -76,3 +78,29 @@ export function doneLine(d: DemandDone, opts?: { format?: TimeFormat; tz?: strin
 export function doneActions(slot: DemandSlot | null | undefined): { action: DemandAction; at: string }[];
 export function seriesScopeNote(slot: { dow: number; hr: number }, seriesDays: number[] | null | undefined,
   format?: TimeFormat): string | null;
+
+export type DemandClass = {
+  occurrence_id: string; starts_at: string; date: string; dow: number; hr: number; own: boolean;
+  coach: string | null; instructor_id: string | null; booked: number; paid: number; capacity: number;
+  tier: string | null; hidden: boolean; late_flex: boolean;
+};
+export type DemandSlotClasses = {
+  occurrence_id: string; timezone: string; week: string; flex_min: number;
+  slot: { dow: number; hr: number; type_key: string; type_name: string };
+  series_id: string | null; series_days: number[]; one_weekday: boolean; series_tier: string | null;
+  series_from: string | null; classes: DemandClass[];
+  applied: Partial<Record<DemandAction, string[]>>; done_whole_slot: DemandAction[];
+};
+export function slotHref(s: { dow: number; hr: number; type_key: string }): string;
+export function atTarget(c: DemandClass, action: DemandAction): boolean;
+export function appliedThisWeek(c: DemandClass, action: DemandAction, applied: DemandSlotClasses["applied"] | null | undefined): boolean;
+export function tickable(c: DemandClass, action: DemandAction, applied: DemandSlotClasses["applied"] | null | undefined): boolean;
+export function initialTicks(classes: DemandClass[], action: DemandAction, applied: DemandSlotClasses["applied"] | null | undefined): string[];
+export function splitClasses(classes: DemandClass[], opts?: { today?: string; weeks?: number }):
+  { main: DemandClass[]; more: DemandClass[]; also: DemandClass[] };
+export function alsoLabel(also: DemandClass[]): string | null;
+export function actionButtonLabel(action: DemandAction, n: number): string;
+export const SERIES_NOTE: string;
+export function seriesTickLabel(seriesFrom: string, tz?: string): string;
+export function lateFlexLine(booked: number, money?: (cents: number) => string): string;
+export function appliedPhrase(action: DemandAction, count: number | null | undefined, first?: string | null, last?: string | null): string;
