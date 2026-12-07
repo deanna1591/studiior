@@ -224,6 +224,8 @@ const MEMBER_LINKS = {
   waitlist_offer: [CLASS, "app/member/class/[id]/page.tsx"],
   class_reminder: [CLASS, "app/member/class/[id]/page.tsx"],
   class_cancelled: [CLASS, "app/member/book/page.tsx"],
+  // Decision 42 (c): a changed class type opens the class.
+  class_type_changed: [{ ...CLASS, push_body: "Your 7:00 AM class on Tuesday 8 December is now Reformer Burn." }, "app/member/class/[id]/page.tsx"],
   flex_booking_not_confirmed: [CLASS, "app/member/book/page.tsx"],
   join_released: [CLASS, "app/member/book/page.tsx"],
   credit_expiry: [{ plan_name: "10 Class Pack" }, "app/member/account/page.tsx"],

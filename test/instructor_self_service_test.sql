@@ -168,6 +168,8 @@ select expect_true('...and the engine still reads it',
 -- and inside the escalation window [+7,+10) on others (leaving a stray
 -- week_unconfirmed that a later section counts). +11 is inside the ask window
 -- [+7,+13] and outside the escalation window on every weekday.
+-- Pinned to studio_today (Step 50 test note): current_date is the UTC date, a
+-- day behind Europe/Prague on Sunday from 23:00 UTC.
 reset role;
 insert into class_occurrences
   (studio_id, location_id, class_type_id, room_id, name, capacity,
@@ -177,8 +179,8 @@ select '1f5e1f5e-0000-0000-0000-000000000001','1f5e1f5e-0000-0000-0000-000000000
        (case when i % 2 = 0 then '1f5e1f5e-0000-0000-0000-00000000ee01'
                             else '1f5e1f5e-0000-0000-0000-00000000ee02' end)::uuid,
        'Reformer', 10,
-       ((studio_week_start('1f5e1f5e-0000-0000-0000-000000000001', current_date) + 11) + time '09:00' + make_interval(hours => i)) at time zone 'Europe/Prague',
-       ((studio_week_start('1f5e1f5e-0000-0000-0000-000000000001', current_date) + 11) + time '09:50' + make_interval(hours => i)) at time zone 'Europe/Prague',
+       ((studio_week_start('1f5e1f5e-0000-0000-0000-000000000001', studio_today('1f5e1f5e-0000-0000-0000-000000000001')) + 11) + time '09:00' + make_interval(hours => i)) at time zone 'Europe/Prague',
+       ((studio_week_start('1f5e1f5e-0000-0000-0000-000000000001', studio_today('1f5e1f5e-0000-0000-0000-000000000001')) + 11) + time '09:50' + make_interval(hours => i)) at time zone 'Europe/Prague',
        'scheduled', 'open'
   from generate_series(0,5) i;
 

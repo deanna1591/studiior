@@ -11952,6 +11952,14 @@ export type Database = {
         Args: { p_booked: number; p_cancelled: number }
         Returns: string
       }
+      change_occurrence_type: {
+        Args: {
+          p_class_type_id: string
+          p_confirmed?: boolean
+          p_occurrence_id: string
+        }
+        Returns: Json
+      }
       checkin_code_for: {
         Args: { p_bucket: number; p_member_id: string }
         Returns: string

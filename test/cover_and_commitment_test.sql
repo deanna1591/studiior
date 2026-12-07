@@ -497,13 +497,18 @@ select expect_text('...naming them, so the studio knows who to ring',
 -- =============================================================================
 reset role;
 -- Give Ines four complete weeks of two classes each against a minimum of nine.
+-- Pinned to the studio's own week (Step 50 test note): the reader counts the
+-- Europe/Prague week, and date_trunc('week', now()) is the UTC week, which is a
+-- week behind on Sunday from 23:00 UTC.
 insert into class_occurrences (studio_id, location_id, class_type_id, room_id, name,
                                instructor_id, capacity, starts_at, ends_at, status, staffing)
 select 'c0dec0de-0000-0000-0000-000000000001','c0dec0de-0000-0000-0000-00000000000c',
        'c0dec0de-0000-0000-0000-00000000cc01','c0dec0de-0000-0000-0000-00000000ee01','Past',
        'c0dec0de-0000-0000-0000-00000000d101', 10,
-       date_trunc('week', now()) - make_interval(weeks => w) + make_interval(days => d, hours => 9),
-       date_trunc('week', now()) - make_interval(weeks => w) + make_interval(days => d, hours => 9, mins => 50),
+       ((studio_week_start('c0dec0de-0000-0000-0000-000000000001', studio_today('c0dec0de-0000-0000-0000-000000000001'))
+         - 7 * w + d) + time '09:00') at time zone 'Europe/Prague',
+       ((studio_week_start('c0dec0de-0000-0000-0000-000000000001', studio_today('c0dec0de-0000-0000-0000-000000000001'))
+         - 7 * w + d) + time '09:50') at time zone 'Europe/Prague',
        'completed', 'assigned'
   from generate_series(1,2) w, generate_series(0,1) d;
 

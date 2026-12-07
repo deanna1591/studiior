@@ -10,6 +10,8 @@ import type { AssignCandidate } from "@/lib/assign";
 import FreeFirstCard, { type FreeFirstCardState } from "@/components/schedule/free-first";
 import VisibilityCard from "@/components/schedule/visibility";
 import CreatorSessionCard from "@/components/schedule/creator-session";
+import ClassTypeCard from "@/components/schedule/class-type";
+import { canChangeType } from "@/lib/class-type-change";
 
 export type BlockFacts = {
   id: string;
@@ -378,6 +380,11 @@ export default function BlockPanel({
         {canManage && !facts.cancelled && !facts.isPrivate && (
           <CreatorSessionCard occurrenceId={facts.id} onChange={onVisibilityChange}
                               onState={(on) => setCreatorOn({ id: facts.id, on })} />
+        )}
+
+        {/* Decision 42 (c): change class type for this class only (scheduled, not started). */}
+        {canManage && canChangeType({ cancelled: facts.cancelled, isPrivate: facts.isPrivate, startsAtMs: facts.startsAtMs }) && (
+          <ClassTypeCard occurrenceId={facts.id} />
         )}
 
         <div className="mt-3 border-t border-line pt-3">

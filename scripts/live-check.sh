@@ -33,6 +33,16 @@ clear_cache() {
 lt() { python3 -c "import sys; sys.exit(0 if float('$1') < float('$2') else 1)"; }
 
 fail=0
+# Decision 123 (c): one untimed warm-up call per host before anything is timed,
+# so the first timed round does not pay the Mac's cold connection. Output is
+# thrown away and a warm-up never fails the check. Every timed round below still
+# clears the cache first, so the warm-up cannot leave it warm for a timed call.
+supabase db query --linked "select 1;" >/dev/null 2>&1 || true
+curl -s -o /dev/null -X POST "https://$REF.supabase.co/rest/v1/rpc/public_schedule" \
+  -H "apikey: $KEY" -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" \
+  -d "{\"p_slug\":\"$SLUG\"}" || true
+echo "warm-up: one untimed call each to the database and the REST endpoint (not timed)"
+
 for i in 1 2; do
   # Server side: one transaction clears the cache and builds cold as anon.
   ms=$(supabase db query --linked --output-format json "
