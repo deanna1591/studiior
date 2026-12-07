@@ -1449,6 +1449,42 @@ Today (STEP 0, 2 Dec):
 
 ---
 
+## 36 (b) — A class reminder says "today" or "tomorrow" correctly (amendment, recorded 7 Dec 2026)
+
+Reform reminds 12 hours before a class (reminder_hours_before is 12), but every class reminder says "tomorrow". A class at 12:00 PM or later is reminded on the same day, so the member reads "See you tomorrow at 12:00 PM" on the morning of the class. Six such emails went out from 2 to 5 Dec, and three more are queued (Tue 8 Dec 00:00 for the 12:00 class, Fri 11 Dec 06:00 for the 18:00 class, Tue 15 Dec 07:00 for the 19:00 class). The bug is older than this week.
+
+- **1. The word.** queue_booking_reminder_run writes "today" when the class falls on the same studio-local date as the reminder's send time, and "tomorrow" otherwise. The send time is the one it already computes (the class start less the studio's reminder hours). The subject, the text, the HTML and the push all follow, because the push renders its subject from the email at send time.
+- **2. The Templates page.** The class reminder is described as "Before a booked class", with the studio's own reminder hours shown (for Reform, "12 hours before").
+- **3. Reform's text part.** Reform's class_reminder override gains {manage_link} after "Manage my booking" in the plain-text part, as the HTML already links it.
+- **4. Queued reminders.** A reminder already queued keeps its stored wording. The three wrong ones on hosted are corrected by the authorised one-off write of 7 Dec 2026, after this is live.
+- **5. Tests.** A class just after the studio's midnight and one just before it, either side of the send time, in a studio timezone that is not UTC: the same date says "today", the next date says "tomorrow"; a creator session reminder (24 hours) is unchanged; the override's text part carries the manage link.
+
+**Status:** recorded 7 Dec 2026; Go given 7 Dec 2026; built in Step 52, migration 404 (`20260834160000`), commit `fd27f47`. The three queued reminders were corrected by the authorised one-off write of 7 Dec 2026 at 12:49 Manila (audit `7763bfad`); the six other queued reminders were already right and are untouched. **Amends:** the class reminder (Decision 36 family, reminder timing). **Found by:** the Step 51 audit.
+
+---
+
+## 118 (c) — A purchase with no member never breaks the sweep (amendment, recorded 7 Dec 2026)
+
+Two Founding Unlimited checkouts begun without an account on 30 Nov (20:35 and 20:48 Manila, ₱6,675 each, the second with a mistyped address) expired at Xendit unpaid. Both expiry webhooks failed, because xendit_fail_purchase_internal queues the purchase-failed email with no member and no address, and queue_notification raises. The daily reconcile sweep meets the same two rows and fails the same way every day (seen 6 and 7 Dec), so it rolls back and expires nothing. The same buyer paid for Founding Unlimited, signed in, at 20:53, 18 minutes after the first try. No money was taken wrongly.
+
+- **1. The recipient.** When a failed or expired purchase has no member, the purchase-failed email goes to the buyer's email as entered. When there is neither a member nor an address, nothing is queued. queue_notification is never reached without a recipient.
+- **2. Superseded attempts.** The purchase-failed email is not sent when the same buyer has a successful purchase of any plan at the studio within 24 hours after the failed attempt, or any later successful purchase of the same plan. The same buyer means the same member, or the same email: compared lower-case with Gmail dots and plus-tags removed (as 118 (b)), and treating as the same an obvious typo in the domain (one letter added, missing or changed, such as gmail.con for gmail.com) when the part before the @ is identical. The buyer's email is compared with the other purchase's buyer email and with its member's email. Such an attempt is expired silently, and its audit row says "superseded by a later purchase".
+- **3. Not yet known.** A later success may not exist yet when an attempt fails (Xendit expires a session after about 30 minutes). So the purchase-failed email is held rather than sent at once: it is queued to send when the hold ends, and a successful purchase by the same buyer cancels any held purchase-failed email for that buyer, with the same audit note. The hold is 2 hours (Deanna, 7 Dec 2026). Attempts the sweep finds later, such as the two from 30 Nov, are judged on everything known by then.
+- **4. The sweep.** The reconcile sweep handles each row on its own: a row that still cannot be handled is logged with its reason and skipped, and the sweep carries on and finishes. One bad row never rolls back the others.
+- **5. The webhook.** The Xendit expiry and failure events follow 1 to 3, so they no longer fail for a purchase with no member.
+- **6. Tests.** A no-member purchase expiring without error (by the sweep and by the webhook); one with no address queuing nothing; Armie's case (two expired tries with no member, one with a mistyped domain, and a success by the same buyer signed in 18 minutes later) sends nothing and both audit rows say "superseded by a later purchase"; a success the next day of another plan supersedes, one after 24 hours of another plan does not, one any time later of the same plan does; a held email cancelled by a later success; the sweep finishing with one bad row; anon exactly sixteen.
+
+Then, before any hosted write: the reconcile is run once as a dry run on hosted (what it would expire, and whether any email would go out), and the build stops for Deanna's authorisation.
+
+**Build notes (Step 52).**
+- **Product orders.** The recipient rule and the 2-hour hold apply to a failed product order too; the superseded rule applies to plan purchases only, as recorded.
+- **A guest's greeting.** A buyer with no member is greeted "Hi there," (the renderer's fallback); the buyer's typed name is not used.
+- **The dry run.** xendit_reconcile_preview (new, service role only, read-only) says what the sweep would do now, row by row.
+
+**Status:** recorded 7 Dec 2026; Go given 7 Dec 2026 with a 2-hour hold; built in Step 52, migration 404 (`20260834160000`), commit `fd27f47`. Hosted dry run on 7 Dec: only the two 30 Nov attempts are due, and both would expire silently, superseded by purchase `68ae5780` (20:53), with no email. The daily sweep at 11:58 Manila does it. **Amends:** Decision 118 and 118 (b), the Xendit adapter (Decision 40). **Found by:** the Step 51 audit.
+
+---
+
 ## 123 (c) — The live check warms up before it times (amendment, recorded 7 Dec 2026)
 
 The first round of the live check always pays for a cold connection, so it reads slower than the second (on 7 Dec: server build 803 ms then 371 ms, call 1.61 s then 1.12 s, class sheet 185 ms then 54 ms). That is the Mac's connection warming up, not the schedule.
