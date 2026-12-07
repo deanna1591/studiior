@@ -334,6 +334,7 @@ Instructor surface is five screens: My Schedule, Class Roster, Member Quick View
 7. **Archived-member retention.** How long before GDPR hard delete, and who can trigger it.
 8. **Front-desk refunds.** Currently denied. Revisit if design partners find it too restrictive.
 9. **Instructor challenge credit on substitution.** Currently credits whoever actually taught the class, not the originally scheduled instructor. Fair reading, but it means an instructor who picks up subs climbs faster than one teaching a steady timetable.
+10. **A creator session switched off comes back shown, not as it was** (noted 7 Dec 2026, a later item, not Step 50). set_creator_session sets hidden_from_members to false (true only for a private) when the session is switched off, so a class staff had hidden, then made a creator session, then switched back would come back visible. No Reform class is in that state today (Step 50 STEP 0). The fix would save the visibility with the tier in creator_tier_saved and restore it on switch-off.
 
 ---
 
@@ -1445,6 +1446,50 @@ Today (STEP 0, 2 Dec):
 - **Elsewhere.** The instructor list and the coach's own My pay show no rate card. The pay statement reads only the full-house flag from each line, which is unchanged.
 
 **Status:** built in Step 17b (migration 20260833880000). **Amends:** Decision 75 (l), Decision 22 (the rate card). Deanna, 2 Dec 2026.
+
+---
+
+## 123 (c) — The live check warms up before it times (amendment, recorded 7 Dec 2026)
+
+The first round of the live check always pays for a cold connection, so it reads slower than the second (on 7 Dec: server build 803 ms then 371 ms, call 1.61 s then 1.12 s, class sheet 185 ms then 54 ms). That is the Mac's connection warming up, not the schedule.
+
+- **1. The warm-up.** Before the timed rounds, scripts/live-check.sh makes one untimed call to each host it times: one `supabase db query --linked` (`select 1`) for the server timings and the class sheet, and one curl to the REST endpoint for public_schedule. Their output is thrown away and they never fail the check.
+- **2. Unchanged.** The two server timings, the two HTTP calls and the two class sheet timings, every bar (server under 1.0 s, wall under 2.5 s, class sheet under 400 ms), and the cache clear before each timed round, so the warm-up can never leave the cache warm for a timed call.
+
+**Status:** recorded 7 Dec 2026; built in Step 50, commit `3da8c5a`. Script only, no migration. First run with the warm-up, 7 Dec at 11:51 Manila: server 434 ms and 377 ms, calls 1.09 s and 0.88 s (TLS done at 0.06 s on the first timed call), class sheet 154 ms and 51 ms, OK. **Amends:** Decision 123 (part 4).
+
+---
+
+## Test note — two suites pinned to the studio's week (recorded 7 Dec 2026)
+
+Test only, no behaviour change. cover_and_commitment_test and instructor_self_service_test build "this week" from the UTC date, while the functions they test use the studio's own date. Both test studios are Europe/Prague, so the two disagree only on Sunday from 23:00 to 24:00 UTC (22:00 to 24:00 in summer), and both suites fail in that hour.
+
+- **cover_and_commitment_test** (section 6, the brief): the past classes are placed with `date_trunc('week', now())`, the UTC week. They are placed instead from `studio_week_start(studio, studio_today(studio))`, converted to timestamps at time zone 'Europe/Prague'.
+- **instructor_self_service_test** (section 1, next week's six classes): `studio_week_start(studio, current_date)` takes `studio_today(studio)` in place of `current_date`.
+- The assertions are unchanged.
+
+**Status:** recorded 7 Dec 2026; built in Step 50, commit `3da8c5a`. Both suites pass. **Corrects:** the Step 48 build log, which put the window at 16:00 to 24:00 UTC on the Manila week; the test studios are Europe/Prague.
+
+---
+
+## 42 (c) — Change class type for this class only (amendment, recorded 7 Dec 2026)
+
+A manager can change one class's type from the class popup on the Schedule, without touching its series. Until now only a series edit could change a type, so Tue 8 Dec 8:00 AM (REFORMER FLOW to REFORMER BURN) was done by an authorised one-off on 6 Dec.
+
+- **1. Who and when.** Owners and managers, from the staff class popup, "Change class type for this class only". Front desk and instructors do not see it, and the database refuses them. Only a scheduled class that has not started; a cancelled, completed or started class is refused.
+- **2. The choice.** The studio's active class types, the current one marked. Choosing the current type does nothing.
+- **3. Bookings.** A class with bookings asks to confirm first: "{n} booked. They will get a short note that the class is now {name}." A committed class (its cut-off has passed) with bookings is refused unless confirmed. A class with no bookings changes at once. If any booked member's plan would not cover the new class type, the confirmation lists their names before the manager confirms; their bookings are kept either way.
+- **4. What changes.** The class's class_type_id and its own name (the new type's name). The class is marked is_exception, so a later series edit leaves it alone, as the Tue 8 Dec one-off did. The series, the coach, the time, the room, the capacity, the tier, the minimum and the bookings are untouched. The public timetable, the embed and the member app follow through the existing public_schedule refresh (the dirty mark already fires on a change of class_type_id or name, Decision 123 (a)); there is no manual cache clear.
+- **5. Booked members.** Each member with a live booking gets one short email and one push, "Your {time} class on {date} is now {name}.", in the member email voice and from a template, once per member per change.
+- **6. Audit.** One row, occurrence.type_changed, with the class type and name before and after, the bookings count, and who.
+- **7. Tests.** SQL: a manager changes the type and name and the class is marked is_exception; a later series edit leaves it alone; front desk, an instructor and a stranger are refused; a started, cancelled or completed class is refused; a committed class with bookings is refused without the confirmation and changes with it; each booked member gets one notice, and nobody else; the names of booked members whose plan would not cover the new type; the audit row; the public_schedule dirty mark; anon sixteen. A screenshot of the popup with the control.
+
+**Build notes (Step 50).**
+- **The same session kind.** The choice lists only the studio's active class types of the class's own session kind, and the database refuses another kind (PT409, "Choose a class type of the same kind (a group class stays a group class)."), because coach pay follows the session kind. A private session is not offered the card at all.
+- **A plan that would not cover the type.** A booked member is named when the plan their booking used restricts class types and the new type is not in its list. A plan with no type restriction covers every type.
+- **No other re-issue.** notification_wanted already treats an unknown key as wanted, so only push_templates() was re-issued (with class_type_changed added). The notice opens the class in the member app.
+
+**Status:** recorded 7 Dec 2026; Go given 7 Dec 2026 with one line added to part 3 (members whose plan would not cover the new type are named in the confirmation); built in Step 50, migration 403 (`20260834150000`), commit `3da8c5a`. The embed follows the change through public_schedule; the embed code itself needs no re-paste. No store build. **Amends:** Decision 42a (per-class changes from the Schedule), Decision 37 (series editing: an is_exception class is left alone).
 
 ---
 
