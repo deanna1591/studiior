@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { accentSolid } from "@/lib/accent-pair";
+import { LINK_PLACEHOLDER } from "@/lib/creator";
 import { BAD_LINK, creatorLinkOk, shortDay, type Progress, type Visit } from "@/lib/creator-status";
 import { submitVisitReel } from "./actions";
 
@@ -95,7 +96,7 @@ function VisitRow({ v, ended }: { v: Visit; ended: boolean }) {
         <form onSubmit={onSubmit} className="mt-2 space-y-2">
           <label className="m-sub block text-ink-2" htmlFor={`reel-${v.id}`}>Reel link</label>
           <input id={`reel-${v.id}`} value={url} onChange={(e) => setUrl(e.target.value)} inputMode="url"
-                 placeholder="https://www.instagram.com/reel/…" className={fieldClass} />
+                 placeholder={LINK_PLACEHOLDER} className={fieldClass} />
           <button type="submit" disabled={busy}
             className="m-tap m-press inline-flex items-center justify-center rounded-full px-5 text-[14px] font-bold disabled:opacity-60"
             style={accentSolid()}>

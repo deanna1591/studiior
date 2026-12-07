@@ -33,6 +33,11 @@ export type BreakdownRow<T extends LivePlanRow = LivePlanRow> = T & {
 export function shortDate(iso: string | null | undefined, todayIso?: string | null): string;
 export function planDateLabel(row: LivePlanRow, todayIso?: string | null): string;
 export function planClassesLabel(row: LivePlanRow): string;
+export function withoutPlans<T extends LivePlanRow>(
+  breakdown: { rows: BreakdownRow<T>[]; total: number; unlimited: boolean; totalLabel: string; hasPlans: boolean },
+  planIds: string[] | null | undefined,
+  todayIso?: string | null,
+): { rows: BreakdownRow<T>[]; total: number; unlimited: boolean; totalLabel: string; hasPlans: boolean };
 export function planBreakdown<T extends LivePlanRow>(
   rows: T[] | null | undefined,
   todayIso?: string | null,

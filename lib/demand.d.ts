@@ -107,3 +107,6 @@ export function lateFlexLine(booked: number, money?: (cents: number) => string):
 export function appliedPhrase(action: DemandAction, count: number | null | undefined, first?: string | null, last?: string | null): string;
 export function hiddenUntilLine(next: DemandSlot["next"] | null | undefined, tz?: string): string | null;
 export function withUnhide(actions: DemandAction[], classes: DemandClass[] | null | undefined): DemandAction[];
+
+export function tierWord(tier: string | null | undefined, guaranteesOn: boolean): string;
+export function alwaysRunLine(coach: string, n: number): string;

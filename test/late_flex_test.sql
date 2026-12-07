@@ -301,11 +301,11 @@ select expect_text('4 4 PM collapsed with it, 0 heads',
 select expect_text('4 the coach is told: 3:00 PM did not fill; you are done after 2:50 PM.',
   (select subject from render_notification((select id from notifications
       where dedupe_key = 'late_flex_off:' || t129(5)))),
-  '3:00 PM did not fill; you are done after 2:50 PM.');
+  (select coalesce(o.name, ct.name) || ' at 3:00 PM on ' || to_char(o.starts_at at time zone 'Asia/Manila', 'FMDay FMDD FMMonth') from class_occurrences o join class_types ct on ct.id = o.class_type_id where o.id = t129(5)) || ' did not fill; you are done after 2:50 PM.');
 select expect_text('4 and for the collapsed one: 4:00 PM did not fill; you are done after 2:50 PM.',
   (select subject from render_notification((select id from notifications
       where dedupe_key = 'late_flex_off:' || t129(6)))),
-  '4:00 PM did not fill; you are done after 2:50 PM.');
+  (select coalesce(o.name, ct.name) || ' at 4:00 PM on ' || to_char(o.starts_at at time zone 'Asia/Manila', 'FMDay FMDD FMMonth') from class_occurrences o join class_types ct on ct.id = o.class_type_id where o.id = t129(6)) || ' did not fill; you are done after 2:50 PM.');
 select expect_num('4 the off notice renders with nothing stripped',
   (select array_length(stripped, 1) from render_notification((select id from notifications
       where dedupe_key = 'late_flex_off:' || t129(5)))), null);
@@ -329,7 +329,7 @@ select expect_text('4 emptied, its anchor gone: collapsed within the minute',
 select expect_text('4 with no running class before it, the notice says only that it did not fill',
   (select subject from render_notification((select id from notifications
       where dedupe_key = 'late_flex_off:' || t129(8)))),
-  '5:00 PM did not fill.');
+  (select coalesce(o.name, ct.name) || ' at 5:00 PM on ' || to_char(o.starts_at at time zone 'Asia/Manila', 'FMDay FMDD FMMonth') from class_occurrences o join class_types ct on ct.id = o.class_type_id where o.id = t129(8)) || ' did not fill.');
 
 -- =============================================================================
 -- 5. 21 (h): switching to flex after the cut-off, behind a running class

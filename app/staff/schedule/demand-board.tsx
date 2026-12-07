@@ -7,7 +7,7 @@ import {
   DOW, RULE_LABEL, TINT_LABEL, ACTION_LABEL, hourLabel, slotLabel, tintLevel, ruleSentence, stripItems,
   outcomeLine, actionsFor, pushPrefill, doneLabel, doneSummary, doneLine, doneActions,
   atTarget, appliedThisWeek, initialTicks, splitClasses, alsoLabel, actionButtonLabel, SERIES_NOTE,
-  seriesTickLabel, lateFlexLine, hiddenUntilLine, withUnhide,
+  seriesTickLabel, lateFlexLine, hiddenUntilLine, withUnhide, tierWord, alwaysRunLine,
   type DemandLayer, type DemandSlot, type DemandAction, type TintLevel, type DemandRule,
   type DemandClass, type DemandSlotClasses,
 } from "@/lib/demand";
@@ -34,8 +34,10 @@ function weekLabel(d: string) {
     .format(new Date(`${d}T00:00:00Z`));
 }
 
-export default function DemandBoard({ layer, currency, timeFormat, initialSlot }: {
+export default function DemandBoard({ layer, currency, timeFormat, initialSlot, guaranteesOn = false }: {
   layer: DemandLayer; currency: string; timeFormat: "12h" | "24h";
+  /** Audit wording fixes, 7 Dec (7): the studio's guarantees switch. */
+  guaranteesOn?: boolean;
   /** 137 (b) 10: the Growth list opens the board on a slot's sheet ("dow-hr-type_key"). */
   initialSlot?: string | null;
 }) {
@@ -180,7 +182,7 @@ export default function DemandBoard({ layer, currency, timeFormat, initialSlot }
                               <span className="block truncate text-[12px] font-medium leading-[16px] text-ink">{s.type_name}</span>
                               <span className="flex items-center justify-between gap-1 text-[11px] leading-[14px] text-ink-2">
                                 <span>{s.avg_booked === null ? "no weeks" : `avg ${s.avg_booked}`}</span>
-                                {s.next?.tier && <span className="text-ink-3">{s.next.tier === "flex" ? "flex" : "core"}</span>}
+                                {s.next?.tier && <span className="text-ink-3">{tierWord(s.next.tier, guaranteesOn)}</span>}
                               </span>
                               {s.rule && (
                                 <span className="mt-1 inline-block rounded-sm px-1 text-[10px] font-semibold uppercase leading-[15px] tracking-[0.04em]"
@@ -211,7 +213,7 @@ export default function DemandBoard({ layer, currency, timeFormat, initialSlot }
       </div>
 
       {open && (
-        <SlotSheet key={openKey ?? ""} slot={open} tz={tz} money={money} timeFormat={timeFormat} onClose={() => setOpen(null)} />
+        <SlotSheet key={openKey ?? ""} slot={open} tz={tz} money={money} timeFormat={timeFormat} guaranteesOn={guaranteesOn} onClose={() => setOpen(null)} />
       )}
     </section>
   );
@@ -219,8 +221,8 @@ export default function DemandBoard({ layer, currency, timeFormat, initialSlot }
 
 type TierAction = "make_core" | "switch_flex" | "hide" | "unhide";
 
-function SlotSheet({ slot, tz, money, timeFormat, onClose }: {
-  slot: DemandSlot; tz: string; money: (c: number) => string; timeFormat: "12h" | "24h"; onClose: () => void;
+function SlotSheet({ slot, tz, money, timeFormat, guaranteesOn, onClose }: {
+  slot: DemandSlot; tz: string; money: (c: number) => string; timeFormat: "12h" | "24h"; guaranteesOn: boolean; onClose: () => void;
 }) {
   const router = useRouter();
   const [pending, start] = useTransition();
@@ -322,7 +324,7 @@ function SlotSheet({ slot, tz, money, timeFormat, onClose }: {
 
   const dayFmt = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: tz });
   const timeFmt = new Intl.DateTimeFormat("en-GB", { hour: "numeric", minute: "2-digit", hour12: timeFormat === "12h", timeZone: tz });
-  const tierWord = (c: DemandClass) => (c.hidden ? "hidden" : c.tier === "flex" ? "flex" : "core");
+  const classWord = (c: DemandClass) => (c.hidden ? "hidden" : tierWord(c.tier, guaranteesOn));
 
   function row(c: DemandClass) {
     const action = chosen as TierAction;
@@ -339,8 +341,9 @@ function SlotSheet({ slot, tz, money, timeFormat, onClose }: {
                  onChange={() => toggle(c.occurrence_id)} />
           <span className="min-w-0 flex-1 text-[13px] leading-[18px] text-ink">
             {when}{c.coach ? `, ${c.coach}` : ""}
-            <span className="text-ink-2">. {c.booked} booked, {tierWord(c)}
-              {there ? `. Already ${action === "make_core" ? "core" : action === "switch_flex" ? "flex" : action === "unhide" ? "visible" : "hidden"}` : ""}
+            <span className="text-ink-2">. {c.booked} booked, {classWord(c)}
+              {there ? (action === "make_core" && tierWord(c.tier, guaranteesOn) === "always runs" ? ". It always runs"
+                : `. Already ${action === "make_core" ? "core" : action === "switch_flex" ? "flex" : action === "unhide" ? "visible" : "hidden"}`) : ""}
               {applied ? ". Done this week" : ""}.</span>
             {on && action === "switch_flex" && c.late_flex && (
               <span className="mt-0.5 block text-[12px] leading-[17px] text-coral-deep" data-testid="demand-late">
@@ -395,7 +398,7 @@ function SlotSheet({ slot, tz, money, timeFormat, onClose }: {
             ].filter(Boolean);
             return (
               <li key={w.week}>
-                <span className="text-ink-2">Week of {weekLabel(w.week)}:</span> {w.booked} of {w.capacity} booked, {w.tier}
+                <span className="text-ink-2">Week of {weekLabel(w.week)}:</span> {w.booked} of {w.capacity} booked, {tierWord(w.tier, guaranteesOn)}
                 {w.coaches.length ? `, ${w.coaches.join(" and ")}` : ""}{extra.length ? `; ${extra.join("; ")}` : ""}.
               </li>
             );
@@ -408,19 +411,27 @@ function SlotSheet({ slot, tz, money, timeFormat, onClose }: {
 
         {next && (
           <>
-            {budget && next.coach && (
+            {budget && next.coach && (guaranteesOn ? (
               <p className="mt-4 text-[13px] leading-[18px] text-ink" data-testid="demand-budget">
                 {next.coach} holds {budget.used} of {budget.budget} core {budget.budget === 1 ? "class" : "classes"} the week of the next class
                 {budget.used >= budget.budget ? ", none left" : `, ${budget.budget - budget.used} left`}.
               </p>
+            ) : (
+              // Audit wording fixes, 7 Dec (7): with guarantees off there is no
+              // core budget, only the always-run classes the coach has.
+              <p className="mt-4 text-[13px] leading-[18px] text-ink" data-testid="demand-budget">
+                {alwaysRunLine(next.coach, budget.used)}
+              </p>
+            ))}
+            {(guaranteesOn || next.tier === "flex") && (
+              <p className="mt-1 text-[13px] leading-[18px] text-ink" data-testid="demand-holding">
+                {next.tier === "flex"
+                  ? "Flex: it runs only when it reaches its minimum, and pays no holding fee."
+                  : holding > 0
+                    ? `Core: if it does not run, the coach is paid the ${money(holding)} holding fee.`
+                    : "Core: if it does not run, the coach is paid the holding fee."}
+              </p>
             )}
-            <p className="mt-1 text-[13px] leading-[18px] text-ink" data-testid="demand-holding">
-              {next.tier === "flex"
-                ? "Flex: it runs only when it reaches its minimum, and pays no holding fee."
-                : holding > 0
-                  ? `Core: if it does not run, the coach is paid the ${money(holding)} holding fee.`
-                  : "Core: if it does not run, the coach is paid the holding fee."}
-            </p>
             {overBudget && chosen === "make_core" && (
               <p className="mt-2 border-l-[3px] bg-amber-tint px-2.5 py-1.5 text-[13px] text-ink" style={{ borderLeftColor: "var(--amber)" }}>
                 Making the next class core takes {next.coach} past their budget. Raise it on their profile first.

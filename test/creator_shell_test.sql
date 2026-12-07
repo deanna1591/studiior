@@ -309,7 +309,7 @@ select expect_true('5 the owner sees the creator''s page, with the shell and the
 select expect_true('5 it is the same page the creator reads',
   (select (t134f_as(:OWN, format('select creator_home_preview(%L)', (select id from t134f_a)))
            - 'applicant_name' - 'shell')
-        = t134f_as(:U1, format('select creator_home(%L)', :S))));
+        = t134f_as(:U1, format('select creator_home(%L)', :S)) - 'campaign_plan_ids'));   -- Step 54 (5): Home's list, not the page
 select expect_true('5 a manager sees it too',
   (t134f_as(:MGR, format('select creator_home_preview(%L)', (select id from t134f_a))) ->> 'err') is null);
 select expect_text('5 the front desk is refused',

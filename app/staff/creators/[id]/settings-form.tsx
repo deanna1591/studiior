@@ -7,7 +7,7 @@ import { saveSettings } from "../actions";
 
 export type Campaign = {
   id: string; name: string; status: string; free_classes: number; monthly_cap: number; selection_day: number;
-  creator_min_bookings: number;
+  creator_min_bookings: number; created_at?: string | null;
   posting_days: number; insights_days: number; winners_per_round: number; prize_classes: number;
   prize_validity_days: number; deliverables: string[]; judge_user_ids: string[];
   rubric: { key: string; label: string; weight: number }[]; rights_text: string | null;
@@ -101,7 +101,7 @@ export default function SettingsForm({ campaign: c, staff, promos }: {
           <option value="">None</option>
           {promos.map((p) => <option key={p.id} value={p.id}>{p.code}{p.status !== "active" ? ` (${p.status})` : ""}</option>)}
         </select>
-        <span className="block text-[11px] font-normal text-ink-3">Sent with the not-selected email in Build C.</span>
+        <span className="block text-[11px] font-normal text-ink-3">Sent with the not-selected email.</span>
       </label>
       {res && <div role={res.ok ? "status" : "alert"} data-testid="creator-settings-result">
         <Notice kind={res.ok ? "ok" : "error"}>{res.message}</Notice>

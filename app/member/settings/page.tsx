@@ -24,7 +24,7 @@ export default async function Settings() {
 
   // Two independent reads, in one wave (1 Nov speed pass) — they shared no
   // dependency and were awaited on consecutive lines.
-  const [{ data: prefs }, { data: feed }, { data: me }, { data: storeRow }] = await Promise.all([
+  const [{ data: prefs }, { data: feed }, { data: me }, { data: storeRow }, { data: reminderHours }] = await Promise.all([
     supabase
       .from("notification_preferences")
       .select("booking_email, reminder_email, waitlist_email, credit_expiry_email, milestone_email")
@@ -34,6 +34,8 @@ export default async function Settings() {
     supabase.from("members").select("marketing_opt_in, marketing_unsubscribed_at").eq("id", ctx.memberId).maybeSingle(),
     // Decision 130: the store links, store first when set.
     supabase.from("studios").select("app_store_url, google_play_url, app_banner_name").eq("id", ctx.studioId).maybeSingle(),
+    // Audit wording fixes, 7 Dec (10): when class reminders come, from the studio.
+    supabase.rpc("studio_reminder_hours", { p_studio_id: ctx.studioId }),
   ]);
   // Decision 114: opted in = opt_in true AND never (or no longer) unsubscribed.
   const marketingOn = !!me?.marketing_opt_in && !me?.marketing_unsubscribed_at;
@@ -53,6 +55,7 @@ export default async function Settings() {
       </p>
 
       <PreferencesForm
+        reminderHours={reminderHours}
         initial={{
           booking_email: on(prefs?.booking_email),
           reminder_email: on(prefs?.reminder_email),

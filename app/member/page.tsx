@@ -3,6 +3,7 @@ import { accentSolid } from "@/lib/accent-pair";
 import Link from "next/link";
 import { formatMoney } from "@/lib/plans";
 import { memberScreen, membershipState } from "@/lib/member";
+import { withoutPlans } from "@/lib/plan-breakdown";
 import { creatorHomeLine, upsellLine, type Upsell } from "@/lib/creator-shell";
 import { homeColdStart } from "@/lib/app-area";
 import { isColdStart, rememberedSide } from "@/lib/app-area-server";
@@ -90,6 +91,9 @@ export default async function MemberHome() {
       .from("class_occurrences")
       .select("id, name, starts_at, capacity, booked_count, class_type_id, instructors!instructor_id(display_name), class_types(image_url, image_focus_x, image_focus_y)")
       .eq("status", "scheduled")
+      // Audit wording fixes, 7 Dec (5): never a hidden class (a creator session,
+      // a private, a class the studio hid); cancelled ones are not scheduled.
+      .eq("hidden_from_members", false)
       .gt("starts_at", new Date().toISOString())
       .order("starts_at")
       .limit(3),
@@ -301,6 +305,10 @@ export default async function MemberHome() {
     : [];
 
   const creatorCampaign = ((creatorHome as { campaigns?: unknown[] } | null)?.campaigns ?? [])[0] ?? null;
+  // Audit wording fixes, 7 Dec (5): Classes left counts the member's own plans,
+  // never a creator campaign's tryout or prize (creator_home names them).
+  const tile = withoutPlans(membership.breakdown,
+    (creatorHome as { campaign_plan_ids?: string[] } | null)?.campaign_plan_ids ?? [], studioToday(ctx.timeZone));
   // Decision 134 (g): the Intro Offer card shows on the member side too.
   const creatorUpsell = (creatorHome as { upsell?: Upsell | null } | null)?.upsell ?? null;
   const creatorUpsellLine = upsellLine(creatorUpsell);
@@ -619,8 +627,8 @@ export default async function MemberHome() {
           and it was the only one the app knew and never showed. */}
       <div className="mt-4 grid grid-cols-3 gap-2.5">
         <ClassesTile breakdown={{
-          rows: membership.breakdown.rows, totalLabel: membership.breakdown.totalLabel,
-          unlimited: membership.breakdown.unlimited, hasPlans: membership.breakdown.hasPlans,
+          rows: tile.rows, totalLabel: tile.totalLabel,
+          unlimited: tile.unlimited, hasPlans: tile.hasPlans,
         }} />
         {([
           ["flame",    String(ctx.streak), "Week streak"],

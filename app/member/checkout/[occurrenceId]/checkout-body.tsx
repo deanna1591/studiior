@@ -37,7 +37,7 @@ export type CheckoutPlanRow = {
 export default function CheckoutBody({
   occId, className, whenLabel, instructorFirst, costLine, covered,
   plans, guestAvailable, canInviteGuest, deskPayAvailable, payeeNoticeName, studioName,
-  creditCents, creditSource, saveOption = false,
+  creditCents, creditSource, saveOption = false, providerConnected = true,
 }: {
   occId: string;
   className: string;
@@ -55,6 +55,8 @@ export default function CheckoutBody({
   creditSource?: "gift" | "reservation" | "both";
   /** Decision 131: the studio offers "Save this method and renew automatically". */
   saveOption?: boolean;
+  /** Audit wording fixes, 7 Dec (10): an online payment provider is connected. */
+  providerConnected?: boolean;
 }) {
   // Decision 67(b): when online payments settle to an account under a different
   // legal name, say so before the member leaves for Xendit. Blank = no line.
@@ -199,13 +201,17 @@ export default function CheckoutBody({
               </form>
             ) : (
               <>
-                <button
-                  onClick={() => { haptic("tap"); setSheetOpen(true); }}
-                  disabled={!selected}
-                  style={accentSolid()}
-                  className="m-action m-press w-full rounded-xl px-4 text-[16px] font-semibold disabled:opacity-60">
-                  Continue to pay
-                </button>
+                {/* Audit wording fixes, 7 Dec (10): with no payment provider there is
+                    nothing to continue to, so the button is not offered. */}
+                {providerConnected && (
+                  <button
+                    onClick={() => { haptic("tap"); setSheetOpen(true); }}
+                    disabled={!selected}
+                    style={accentSolid()}
+                    className="m-action m-press w-full rounded-xl px-4 text-[16px] font-semibold disabled:opacity-60">
+                    Continue to pay
+                  </button>
+                )}
 
                 {deskSelected && deskPayAvailable ? (
                   <>
@@ -222,8 +228,10 @@ export default function CheckoutBody({
                   // Decision 73c: desk pay off for this member (or a non-drop-in is
                   // selected, which is never a desk payment) — tell them to pay online.
                   !deskPayAvailable && (
-                    <p className="m-sub mt-3 text-center text-ink-3">
-                      Pay online to book. Paying at the desk is not available on this account.
+                    <p className="m-sub mt-3 text-center text-ink-3" data-testid="checkout-no-pay">
+                      {providerConnected
+                        ? "Pay online to book. Paying at the desk is not available on this account."
+                        : `Paying online is not set up yet. Ask ${studioName} to book you in.`}
                     </p>
                   )
                 )}

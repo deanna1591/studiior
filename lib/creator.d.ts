@@ -27,12 +27,19 @@ export type CreatorStep = { key: string; label: string; done: boolean; when: str
 export function creatorSteps(c: {
   booking: { status: string; starts_at: string } | null;
   posting_days?: number; insights_days?: number; selection_day?: number;
+  deliverables?: string[] | null;
   progress?: { post_day?: string | null; insights_due?: string | null;
                round?: string | null; selection_date?: string | null;
                post?: { first_submitted_at: string | null } | null;
                insights?: { first_submitted_at: string | null } | null } | null;
 }, timeZone: string): CreatorStep[];
 export function ordinal(n: number): string;
+export function deliverablesNames(list: string[] | null | undefined): string;
+export function deliverablesWords(list: string[] | null | undefined): string;
+export function winnersWords(n: number | null | undefined): string;
+export const LINK_PLACEHOLDER: string;
+export function studioDayMonth(iso: string, timeZone: string): string;
+export function roundsSinceStart<T extends { month: string }>(rounds: T[] | null | undefined, createdAt: string | null | undefined, timeZone: string): T[];
 export const STATUS_LABEL: Record<string, string>;
 export const CREATOR_REASONS: Record<string, string>;
 export function creatorSessionState(a: { confirmed: boolean; waitingFor: number | null }): string | null;

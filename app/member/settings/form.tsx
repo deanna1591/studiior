@@ -2,6 +2,7 @@
 
 import { useFormState, useFormStatus } from "react-dom";
 import { updateEmailPreferences } from "../actions";
+import { reminderHint } from "@/lib/settings-copy";
 
 type Prefs = {
   booking_email: boolean;
@@ -21,7 +22,7 @@ const ROWS: { name: keyof Prefs; label: string; hint: string }[] = [
   { name: "booking_email",       label: "Booking confirmations",
     hint: "When you book a class." },
   { name: "reminder_email",      label: "Class reminders",
-    hint: "The day before, so you do not forget." },
+    hint: "" },
   { name: "waitlist_email",      label: "Waitlist offers",
     hint: "When a place opens up. Turning this off means you will not know." },
   { name: "credit_expiry_email", label: "Credits running out",
@@ -40,7 +41,7 @@ function Save() {
   );
 }
 
-export default function PreferencesForm({ initial }: { initial: Prefs }) {
+export default function PreferencesForm({ initial, reminderHours }: { initial: Prefs; reminderHours?: number | null }) {
   const [state, action] = useFormState(updateEmailPreferences, null);
 
   return (
@@ -51,7 +52,7 @@ export default function PreferencesForm({ initial }: { initial: Prefs }) {
             <label className="flex min-h-[56px] cursor-pointer items-center justify-between gap-4 py-3">
               <span>
                 <span className="m-body block text-ink">{r.label}</span>
-                <span className="m-micro block text-ink-3">{r.hint}</span>
+                <span className="m-micro block text-ink-3">{r.name === "reminder_email" ? reminderHint(reminderHours) : r.hint}</span>
               </span>
               <input
                 type="checkbox"

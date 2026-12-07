@@ -21,7 +21,8 @@ export default async function HowYouPay({ searchParams }: { searchParams?: { sav
     await memberScreen();
 
   const providerConnected = settings.xenditEnabled;
-  const copy = howYouPayCopy({ providerConnected, studioName });
+  const copy = howYouPayCopy({ providerConnected, studioName,
+                              deskPayAvailable: ctx.bootstrap?.desk_pay_available ?? true });
 
   // Contact details for the "Questions about a payment?" card (unchanged).
   // Decision 131 (note, Step 26): the saved method (brand and last four) lives here.

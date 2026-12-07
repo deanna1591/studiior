@@ -124,6 +124,7 @@ export default async function Checkout({ params }: { params: { occurrenceId: str
         creditCents={settings.reservationCreditCents}
         creditSource={creditSource}
         saveOption={saveOption}
+        providerConnected={settings.xenditEnabled}
       />
     </MemberShell>
   );

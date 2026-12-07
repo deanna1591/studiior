@@ -290,12 +290,15 @@ select expect_text('4 its words: time, date and the cut-off in studio time',
   '12:00 PM | ' || to_char((select d from t134a_d), 'FMDay FMDD FMMonth') || ' | 12:00 PM on '
     || to_char((select d from t134a_d) - 1, 'FMDay FMDD FMMonth'));
 select expect_text('4 the rendered email says it in her words',
-  (select split_part(r.text_body, E'\n\n', 2) from notifications n join members m on m.id = n.member_id,
+  (select split_part(r.text_body, E'\n\n', 2) || ' | ' || split_part(r.text_body, E'\n\n', 3)
+     from notifications n join members m on m.id = n.member_id,
           lateral render_notification(n.id) r
     where m.user_id = :U1 and n.template_key = 'creator_session_pending'),
+  -- Step 54 (2): the waiting sentence is its own paragraph, while the session is short.
   'You''re booked for 12:00 PM on ' || to_char((select d from t134a_d), 'FMDay FMDD FMMonth')
-    || '. We''re waiting for a few more creators to join and will confirm by 12:00 PM on '
-    || to_char((select d from t134a_d) - 1, 'FMDay FMDD FMMonth') || '.');
+    || '. | We''re waiting for a few more creators to join and will confirm by 12:00 PM on '
+    || to_char((select d from t134a_d) - 1, 'FMDay FMDD FMMonth')
+    || '. If it does not fill in time, your free class stays yours and you can pick another session straight away.');
 select expect_true('4 its push twin carries the sentence',
   (select o.payload ->> 'push_body' like 'You''re booked for 12:00 PM on %. We''re waiting for a few more creators to join and will confirm by %.'
      from push_outbox o where o.user_id = :U1 and o.template_key = 'creator_session_pending'));

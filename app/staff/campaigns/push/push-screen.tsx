@@ -8,6 +8,7 @@ import {
   countChars, validateBroadcast, statusLabel,
 } from "@/lib/push-broadcast";
 import { appIconSrc } from "@/lib/app-banner";
+import { lockScreen } from "@/lib/lock-screen";
 import { previewBroadcast, sendBroadcast, cancelBroadcast, type Audience, type Preview } from "./actions";
 
 export type HistoryRow = {
@@ -224,7 +225,7 @@ export default function PushScreen({
 
       <aside className="lg:sticky lg:top-6 lg:self-start">
         <p className="mb-2 text-[12px] font-medium text-ink-3">Preview</p>
-        <Phone studioName={studioName} icon={iconFor(slug, origin)} title={title.trim() || "Your title"} body={body.trim() || "Your message"} />
+        <Phone studioName={studioName} icon={iconFor(slug, origin)} title={title.trim() || "Your title"} body={body.trim() || "Your message"} timeZone={timeZone} />
       </aside>
 
       {confirm && preview && (
@@ -261,11 +262,22 @@ function iconFor(slug: string, origin: string) {
   return src.startsWith("/icon/") ? (origin ? `${origin}${src}` : null) : src;
 }
 
-function Phone({ studioName, icon, title, body }: { studioName: string; icon: string | null; title: string; body: string }) {
+function Phone({ studioName, icon, title, body, timeZone }: {
+  studioName: string; icon: string | null; title: string; body: string; timeZone: string;
+}) {
+  // Audit wording fixes, 7 Dec (8): today's date and the time now, studio time.
+  // Read after mount (and each minute), so the server render never disagrees.
+  const [lock, setLock] = useState<{ date: string; time: string } | null>(null);
+  useEffect(() => {
+    const tick = () => setLock(lockScreen(new Date(), timeZone));
+    tick();
+    const t = setInterval(tick, 30_000);
+    return () => clearInterval(t);
+  }, [timeZone]);
   return (
     <div className="mx-auto w-[280px] rounded-[38px] border-[10px] border-[#1d1d1f] bg-gradient-to-b from-[#3b4a6b] via-[#6b5a7a] to-[#c99a84] px-3 pb-10 pt-6 shadow-lg">
-      <p className="text-center text-[12px] font-medium text-white/80">Saturday 6 December</p>
-      <p className="text-center text-[56px] font-semibold leading-[60px] tracking-tight text-white">9:41</p>
+      <p className="text-center text-[12px] font-medium text-white/80" data-testid="push-lock-date">{lock?.date ?? "\u00a0"}</p>
+      <p className="text-center text-[56px] font-semibold leading-[60px] tracking-tight text-white" data-testid="push-lock-time">{lock?.time ?? "\u00a0"}</p>
       <div className="mt-8 rounded-2xl bg-white/80 px-3 py-2.5 backdrop-blur">
         <div className="flex items-center gap-2">
           {icon ? (

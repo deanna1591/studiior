@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { accentSolid } from "@/lib/accent-pair";
+import { LINK_PLACEHOLDER } from "@/lib/creator";
 import { createClient } from "@/lib/supabase/client";
 import { prepareCreatorShot } from "@/lib/browser-image";
 import {
@@ -148,14 +149,14 @@ export function PostSection(props: Common) {
             <label className="block">
               <span className="m-sub mb-1.5 block font-medium text-ink">{DELIVERABLE_LABEL.reel}</span>
               <input value={reel} onChange={(e) => setReel(e.target.value)} inputMode="url" autoComplete="off"
-                     placeholder="https://www.instagram.com/reel/…" className={fieldClass} />
+                     placeholder={LINK_PLACEHOLDER} className={fieldClass} />
             </label>
           )}
           {list.includes("feed_post") && (
             <label className="block">
               <span className="m-sub mb-1.5 block font-medium text-ink">{DELIVERABLE_LABEL.feed_post}</span>
               <input value={feed} onChange={(e) => setFeed(e.target.value)} inputMode="url" autoComplete="off"
-                     placeholder="https://www.instagram.com/p/…" className={fieldClass} />
+                     placeholder={LINK_PLACEHOLDER} className={fieldClass} />
             </label>
           )}
           {list.includes("story") && (

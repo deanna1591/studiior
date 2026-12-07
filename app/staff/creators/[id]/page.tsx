@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { isManagerUp } from "@/lib/auth";
 import { staffScreen } from "@/lib/screen";
 import { AppShell, Denied, NavLink, SectionLabel } from "@/components/ui";
-import { dayMonth, monthName } from "@/lib/creator";
+import { dayMonth, monthName, roundsSinceStart } from "@/lib/creator";
 import { CapForm, StatusButtons } from "./round-controls";
 import ImportCard from "./import-card";
 import AddCreator from "./add-creator";
@@ -99,7 +99,7 @@ export default async function CreatorCampaign({ params, searchParams }: {
       {/* Decision 134 (c): each round's own page, newest first. */}
       <SectionLabel>Rounds</SectionLabel>
       <ul className="divide-y divide-line rounded border border-line" data-testid="creator-rounds">
-        {(o.judging ?? []).map((j) => {
+        {roundsSinceStart(o.judging, c.created_at, o.timezone).map((j) => {
           const state = j.closed_at ? `Closed · ${j.winners} ${j.winners === 1 ? "winner" : "winners"}`
             : o.today >= j.selection_date ? "Ready to choose winners" : `Winners picked ${dayMonth(j.selection_date)}`;
           return (

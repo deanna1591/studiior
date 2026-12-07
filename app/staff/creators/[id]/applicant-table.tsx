@@ -1,9 +1,9 @@
 "use client";
 
-import { Fragment, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import { useFormState } from "react-dom";
 import { buttonQuietClass, inputClass } from "@/components/ui";
-import { dayMonth, linkChip, monthName } from "@/lib/creator";
+import { dayMonth, linkChip, monthName, studioDayMonth } from "@/lib/creator";
 import { STATUSES, STATUS_LABEL, STATUS_TONE, creatorCsv, type Deliverable } from "@/lib/creator-status";
 import { bulkAction, requestFix, updateApplicant } from "../actions";
 
@@ -41,6 +41,9 @@ export default function ApplicantTable({ campaignId, rows, timeZone, thumbs = {}
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [open, setOpen] = useState<string | null>(null);
   const [res, action] = useFormState(bulkAction, null);
+  // Audit wording fixes, 7 Dec (6): once a bulk action (Invite and the rest)
+  // has gone through, the rows untick, so the next press starts clean.
+  useEffect(() => { if (res?.ok) setPicked(new Set()); }, [res]);
 
   const fmtTime = (iso: string) => new Intl.DateTimeFormat("en-GB", {
     timeZone, weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit",
@@ -184,7 +187,7 @@ export default function ApplicantTable({ campaignId, rows, timeZone, thumbs = {}
                   <tr className="border-b border-line bg-paper">
                     <td colSpan={cols.length + 1} className="space-y-4 px-3 py-3">
                       <DeliverablesPanel campaignId={campaignId} r={r} thumbs={thumbs} fmtTime={fmtTime} />
-                      <EditRow campaignId={campaignId} r={r} />
+                      <EditRow campaignId={campaignId} r={r} timeZone={timeZone} />
                     </td>
                   </tr>
                 )}
@@ -216,7 +219,7 @@ function InstagramCell({ handle, raw }: { handle: string | null; raw: string | n
   );
 }
 
-function EditRow({ campaignId, r }: { campaignId: string; r: ApplicantRow }) {
+function EditRow({ campaignId, r, timeZone }: { campaignId: string; r: ApplicantRow; timeZone: string }) {
   const [res, action] = useFormState(updateApplicant, null);
   const [elig, setElig] = useState(r.eligibility_override == null ? "auto" : r.eligibility_override ? "on" : "off");
   return (
@@ -246,9 +249,9 @@ function EditRow({ campaignId, r }: { campaignId: string; r: ApplicantRow }) {
       )}
       <div className="text-[12px] text-ink-2 sm:col-span-3">
         {r.sample_link && <p>Sample: <a href={r.sample_link} target="_blank" rel="noopener noreferrer" className="underline">{r.sample_link}</a></p>}
-        {r.collab_style && <p>Collab style: {r.collab_style}</p>}
+        {r.collab_style && <p>Collab type: {r.collab_style}</p>}
         {r.notes && <p className="whitespace-pre-line">Pitch: {r.notes}</p>}
-        {r.invited_at && <p>Invited {new Date(r.invited_at).toLocaleDateString("en-GB")} ({r.invite_count} {r.invite_count === 1 ? "email" : "emails"})</p>}
+        {r.invited_at && <p>Invited {studioDayMonth(r.invited_at, timeZone)} ({r.invite_count} {r.invite_count === 1 ? "email" : "emails"})</p>}
       </div>
       <div className="flex items-center gap-2 sm:col-span-3">
         <button type="submit" className={buttonQuietClass}>Save</button>

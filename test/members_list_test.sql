@@ -136,7 +136,8 @@ select set_config('request.jwt.claim.sub','d105d105-0000-0000-0000-0000000000f2'
 
 -- Counts.
 select expect_num('count all = 6 live members', ml_countkey('d105d105-0000-0000-0000-0000000000a1','all'), 6);
-select expect_num('count active = 4 (M1,M2,M4,M6)', ml_countkey('d105d105-0000-0000-0000-0000000000a1','active'), 4);
+-- Step 54 (9): active is who can book (the dashboard's can_book); M6 has no plan.
+select expect_num('count active = 3 (M1,M2,M4)', ml_countkey('d105d105-0000-0000-0000-0000000000a1','active'), 3);
 select expect_num('count leads = 2 (M3,M5)', ml_countkey('d105d105-0000-0000-0000-0000000000a1','leads'), 2);
 select expect_num('count unpaid = 1 (M6)', ml_countkey('d105d105-0000-0000-0000-0000000000a1','unpaid'), 1);
 select expect_num('count free_pending = 1 (M3 booked comp)', ml_countkey('d105d105-0000-0000-0000-0000000000a1','free_pending'), 1);

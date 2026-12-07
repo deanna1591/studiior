@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { WebOnlyHint } from "@/components/member/install-hint";
 import { instructorScreen } from "@/lib/instructor";
 import InstructorShell from "@/components/instructor/shell";
 import { SignOut } from "@/components/member/sign-out";
@@ -158,8 +159,12 @@ export default async function MePage() {
       </div>
 
       <p className="m-sub mt-5 text-ink-3">
-        Add this to your home screen and it opens like an app. There is nothing
-        to download.{" "}
+        {/* Audit wording fixes, 7 Dec (10): the home-screen line is for the web
+            only; inside the store app there is nothing to add. */}
+        <WebOnlyHint>
+          Add this to your home screen and it opens like an app. There is nothing
+          to download.{" "}
+        </WebOnlyHint>
         <Link href="/instructor" className="underline underline-offset-4">Back to home</Link>
       </p>
     </InstructorShell>

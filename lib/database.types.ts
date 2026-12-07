@@ -12347,6 +12347,10 @@ export type Database = {
         Returns: boolean
       }
       creator_deliverables_line: { Args: { p_list: string[] }; Returns: string }
+      creator_deliverables_words: {
+        Args: { p_list: string[] }
+        Returns: string
+      }
       creator_eligible_run: {
         Args: { p_applicant_id: string }
         Returns: boolean
@@ -12359,6 +12363,10 @@ export type Database = {
       }
       creator_import: {
         Args: { p_campaign_id: string; p_rows: Json }
+        Returns: Json
+      }
+      creator_intro_offer_run: {
+        Args: { p_member_id?: string; p_studio_id: string }
         Returns: Json
       }
       creator_invite: {
@@ -12423,6 +12431,10 @@ export type Database = {
         }
         Returns: Json
       }
+      creator_session_short_run: {
+        Args: { p_occurrence_id: string }
+        Returns: boolean
+      }
       creator_session_state: {
         Args: { p_occurrence_id: string }
         Returns: Json
@@ -12477,6 +12489,7 @@ export type Database = {
         Returns: boolean
       }
       creator_upsell_run: { Args: { p_member_id: string }; Returns: Json }
+      creator_winners_words: { Args: { p_n: number }; Returns: string }
       creator_withdraw_prize: {
         Args: { p_applicant_id: string; p_note: string }
         Returns: Json
@@ -15953,6 +15966,10 @@ export type Database = {
         Args: { p_occurrence_id: string }
         Returns: undefined
       }
+      step54_rewrite_overrides_run: {
+        Args: { p_studio_id: string }
+        Returns: Json
+      }
       stripe_handle_charge_refunded: {
         Args: { p_obj: Json; p_studio_id: string }
         Returns: string
@@ -16081,6 +16098,7 @@ export type Database = {
           upcoming: number
         }[]
       }
+      studio_reminder_hours: { Args: { p_studio_id: string }; Returns: number }
       studio_revenue_between: {
         Args: { p_from: string; p_studio_id: string; p_to: string }
         Returns: number
@@ -16367,6 +16385,10 @@ export type Database = {
         Args: { p_purchase_id: string; p_reason: string; p_status: string }
         Returns: undefined
       }
+      xendit_failed_notice_run: {
+        Args: { p_plan_name: string; p_purchase_id: string }
+        Returns: string
+      }
       xendit_note_token_run: {
         Args: { p_data: Json; p_purchase_id: string }
         Returns: undefined
@@ -16383,6 +16405,19 @@ export type Database = {
           processed_at: string
           received_at: string
           result: string
+        }[]
+      }
+      xendit_reconcile_preview: {
+        Args: { p_now?: string }
+        Returns: {
+          has_member: boolean
+          outcome: string
+          plan_name: string
+          purchase_id: string
+          recipient: string
+          started_at: string
+          studio_id: string
+          superseded_by: string
         }[]
       }
       xendit_reconcile_sweep: { Args: { p_now?: string }; Returns: Json }
@@ -16415,9 +16450,17 @@ export type Database = {
         Args: { p_purchase_id: string; p_result: string }
         Returns: undefined
       }
+      xendit_same_email_run: {
+        Args: { p_a: string; p_b: string }
+        Returns: boolean
+      }
       xendit_set_customer: {
         Args: { p_customer_id: string; p_studio_id: string }
         Returns: undefined
+      }
+      xendit_superseded_run: {
+        Args: { p_purchase_id: string }
+        Returns: string
       }
       xendit_webhook: {
         Args: { p_event: Json; p_token: string }

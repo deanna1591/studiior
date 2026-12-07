@@ -10,7 +10,7 @@ import { PrizeSection, ReelsSection } from "./prize";
 export type Session = { id: string; starts_at: string; ends_at: string; name: string; instructor: string | null; seats_left: number; month: string };
 export type Campaign = {
   applicant_id: string; campaign_id: string; campaign_name: string; status: string; rights: string | null;
-  follower_count: number | null; posting_days: number; insights_days: number; selection_day: number;
+  follower_count: number | null; posting_days: number; insights_days: number; selection_day: number; deliverables?: string[] | null;
   credits_left: number; decision: string | null; rounds: Round[]; sessions: Session[];
   booking: { id: string; occurrence_id: string; status: string; starts_at: string; ends_at: string; name: string;
              confirmed?: boolean; waiting_for?: number | null; cancel_by?: string | null } | null;
@@ -54,6 +54,7 @@ export default function CreatorView({ home, thumbs, studioId, fallbackTz, fallba
         const missed = c.progress?.status === "late_cancelled" || c.progress?.status === "no_show";
         const steps = creatorSteps({ booking: c.booking, posting_days: c.posting_days,
                                      insights_days: c.insights_days, selection_day: c.selection_day,
+                                     deliverables: c.deliverables,
                                      progress: c.progress }, tz);
         const p = c.progress;
         // Decision 134 (c): a winner sees their prize and Reels instead of the round's steps.
