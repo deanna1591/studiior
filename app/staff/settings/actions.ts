@@ -1345,7 +1345,8 @@ export async function saveDailyCheck(_prev: PlainState, fd: FormData): Promise<P
   if (error) return { ok: false, message: error.message };
   if (!data?.length) return { ok: false, message: "Nothing was saved. Owners and managers only." };
   revalidatePath("/settings");
-  return { ok: true, message: on ? "The owner gets the daily check email each morning." : "Daily check email turned off." };
+  // Decision 138: the email is the morning summary.
+  return { ok: true, message: on ? "The owner gets the morning summary at 7:00 each morning." : "Morning summary email turned off." };
 }
 
 // Decision 110: gift cards — the on/off switch, the suggested amounts (major
