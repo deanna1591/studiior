@@ -12,6 +12,9 @@
 --      the studio name for a member template
 --   8  the default (plain, signed Studiior), the cron unchanged, the sample context,
 --      grants and the anon surface
+--   9  Decision 138 (l): deciding tonight (who qualifies, k, one heading or
+--      "Deciding today" with a per-line cut-off, absent with no stray lines),
+--      held open before and after its final cut-off, 12h and 24h
 -- UUID space 55a0, checked free. After `supabase db reset`.
 -- =============================================================================
 \set ON_ERROR_STOP on
@@ -166,7 +169,8 @@ create or replace function t55_payload(p_day date) returns jsonb language sql as
                                  'attention_text', 'Nothing needs your attention.',
                                  'attention_html', '<p>Nothing needs your attention.</p>',
                                  'dashboard_url', 'https://app.studiior.com/', 'count_label', 'all clear',
-                                 'items_text', 'All clear.', 'items_html', '<p>All clear.</p>')
+                                 'items_text', 'All clear.', 'items_html', '<p>All clear.</p>',
+                                 'deciding_text', '', 'deciding_html', '')
     from (select owner_today_block_run('55a00000-0000-0000-0000-0000000000a1', p_day) b) x $$;
 
 select expect_text('5a plural subject', (select subject from t55_render('owner_daily_check', t55_payload((select d from t55_d)), '55a-sub-many')),
@@ -318,13 +322,184 @@ select expect_true('8f the sample shows a needs line and a creator line',
   (select position(' · needs 1 more by ' in text_body) > 0 and position(' · creator session' in text_body) > 0 from t55_sample));
 select expect_text('8g the sample subject', (select subject from t55_sample), 'Today at Summary Studio: 3 classes, 7 booked');
 select expect_true('8h owner_today_block_run is closed to anon and authenticated',
-  (select not has_function_privilege('anon', 'owner_today_block_run(uuid,date)'::regprocedure, 'execute')
-      and not has_function_privilege('authenticated', 'owner_today_block_run(uuid,date)'::regprocedure, 'execute')));
+  (select not has_function_privilege('anon', 'owner_today_block_run(uuid,date,timestamptz)'::regprocedure, 'execute')
+      and not has_function_privilege('authenticated', 'owner_today_block_run(uuid,date,timestamptz)'::regprocedure, 'execute')));
 select expect_true('8i the service role may run it',
-  has_function_privilege('service_role', 'owner_today_block_run(uuid,date)'::regprocedure, 'execute'));
+  has_function_privilege('service_role', 'owner_today_block_run(uuid,date,timestamptz)'::regprocedure, 'execute'));
 select expect_num('8j the anon surface is exactly sixteen',
   (select count(*) from pg_proc p where p.pronamespace = 'public'::regnamespace
       and has_function_privilege('anon', p.oid, 'execute')
-      and p.proname not like 'expect\_%' and p.proname not like 't55\_%' and p.proname <> 'call_jsonb'), 16);
+      and p.proname not like 'expect\_%' and p.proname not like 't55\_%' and p.proname not like 't56\_%' and p.proname <> 'call_jsonb'), 16);
+
+-- =============================================================================
+-- 9. Decision 138 (l): deciding tonight, held open
+-- =============================================================================
+-- Studio five decides flex the night before at 20:00, like Reform. Day X is
+-- three days ahead; the send is X 07:06. Tomorrow's (X+1) classes are decided
+-- tonight.
+insert into studios (id, name, slug, timezone, currency, country, status, contact_email) values
+  ('55a00000-0000-0000-0000-0000000000a5', 'Tonight Studio', '55a-tonight', 'Asia/Manila', 'PHP', 'PH', 'active', 'tonight@55a.example');
+insert into studio_settings (studio_id, require_waiver, time_format, flex_enabled, guarantees_enabled,
+                             flex_min_bookings, flex_deadline_mode, flex_deadline_time, flex_deadline_hours) values
+  ('55a00000-0000-0000-0000-0000000000a5', false, '12h', true, true, 2, 'previous_day_at', '20:00', 16);
+insert into locations (id, studio_id, name, is_primary) values
+  ('55a00000-0000-0000-0000-00000000050a', '55a00000-0000-0000-0000-0000000000a5', 'Main', true);
+insert into studio_staff (id, studio_id, user_id, email, role, status) values
+  ('55a00000-0000-0000-0000-0000000550c1', '55a00000-0000-0000-0000-0000000000a5', null, 'joy@55a.example', 'instructor', 'active');
+insert into instructors (id, studio_id, staff_id, display_name, status) values
+  ('55a00000-0000-0000-0000-0000000d0005', '55a00000-0000-0000-0000-0000000000a5', '55a00000-0000-0000-0000-0000000550c1', 'Joy Coach', 'active');
+insert into class_types (id, studio_id, name, duration_minutes, default_capacity) values
+  ('55a00000-0000-0000-0000-0000000005c1', '55a00000-0000-0000-0000-0000000000a5', 'Reformer', 50, 6);
+insert into members (id, studio_id, first_name, last_name, email, status) values
+  ('55a00000-0000-0000-0000-0000000005d1', '55a00000-0000-0000-0000-0000000000a5', 'Bea', 'Member', 'bea@55a.example', 'active');
+insert into creator_campaigns (id, studio_id, name, status)
+values ('55a00000-0000-0000-0000-00000000ca05', '55a00000-0000-0000-0000-0000000000a5', 'Tonight Collab', 'open');
+
+create temp table t56_x as select ((now() at time zone 'Asia/Manila')::date + 3) as x;
+create or replace function t56_at(p_day date, p_at text) returns timestamptz language sql as $$
+  select (p_day + p_at::time) at time zone 'Asia/Manila' $$;
+create or replace function t56_occ(p_id text, p_day date, p_at text, p_name text, p_tier text, p_min int, p_booked int)
+returns uuid language plpgsql as $$
+begin
+  insert into class_occurrences (id, studio_id, location_id, class_type_id, instructor_id, starts_at, ends_at,
+                                 capacity, status, staffing, name, flex, guarantee_tier, minimum_bookings)
+  values (p_id::uuid, '55a00000-0000-0000-0000-0000000000a5', '55a00000-0000-0000-0000-00000000050a',
+          '55a00000-0000-0000-0000-0000000005c1', '55a00000-0000-0000-0000-0000000d0005',
+          t56_at(p_day, p_at), t56_at(p_day, p_at) + interval '50 minutes',
+          6, 'scheduled', 'assigned', p_name, p_tier = 'flex', p_tier::guarantee_tier, nullif(p_min, 0));
+  update class_occurrences set booked_count = p_booked where id = p_id::uuid;
+  return p_id::uuid;
+end $$;
+create or replace function t56_book(p_occ text) returns void language sql as $$
+  insert into bookings (studio_id, occurrence_id, member_id, status)
+  values ('55a00000-0000-0000-0000-0000000000a5', p_occ::uuid, '55a00000-0000-0000-0000-0000000005d1', 'booked') $$;
+
+-- Tomorrow (X+1): two qualify, six do not.
+select t56_occ('55a00000-0000-0000-0000-0000000e5001', (select x + 1 from t56_x), '09:00', 'Burn Early',   'flex',   4, 0);
+select t56_occ('55a00000-0000-0000-0000-0000000e5002', (select x + 1 from t56_x), '10:00', 'Flow Short',   'flex',   3, 1);
+select t56_occ('55a00000-0000-0000-0000-0000000e5003', (select x + 1 from t56_x), '11:00', 'Was Committed','flex',   2, 0);
+select t56_occ('55a00000-0000-0000-0000-0000000e5004', (select x + 1 from t56_x), '12:00', 'Was Cancelled','flex',   2, 0);
+select t56_occ('55a00000-0000-0000-0000-0000000e5005', (select x + 1 from t56_x), '13:00', 'Was Hidden',   'flex',   2, 0);
+select t56_occ('55a00000-0000-0000-0000-0000000e5006', (select x + 1 from t56_x), '14:00', 'Creator Run',  'flex',   2, 0);
+select t56_occ('55a00000-0000-0000-0000-0000000e5007', (select x + 1 from t56_x), '15:00', 'Met Minimum',  'flex',   1, 1);
+select t56_occ('55a00000-0000-0000-0000-0000000e5008', (select x + 1 from t56_x), '16:00', 'Always Runs',  'always', 0, 0);
+-- The day after (X+2): its cut-off is tomorrow night, after the end of today.
+select t56_occ('55a00000-0000-0000-0000-0000000e5009', (select x + 2 from t56_x), '09:00', 'Next Night',   'flex',   2, 0);
+-- Today (X) 22:00: its cut-off was last night, already passed.
+select t56_occ('55a00000-0000-0000-0000-0000000e500a', (select x from t56_x),     '22:00', 'Late Tonight', 'flex',   2, 0);
+-- Today (X) 18:00: held open behind a running class until 17:00 (Decision 129).
+select t56_occ('55a00000-0000-0000-0000-0000000e500b', (select x from t56_x),     '18:00', 'Held Open',    'flex',   2, 0);
+select t56_book('55a00000-0000-0000-0000-0000000e5002');
+select t56_book('55a00000-0000-0000-0000-0000000e5007');
+update class_occurrences set booked_count = 1 where id in ('55a00000-0000-0000-0000-0000000e5002', '55a00000-0000-0000-0000-0000000e5007');
+update class_occurrences set committed_at = now() where id = '55a00000-0000-0000-0000-0000000e5003';
+update class_occurrences set status = 'cancelled' where id = '55a00000-0000-0000-0000-0000000e5004';
+update class_occurrences set hidden_from_members = true where id = '55a00000-0000-0000-0000-0000000e5005';
+update class_occurrences set creator_campaign_id = '55a00000-0000-0000-0000-00000000ca05', hidden_from_members = true
+ where id = '55a00000-0000-0000-0000-0000000e5006';
+update class_occurrences set held_open_until = t56_at((select x from t56_x), '17:00')
+ where id = '55a00000-0000-0000-0000-0000000e500b';
+
+create temp table t56_dec as
+  select owner_deciding_block_run('55a00000-0000-0000-0000-0000000000a5', t56_at((select x from t56_x), '07:06')) d;
+create temp table t56_dl as
+  select i, l from t56_dec, unnest(string_to_array(d->>'deciding_text', E'\n')) with ordinality u(l, i);
+create temp table t56_wd as select to_char((select x + 1 from t56_x), 'FMDy') wd;
+
+select expect_text('9a one cut-off time: the heading', (select l from t56_dl where i = 1), 'Deciding tonight at 8:00 PM');
+select expect_num('9b two classes qualify (heading plus two lines)', (select count(*) from t56_dl), 3);
+select expect_text('9c weekday, time, coach, n/cap, k = 4 - 0', (select l from t56_dl where i = 2),
+  (select wd from t56_wd) || ' 9:00 AM Burn Early · Joy · 0/6 booked · needs 4 more');
+select expect_text('9d k = 3 - 1 paid, start order', (select l from t56_dl where i = 3),
+  (select wd from t56_wd) || ' 10:00 AM Flow Short · Joy · 1/6 booked · needs 2 more');
+select expect_num('9e left out: committed, cancelled, hidden, creator, met minimum, always, cut-off after today, cut-off passed, held open',
+  (select count(*) from t56_dl where l ~ '(Was Committed|Was Cancelled|Was Hidden|Creator Run|Met Minimum|Always Runs|Next Night|Late Tonight|Held Open)'), 0);
+select expect_text('9f html: heading paragraph, lines joined by <br>',
+  (select d->>'deciding_html' from t56_dec),
+  '<p>Deciding tonight at 8:00 PM</p>' || E'\n' || '<p>' || (select wd from t56_wd) || ' 9:00 AM Burn Early · Joy · 0/6 booked · needs 4 more<br>'
+  || (select wd from t56_wd) || ' 10:00 AM Flow Short · Joy · 1/6 booked · needs 2 more</p>' || E'\n');
+select expect_text('9g after the cut-off: no section (text)',
+  (select owner_deciding_block_run('55a00000-0000-0000-0000-0000000000a5', t56_at((select x from t56_x), '20:01'))->>'deciding_text'), '');
+select expect_text('9h after the cut-off: no section (html)',
+  (select owner_deciding_block_run('55a00000-0000-0000-0000-0000000000a5', t56_at((select x from t56_x), '20:01'))->>'deciding_html'), '');
+
+-- Different cut-off times: 16 hours before, so 17:00 and 18:00 today.
+update studio_settings set flex_deadline_mode = 'hours_before' where studio_id = '55a00000-0000-0000-0000-0000000000a5';
+create temp table t56_dl2 as
+  select i, l from (select owner_deciding_block_run('55a00000-0000-0000-0000-0000000000a5', t56_at((select x from t56_x), '07:06')) d) z,
+       unnest(string_to_array(d->>'deciding_text', E'\n')) with ordinality u(l, i);
+select expect_text('9i different cut-offs: "Deciding today"', (select l from t56_dl2 where i = 1), 'Deciding today');
+select expect_text('9j each line ends with its own cut-off', (select l from t56_dl2 where i = 2),
+  (select wd from t56_wd) || ' 9:00 AM Burn Early · Joy · 0/6 booked · needs 4 more · by 5:00 PM');
+select expect_text('9k second line, its cut-off', (select l from t56_dl2 where i = 3),
+  (select wd from t56_wd) || ' 10:00 AM Flow Short · Joy · 1/6 booked · needs 2 more · by 6:00 PM');
+update studio_settings set flex_deadline_mode = 'previous_day_at' where studio_id = '55a00000-0000-0000-0000-0000000000a5';
+
+-- 24h clock
+update studio_settings set time_format = '24h' where studio_id = '55a00000-0000-0000-0000-0000000000a5';
+select expect_text('9l 24h: heading and line',
+  (select d->>'deciding_text' from (select owner_deciding_block_run('55a00000-0000-0000-0000-0000000000a5', t56_at((select x from t56_x), '07:06')) d) z),
+  'Deciding tonight at 20:00' || E'\n' || (select wd from t56_wd) || ' 09:00 Burn Early · Joy · 0/6 booked · needs 4 more'
+  || E'\n' || (select wd from t56_wd) || ' 10:00 Flow Short · Joy · 1/6 booked · needs 2 more');
+select expect_true('9m 24h: held open, book by 17:00',
+  (select owner_today_block_run('55a00000-0000-0000-0000-0000000000a5', (select x from t56_x), t56_at((select x from t56_x), '07:06'))->>'schedule_text'
+     like '%18:00 Held Open · Joy · 0/6 booked · spots open, book by 17:00%'));
+update studio_settings set time_format = '12h' where studio_id = '55a00000-0000-0000-0000-0000000000a5';
+
+-- Held open on today's lines
+create temp table t56_today as
+  select owner_today_block_run('55a00000-0000-0000-0000-0000000000a5', (select x from t56_x), t56_at((select x from t56_x), '07:06')) b;
+select expect_true('9n held open before its final cut-off: spots open, book by 5:00 PM',
+  (select position(E'6:00 PM Held Open · Joy · 0/6 booked · spots open, book by 5:00 PM' in b->>'schedule_text') > 0 from t56_today));
+select expect_true('9o the 138 (d) flag is not shown for a passed night-before cut-off',
+  (select position('10:00 PM Late Tonight · Joy · 0/6 booked' || E'\n' in (b->>'schedule_text') || E'\n') > 0
+      and position('Late Tonight · Joy · 0/6 booked ·' in b->>'schedule_text') = 0 from t56_today));
+select expect_true('9p held open past its final cut-off shows as normal',
+  (select position(E'6:00 PM Held Open · Joy · 0/6 booked\n' in (b->>'schedule_text') || E'\n') > 0
+     from (select owner_today_block_run('55a00000-0000-0000-0000-0000000000a5', (select x from t56_x), t56_at((select x from t56_x), '17:30')) b) z));
+select expect_true('9q owner_today_block_run with no p_now is the same as now()',
+  (select owner_today_block_run(:S, (select d from t55_d)) = owner_today_block_run(:S, (select d from t55_d), now())));
+
+-- Rendered: the section present, and absent with no stray blank lines.
+create or replace function t56_render(p_now_at text, p_dedupe text)
+returns table(subject text, text_body text, html_body text, stripped text[]) language plpgsql as $$
+declare v_id uuid; v_b jsonb; v_d jsonb;
+begin
+  v_b := owner_today_block_run('55a00000-0000-0000-0000-0000000000a5', (select x from t56_x), t56_at((select x from t56_x), p_now_at));
+  v_d := owner_deciding_block_run('55a00000-0000-0000-0000-0000000000a5', t56_at((select x from t56_x), p_now_at));
+  insert into notifications (studio_id, recipient_type, user_id, template_key, channel, payload, dedupe_key, scheduled_for)
+  values ('55a00000-0000-0000-0000-0000000000a5', 'staff', '55a00000-0000-0000-0000-00000000a0a1', 'owner_daily_check', 'email',
+          v_b || v_d || jsonb_build_object('first_name', 'Deanna', 'schedule_table_html', v_b->>'schedule_html',
+                 'attention_text', 'Nothing needs your attention.', 'attention_html', '<p>Nothing needs your attention.</p>',
+                 'dashboard_url', 'https://app.studiior.com/'), p_dedupe, now())
+  returning id into v_id;
+  return query select r.subject, r.text_body, r.html_body, r.stripped from render_notification(v_id) r;
+end $$;
+create temp table t56_on as select * from t56_render('07:06', '55a-dec-on');
+create temp table t56_off as select * from t56_render('20:30', '55a-dec-off');
+select expect_true('9r text: the section sits between the schedule and the attention part',
+  (select text_body like E'%booked\n\nDeciding tonight at 8:00 PM\n% · needs 2 more\n\nNeeds your attention\n%' from t56_on));
+select expect_true('9s html: the section sits before the attention heading',
+  (select html_body like '%<p>Deciding tonight at 8:00 PM</p>%needs 2 more</p>%<p>Needs your attention</p>%' from t56_on));
+select expect_true('9t absent: the schedule runs straight into the attention part (text)',
+  (select text_body like E'%booked\n\nNeeds your attention\n%' and position('Deciding' in text_body) = 0
+      and position(E'\n\n\n' in text_body) = 0 from t56_off));
+select expect_true('9u absent: no stray blank line or empty paragraph (html)',
+  (select html_body like E'%</p>\n<p>Needs your attention</p>%' and position('Deciding' in html_body) = 0
+      and html_body !~ '<p[^>]*>\s*</p>' from t56_off));
+select expect_num('9v nothing stripped either way',
+  (select count(*) from (select stripped from t56_on union all select stripped from t56_off) z where coalesce(array_length(stripped, 1), 0) > 0), 0);
+select expect_true('9w the sweep payload carries the deciding tokens',
+  (select payload ? 'deciding_text' and payload ? 'deciding_html' from t55_n where studio_id = '55a00000-0000-0000-0000-0000000000a2'));
+select expect_true('9x the sample context has two deciding lines under the heading',
+  (select position(E'Deciding tonight at ' in text_body) > 0 and position(' Reformer Burn · Ana · 1/6 booked · needs 1 more' in text_body) > 0
+      and position(' Reformer Flow · Ben · 0/6 booked · needs 2 more' in text_body) > 0 from t55_sample));
+select expect_true('9y owner_deciding_block_run is closed to anon and authenticated, open to the service role',
+  (select not has_function_privilege('anon', 'owner_deciding_block_run(uuid,timestamptz)'::regprocedure, 'execute')
+      and not has_function_privilege('authenticated', 'owner_deciding_block_run(uuid,timestamptz)'::regprocedure, 'execute')
+      and has_function_privilege('service_role', 'owner_deciding_block_run(uuid,timestamptz)'::regprocedure, 'execute')));
+select expect_true('9z the default carries one deciding paragraph',
+  (select text_body like E'%{schedule_text}\n\n{deciding_text}\n\nNeeds your attention%'
+      and html_body like E'%{schedule_html}\n{deciding_html}<p>Needs your attention</p>%' from notification_templates where key = 'owner_daily_check'));
 
 select 'morning_summary_test: all passed' as result;
