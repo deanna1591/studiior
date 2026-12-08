@@ -1449,6 +1449,49 @@ Today (STEP 0, 2 Dec):
 
 ---
 
+## 138 — Owner morning summary replaces the bare daily check (recorded 8 Dec 2026)
+
+The owner_daily_check email said only "all clear", twice, and never what was checked, so Deanna read it as the day's schedule. Investigation, 8 Dec 2026:
+- It sends correctly at 07:08 Manila every day. The 4:07 PM shown on 7 Dec was Deanna's Arizona clock.
+- Reform is at 0 on all 20 items.
+- The From name is studios.name for every email.
+
+- **(a) The email.** owner_daily_check becomes the "Morning summary". The template key, the daily dedupe and the daily_check_enabled switch (read in coalesce, on by default) are kept.
+- **(b) Subject.** "Today at {studio_name}: {n_classes} classes, {n_booked} booked". On a day with no classes: "Today at {studio_name}: no classes". Singular forms for 1 ("1 class", "1 booked").
+- **(c) Body.** A plain template: no ::: card, no **bold**, warm, no em dashes, a blank line between paragraphs.
+  - "Good morning, {first_name},"
+  - "Here is today at {studio_name}."
+  - "Today's schedule", then one line per class that is not cancelled: "{time} {class} · {coach} · {booked}/{capacity} booked". On a day with no classes: "There are no classes on the schedule today."
+  - "Needs your attention", then only the check items that found something, one plain line each, using the existing item lines. Otherwise: "Nothing needs your attention."
+  - [Open your dashboard]({dashboard_url}){button}
+  - Signed "Studiior".
+- **(d) Line flags.**
+  - A flex class before its cut-off with paid seats below its minimum: " · needs {k} more by {cut-off time}", where k is the minimum minus the paid seats.
+  - A creator session: " · creator session".
+  - A private session: " · private".
+  - Always-runs and committed classes get no flag.
+- **(e) Times.** Every time uses the studio's 12-hour or 24-hour setting, through fmt_clock.
+- **(f) Data.**
+  - It reuses dashboard_today_classes, occurrence_guarantee_run and occurrence_paid_count_run. A new internal owner_today_block_run(studio, date) is service role only.
+  - There is no new logic for tiers or pay.
+  - The AI Morning Brief is not used, because nothing AI-generated sends itself.
+- **(g) Send time.** The send time stays at minutes 6, 21, 36, 51 (lands about 07:07 studio time). The Step 16 rule of at most three cron starts per minute is kept; moving to minutes 1, 16, 31, 46 would put four starts on minutes 1, 16 and 31. Still at most once per studio per day.
+- **(h) Sender.**
+  - Platform emails to the owner use the From name "Studiior": the morning summary, the website schedule alarms (public_schedule_alert, public_schedule_recovered) and the billing warning (platform_billing_warning).
+  - Every member and coach email keeps the studio name.
+  - The reply-to is unchanged.
+- **(i) Labels.**
+  - Settings: "Email me the morning summary", with the help text "Every morning at 7:00, today's classes and anything that needs your attention."
+  - Templates page: "Morning summary", with the when-line "Every morning at 7:00".
+- **(j) Test sends.** template_sample_context fills the new tokens, so a test send of the morning summary works.
+- **(k) Surface.** The anon surface stays exactly sixteen. There is no member, coach or embed change, no embed re-paste and no store build.
+
+**Build notes (Step 55).** The block comes from `owner_today_block_run(studio, date)` (new, service role only), built over dashboard_today_classes, occurrence_guarantee_run and occurrence_paid_count_run, so cancelled classes are left out and hidden ones (creator sessions) are listed. One flag per line, in this order: creator session, then private (a duo or trio counts as private, as every non-group session kind), then the needs line (flex tier, not committed, the cut-off still ahead, fewer paid seats than the minimum; k is the minimum less the paid seats). A class with no coach assigned leaves the coach segment out rather than writing "no coach". The subject uses {day_counts} ("no classes", "1 class, 1 booked", "9 classes, 5 booked"), so the singular forms need no subject variants; {n_classes} and {n_booked} are in the payload too. The HTML schedule is {schedule_html}, the `_text` twin render_email pairs with {schedule_text}; {schedule_table_html} is carried as the same HTML, the name the Step 55 brief used. The attention part is the daily check's items as plain lines ({attention_text}, {attention_html}), or "Nothing needs your attention."; the old payload keys stay, so a studio override written for the old email still renders. The four owner emails send from "Studiior"; only the From name changes. The reply-to is byte-identical to before this build for every template, the four owner keys included: the bare studios.contact_email, with no display name. Every other template keeps the studio name as the From name. The send time is unchanged at minutes 6, 21, 36 and 51, so the summary lands at about 07:07 studio time. render_email's existing staff footer (the studio contact and the billing link) still follows the sign-off. The six suites that call the check or the sweep (buy_without_account, pay_timing, pool_109_108_115, refunds_covered, step14, step11) needed no change: none reads the owner_daily_check payload or template.
+
+**Status:** Go given 8 Dec 2026; built in Step 55, migration 407 (`20260834190000`), commit `b202833`. **Amends:** Decision 108 (the daily money check email) and its amendments 108 (a) to (d), and Decision 123 (the schedule alarm emails' sender). **Found by:** Deanna, 7 Dec 2026, and the read-only investigation of 8 Dec 2026.
+
+---
+
 ## Audit wording fixes, 7 Dec (recorded 7 Dec 2026)
 
 The wording and small-behaviour findings of the Step 51 audit, and the not-selected gap found while rendering Step 53, in one bundle. One line each.
