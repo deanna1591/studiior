@@ -1449,6 +1449,31 @@ Today (STEP 0, 2 Dec):
 
 ---
 
+## 138 (l) — Morning summary shows what is decided tonight (amendment, recorded 8 Dec 2026)
+
+Step 55 is live (commits `b202833` and `66a2ca9`). Reform's flex cut-off is 8:00 PM the night before, so at the 07:07 send every one of today's flex classes is already decided, and the 138 (d) "needs more" flag can never show for Reform. The Step 55 preview showed it only because it was rendered during the day, before that night's cut-off.
+
+- **(1) Deciding tonight.** A new section after "Today's schedule" and before "Needs your attention", headed "Deciding tonight at {cut-off time}".
+  - One line per class whose flex cut-off falls after the send and before the end of today (studio time), and which is not cancelled, not committed, not hidden, not a creator session, and has paid seats below its minimum.
+  - The line reads "{weekday} {time} {class} · {coach} · {booked}/{capacity} booked · needs {k} more", where k is the minimum minus the paid seats.
+  - Lines are in start order.
+  - If no class qualifies, the section is left out entirely, and the blank lines collapse as in Step 54.
+- **(2) Different cut-off times.** If the classes in (1) have different cut-off times, the heading is "Deciding today" and each line ends " · by {cut-off time}".
+- **(3) Held open.** On today's lines, a class held open under Decision 129 whose final cut-off is still ahead shows " · spots open, book by {final cut-off time}". A held-open class past its final cut-off shows as normal.
+- **(4) Today's needs-more flag.** The 138 (d) needs-more flag on today's lines is kept as it is. It serves studios whose cut-off falls on the same day.
+- **(5) Tokens and surface.**
+  - The subject is unchanged.
+  - {deciding_text} and {deciding_html} are added to the payload and to template_sample_context, whose sample has two lines.
+  - It reuses occurrence_guarantee_run, occurrence_paid_count_run, the late_flex data from Decision 129, and fmt_clock.
+  - Service role only. The anon surface stays exactly sixteen.
+- **(6) Unchanged.** There is no member, coach or embed change, no embed re-paste and no store build.
+
+**Build notes (Step 56).** owner_today_block_run was extended rather than duplicated: it gains `p_now timestamptz default now()`, so the sweep's call is unchanged and a send can be rendered for a given moment. The signature change meant a drop and create, with the grants re-applied by OID (service role only). The new `owner_deciding_block_run(studio, p_now)` (service role only) reads the studio's scheduled classes starting after p_now and within the cut-off lead of the end of today, and keeps a flex class whose cut-off (occurrence_guarantee_run) falls after p_now and before the end of the studio's day, with paid seats (occurrence_paid_count_run) below the minimum. It leaves out committed, hidden, creator and held-open classes; a held-open class is on today's lines with its "spots open, book by" flag, so it is not listed twice. The weekday is the short form ("Thu"). The heading reads "Deciding tonight at {time}" whenever every qualifying cut-off shows the same clock time, as recorded, even for a studio whose cut-off is in the daytime. {deciding_text} carries its own heading, and both tokens are empty strings when nothing qualifies, so the default's paragraph collapses away. The held-open text is late_flex_book_by_run's own time, shown only while p_now is before held_open_until. Reform has no override, so it gets the default.
+
+**Status:** Go given 8 Dec 2026; built in Step 56, migration 408 (`20260834200000`), commit `d6ed262`. **Amends:** Decision 138 (c) and (d). **Reuses:** Decision 129 (late flex). **Found by:** the Step 55 hosted preview, 8 Dec 2026.
+
+---
+
 ## 138 — Owner morning summary replaces the bare daily check (recorded 8 Dec 2026)
 
 The owner_daily_check email said only "all clear", twice, and never what was checked, so Deanna read it as the day's schedule. Investigation, 8 Dec 2026:
