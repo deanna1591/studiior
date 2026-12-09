@@ -1481,7 +1481,7 @@ Decision 114 says the sign-up box is ticked by default. A read-only check on 10 
 - **(9) Rows that already exist.** When claim_member_by_email or claim_member_account links a login to an existing member row (guest, friend, group guest, private companion, walk-in, import, creator invite, website chat), the sign-up answer from the metadata is applied only if marketing_answered_at is null and marketing_unsubscribed_at is null. It never overrides an unsubscribe or an earlier answer. Audit member.marketing_set with the source.
 - **(10) The Campaigns count.** campaign_audience_for excludes test accounts, so the Campaigns page count matches who is emailed.
 
-**Status:** recorded 10 Dec 2026; Go given 10 Dec 2026, Step 57. **Amends:** Decision 114. **Reuses:** Decision 41 (the confirmation callback), 97 (b) (test accounts), 134 (b) (creator-only). **Found by:** the never-booked export, 10 Dec 2026.
+**Status:** built 10 Dec 2026, Step 57, migration 409, commit `e02ce7c`. **Build note:** the question waits until the waiver card is gone, the rule Decision 128 (b) uses for the push sheet. **Amends:** Decision 114. **Reuses:** Decision 41 (the confirmation callback), 97 (b) (test accounts), 134 (b) (creator-only). **Found by:** the never-booked export, 10 Dec 2026.
 
 ---
 
