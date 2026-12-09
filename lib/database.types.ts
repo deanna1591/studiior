@@ -6219,6 +6219,7 @@ export type Database = {
           last_name: string
           last_visit_at: string | null
           lifetime_visits: number
+          marketing_answered_at: string | null
           marketing_opt_in: boolean
           marketing_token: string
           marketing_unsubscribed_at: string | null
@@ -6269,6 +6270,7 @@ export type Database = {
           last_name: string
           last_visit_at?: string | null
           lifetime_visits?: number
+          marketing_answered_at?: string | null
           marketing_opt_in?: boolean
           marketing_token?: string
           marketing_unsubscribed_at?: string | null
@@ -6319,6 +6321,7 @@ export type Database = {
           last_name?: string
           last_visit_at?: string | null
           lifetime_visits?: number
+          marketing_answered_at?: string | null
           marketing_opt_in?: boolean
           marketing_token?: string
           marketing_unsubscribed_at?: string | null
@@ -13585,6 +13588,10 @@ export type Database = {
       mark_series_confirmed: { Args: { p_series_id: string }; Returns: Json }
       mark_stripe_stub_done: { Args: { p_studio_id: string }; Returns: boolean }
       mark_task_contacted: { Args: { p_task_id: string }; Returns: Json }
+      marketing_apply_signup_run: {
+        Args: { p_member_id: string; p_source: string; p_user_id: string }
+        Returns: undefined
+      }
       mask_email: { Args: { p: string }; Returns: string }
       member_activity: {
         Args: { p_from: string; p_member_id: string; p_to: string }
@@ -13616,7 +13623,15 @@ export type Database = {
         }[]
       }
       member_announcements: { Args: { p_studio_id: string }; Returns: Json }
+      member_answer_marketing: {
+        Args: { p_on: boolean; p_source?: string; p_studio_id: string }
+        Returns: boolean
+      }
       member_app_domain: { Args: never; Returns: string }
+      member_ask_marketing_run: {
+        Args: { p_member_id: string }
+        Returns: boolean
+      }
       member_book_list: {
         Args: {
           p_from: string
@@ -13638,6 +13653,7 @@ export type Database = {
         Args: { p_slug: string }
         Returns: {
           accent_color: string
+          ask_marketing: boolean
           avatar_path: string
           billing_locked: boolean
           billing_status: Database["public"]["Enums"]["platform_status"]
@@ -14231,6 +14247,14 @@ export type Database = {
       }
       open_shift: {
         Args: { p_occurrence_id: string; p_reason: string }
+        Returns: Json
+      }
+      owner_deciding_block_run: {
+        Args: { p_now: string; p_studio: string }
+        Returns: Json
+      }
+      owner_today_block_run: {
+        Args: { p_date: string; p_now?: string; p_studio: string }
         Returns: Json
       }
       pay_line_review_run: { Args: { p_line_id: string }; Returns: Json }

@@ -29,6 +29,14 @@ export default function SignupForm({ next }: { next?: string }) {
         <input name="password" type="password" required minLength={8} autoComplete="new-password"
                className="m-tap w-full rounded-lg border border-line-2 bg-surface px-3 text-[15px] text-ink" />
       </label>
+      {/* Decision 114 (a) (1): asked here, on the first screen, because the
+          confirmation link goes straight to Home. Ticked by default; the answer
+          travels in the sign-up metadata. */}
+      <label className="flex items-start gap-2.5 text-[14px] text-ink">
+        <input type="checkbox" name="marketing_opt_in" defaultChecked
+               className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--accent-solid)]" />
+        <span>Send me studio news and offers.</span>
+      </label>
       <PrimaryButton pending={pending}>Create my account</PrimaryButton>
     </form>
   );

@@ -218,6 +218,8 @@ export type MemberBootstrap = {
   has_creator?: boolean | null;
   /** Decision 134 (g): an open creator item; Home's cold start opens the creator side. */
   creator_open?: boolean | null;
+  /** Decision 114 (a) (3): the news and offers question is still to be asked. */
+  ask_marketing?: boolean | null;
 };
 
 /** Who is making this request, on the member PWA. */

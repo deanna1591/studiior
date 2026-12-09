@@ -27,6 +27,8 @@ import AutoRenewInvite from "@/components/member/auto-renew-invite";
 import { appIconSrc, oldInstallCardShows } from "@/lib/app-banner";
 import GuestPlansWaiting from "@/components/member/guest-plans-waiting";
 import PhoneSheet from "@/components/member/phone-sheet";
+import MarketingSheet from "@/components/member/marketing-sheet";
+import { showMarketingSheet } from "@/lib/marketing-consent";
 import PushDeniedCard from "@/components/member/push-denied";
 import DuplicateHold from "@/components/member/duplicate-hold";
 import { HoldCountdown, PaymentPendingActions } from "@/components/member/payment-pending";
@@ -46,7 +48,7 @@ export const dynamic = "force-dynamic";
  * describing the class and becomes the way in.
  */
 export default async function MemberHome() {
-  const { ctx, supabase, studioName, logoUrl, preset, accent, settings , openOffers, memberName, avatarUrl, hasCreator, creatorOpen } = await memberScreen();
+  const { ctx, supabase, studioName, logoUrl, preset, accent, settings , openOffers, memberName, avatarUrl, hasCreator, creatorOpen, askMarketing } = await memberScreen();
   // Decision 134 (g): on a cold start an open creator item (or a remembered
   // creator side) opens the creator side. Any other visit to Home stays here.
   const coldTarget = homeColdStart({ cold: isColdStart(), remembered: rememberedSide(), hasCreator, creatorOpen });
@@ -317,6 +319,9 @@ export default async function MemberHome() {
       {/* Decision 94: a phone number is required. When it is missing, Home opens
           on a sheet that cannot be dismissed until one is saved. */}
       {!settings.hasPhone && <PhoneSheet />}
+      {/* Decision 114 (a) (3): asked once, on Home only, after the phone sheet
+          and the waiver card are done; the push sheet waits for it. */}
+      {showMarketingSheet({ ask: askMarketing, hasPhone: settings.hasPhone, needsWaiver }) && <MarketingSheet />}
       {/* Banner announcements sit above everything — the one filled bar on the
           screen (Decision 27 amendment). What's-on posts are at the bottom. */}
       <AnnounceStrip items={banners} />

@@ -97,7 +97,7 @@ test("a coach next skips the member claim", () => {
 test("the wiring", () => {
   const actions = read("app/member/actions.ts");
   assert.ok(actions.includes("await markPasswordSet(supabase, signed.user?.user_metadata)"), "member password sign-in");
-  assert.ok(actions.includes("data: { full_name: fullName, password_set: true }"), "sign-up");
+  assert.ok(actions.includes("data: { full_name: fullName, password_set: true,"), "sign-up");
   assert.ok(actions.includes('password: String(fd.get("password") ?? ""), data: { password_set: true }'), "member reset");
   assert.ok(read("app/staff/actions.ts").includes("data: { password_set: true }"), "staff reset");
   assert.ok(read("app/member/instructor/login/actions.ts").includes("await markPasswordSet(supabase"), "coach sign-in");

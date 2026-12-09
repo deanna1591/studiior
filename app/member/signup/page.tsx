@@ -2,6 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { createClient } from "@/lib/supabase/server";
 import { currentSlug } from "@/lib/tenant";
 import { safeNext } from "@/lib/auth-redirect";
+import { finishBoxDefault } from "@/lib/marketing-consent";
 import type { Database } from "@/lib/database.types";
 import SignupForm from "./form";
 import { redirect } from "next/navigation";
@@ -52,7 +53,8 @@ export default async function Signup({
             ? `Confirmed. One tap and ${studio?.name ?? "the studio"} is yours.`
             : `We've emailed ${user.email}. Open the link in it, then come back and press the button.`}
         </p>
-        <FinishForm studioId={studio?.id ?? ""} confirmed={!!user.email_confirmed_at} />
+        <FinishForm studioId={studio?.id ?? ""} confirmed={!!user.email_confirmed_at}
+                    marketingDefault={finishBoxDefault(user.user_metadata, slug)} />
       </main>
     );
   }

@@ -10,6 +10,7 @@ import { memberOrigin, currentMemberOrigin, currentSlug } from "@/lib/tenant";
 import { claimWaitingPlans } from "@/lib/guest-claim";
 import { buildAuthCallback, safeNext } from "@/lib/auth-redirect";
 import { markPasswordSet } from "@/lib/password-mark";
+import { boxTicked, marketingMetadata } from "@/lib/marketing-consent";
 import { linkRequest } from "@/lib/password-card";
 import { selfRefusal, type CheckInAnswer } from "@/lib/checkin-refusal";
 import { requestOutcome, resetNext, validateNewPassword } from "@/lib/password-reset";
@@ -520,11 +521,13 @@ export async function finishSignup(_prev: ClaimState, fd: FormData): Promise<Cla
 
   const r = data as unknown as { failure_reason: string | null } | null;
   if (!r?.failure_reason) {
-    // Decision 114: the marketing checkbox is ticked by default; set the new
-    // member's consent from it (the column default is false). RLS scopes the
-    // update to the caller's own row for this studio.
-    const marketing = String(fd.get("marketing_opt_in") ?? "") === "on";
-    await supabase.from("members").update({ marketing_opt_in: marketing }).eq("studio_id", studioId);
+    // Decision 114: the marketing checkbox is ticked by default. Decision 114 (a)
+    // (7): recorded on the CALLER'S OWN member row only. A table update by studio
+    // is not that: RLS lets an owner, manager or front desk login write every
+    // member of the studio.
+    await supabase.rpc("member_answer_marketing", {
+      p_studio_id: studioId, p_on: boxTicked(fd), p_source: "finish",
+    });
     // Decision 110: an optional gift code entered at signup is redeemed now the
     // member exists. Best-effort — a bad code never blocks entry; they can redeem
     // it later under Account.
@@ -569,7 +572,9 @@ export async function signUp(_prev: ClaimState, fd: FormData): Promise<ClaimStat
     email, password,
     options: {
       // Decision 134 (h): the password_set mark, so the set-a-password card never shows.
-      data: { full_name: fullName, password_set: true },
+      // Decision 114 (a) (1): the news and offers answer, and the studio it was
+      // given at; claim_member_by_email applies it when the member row is made.
+      data: { full_name: fullName, password_set: true, ...marketingMetadata(fd, currentSlug()) },
       emailRedirectTo: origin ? buildAuthCallback(origin, next) : undefined,
     },
   });
@@ -648,6 +653,21 @@ export async function setMarketingConsent(on: boolean): Promise<{ ok: true } | {
   const supabase = createClient();
   const { error } = await supabase.rpc("member_set_marketing", { p_on: on });
   if (error) return { error: error.message };
+  revalidateMember();
+  return { ok: true };
+}
+
+/**
+ * Decision 114 (a) (3): the answer to the one news and offers question on Home.
+ * Their own row at this studio only; either answer means it is never asked again.
+ */
+export async function answerMarketing(on: boolean): Promise<{ ok: true } | { error: string }> {
+  const ctx = await getMemberContext();
+  if (!ctx) return { error: "Not signed in." };
+  const { error } = await createClient().rpc("member_answer_marketing", {
+    p_studio_id: ctx.studioId, p_on: on === true, p_source: "question",
+  });
+  if (error) return { error: "That did not save. Please try again." };
   revalidateMember();
   return { ok: true };
 }
@@ -748,7 +768,6 @@ export async function updateProfile(
     // Stored as one object so it is either a usable contact or absent — a
     // name with no number is not somebody you can ring.
     patch.emergency_contact = ecName || ecPhone ? { name: ecName, phone: ecPhone } : null;
-    patch.marketing_opt_in = String(formData.get("marketing_opt_in") ?? "") === "on";
 
     const { data, error } = await supabase
       .from("members").update(patch).eq("id", ctx.memberId).select("id");
@@ -758,6 +777,18 @@ export async function updateProfile(
         : { ok: false, message: error.message };
     }
     if (!data || data.length === 0) return { ok: false, message: "That did not save. Please try again." };
+
+    // Decision 114 (a) (2): changing the box is an answer; saving a new name with
+    // the box as it was is not.
+    const marketing = boxTicked(formData);
+    const { data: me } = await supabase
+      .from("members").select("marketing_opt_in").eq("id", ctx.memberId).maybeSingle();
+    if (me && me.marketing_opt_in !== marketing) {
+      const { error: mErr } = await supabase.rpc("member_answer_marketing", {
+        p_studio_id: ctx.studioId, p_on: marketing, p_source: "profile",
+      });
+      if (mErr) return { ok: false, message: mErr.message };
+    }
   }
 
   revalidatePath("/account");

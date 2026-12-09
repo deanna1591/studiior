@@ -73,6 +73,8 @@ export async function memberScreen(opts: { deferAvatar?: boolean } = {}) {
     memberFullName: [b?.first_name, b?.last_name].filter(Boolean).join(" "),
     avatarUrl,
     avatarUrlPromise,
+    // Decision 114 (a) (3): the news and offers question is still to be asked.
+    askMarketing: b?.ask_marketing ?? false,
     settings: {
       checkinOpensBefore: b?.checkin_opens_minutes_before ?? 60,
       checkinClosesAfter: b?.checkin_closes_minutes_after ?? 30,

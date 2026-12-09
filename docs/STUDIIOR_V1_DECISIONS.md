@@ -1449,6 +1449,42 @@ Today (STEP 0, 2 Dec):
 
 ---
 
+## 114 (a) — Marketing consent is asked on every sign-up path (amendment, recorded 10 Dec 2026)
+
+Decision 114 says the sign-up box is ticked by default. A read-only check on 10 Dec found 0 of 26 Reform sign-ups since 3 Dec opted in. The box sits on the last sign-up screen, which the email confirmation path skips, so consent is never written. 35 of 89 never-booked members have marketing off.
+
+**STEP 0 (10 Dec 2026; hosted read-only).** The confirmation link and the finish screen were run in the local app. The claim link and the rows made by somebody else were traced by running the suites locally, rolled back. The creator link, /buy, the /login magic link and the staff form were read in code.
+
+- **Where it is lost.** The first sign-up screen (app/member/signup/form.tsx) has no box, and signUp (app/member/actions.ts:568) carries no answer. The confirmation link returns to app/member/auth/callback/route.ts:103, which calls claim_member_by_email. Its insert (20260833450000, line 95) leaves marketing_opt_in out, so the column default, false, stands, and the member lands on Home.
+- **Where it works.** Only the finish screen (app/member/signup/finish.tsx, written at app/member/actions.ts:527), reached by signing in with a confirmed login that has no member row, and the staff Add member form (app/staff/members/actions.ts:52), whose box is unticked by default.
+- **Never asked.** The claim and invite link (claim_member_account), a creator's sign-in link, a /buy buyer's sign-up (the same confirmation link), and every row made by somebody else: guest invite, friend, group guest, private companion, walk-in, import, creator invite and website chat. All are created false, and linking a login later does not ask. The magic link on /login creates no account.
+- **Hosted, Reform.** The one-time backfill of Decision 114 ran on 17 Nov (231 members), which is why earlier weeks look opted in. Since then all 43 members made by the confirmation link are opted out. The 20 opted-in sign-ups all came later than the link, 23 to 60 seconds after confirming.
+- **Test accounts.** notification_wanted (20260833980000, line 3464) refuses campaign, convert, keep, retention and checkout rescue emails for a test account, and queue_notification (20260833890000, line 535) asks it for every send. The weekly audience matcher, campaign_audience_for, has no such filter, so the Campaigns page counts a test account that is never emailed.
+
+**Decision.**
+
+- **(1) The box moves to the first screen.** "Send me studio news and offers." (ticked by default) moves to the first sign-up screen, beside email and password. The value is carried in the sign-up metadata and applied when the member row is created, on every path found in STEP 0. One audit row, member.marketing_set, with the source.
+- **(2) When they answered.** A new column, members.marketing_answered_at, is set whenever a member gives an answer: the sign-up box, the Account switch, the question in (3), or the unsubscribe link. Backfill: set for members with marketing_unsubscribed_at or an existing audit of a choice, and left null otherwise.
+- **(3) One question in the member app.** Web and store app, for members with marketing_answered_at null, marketing_unsubscribed_at null and marketing_opt_in false.
+  - A bottom sheet: "Get studio news and offers?", then "Class drops, promos and studio updates, about once a week.", with the buttons "Yes, please" and "No thanks".
+  - Shown once on Home, after the phone sheet and the waiver card. Never on checkout, a class page or QR check-in.
+  - Either answer sets marketing_answered_at. "No thanks" never asks again.
+  - Not shown to creator-only accounts, coaches or test accounts.
+- **(4) No bulk switch-on.** No member is switched on in bulk. Unsubscribed members are never asked.
+- **(5) Test accounts.** Test accounts never receive campaign, convert or keep emails. STEP 0 confirms this already holds for every sender.
+- **(6) Wording and surface.** House voice, no em dashes. No staff, coach or embed change. The anon surface stays exactly sixteen.
+- **(7) The finish screen is scoped to the caller.** Its update (app/member/actions.ts:527), and any other member update by studio only, is limited to the caller's own member row (user_id = auth.uid()). A staff login can never change another member's consent from a member screen. Before this, an owner, manager or front desk login finishing a sign-up would have changed every member of the studio (reproduced locally, 32 of 32 rows, rolled back). Hosted shows no sign of it since the backfill.
+- **(8) Earlier answers.** The backfill's own audit (member.marketing_backfilled) is not a choice.
+  - Members switched on by the backfill and now off are treated as answered, and are not asked. marketing_answered_at is the time they went off, or the latest audit or updated_at where the exact time is not known. Reform has 8.
+  - Members created after the confirmation link with no record are asked once. Reform has 14.
+  - Never-asked members are asked once. Reform has 44.
+- **(9) Rows that already exist.** When claim_member_by_email or claim_member_account links a login to an existing member row (guest, friend, group guest, private companion, walk-in, import, creator invite, website chat), the sign-up answer from the metadata is applied only if marketing_answered_at is null and marketing_unsubscribed_at is null. It never overrides an unsubscribe or an earlier answer. Audit member.marketing_set with the source.
+- **(10) The Campaigns count.** campaign_audience_for excludes test accounts, so the Campaigns page count matches who is emailed.
+
+**Status:** recorded 10 Dec 2026; Go given 10 Dec 2026, Step 57. **Amends:** Decision 114. **Reuses:** Decision 41 (the confirmation callback), 97 (b) (test accounts), 134 (b) (creator-only). **Found by:** the never-booked export, 10 Dec 2026.
+
+---
+
 ## 138 (l) — Morning summary shows what is decided tonight (amendment, recorded 8 Dec 2026)
 
 Step 55 is live (commits `b202833` and `66a2ca9`). Reform's flex cut-off is 8:00 PM the night before, so at the 07:07 send every one of today's flex classes is already decided, and the 138 (d) "needs more" flag can never show for Reform. The Step 55 preview showed it only because it was rendered during the day, before that night's cut-off.
