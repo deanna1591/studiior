@@ -1473,6 +1473,17 @@ Since 90 (b) (Step 58, `31f0880`) a friend invite always comes from an active pa
 - Help text when the fee is 0 or off: "The friend's first class is free. One free first class per person, ever. One friend per active pack or membership. The friend signs the waiver in the app before class."
 - Staff labels that name this section (the Settings search and index) say "Bring a friend". Member screens, templates, emails and the embed are unchanged.
 
+**Wording note 2 (10 Dec 2026, Step 59b).** Deanna approved the remaining staff wording. Staff screens only; member screens, emails, template content, push text and the embed are unchanged. Searching "guest" still finds the section.
+
+- Saved, switch on: "Saved. Members with a paid pack or membership can now bring a friend."
+- Saved, switch off: "Saved. Bring a friend is hidden. Friends already booked keep their place."
+- Settings index summary: "Members with a paid pack or membership can bring one friend".
+- Memberships group description: "Plans, instructor pay, bonuses, free first classes and Bring a friend."
+- First class free help text: "One free class per person, ever, shared with Bring a friend, so someone brought as a friend cannot also get a free sign-up class."
+- Templates page: the feature name beside dependent templates is "Bring a friend".
+- Roster chip: a seat made by book_friend (the booking carries brought_by_member_id) shows "Friend · first time". A seat made the old Decision 26 way (its guest pass names a host) keeps "Guest · first time". A free first class nobody brought keeps "First class (free)".
+- Member page panel: held, not built. The panel is the "App account" section and it shows only for people brought the old way, because it reads the guest pass host. A person brought by book_friend gets the ordinary staff invite wording there. Its resend button calls resend_guest_invite, which refuses anyone without a hosted guest pass and sends the guest_invite email, so a "Friend invite" panel with the same actions needs a new function, which is a migration. Open for Deanna.
+
 **Status:** built 10 Dec 2026, Step 59, app-only, no migration, commit `63b7b5b`. **Amends:** Decision 26 (c). **Follows:** Decision 90 (b). Deanna, 10 Dec 2026.
 
 ---

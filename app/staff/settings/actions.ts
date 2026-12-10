@@ -1,6 +1,6 @@
 "use server";
 
-import { guestPassesPayload } from "@/lib/guest-settings";
+import { guestPassesPayload, friendSavedMessage } from "@/lib/guest-settings";
 import { normaliseDeskPayMode } from "@/lib/desk-pay-mode";
 import { revalidatePath } from "next/cache";
 import { addressLine, mergeAddress } from "@/lib/location-address";
@@ -416,9 +416,7 @@ export async function saveGuestPasses(_prev: PlainState, fd: FormData): Promise<
   revalidatePath("/settings"); revalidatePath("/");
   return {
     ok: true,
-    message: on
-      ? "Saved. Members can now bring a guest — their first class is free."
-      : "Saved. The guest option is hidden. Anyone already booked as a guest keeps their place.",
+    message: friendSavedMessage(on),
   };
 }
 

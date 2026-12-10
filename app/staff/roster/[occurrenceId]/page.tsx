@@ -1,3 +1,4 @@
+import { firstClassChip } from "@/lib/guest-settings";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { staffScreen } from "@/lib/screen";
@@ -409,12 +410,12 @@ export default async function Roster({ params, searchParams }: { params: { occur
                   </Link>
                   <div className="mt-1 flex flex-wrap items-center gap-1.5 empty:hidden">
                   {flag && <HealthChip band={band} />}
-                  {guestOf.has(b.member_id) && (
+                  {/* A friend seat (book_friend), an old Decision 26 guest, or a
+                      Decision 30 free first class nobody brought. */}
+                  {firstClassChip({ broughtBy: b.brought_by_member_id, hasPass: guestOf.has(b.member_id), passHostId: guestOf.get(b.member_id) }) && (
                     <span className="shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold"
-                          style={{ background: "var(--lime-tint)", color: "var(--lime-text)" }}>
-                      {/* A host-null pass is a Decision 30 free first class — the
-                          member booked their own, nobody brought them. */}
-                      {guestOf.get(b.member_id) ? "Guest · first time" : "First class (free)"}
+                          style={{ background: "var(--lime-tint)", color: "var(--lime-text)" }} data-testid="first-class-chip">
+                      {firstClassChip({ broughtBy: b.brought_by_member_id, hasPass: guestOf.has(b.member_id), passHostId: guestOf.get(b.member_id) })}
                     </span>
                   )}
                   {groupOf.has(b.member_id) && (

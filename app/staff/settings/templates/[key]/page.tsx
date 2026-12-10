@@ -5,9 +5,10 @@ import { staffScreen } from "@/lib/screen";
 import { AppShell, Denied } from "@/components/ui";
 import { isEditableTemplate, templateLabel, templateEntry, placeholdersFrom, templateFeature, globalTokens, whenLine } from "@/lib/templates";
 import TemplateEditor from "@/components/staff/template-editor";
+import { FRIEND_FEATURE_LABEL } from "@/lib/guest-settings";
 
 const FEATURE_LABEL: Record<string, string> = {
-  flex: "flex classes", free_first: "free first class", guest_passes: "guest passes",
+  flex: "flex classes", free_first: "free first class", guest_passes: FRIEND_FEATURE_LABEL,
   challenges: "challenges", shop: "the shop", guarantees: "class guarantees",
 };
 
