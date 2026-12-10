@@ -1475,9 +1475,9 @@ Step 59b (`bb61703`) labelled friend seats on the roster. The member page invite
 - **(8) The 10 minute limit.** It reads the audit rows friend_invite.resent (no new table). A second press inside the window: "An invite was sent a few minutes ago. Try again shortly."
 - **(9) Where it sits.** The panel sits in App account in place of the ordinary invite wording for a friend, as the old guest panel does. Once the account is set up and nothing is due, App account shows nothing extra.
 
-**Build when Go.** One migration: creates resend_friend_invite(uuid), revoked from public, anon and authenticated by OID, then granted to authenticated; its guard in coalesce; asserts sixteen. No function re-issued. App: the panel and the button. Tests: a suite for the function (a caller with no staff row, an old guest, a released seat, the 10 minute limit, the fee link) and Node tests for the panel wording. Embed re-paste: no. Store build: no.
+**Built.** One migration creating resend_friend_invite(uuid); no function re-issued. When the seat is over or released and the friend still has no account, the ordinary invite button stays under the story so staff can still give them an account.
 
-**Status:** recorded 10 Dec 2026; Go given 10 Dec 2026, Step 60, points (5) to (9) decided as recommended. **Amends:** Decision 26 (b) (the App account panel). **Follows:** Decision 90 (b) and 90 (c). Deanna, 10 Dec 2026.
+**Status:** built 10 Dec 2026, Step 60, migration 411, commit `4e76a18`; points (5) to (9) decided as recommended. **Amends:** Decision 26 (b) (the App account panel). **Follows:** Decision 90 (b) and 90 (c). Deanna, 10 Dec 2026.
 
 ---
 
