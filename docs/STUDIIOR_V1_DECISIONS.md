@@ -1473,7 +1473,7 @@ Since 90 (b) (Step 58, `31f0880`) a friend invite always comes from an active pa
 - Help text when the fee is 0 or off: "The friend's first class is free. One free first class per person, ever. One friend per active pack or membership. The friend signs the waiver in the app before class."
 - Staff labels that name this section (the Settings search and index) say "Bring a friend". Member screens, templates, emails and the embed are unchanged.
 
-**Wording note 2 (10 Dec 2026, Step 59b).** Deanna approved the remaining staff wording. Staff screens only; member screens, emails, template content, push text and the embed are unchanged. Searching "guest" still finds the section.
+**Wording note 2 (10 Dec 2026, Step 59b).** Deanna approved the remaining staff wording. Staff screens only; member screens, emails, template content, push text and the embed are unchanged. Searching "guest" still finds the section. Built in Step 59b, commit `bb61703`, except the member page panel.
 
 - Saved, switch on: "Saved. Members with a paid pack or membership can now bring a friend."
 - Saved, switch off: "Saved. Bring a friend is hidden. Friends already booked keep their place."
