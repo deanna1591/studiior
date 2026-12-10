@@ -1464,6 +1464,15 @@ Since 90 (b) (Step 58, `31f0880`) a friend invite always comes from an active pa
 - member_bootstrap (newest in 20260834210000, line 735) works out can_invite_guest from it. No screen has used can_invite_guest since Step 58.
 - book_guest checks it before booking. No client role can call book_guest since Step 58.
 
+**Wording note (10 Dec 2026, Step 59a).** Deanna approved the staff Settings wording for this section. It replaces the line in (1). App only; the same switch and the same saved field.
+
+- Section heading: "Bring a friend".
+- Switch label: "Let members bring a friend."
+- After the label: "A member with an active paid pack or membership can invite one friend to a class they are booked in."
+- Help text when the free first class reservation fee is above 0: "The friend pays the {fee} reservation fee to hold the spot and gets it back as credit when they attend. One free first class per person, ever. One friend per active pack or membership. The friend signs the waiver in the app before class." {fee} is the studio's fee through the money formatter (Reform: ₱500).
+- Help text when the fee is 0 or off: "The friend's first class is free. One free first class per person, ever. One friend per active pack or membership. The friend signs the waiver in the app before class."
+- Staff labels that name this section (the Settings search and index) say "Bring a friend". Member screens, templates, emails and the embed are unchanged.
+
 **Status:** built 10 Dec 2026, Step 59, app-only, no migration, commit `63b7b5b`. **Amends:** Decision 26 (c). **Follows:** Decision 90 (b). Deanna, 10 Dec 2026.
 
 ---

@@ -1,3 +1,4 @@
+import { friendSettingsCopy } from "@/lib/guest-settings";
 import { isManagerUp } from "@/lib/auth";
 import { staffScreen } from "@/lib/screen";
 import { feeWaivedMembers } from "@/lib/fee-waived";
@@ -74,6 +75,8 @@ export default async function MembershipSettings() {
     settleWord = fmtDate(settle.toISOString().slice(0, 10));
   }
   const currency = studio?.currency ?? "";
+  // Decision 90 (c), Step 59a: the Bring a friend wording names the studio's fee.
+  const friendCopy = friendSettingsCopy(s?.free_first_reservation_fee_cents ?? 0, currency);
 
   return (
     <AppShell {...shell} title="Memberships & payments">
@@ -160,8 +163,8 @@ export default async function MembershipSettings() {
           waivedCount={waivedCount ?? 0} />
       </SettingsSection>
 
-      <SettingsSection id="guest-passes" title="Guest passes">
-        <GuestPassesPanel enabled={s?.guest_passes_enabled ?? false} />
+      <SettingsSection id="guest-passes" title={friendCopy.heading}>
+        <GuestPassesPanel enabled={s?.guest_passes_enabled ?? false} copy={friendCopy} />
       </SettingsSection>
 
       <SettingsSection id="challenges" title="Challenges">

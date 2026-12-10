@@ -10,13 +10,11 @@ function Save() {
 }
 
 /**
- * Decision 26's switch — the door. Off by default: a studio that never turns it
- * on shows no "bring a guest" option in the member app and no guest column
- * anywhere. On, a member can bring one friend to the class they are booking, and
- * that friend's first class is free. Turning it back off never removes a guest
- * already booked — their seat is an ordinary booking that stands on its own.
+ * The Bring a friend switch (Decision 26's door, Decision 90 (b)'s rule). Off, the
+ * member app shows no Bring a friend card. Turning it off never removes a friend
+ * already booked. The wording is friendSettingsCopy (Decision 90 (c), Step 59a).
  */
-export default function GuestPassesPanel({ enabled }: { enabled: boolean }) {
+export default function GuestPassesPanel({ enabled, copy }: { enabled: boolean; copy: { label: string; sentence: string; help: string } }) {
   const [state, action] = useFormState<PlainState, FormData>(saveGuestPasses, null);
 
   return (
@@ -27,13 +25,8 @@ export default function GuestPassesPanel({ enabled }: { enabled: boolean }) {
         <label className="flex items-start gap-2.5">
           <input type="checkbox" name="guest_passes_enabled" defaultChecked={enabled} className="mt-1" />
           <span className="text-[13px] leading-[19px] text-ink">
-            <span className="font-medium">Let members bring a guest.</span> A member invites
-            a friend to the class they are booking, and the friend&rsquo;s first class is free.
-            <span className="block text-[12px] leading-[18px] text-ink-3">
-              One free class per person, ever. The guest signs the waiver in the app before
-              the class, and becomes an ordinary member afterwards. Members can bring one friend
-              with each active paid pack or membership.
-            </span>
+            <span className="font-medium">{copy.label}</span> {copy.sentence}
+            <span className="block text-[12px] leading-[18px] text-ink-3">{copy.help}</span>
           </span>
         </label>
 
