@@ -1464,7 +1464,7 @@ Since 90 (b) (Step 58, `31f0880`) a friend invite always comes from an active pa
 - member_bootstrap (newest in 20260834210000, line 735) works out can_invite_guest from it. No screen has used can_invite_guest since Step 58.
 - book_guest checks it before booking. No client role can call book_guest since Step 58.
 
-**Status:** recorded 10 Dec 2026; Go given 10 Dec 2026, Step 59, app-only. **Amends:** Decision 26 (c). **Follows:** Decision 90 (b). Deanna, 10 Dec 2026.
+**Status:** built 10 Dec 2026, Step 59, app-only, no migration, commit `63b7b5b`. **Amends:** Decision 26 (c). **Follows:** Decision 90 (b). Deanna, 10 Dec 2026.
 
 ---
 
