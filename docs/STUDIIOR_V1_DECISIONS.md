@@ -1449,6 +1449,25 @@ Today (STEP 0, 2 Dec):
 
 ---
 
+## 90 (c) — The members-only guest switch is retired (amendment, recorded 10 Dec 2026)
+
+Since 90 (b) (Step 58, `31f0880`) a friend invite always comes from an active paid package, and book_guest is closed to members. So studio_settings.guest_invites_members_only (Decision 26 (c), in Settings as "Only members with a plan can invite a guest") no longer changes anything.
+
+**Decision.**
+
+- **(1) Settings.** The switch and its help text are removed from Settings (web staff app). The section keeps one plain line describing the rule: "Members can bring one friend with each active paid pack or membership." It replaces the sentence on invites added in Step 58. The switch "Let members bring a guest" stays.
+- **(2) The column.** The column stays in the database and Settings stops writing it. Two functions still read it (member_bootstrap for can_invite_guest, book_guest), with no effect on anyone; left in place on purpose to avoid re-issuing member_bootstrap.
+- **(3) Unchanged.** Templates, member screens and the embed.
+
+**Readers found (10 Dec 2026, read-only, the definitions live on hosted).** Two functions, and no view, policy or trigger:
+
+- member_bootstrap (newest in 20260834210000, line 735) works out can_invite_guest from it. No screen has used can_invite_guest since Step 58.
+- book_guest checks it before booking. No client role can call book_guest since Step 58.
+
+**Status:** recorded 10 Dec 2026; Go given 10 Dec 2026, Step 59, app-only. **Amends:** Decision 26 (c). **Follows:** Decision 90 (b). Deanna, 10 Dec 2026.
+
+---
+
 ## 90 (b) — One friend per active paid package (amendment, recorded 10 Dec 2026)
 
 Decision 90 (a) allows one brought friend per member for life. Deanna, 10 Dec: a member should be able to bring a friend once per active paid package, so buying again earns a new invite.

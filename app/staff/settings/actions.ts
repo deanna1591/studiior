@@ -1,5 +1,6 @@
 "use server";
 
+import { guestPassesPayload } from "@/lib/guest-settings";
 import { normaliseDeskPayMode } from "@/lib/desk-pay-mode";
 import { revalidatePath } from "next/cache";
 import { addressLine, mergeAddress } from "@/lib/location-address";
@@ -401,13 +402,13 @@ export async function saveGuestPasses(_prev: PlainState, fd: FormData): Promise<
   const ctx = await getStaffContext();
   if (!ctx) return { ok: false, message: "You are not signed in." };
 
-  const on = String(fd.get("guest_passes_enabled") ?? "") === "on";
-  // Decision 26(c): only members with a plan may invite.
-  const membersOnly = String(fd.get("guest_invites_members_only") ?? "") === "on";
+  // Decision 90 (c): one switch; the retired members-only column is not written.
+  const payload = guestPassesPayload(fd);
+  const on = payload.guest_passes_enabled;
 
   const supabase = createClient();
   const { data, error } = await supabase.from("studio_settings")
-    .update({ guest_passes_enabled: on, guest_invites_members_only: membersOnly })
+    .update(payload)
     .eq("studio_id", ctx.studioId).select("studio_id");
   if (error) return { ok: false, message: error.message };
   if (!data?.length) return { ok: false, message: "Nothing was saved. Owners and managers only." };
