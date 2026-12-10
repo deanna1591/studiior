@@ -1486,7 +1486,7 @@ Decision 90 (a) allows one brought friend per member for life. Deanna, 10 Dec: a
 - **(15) The class page and the checkout.** Both show the lines in (7). "You can bring one friend." is removed. When no invite is available the form does not open, and the line shows instead.
 - **(16) The older guest path.** book_guest (Decision 26) is closed to members. No app screen calls it.
 
-**Status:** recorded 10 Dec 2026; Go given 10 Dec 2026, Step 58. **Amends:** Decisions 26, 90 and 90 (a) (5). **Reuses:** Decisions 30, 98, 103 and 122 (which package ends first). Deanna, 10 Dec 2026.
+**Status:** built 10 Dec 2026, Step 58, migration 410, commit `31f0880`. **Amends:** Decisions 26, 90 and 90 (a) (5). **Reuses:** Decisions 30, 98, 103 and 122 (which package ends first). Deanna, 10 Dec 2026.
 
 ---
 
