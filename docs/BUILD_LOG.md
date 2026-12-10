@@ -4,6 +4,13 @@ Every build note and the history behind it, moved byte for byte from CLAUDE.md o
 
 ## Current state
 
+**Step 59a (Decision 90 (c) wording note, Settings "Bring a friend"), 10 Dec 2026.** No migration (still 410), commit `8cdde2f`.
+- **App:** the staff Settings section is headed "Bring a friend"; the switch reads "Let members bring a friend." with who can invite, and help text that names the studio's reservation fee (formatMoney over free_first_reservation_fee_cents, coalesced) or says the first class is free when there is none. One function, `friendSettingsCopy` (lib/guest-settings.mjs). The Settings index title and search label say "Bring a friend"; "guest passes" and "bring a guest" still find it. Same switch, same saved field, same anchor (#guest-passes).
+- **Still says guest, not changed:** the two saved messages of this section ("Saved. Members can now bring a guest..." and "The guest option is hidden..."); the Settings index summary line ("Let a member bring a guest for a free first class") and the Memberships group description ("...free first classes and guests"); the First class free help text ("shared with guest passes... brought as a guest"); the Templates page's switch name "guest passes"; the roster chip "Guest · first time" and the member page's guest invite panel (Decision 26 guests).
+- **Tests:** Node `test/guest-settings.test.mjs` now 4 (both help texts, the heading, the index and search). Walked in the local app as the owner.
+- **Gate:** tsc clean; Node 1008 of 1008; null guards IN STEP; guarded callers exit 0; `next build` OK; run-suites 206 clean, 0 failed (2m33s). Hosted: 413 migrations, latest `20260834220000`, none pending, drift IN STEP 1043 of 1043, anon 16 plus the insert-only resend_webhook_inbox; live check OK (server 640 and 308 ms, calls 1.01 and 0.96 s, class sheet 222 and 54 ms).
+- **Embed re-paste:** no. No store build.
+
 **Step 59 (Decision 90 (c), the members-only guest switch is retired), 10 Dec 2026.** No migration (still 410), commit `63b7b5b`.
 - **App:** Settings "Guest passes" loses "Only members with a plan can invite a guest" and its help text; the section says "Members can bring one friend with each active paid pack or membership." saveGuestPasses writes guest_passes_enabled only, through `guestPassesPayload` (lib/guest-settings.mjs), so guest_invites_members_only is never written and its stored value stays. The column leaves lib/settings-registry.mjs.
 - **Left on purpose:** member_bootstrap (can_invite_guest) and book_guest still read the column, with no effect on anyone; taking the reads out would re-issue member_bootstrap for nothing. `scripts/audit-settings-ui.py` now lists the column under "no UI at all", which is the intent.

@@ -1464,7 +1464,7 @@ Since 90 (b) (Step 58, `31f0880`) a friend invite always comes from an active pa
 - member_bootstrap (newest in 20260834210000, line 735) works out can_invite_guest from it. No screen has used can_invite_guest since Step 58.
 - book_guest checks it before booking. No client role can call book_guest since Step 58.
 
-**Wording note (10 Dec 2026, Step 59a).** Deanna approved the staff Settings wording for this section. It replaces the line in (1). App only; the same switch and the same saved field.
+**Wording note (10 Dec 2026, Step 59a).** Deanna approved the staff Settings wording for this section. It replaces the line in (1). App only; the same switch and the same saved field. Built in Step 59a, commit `8cdde2f`.
 
 - Section heading: "Bring a friend".
 - Switch label: "Let members bring a friend."
