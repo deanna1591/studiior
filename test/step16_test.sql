@@ -268,11 +268,11 @@ reset role;
 -- =============================================================================
 set role authenticated;
 select set_config('request.jwt.claims', '{"sub":"16000000-0000-0000-0000-0000000e0001","role":"authenticated"}', false);
-select expect_txt('one friend per host for life',
-  book_friend('16000000-0000-0000-0000-00000000c007', 'Lea', 'Two', 'lea.two@example.com') ->> 'reason', 'already_brought');
+select expect_txt('90 (b): one friend per package',
+  book_friend('16000000-0000-0000-0000-00000000c007', 'Lea', 'Two', 'lea.two@example.com') ->> 'reason', 'no_invite');
 select set_config('request.jwt.claims', '{"sub":"16000000-0000-0000-0000-0000000e0000","role":"authenticated"}', false);
 select expect_txt('a host with no pack or membership cannot bring a friend',
-  book_friend('16000000-0000-0000-0000-00000000c007', 'Lea', 'Two', 'lea.two@example.com') ->> 'reason', 'host_not_eligible');
+  book_friend('16000000-0000-0000-0000-00000000c007', 'Lea', 'Two', 'lea.two@example.com') ->> 'reason', 'no_package');
 reset role;
 -- An existing active member.
 insert into members (id, studio_id, first_name, last_name, email, status)

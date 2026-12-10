@@ -206,49 +206,6 @@ export async function bookFirstFree(_prev: BookResult, formData: FormData): Prom
   return { ok: true, message: "Booked. Your first class is on us. See you there." };
 }
 
-// Decision 26 — the host brings a guest. Refusals are sentences.
-const GUEST_REASONS: Record<string, string> = {
-  not_enabled: "This studio doesn't offer guest passes.",
-  bad_email: "That email doesn't look right. Check it and try again.",
-  have_active_guest: "You already have a guest booked. You can invite another once they've come.",
-  already_had_free: "That email has already had a free class here.",
-  already_member: "That email is already a member here.",
-  // Decision 98: the invited name matches an existing member who has had free.
-  duplicate: "It looks like they already have an account with us. Ask them to sign in instead.",
-  only_one_seat: "There's only one seat left, not enough for you and a guest.",
-  class_full: "This class is full.",
-  host_not_booked: "We couldn't book you into this class, so there's nothing to bring a guest to.",
-  not_authorised: "Please sign in as a member to bring a guest.",
-  not_found: "That class could not be found.",
-  // Decision 26(c): the studio only lets members with a plan invite a guest.
-  invite_needs_plan: "Guest invites are for members with a plan. Pick a plan to bring a friend.",
-};
-
-export async function bringGuest(_prev: BookResult, formData: FormData): Promise<BookResult> {
-  const ctx = await getMemberContext();
-  if (!ctx) return { ok: false, message: "Not signed in." };
-
-  const supabase = createClient();
-  const { data, error } = await supabase.rpc("book_guest", {
-    p_occurrence_id: String(formData.get("occurrence_id") ?? ""),
-    p_guest_email: String(formData.get("guest_email") ?? ""),
-    p_guest_first: String(formData.get("guest_first") ?? ""),
-    p_guest_last: String(formData.get("guest_last") ?? ""),
-  });
-  if (error) return { ok: false, message: error.message };
-
-  const r = data as unknown as { ok: boolean; reason?: string } | null;
-  if (!r) return { ok: false, message: "No response." };
-  if (!r.ok) {
-    const reason = r.reason ?? "";
-    // host_<code> means the host's own booking failed for that reason.
-    const key = reason.startsWith("host_") && !GUEST_REASONS[reason] ? "host_not_booked" : reason;
-    return { ok: false, message: GUEST_REASONS[key] ?? "That didn't work. Please try again." };
-  }
-  revalidateMember();
-  return { ok: true, message: "Your guest is booked. We've emailed them to set up and sign the waiver." };
-}
-
 // Decision 90 (a): "Add a guest" books a friend's free first class, with the
 // studio's reservation fee due online from the friend. Every check runs in
 // book_friend, which returns the sentence to show.

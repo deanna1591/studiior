@@ -9,6 +9,7 @@ import { formatMoney } from "@/lib/plans";
 import { payeeNoticeLine } from "@/lib/payee-notice";
 import { haptic } from "@/lib/haptics";
 import GuestInvite from "@/components/member/guest-invite";
+import type { FriendInvite } from "@/lib/friend-invite";
 import CreditApplied from "@/components/member/credit-applied";
 import { PriceAmount, PromoTagChip } from "@/components/price-tag";
 import type { PlanPrice } from "@/lib/promo";
@@ -36,7 +37,7 @@ export type CheckoutPlanRow = {
  */
 export default function CheckoutBody({
   occId, className, whenLabel, instructorFirst, costLine, covered,
-  plans, guestAvailable, canInviteGuest, deskPayAvailable, payeeNoticeName, studioName,
+  plans, friendInvite, deskPayAvailable, payeeNoticeName, studioName,
   creditCents, creditSource, saveOption = false, providerConnected = true,
 }: {
   occId: string;
@@ -46,8 +47,7 @@ export default function CheckoutBody({
   costLine: string;
   covered: boolean;
   plans: CheckoutPlanRow[];
-  guestAvailable: boolean;
-  canInviteGuest: boolean;
+  friendInvite: FriendInvite | null;
   deskPayAvailable: boolean;
   payeeNoticeName: string | null;
   studioName: string;
@@ -117,8 +117,8 @@ export default function CheckoutBody({
         </div>
       ) : (
         <>
-          {/* 2. Add a guest (existing guest-pass flow), only when one is available */}
-          {guestAvailable && <GuestInvite occurrenceId={occId} canInvite={canInviteGuest} />}
+          {/* 2. Bring a friend (Decision 90 (b)) */}
+          <GuestInvite occurrenceId={occId} invite={friendInvite} />
 
           {/* 3. Choose how to pay */}
           <section className="mt-5">

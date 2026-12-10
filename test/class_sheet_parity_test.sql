@@ -61,6 +61,8 @@ begin
     'pend_rows', (select coalesce(jsonb_agg(to_jsonb(x)), '[]'::jsonb) from member_pending_bookings(p_studio) x where x.occurrence_id = p_occ),
     'due_rows', (select coalesce(jsonb_agg(to_jsonb(x)), '[]'::jsonb) from member_reservation_dues(p_studio) x where x.occurrence_id = p_occ),
     'flex_rows', (select coalesce(jsonb_agg(to_jsonb(x)), '[]'::jsonb) from member_flex_states(p_studio, '-infinity', 'infinity', p_occ) x),
+    -- Decision 90 (b): the checkout's own read of the same card.
+    'friend_invite', my_friend_invite(p_studio),
     'waiver', current_waiver(p_studio));
 end $$;
 

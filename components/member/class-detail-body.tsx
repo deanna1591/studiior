@@ -14,6 +14,7 @@ import DuplicateHold from "@/components/member/duplicate-hold";
 import { classSheetView, bookRoute } from "@/lib/class-sheet";
 import { flexWaitingLabel } from "@/lib/class-button";
 import GuestInvite from "@/components/member/guest-invite";
+import type { FriendInvite } from "@/lib/friend-invite";
 import type { FreeFirst, Pending } from "@/app/member/class/[id]/load";
 import { fmtTime, fmtDayLong, fmtDeadlineShort } from "@/lib/time";
 import { heldUntilLine, HOLDING_LABEL } from "@/lib/checkout";
@@ -58,7 +59,7 @@ export type DetailType = {
 export type DetailBooking = { id: string; status: string; waitlist_position: number | null } | null;
 
 export default function ClassDetailBody({
-  occ, type, booking, timeZone, timeFormat, waitlistEnabled, guest, alwaysRuns = false, flexState = null, freeFirst, pending,
+  occ, type, booking, timeZone, timeFormat, waitlistEnabled, friendInvite = null, alwaysRuns = false, flexState = null, freeFirst, pending,
   checkedIn = false, checkedInAt = null, selfCheckinAvailable = false, opensBeforeMin = 60, closesAfterMin = 30,
   unpaid = false, group = null, deskPayAvailable = true, covered = true, waiverBlocked = false,
   seatKind = "unlimited", cutoffMinutes = 720, bookingClosedLabel = null, duplicateHold = false, holdTime = null,
@@ -71,7 +72,8 @@ export default function ClassDetailBody({
   timeZone: string;
   timeFormat?: "24h" | "12h";
   waitlistEnabled: boolean;
-  guest?: { enabled: boolean; canInvite: boolean };
+  /** Decision 90 (b): the member's friend invite, for the Bring a friend card. */
+  friendInvite?: FriendInvite | null;
   /** Decision 22 amendment: a core (or always-runs) class, tinted in the header. */
   alwaysRuns?: boolean;
   /** Decision 22(f): the flex state chip beside the time. */
@@ -521,8 +523,8 @@ export default function ClassDetailBody({
         </Link>
       )}
 
-      {!checking && guest?.enabled && !past && !isWaitlisted && (
-        <GuestInvite occurrenceId={occ.id} canInvite={guest.canInvite} />
+      {!checking && !past && !isWaitlisted && (
+        <GuestInvite occurrenceId={occ.id} invite={friendInvite} />
       )}
 
       {type?.description && (

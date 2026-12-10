@@ -1,3 +1,4 @@
+import type { FriendInvite } from "@/lib/friend-invite";
 import { seatKindOf } from "@/lib/cancel-notice";
 import type { SeatKind } from "@/lib/cancel-notice";
 import { showsAlwaysRuns } from "@/lib/tier-tint";
@@ -28,6 +29,8 @@ export type ClassSheetPayload = {
   type: unknown;
   booking: Record<string, unknown> | null;
   active_guests: number;
+  /** Decision 90 (b). Absent in a sheet cached before it shipped. */
+  friend_invite?: FriendInvite | null;
   elig: { ok?: boolean } | null;
   free_count: number;
   pend: { deadline_at: string | null; mode: string }[] | null;
@@ -47,7 +50,7 @@ export type ClassSheetPayload = {
 export type ClassSheetProps = {
   occ: DetailOccurrence; type: DetailType; booking: DetailBooking;
   timeZone: string; timeFormat: "24h" | "12h"; waitlistEnabled: boolean;
-  guest: { enabled: boolean; canInvite: boolean }; alwaysRuns: boolean;
+  friendInvite: FriendInvite | null; alwaysRuns: boolean;
   flexState: FlexChipInput | null; freeFirst: FreeFirst; pending: Pending;
   checkedIn: boolean; checkedInAt: string | null; selfCheckinAvailable: boolean;
   opensBeforeMin: number; closesAfterMin: number;
@@ -63,7 +66,7 @@ export type ClassSheetProps = {
 
 type Boot = {
   studio_timezone?: string; time_format?: string; waitlist_enabled?: boolean;
-  guest_passes_enabled?: boolean; can_invite_guest?: boolean; guarantees_enabled?: boolean;
+  guarantees_enabled?: boolean;
   checkin_opens_minutes_before?: number; checkin_closes_minutes_after?: number;
   cancellation_cutoff_minutes?: number; booking_cutoff_minutes?: number;
   desk_pay_available?: boolean; free_first_reservation_fee_cents?: number; fee_waived?: boolean;
@@ -81,7 +84,6 @@ export function classSheetProps(p: ClassSheetPayload | null):
   const b = (p.boot ?? {}) as Boot;
   const timeZone = b.studio_timezone ?? "UTC";
   const timeFormat: "24h" | "12h" = b.time_format === "12h" ? "12h" : "24h";
-  const guestPassesEnabled = b.guest_passes_enabled ?? false;
   const feeCents = memberFeeCents({ reservationFeeCents: b.free_first_reservation_fee_cents ?? 0, feeWaived: b.fee_waived ?? false });
 
   const pendRows = p.pend_rows ?? [];
@@ -117,8 +119,7 @@ export function classSheetProps(p: ClassSheetPayload | null):
     booking: bk,
     timeZone, timeFormat,
     waitlistEnabled: b.waitlist_enabled ?? true,
-    // Decision 26(c): `enabled` shows the guest block; `canInvite` lets them invite.
-    guest: { enabled: guestPassesEnabled && (p.active_guests ?? 0) === 0, canInvite: b.can_invite_guest ?? true },
+    friendInvite: p.friend_invite ?? null,
     alwaysRuns: showsAlwaysRuns(b.guarantees_enabled ?? false, {
       tier: (occ as { guarantee_tier?: string | null }).guarantee_tier ?? null,
       flex: (occ as { flex?: boolean | null }).flex ?? null,

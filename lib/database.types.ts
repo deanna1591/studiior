@@ -3729,6 +3729,74 @@ export type Database = {
           },
         ]
       }
+      friend_invites: {
+        Row: {
+          booking_id: string
+          created_at: string
+          held_at: string | null
+          id: string
+          membership_id: string
+          period_start: string | null
+          returned_at: string | null
+          state: string
+          studio_id: string
+          used_at: string | null
+        }
+        Insert: {
+          booking_id: string
+          created_at?: string
+          held_at?: string | null
+          id?: string
+          membership_id: string
+          period_start?: string | null
+          returned_at?: string | null
+          state: string
+          studio_id: string
+          used_at?: string | null
+        }
+        Update: {
+          booking_id?: string
+          created_at?: string
+          held_at?: string | null
+          id?: string
+          membership_id?: string
+          period_start?: string | null
+          returned_at?: string | null
+          state?: string
+          studio_id?: string
+          used_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "friend_invites_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: true
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "friend_invites_membership_id_fkey"
+            columns: ["membership_id"]
+            isOneToOne: false
+            referencedRelation: "memberships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "friend_invites_studio_id_fkey"
+            columns: ["studio_id"]
+            isOneToOne: false
+            referencedRelation: "studio_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "friend_invites_studio_id_fkey"
+            columns: ["studio_id"]
+            isOneToOne: false
+            referencedRelation: "studios"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       gift_card_transactions: {
         Row: {
           balance_after: number
@@ -13050,8 +13118,46 @@ export type Database = {
         Args: { p_membership_id: string; p_until: string }
         Returns: Json
       }
+      friend_invite_backfill_run: { Args: never; Returns: number }
+      friend_invite_card_run: { Args: { p_member_id: string }; Returns: Json }
+      friend_invite_claim_run: {
+        Args: {
+          p_backfill: boolean
+          p_booking_id: string
+          p_membership_id: string
+          p_period_start: string
+        }
+        Returns: boolean
+      }
+      friend_invite_state_run: {
+        Args: { p_booking_id: string }
+        Returns: string
+      }
+      friend_invite_sync_run: {
+        Args: { p_booking_id: string }
+        Returns: undefined
+      }
+      friend_packages_run: {
+        Args: { p_member_id: string }
+        Returns: {
+          booking_id: string
+          ends_at: string
+          membership_id: string
+          period_start: string
+          plan_name: string
+          plan_type: Database["public"]["Enums"]["plan_type"]
+          pos: number
+          state: string
+        }[]
+      }
+      friend_plan_name: { Args: { p_name: string }; Returns: string }
       friend_refusal_sentence: {
-        Args: { p_first: string; p_reason: string; p_studio: string }
+        Args: {
+          p_first: string
+          p_plan?: string
+          p_reason: string
+          p_studio: string
+        }
         Returns: string
       }
       generate_all_occurrences: { Args: never; Returns: Json }
@@ -13793,6 +13899,7 @@ export type Database = {
           reached_minimum: boolean
         }[]
       }
+      member_friend_invites: { Args: { p_member_id: string }; Returns: Json }
       member_goal_progress: { Args: { p_goal_id: string }; Returns: Json }
       member_has_had_free: {
         Args: { p_member_id: string; p_studio_id: string }
@@ -14086,6 +14193,7 @@ export type Database = {
           reference: string
         }[]
       }
+      my_friend_invite: { Args: { p_studio_id: string }; Returns: Json }
       my_guest_plans: { Args: { p_studio_id: string }; Returns: Json }
       my_instructor: { Args: never; Returns: Json }
       my_month_roster: {

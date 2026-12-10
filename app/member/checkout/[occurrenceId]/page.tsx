@@ -1,3 +1,4 @@
+import type { FriendInvite } from "@/lib/friend-invite";
 import { planPrices } from "@/lib/plan-prices";
 import { isOnSale } from "@/lib/plan-sale";
 import { withPrice } from "@/lib/promo";
@@ -27,7 +28,7 @@ export default async function Checkout({ params }: { params: { occurrenceId: str
     await memberScreen();
   const occId = params.occurrenceId;
 
-  const [{ data: occ }, { data: covers }, { data: catalogue }, { count: activeGuests }, { data: introCfg }, { data: introWin }, { data: credits }, prices, { data: autoRenew }] =
+  const [{ data: occ }, { data: covers }, { data: catalogue }, { data: friendInvite }, { data: introCfg }, { data: introWin }, { data: credits }, prices, { data: autoRenew }] =
     await Promise.all([
       // RLS occ_member_read: a scheduled, visible class only — notFound otherwise,
       // the same answer the class page gives.
@@ -41,9 +42,8 @@ export default async function Checkout({ params }: { params: { occurrenceId: str
         .select("id, name, type, price_cents, currency, credits, credits_per_period, validity_days, billing_interval, private_pack, sale_starts_at, sale_ends_at")
         .eq("visibility", "public").eq("status", "active").order("sort_order"),
       settings.guestPassesEnabled
-        ? supabase.from("guest_passes").select("id", { count: "exact", head: true })
-            .eq("host_member_id", ctx.memberId).in("status", ["invited", "confirmed"])
-        : Promise.resolve({ count: 0 }),
+        ? supabase.rpc("my_friend_invite", { p_studio_id: ctx.studioId })
+        : Promise.resolve({ data: null }),
       // Decision 78: an exclusive intro offer only shows inside the window.
       supabase.from("studio_settings").select("intro_offer_plan_id, intro_offer_exclusive")
         .eq("studio_id", ctx.studioId).maybeSingle(),
@@ -116,8 +116,7 @@ export default async function Checkout({ params }: { params: { occurrenceId: str
         costLine={covered ? "Included" : "1 credit"}
         covered={covered}
         plans={plans}
-        guestAvailable={settings.guestPassesEnabled && (activeGuests ?? 0) === 0}
-        canInviteGuest={settings.canInviteGuest}
+        friendInvite={(friendInvite ?? null) as FriendInvite | null}
         deskPayAvailable={ctx.bootstrap?.desk_pay_available ?? true}
         payeeNoticeName={settings.payeeNoticeName}
         studioName={studioName}

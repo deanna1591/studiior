@@ -1,3 +1,4 @@
+import { friendInviteStatus, type FriendInviteRow } from "@/lib/friend-invite";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { isDeskUp, isManagerUp } from "@/lib/auth";
@@ -103,7 +104,7 @@ export default async function MemberDetail({
     { data: activity }, { data: notes }, { data: goals }, { data: tags },
     { data: docs }, { data: standing }, { data: infractions },
     { data: guestPass }, { data: lastInvite },
-    { data: resvFees }, { data: resvCredits }, { data: livePlanRows }, { data: autoRenewRaw },
+    { data: resvFees }, { data: resvCredits }, { data: livePlanRows }, { data: autoRenewRaw }, { data: friendRaw },
   ] = await Promise.all([
     supabase.from("memberships")
       .select("id, plan_id, status, price_cents, currency, starts_on, expires_on, renews_on, credits_remaining, auto_renew, freeze_start, freeze_end, freeze_by_member, complimentary, cancel_at_period_end, cancel_reason, switch_to_plan_id, membership_plans(name, type)")
@@ -160,6 +161,8 @@ export default async function MemberDetail({
     supabase.rpc("member_live_plans", { p_member_id: params.id }),
     // Decision 131: saved method and auto-renew state (desk-up; refused for others).
     desk ? supabase.rpc("staff_auto_renew", { p_member_id: params.id }) : Promise.resolve({ data: null }),
+    // Decision 90 (b): the friend invite of each package (desk-up).
+    desk ? supabase.rpc("member_friend_invites", { p_member_id: params.id }) : Promise.resolve({ data: null }),
   ]);
 
   // Payments are the one thing on this screen decided here rather than by the
@@ -276,6 +279,7 @@ export default async function MemberDetail({
   const past = (memberships ?? []).filter((x) => !lives.some((l) => l.id === x.id));
   // Decision 131: the auto-renew panel per recurring membership.
   const autoRenew = (autoRenewRaw ?? null) as { enabled: boolean; method: SavedMethod; memberships: StaffAutoRenewMembership[] } | null;
+  const friendInvites = (friendRaw ?? []) as unknown as FriendInviteRow[];
   const arOf = new Map((autoRenew?.enabled ? autoRenew.memberships : []).map((m) => [m.id, m]));
 
   const d = (iso: string) => {
@@ -758,6 +762,18 @@ export default async function MemberDetail({
                   )}
                   </div>
                 ))}
+              </div>
+            )}
+            {friendInvites.length > 0 && (
+              <div className="mt-3 border-t border-line pt-3" data-testid="friend-invites">
+                <h3 className="text-[12px] font-medium leading-4 text-ink">Friend invites</h3>
+                <ul className="mt-1 space-y-0.5">
+                  {friendInvites.map((f) => (
+                    <li key={`${f.membership_id}:${f.period_start ?? ""}`} className="text-[12px] leading-4 text-ink-2">
+                      {f.plan_name}{f.period_start && <> from {d(f.period_start)}</>} · <span className="text-ink">{friendInviteStatus(f)}</span>
+                    </li>
+                  ))}
+                </ul>
               </div>
             )}
             {/* Decision 61: grant a free, ongoing membership. Manager-up; works

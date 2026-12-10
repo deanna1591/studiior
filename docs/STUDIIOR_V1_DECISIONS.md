@@ -1449,6 +1449,47 @@ Today (STEP 0, 2 Dec):
 
 ---
 
+## 90 (b) — One friend per active paid package (amendment, recorded 10 Dec 2026)
+
+Decision 90 (a) allows one brought friend per member for life. Deanna, 10 Dec: a member should be able to bring a friend once per active paid package, so buying again earns a new invite.
+
+**STEP 0 (10 Dec 2026, read-only).**
+
+- **Where the limit is.** Only in book_friend (20260833850000, lines 101 to 105), reason `already_brought`: any friend seat that is booked, pending payment, attended, a no-show or a late cancel uses it up. The sentence (friend_refusal_sentence, line 40) is "You have already brought a friend to {studio_name}. Each member can bring one." The invite counts from the moment the friend is booked, not from payment.
+- **What the member sees.** The "Add a guest" card looks the same before and after, on the class page and in the checkout. The form opens, says "You can bring one friend.", and the refusal comes only after the friend's details are sent.
+- **Who can bring a friend today.** Any live pack with a class left, or any live recurring plan, except the Intro Offer (lines 94 to 100). That lets in Complimentary Team, complimentary grants, private packs and creator plans, which (1) leaves out.
+- **Reform's plans under (1).** An invite: 5-Class Pack (₱4,750), 10-Class Pack (₱8,500), 8 Classes Monthly (₱6,000), Founding Unlimited (₱8,900), Unlimited Monthly (₱10,500, hidden, when paid for), and the 12.12 packs, 6 Classes for the Price of 5 (₱4,750) and 12 Classes for the Price of 10 (₱8,500), on sale 12 Dec only. No invite: Single Drop-in (₱1,050), Intro Offer (₱1,799), Complimentary Team, the creator tryout and prize, the five private session plans (₱2,200 to ₱20,000), and Barkada (₱6,000, a group plan, none sold).
+- **Reform's counts.** One member has used the friend invite: the friend attended on 9 Dec with the fee waived, and the host is on Founding Unlimited (period to 25 Dec). Seven members hold one active paid package each: four 10-Class, one 5-Class, two Founding Unlimited. The one live Unlimited Monthly is complimentary.
+- **The embed.** It has no Bring a friend and no guest form.
+
+**Decision.**
+
+- **(1) One invite per package.** Each active paid package gives its holder one friend invite.
+  - Qualifying: class packs and memberships sold for money (Reform: 5-Class, 10-Class, 8 Classes Monthly, Founding Unlimited, the 12.12 flash packs).
+  - Not qualifying: drop-in, Intro Offer, complimentary (including Complimentary Team), creator tryout and prize plans, private session packs. Barkada and any group plan do not qualify unless Deanna says otherwise.
+- **(2) Recurring memberships.** One invite per billing period. Each renewal is a new period.
+- **(3) It lives with the package.** The invite lives only while that package (or period) is active. Unused invites do not carry over.
+- **(4) Two packages, two invites.** A member with two active qualifying packages has two invites, one per package. The app uses the soonest-ending package's invite first.
+- **(5) When it is used.** The invite is used when the friend's seat is confirmed by paying the reservation fee (online, credit, or staff Pays at the studio). It returns to the package if the friend's seat is released unpaid or cancelled on time. A late cancel or no-show keeps it used.
+- **(6) Unchanged from 90 and 90 (a).** The host must be booked in the same class. The friend gets one free first class ever (Decision 98 same-person rules). The ₱500 reservation fee and the credit back on attendance, staff-only Pays at the studio, and all other refusals stay.
+- **(7) What people see.**
+  - The class page, when available: "Bring a friend (1 left with your {plan_name})".
+  - When none: "Your friend invite for {plan_name} is used. Buy your next package to bring another friend."
+  - The staff profile shows invites per package: used, available, returned.
+- **(8) Past invites.** Members who used their invite under 90 (a) keep that as used against the package active at the time (or none if it has ended). Every currently active qualifying package with no invite used gets its invite.
+- **(9) Audit and surface.** Audit friend_invite.used and friend_invite.returned with the package id. No anon change (exactly sixteen). The member app and the embed stay matched.
+- **(10) An unpaid friend.** The invite is held from the friend's booking (audit friend_invite.held), used when the fee is paid, and free again if the seat is released unpaid. One invite holds at most one friend seat at a time.
+- **(11) No fee to pay.** When the fee is waived, covered by credit at booking, or the studio's fee is 0, the invite is used at booking.
+- **(12) The last class of a pack.** A package's invite lasts until the package's end date (or the period's end for a recurring plan), whatever classes are left. Booking the last class with a friend works.
+- **(13) The host or the studio cancels.** When the host cancels (on time or late), or the studio cancels the class or removes the friend without penalty, the invite returns to its package (audit friend_invite.returned). Found in the build: the studio could not cancel a class that held a host and their friend, because the host's cancel also cancelled the friend's seat and the class cancel then stopped on it. Fixed here.
+- **(14) Plan names.** Plan names in member lines drop a bracketed part at the end: "Founding Unlimited (Limited to the first 20 founding members only)" reads "Founding Unlimited".
+- **(15) The class page and the checkout.** Both show the lines in (7). "You can bring one friend." is removed. When no invite is available the form does not open, and the line shows instead.
+- **(16) The older guest path.** book_guest (Decision 26) is closed to members. No app screen calls it.
+
+**Status:** recorded 10 Dec 2026; Go given 10 Dec 2026, Step 58. **Amends:** Decisions 26, 90 and 90 (a) (5). **Reuses:** Decisions 30, 98, 103 and 122 (which package ends first). Deanna, 10 Dec 2026.
+
+---
+
 ## 114 (a) — Marketing consent is asked on every sign-up path (amendment, recorded 10 Dec 2026)
 
 Decision 114 says the sign-up box is ticked by default. A read-only check on 10 Dec found 0 of 26 Reform sign-ups since 3 Dec opted in. The box sits on the last sign-up screen, which the email confirmation path skips, so consent is never written. 35 of 89 never-booked members have marketing off.

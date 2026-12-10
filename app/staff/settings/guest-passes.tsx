@@ -31,8 +31,8 @@ export default function GuestPassesPanel({ enabled, membersOnly }: { enabled: bo
             a friend to the class they are booking, and the friend&rsquo;s first class is free.
             <span className="block text-[12px] leading-[18px] text-ink-3">
               One free class per person, ever. The guest signs the waiver in the app before
-              the class, and becomes an ordinary member afterwards. A member can bring another
-              guest once their current one has come.
+              the class, and becomes an ordinary member afterwards. Each paid class pack gives
+              one friend invite, and a membership gives one each billing period.
             </span>
           </span>
         </label>

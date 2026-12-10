@@ -5,6 +5,10 @@
 -- so visibility turns purely on staffing + the switch.
 -- =============================================================================
 \set ON_ERROR_STOP on
+
+-- Decision 90 (b) (16) closed book_guest to members. This suite still proves what
+-- the function does, so it opens the function to its own callers, here only.
+grant execute on function book_guest(uuid, text, text, text) to authenticated;
 set client_min_messages to notice;
 
 create or replace function expect_num(label text, actual bigint, want bigint)
