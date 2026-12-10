@@ -29,6 +29,9 @@ import GoalsPanel from "./records/goals";
 import DocumentsPanel, { PhotoUpload } from "./records/documents";
 import { AttendancePattern } from "./attendance";
 import { ResendGuestInvite } from "./resend-guest";
+import { ResendFriendInvite } from "./resend-friend";
+import { friendFeeDue, friendSeatLive, friendPanelShown, friendInvitePanel } from "@/lib/friend-invite-panel";
+import { reservationChip } from "@/lib/reservation-chip";
 import MemberDangerZone from "./danger";
 import EditPhone from "@/components/staff/edit-phone";
 import { BookClassFromProfile } from "@/components/staff/book-member";
@@ -98,6 +101,21 @@ export default async function MemberDetail({
   ]);
   const broughtFirst = ((broughtRows?.[0] as unknown as { members: { first_name: string | null } | null } | undefined)
     ?.members?.first_name) ?? null;
+
+  // Decision 90 (d) (7): the newest seat a member brought this person to.
+  const { data: friendSeat } = await supabase.from("bookings")
+    .select("id, status, brought_by_member_id, class_occurrences(name, starts_at, status, class_types(name))")
+    .eq("member_id", params.id).not("brought_by_member_id", "is", null)
+    .order("booked_at", { ascending: false }).limit(1).maybeSingle();
+  const friendSeatRow = friendSeat as { id: string; brought_by_member_id: string | null } | null;
+  const [{ data: friendHost }, { data: friendFeeState }] = await Promise.all([
+    friendSeatRow?.brought_by_member_id
+      ? supabase.from("members").select("first_name").eq("id", friendSeatRow.brought_by_member_id).maybeSingle()
+      : Promise.resolve({ data: null as { first_name: string | null } | null }),
+    friendSeatRow && isDeskUp(ctx.role)
+      ? supabase.rpc("free_seat_reservation_state", { p_booking_id: friendSeatRow.id })
+      : Promise.resolve({ data: null }),
+  ]);
 
   const [
     { data: memberships }, { data: ledger }, { data: visits },
@@ -347,6 +365,26 @@ export default async function MemberDetail({
     ?? gp?.invited_at ?? gp?.created_at ?? null;
   const invAcceptedIso = (lastInvite as { accepted_at?: string | null } | null)?.accepted_at ?? null;
   const isGuestBrought = !!host && !!invExpIso;
+
+  // Decision 90 (d): the Friend invite panel, for the friend's newest friend seat.
+  const fs = friendSeat as unknown as {
+    id: string; status: string; brought_by_member_id: string | null;
+    class_occurrences: { name: string | null; starts_at: string | null; status: string | null; class_types: { name: string | null } | null } | null;
+  } | null;
+  const fsState = (friendFeeState as { state?: string | null; fee_cents?: number; currency?: string; deadline_label?: string } | null) ?? null;
+  const fsLive = !!fs && friendSeatLive({ status: fs.status, classStatus: fs.class_occurrences?.status, startsAt: fs.class_occurrences?.starts_at });
+  const fsFeeDue = friendFeeDue(fsState?.state);
+  const fsShown = friendPanelShown({ hasFriendSeat: !!fs, hasAccount: !!m.user_id, seatLive: fsLive, feeDue: fsFeeDue });
+  const longDate = (iso: string) => { const { day, month } = dayMonthLongParts(iso, ctx.timeZone); return `${day} ${month}`; };
+  const fsPanel = fs ? friendInvitePanel({
+    first: m.first_name, host: friendHost?.first_name ?? null,
+    className: fs.class_occurrences?.name ?? fs.class_occurrences?.class_types?.name ?? null,
+    dateLabel: fs.class_occurrences?.starts_at ? longDate(fs.class_occurrences.starts_at) : null,
+    hasAccount: !!m.user_id, accountDateLabel: invAcceptedIso ? longDate(invAcceptedIso) : null,
+    feeText: reservationChip({ state: fsState?.state ?? null, feeCents: fsState?.fee_cents ?? 0,
+      currency: fsState?.currency ?? "", deadlineLabel: fsState?.deadline_label }, formatMoney)?.text ?? null,
+    seatLive: fsLive, feeDue: fsFeeDue,
+  }) : null;
   const inviteExpired = invExpIso ? new Date(invExpIso).getTime() <= Date.now() : false;
 
   // Decision 97: a merged-away or deleted member is read-only, with a line
@@ -431,10 +469,25 @@ export default async function MemberDetail({
           member who has never been invited this is the single most useful thing
           on the screen, and until now the only way to send one was for an
           operator to copy a link out of a database. */}
-      {isDeskUp(ctx.role) && !m.user_id && !mm.deleted_at && (
+      {isDeskUp(ctx.role) && !mm.deleted_at && (fsShown || !m.user_id) && (
         <section className="mb-6 rounded-xl border border-line bg-surface px-3.5 py-3">
           <SectionLabel>App account</SectionLabel>
-          {isGuestBrought ? (
+          {fsShown && fsPanel ? (
+            // Decision 90 (d): brought as a friend under Decision 90. The story,
+            // the account and fee state, and a resend of the friend's own invite.
+            <div data-testid="friend-invite-panel">
+              <h3 className="mt-1 text-[13px] font-medium leading-[19px] text-ink">{fsPanel.title}</h3>
+              <p className="mt-0.5 max-w-[58ch] text-[13px] leading-[19px] text-ink-2">{fsPanel.story}</p>
+              <p className="mb-2.5 mt-0.5 text-[12px] leading-[18px] text-ink-3">
+                {fsPanel.account}{fsPanel.fee && <> · <span className="text-ink-2">{fsPanel.fee}</span></>}
+              </p>
+              {fsPanel.showResend
+                ? <ResendFriendInvite memberId={params.id} label={fsPanel.resendLabel} />
+                // The seat is over or released: the story stays. Someone with no
+                // account can still be sent the ordinary invite.
+                : (!m.user_id && m.email && <InviteOne memberId={params.id} />)}
+            </div>
+          ) : isGuestBrought ? (
             // Decision 26(b): brought in as a guest, not yet claimed — tell the
             // story and offer the resend (the guest_invite email, not member_invite).
             <>

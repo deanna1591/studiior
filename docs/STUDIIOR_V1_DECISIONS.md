@@ -1449,6 +1449,38 @@ Today (STEP 0, 2 Dec):
 
 ---
 
+## 90 (d) — Friend invite panel on the member page (amendment, recorded 10 Dec 2026)
+
+Step 59b (`bb61703`) labelled friend seats on the roster. The member page invite story and its resend button work only for old Decision 26 guests. A friend brought under Decision 90 gets the ordinary staff invite, which names neither the class nor the reservation fee.
+
+**Today (STEP 0, 10 Dec 2026, read-only).**
+
+- **What a friend receives.** One email, template friend_invite, sent by book_friend. Subject: "{host_first_name} booked you a free class at {studio_name}". It names the class and the time, carries the fee sentence when a fee is due, and has one link. The link opens the claim page (set a password, sign the waiver) and, when a fee is due, goes on to the fee checkout for that class (/reserve/{class}). It works for 14 days. Reform has its own wording saved for friend_invite (one override), and for guest_invite and member_invite.
+- **What staff can do today.** On the member page, App account shows the ordinary wording and an invite button. That calls invite_member (front desk and up), which sends member_invite, "Your {studio_name} account is ready". Its link opens the claim page and then the member home. It names no class and no fee, and it does not lead to the pay step.
+- **What the member page shows for a friend.** "Referred by {host}" in the header line, and the reservation fee card with the class and the fee state. On the host's page: "Brought a friend: {first}" and the Friend invites list. No invite story and no resend of the friend's own email.
+- **What it shows for an old guest.** App account tells the story ("{First} was invited by {host} on {date}. Their link is open until {date}.") with Resend invite, which calls resend_guest_invite and sends guest_invite. That function refuses anyone whose guest pass names no host, so it refuses a friend.
+- **Smallest way to resend.** A new function, resend_friend_invite(p_member_id), front desk and up, signed-in staff only. No existing sender can be wrapped: the friend email is built inside book_friend, which is not re-issued. The new function finds the friend's live seat (brought_by_member_id set, status booked or pending_payment, class not started), mints a fresh link the way resend_guest_invite does, and queues friend_invite with the same fields book_friend sends.
+- **Reform today.** 1 friend seat ever, 0 live.
+
+**Decision.**
+
+- **(1) The panel.** On the staff member page, a member with a friend seat (booked through book_friend) shows a "Friend invite" panel: "{First} was brought by {host} to {class} on {date}." Then the account state ("Has not set up an account yet" or "Account set up on {date}") and the fee state in the existing reservation chip words.
+- **(2) Resend.** A button "Resend invite" (front desk and up, audited as friend_invite.resent) sends the friend's own invite email again for their live friend seat, with the class and the pay step. Shown only while the seat is live and the account is not set up or the fee is still due. Limited to once per 10 minutes per friend.
+- **(3) Old guests.** Decision 26 guests keep their existing panel and resend.
+- **(4) Unchanged.** Member screens, the friend's email wording, the embed and the invite rules in 90 (b). The anon surface stays exactly sixteen. The new function is for signed-in staff, front desk and up, closed to anon.
+
+- **(5) Fee words.** The panel uses the existing reservation chip unchanged (Paid {fee}, Credit covers, Pay {fee} at studio, Fee waived, Due by {time}, Due, Not asked).
+- **(6) A friend who has an account but still owes the fee.** The resend sends the same friend_invite email with its link going straight to the fee checkout for the class. No new claim link is minted.
+- **(7) Which seat.** The panel follows the friend's newest friend seat. After the class, or once the seat is released or cancelled, the panel stays as the story with no button.
+- **(8) The 10 minute limit.** It reads the audit rows friend_invite.resent (no new table). A second press inside the window: "An invite was sent a few minutes ago. Try again shortly."
+- **(9) Where it sits.** The panel sits in App account in place of the ordinary invite wording for a friend, as the old guest panel does. Once the account is set up and nothing is due, App account shows nothing extra.
+
+**Build when Go.** One migration: creates resend_friend_invite(uuid), revoked from public, anon and authenticated by OID, then granted to authenticated; its guard in coalesce; asserts sixteen. No function re-issued. App: the panel and the button. Tests: a suite for the function (a caller with no staff row, an old guest, a released seat, the 10 minute limit, the fee link) and Node tests for the panel wording. Embed re-paste: no. Store build: no.
+
+**Status:** recorded 10 Dec 2026; Go given 10 Dec 2026, Step 60, points (5) to (9) decided as recommended. **Amends:** Decision 26 (b) (the App account panel). **Follows:** Decision 90 (b) and 90 (c). Deanna, 10 Dec 2026.
+
+---
+
 ## 90 (c) — The members-only guest switch is retired (amendment, recorded 10 Dec 2026)
 
 Since 90 (b) (Step 58, `31f0880`) a friend invite always comes from an active paid package, and book_guest is closed to members. So studio_settings.guest_invites_members_only (Decision 26 (c), in Settings as "Only members with a plan can invite a guest") no longer changes anything.

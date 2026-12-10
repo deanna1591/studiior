@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getStaffContext } from "@/lib/auth";
+import { friendResendMessage } from "@/lib/friend-invite-panel";
 
 export type MemberState = { error: string } | null;
 export type InviteState = { ok: boolean; message: string } | null;
@@ -116,6 +117,20 @@ export async function resendGuestInvite(_prev: InviteState, fd: FormData): Promi
   revalidatePath("/members");
   revalidatePath(`/members/${String(fd.get("member_id") ?? "")}`);
   return { ok: true, message: `A fresh link was sent to ${r.email}. It works for 14 days.` };
+}
+
+/**
+ * Decision 90 (d): re-send a brought friend's own invite from their member page.
+ * The database decides whether it may go and says why not in a sentence.
+ */
+export async function resendFriendInvite(_prev: InviteState, fd: FormData): Promise<InviteState> {
+  const supabase = createClient();
+  const memberId = String(fd.get("member_id") ?? "");
+  const { data, error } = await supabase.rpc("resend_friend_invite" as never, { p_member_id: memberId } as never);
+  if (error) return { ok: false, message: say(error.message) };
+  const r = friendResendMessage(data as unknown as { ok?: boolean; email?: string; message?: string });
+  if (r.ok) { revalidatePath("/members"); revalidatePath(`/members/${memberId}`); }
+  return r;
 }
 
 /** Everyone without an account — the case after an import. */
