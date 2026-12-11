@@ -1,6 +1,7 @@
 import SheetLink from "@/components/member/sheet-link";
 import type { SheetSeed } from "@/lib/sheet-seed";
 import Avatar from "@/components/member/avatar";
+import { COACH_TBA } from "@/lib/open-early";
 import { ChipView, classChipFor, type FlexChipInput } from "@/components/member/flex-chip";
 
 /**
@@ -27,7 +28,7 @@ import { ChipView, classChipFor, type FlexChipInput } from "@/components/member/
 export default function ClassCard({
   href, startLabel, endLabel, durationLabel, name, instructor, room,
   statusLabel, statusTone = "quiet", action, dimmed = false, booked = false, tag = null,
-  alwaysRuns = false, stackAction = false, extraLine = null, coachAvatar = null, flexState = null, spots = null,
+  alwaysRuns = false, stackAction = false, extraLine = null, coachAvatar = null, coachTba = null, flexState = null, spots = null,
   seed = null,
 }: {
   href: string;
@@ -76,6 +77,9 @@ export default function ClassCard({
    *  top right of the card beside the name; the Avatar component falls back to
    *  the coach's initials when there is no photo. */
   coachAvatar?: string | null;
+  /** Decision 139: no coach yet in a month opened early. Carries the studio's
+   *  name, whose initials stand in for the coach photo. Null otherwise. */
+  coachTba?: string | null;
 }) {
   const muted = dimmed || statusTone === "full";
   // Decision 22 (h): one chip per row, in the same place as before: beside the
@@ -117,8 +121,9 @@ export default function ClassCard({
           <p className="m-subtle mt-0.5 break-words text-ink-3">
             {/* Absent, not "TBC". Decision 17: an open shift reads as a normal
                 class to a member, and a row saying nobody has agreed to teach it
-                is a doubt they can do nothing with. */}
-            {[instructor, room].filter(Boolean).join(" · ")}
+                is a doubt they can do nothing with. Decision 139: in a month
+                opened early it says "Coach to be announced" instead. */}
+            {[instructor ?? (coachTba ? COACH_TBA : null), room].filter(Boolean).join(" · ")}
           </p>
           <p className="m-subtle mt-1.5">
             <span className="text-ink-3">{durationLabel} · </span>
@@ -138,11 +143,15 @@ export default function ClassCard({
         </div>
 
         {/* The coach photo: a fixed 40px circle at the top right. */}
-        {instructor && (
+        {instructor ? (
           <span className="pointer-events-none shrink-0">
             <Avatar name={instructor} url={coachAvatar} size={40} />
           </span>
-        )}
+        ) : coachTba ? (
+          <span className="pointer-events-none shrink-0">
+            <Avatar name={coachTba} url={null} size={40} />
+          </span>
+        ) : null}
 
         {/* A short single-word action (Book) sits beside the text. */}
         {!stackAction && (

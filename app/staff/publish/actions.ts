@@ -19,8 +19,10 @@ export async function publishMonth(_prev: PublishState, fd: FormData): Promise<P
   if (!/^\d{4}-\d{2}-01$/.test(month)) return { ok: false, message: "That is not a month." };
 
   const supabase = createClient();
+  // Decision 139: the tick opens the month for booking and holds the coach emails.
+  const openEarly = String(fd.get("open_early") ?? "") === "on";
   const { data, error } = await supabase.rpc("publish_month", {
-    p_studio_id: ctx.studioId, p_month: month,
+    p_studio_id: ctx.studioId, p_month: month, p_open_early: openEarly,
   });
   if (error) return { ok: false, message: error.message };
 

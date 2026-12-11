@@ -33,7 +33,7 @@ export default async function Checkout({ params }: { params: { occurrenceId: str
       // RLS occ_member_read: a scheduled, visible class only — notFound otherwise,
       // the same answer the class page gives.
       supabase.from("class_occurrences")
-        .select("id, name, starts_at, ends_at, status, instructors!instructor_id(display_name)")
+        .select("id, name, starts_at, ends_at, status, booked_count, instructors!instructor_id(display_name)")
         .eq("id", occId).maybeSingle(),
       supabase.rpc("member_covers_occurrence", { p_occurrence_id: occId }),
       // The studio's public, active plans — RLS (plans_member_read) already
@@ -98,6 +98,15 @@ export default async function Checkout({ params }: { params: { occurrenceId: str
 
   const instructor = (occ as { instructors: { display_name: string } | null }).instructors;
   const instructorFirst = instructor?.display_name?.split(" ")[0] ?? null;
+  // Decision 139: no coach yet in a month opened early reads "Coach to be announced".
+  let coachTba = false;
+  if (!instructor) {
+    const { data: tba } = await supabase.rpc("class_open_without_coach", {
+      p_studio_id: ctx.studioId, p_starts_at: occ.starts_at,
+      p_booked_count: (occ as { booked_count?: number | null }).booked_count ?? 0,
+    });
+    coachTba = tba === true;
+  }
   const whenLabel = `${fmtDayLong(occ.starts_at, ctx.timeZone)} · ${fmtTime(occ.starts_at, ctx.timeZone, ctx.timeFormat)}${occ.ends_at ? `–${fmtTime(occ.ends_at, ctx.timeZone, ctx.timeFormat)}` : ""}`;
 
   return (
@@ -113,6 +122,7 @@ export default async function Checkout({ params }: { params: { occurrenceId: str
         className={occ.name}
         whenLabel={whenLabel}
         instructorFirst={instructorFirst}
+        coachTba={coachTba}
         costLine={covered ? "Included" : "1 credit"}
         covered={covered}
         plans={plans}

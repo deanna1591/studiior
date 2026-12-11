@@ -126,7 +126,8 @@ select expect_text('2c creator session flag (wins over the needs line)', (select
   '2:00 PM Creator Hour · Migs · 0/6 booked · creator session');
 select expect_text('2d private flag', (select l from t55_l where i = 5), '4:00 PM Private Hour · Kai · 1/1 booked · private');
 select expect_text('2e always-runs carries no flag', (select l from t55_l where i = 6), '6:00 PM Evening Flow · Kai · 2/6 booked');
-select expect_text('3a no coach: no coach segment', (select l from t55_l where i = 7), '7:30 PM No Coach Yet · 0/6 booked');
+-- Decision 139 (8): a class with no coach says so in the coach position.
+select expect_text('3a no coach: no coach yet in the coach position', (select l from t55_l where i = 7), '7:30 PM No Coach Yet · no coach yet · 0/6 booked');
 select expect_num('3b the cancelled class is nowhere in the text',
   (select count(*) from t55_l where l like '%Gone Class%'), 0);
 select expect_true('1e html: one paragraph, lines joined by <br>, the middle dot kept',
@@ -251,7 +252,7 @@ create temp table t55_quiet as
   select r.* from t55_n, render_notification(t55_n.id) r where t55_n.studio_id = '55a00000-0000-0000-0000-0000000000a3';
 select expect_text('6d Busy subject', (select subject from t55_busy), 'Today at Busy Studio: 1 class, 0 booked');
 select expect_true('6e greets the owner by first name', (select text_body like E'Good morning, Deanna,\n\n%' from t55_busy));
-select expect_true('6f today''s line, 24h', (select position(E'Today''s schedule\n22:00 Night Barre · 0/8 booked\n' in text_body) > 0 from t55_busy));
+select expect_true('6f today''s line, 24h', (select position(E'Today''s schedule\n22:00 Night Barre · no coach yet · 0/8 booked\n' in text_body) > 0 from t55_busy));
 select expect_true('6g the attention line is listed',
   (select position(E'Needs your attention\n' in text_body) > 0
       and position('has an active plan but is still marked lead' in text_body) > 0

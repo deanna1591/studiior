@@ -21,6 +21,7 @@ import { heldUntilLine, HOLDING_LABEL } from "@/lib/checkout";
 import { BOOKING_CLOSED_LABEL } from "@/lib/booking-closed";
 import { HoldCountdown, PaymentPendingActions } from "@/components/member/payment-pending";
 import { CHECKING_LINE } from "@/lib/sheet-seed";
+import { COACH_TBA } from "@/lib/open-early";
 import DemandOpenBeacon from "@/components/member/demand-open-beacon";
 
 /**
@@ -42,6 +43,8 @@ export type DetailOccurrence = {
   booked_count: number;
   waitlist_count: number | null;
   rooms: { name: string | null } | null;
+  /** Decision 139: the studio's name when the coach is to be announced, else null. */
+  coach_tba_name?: string | null;
   instructors: {
     display_name: string;
     bio: string | null;
@@ -531,6 +534,16 @@ export default function ClassDetailBody({
         <section className="mt-6">
           <h2 className="section-label text-ink-2">About this class</h2>
           <p className="m-body mt-2 whitespace-pre-line text-ink-2">{type.description}</p>
+        </section>
+      )}
+
+      {!instructor && occ.coach_tba_name && (
+        <section className="mt-6">
+          <h2 className="section-label text-ink-2">Your instructor</h2>
+          <div className="mt-3 flex items-center gap-3">
+            <Avatar name={occ.coach_tba_name} url={null} size={56} />
+            <p className="m-body font-semibold text-ink">{COACH_TBA}</p>
+          </div>
         </section>
       )}
 

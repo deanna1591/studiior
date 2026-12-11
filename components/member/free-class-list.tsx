@@ -8,6 +8,7 @@ import { fmtTime, zonedDateKey } from "@/lib/time";
 import { FREE_PICKER_HEADING, FREE_PICKER_BUTTON, freePickerSubline, freePickerTier } from "@/lib/free-picker";
 import type { BookResult } from "@/app/member/actions";
 import type { TimeFormat } from "@/lib/time";
+import { COACH_TBA } from "@/lib/open-early";
 
 type FreeClass = {
   occurrence_id: string; name: string; starts_at: string; duration_min?: number | null; room_name: string | null;
@@ -30,8 +31,10 @@ type FreeClass = {
 export default function FreeClassList({
   classes, timeZone, timeFormat = "24h", bookFirstFree,
   heading, fullTimetableHref, initialDayKey, reservationFeeLabel = null,
-  coreOnly = false, guaranteesEnabled = false,
+  coreOnly = false, guaranteesEnabled = false, studioName = "",
 }: {
+  /** Decision 139: the studio's name, for the initials on a class whose coach is to be announced. */
+  studioName?: string;
   classes: FreeClass[]; timeZone: string; timeFormat?: TimeFormat;
   bookFirstFree: (p: BookResult, f: FormData) => Promise<BookResult>;
   // Decision 55 follow-up: the Book tab uses this as its primary view with a
@@ -196,8 +199,9 @@ export default function FreeClassList({
                 endLabel={end ? fmtTime(end, timeZone, timeFormat) : null}
                 durationLabel={mins ? `${mins} min` : ""}
                 name={c.name}
-                instructor={c.instructor_first}
+                instructor={c.instructor_first === COACH_TBA ? null : c.instructor_first}
                 coachAvatar={c.instructor_avatar}
+                coachTba={c.instructor_first === COACH_TBA ? (studioName || COACH_TBA) : null}
                 room={c.room_name}
                 statusLabel={isBooked
                   // Decision 21 amendment: a free seat confirms once the class is on.
@@ -213,7 +217,8 @@ export default function FreeClassList({
                 spots={c.free_bookable && !isBooked ? left : null}
                 seed={{ id: c.occurrence_id, name: c.name, starts_at: c.starts_at, ends_at: end,
                         capacity: c.capacity, booked_count: c.headcount, waitlist_count: null,
-                        room: c.room_name, instructor: c.instructor_first, coach_avatar: c.instructor_avatar,
+                        room: c.room_name, instructor: c.instructor_first === COACH_TBA ? null : c.instructor_first, coach_avatar: c.instructor_avatar,
+                        coach_tba_name: c.instructor_first === COACH_TBA ? (studioName || COACH_TBA) : null,
                         image_url: null, image_focus_x: null, image_focus_y: null,
                         always_runs: tier.alwaysRuns, flex_state: tier.flexState }}
               />

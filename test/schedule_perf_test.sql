@@ -398,4 +398,51 @@ select expect_true('shape: no row carries a photo URL; the lookup does', (select
   and (select n = 11 from shape_out where k = 'coaches'));
 do $$ begin raise notice 'INFO  shape: member_book_list payload % bytes', (select n from shape_out where k = 'bytes'); end $$;
 
+-- ---- Decision 139: a month opened early, every future class with no coach ----
+-- The worst case for the new helper: the shape studio hides unstaffed classes,
+-- every published month is opened early with the coaches not yet told, and no
+-- future class has a coach, so class_open_without_coach decides every row. The
+-- list and the cold embed must stay inside the bars they already hold.
+update studio_settings set hide_unstaffed_from_members = true where studio_id = :H;
+update schedule_publications set opened_early = true, coaches_told_at = null where studio_id = :H;
+update class_occurrences set instructor_id = null, staffing = 'open'
+ where studio_id = :H and status = 'scheduled' and starts_at > now();
+create temp table early_out (k text, n int);
+grant all on early_out to authenticated, anon;
+begin;
+set local role authenticated;
+set local statement_timeout = '8s';
+select set_config('request.jwt.claims', '{"sub":"123f0000-0000-0000-0002-0000000000e1","role":"authenticated"}', true);
+select set_config('request.jwt.claim.sub', '123f0000-0000-0000-0002-0000000000e1', true);
+select perf_best('opened early: member_book_list with no coach on any future class', $q$select member_book_list('123f0000-0000-0000-0002-000000000001', '123f0000-0000-0000-0002-00000000a001', now() - interval '28 days', now() + interval '92 days', now() - interval '28 days', now() + interval '56 days', current_date - 28, current_date + 56)$q$, 200);
+select perf_best('opened early: member_flex_states', $q$select * from member_flex_states('123f0000-0000-0000-0002-000000000001', now() - interval '28 days', now() + interval '92 days')$q$, 50);
+insert into early_out
+select 'tba', count(*)::int
+  from jsonb_array_elements(member_book_list('123f0000-0000-0000-0002-000000000001', '123f0000-0000-0000-0002-00000000a001', now() - interval '28 days', now() + interval '92 days', now() - interval '28 days', now() + interval '56 days', current_date - 28, current_date + 56) -> 'occurrences') o
+ where (o ->> 'coach_tba')::boolean and (o ->> 'starts_at')::timestamptz > now();
+insert into early_out
+select 'future', count(*)::int
+  from jsonb_array_elements(member_book_list('123f0000-0000-0000-0002-000000000001', '123f0000-0000-0000-0002-00000000a001', now() - interval '28 days', now() + interval '92 days', now() - interval '28 days', now() + interval '56 days', current_date - 28, current_date + 56) -> 'occurrences') o
+ where (o ->> 'starts_at')::timestamptz > now() + interval '1 minute';
+commit;
+do $$ begin raise notice 'INFO  opened early: % future classes, % flagged', (select n from early_out where k = 'future'), (select n from early_out where k = 'tba'); end $$;
+select expect_true('opened early: the member still sees the future classes, each flagged coach to be announced',
+  (select n from early_out where k = 'future') > 150
+  -- (All but the member's own booking in an unpublished month, which is not opened early.)
+  and (select n from early_out where k = 'tba') >= (select n from early_out where k = 'future') - 2);
+delete from public_schedule_cache where slug = 'shape-studio';
+begin;
+set local role anon;
+set local statement_timeout = '3s';
+select set_config('perf.t0', clock_timestamp()::text, true);
+select (public_schedule('shape-studio')->>'found')::boolean as _;
+insert into early_out select 'cold_ms', (extract(epoch from (clock_timestamp() - current_setting('perf.t0')::timestamptz)) * 1000)::int;
+insert into early_out select 'embed_tba', count(*)::int
+  from jsonb_array_elements(public_schedule('shape-studio') -> 'classes') c where (c ->> 'coach_tba')::boolean;
+commit;
+do $$ begin raise notice 'INFO  opened early: public_schedule cold as anon in % ms, % classes flagged',
+  (select n from early_out where k = 'cold_ms'), (select n from early_out where k = 'embed_tba'); end $$;
+select expect_true('opened early: public_schedule cold as anon under 1.0 s', (select n < 1000 from early_out where k = 'cold_ms'));
+select expect_true('opened early: the embed carries the unstaffed classes, flagged', (select n > 100 from early_out where k = 'embed_tba'));
+
 select 'schedule_perf_test: ALL PASSED' as result;

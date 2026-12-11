@@ -500,6 +500,7 @@ function makeScheduleLoader(o) {
         var nm = el("div"); var cn = el("span", "sd-cname", c.class_name); nm.appendChild(cn); info.appendChild(nm);
         var sub = [];
         if (c.instructor_first_name) sub.push(c.instructor_first_name);
+        else if (c.coach_tba) sub.push("Coach to be announced");   // Decision 139
         if (c.room) sub.push(c.room);          // shown here at narrow widths (sd-loc hidden)
         info.appendChild(el("div", "sd-csub", sub.join(" · ")));
         var chip = chipNode(c);
@@ -578,6 +579,7 @@ function makeScheduleLoader(o) {
     meta.push(c.class_name);
     if (c.duration_minutes) meta.push(c.duration_minutes + " min.");
     if (c.instructor_first_name) meta.push(c.instructor_first_name);
+    else if (c.coach_tba) meta.push("Coach to be announced");   // Decision 139
     wrap.appendChild(el("div", "sd-ho-meta", meta.join(" · ")));
 
     var details = el("a", "sd-ho-details", "View class details");

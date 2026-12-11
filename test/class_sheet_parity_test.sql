@@ -151,6 +151,10 @@ begin
       oldj := _old_sheet(occ, mid, s);
       perform _back();
       perform _expect(newj->'group' = 'null'::jsonb or newj->'group' is null, labels[i] || ': no group panel here');
+      -- Decision 139: the sheet's own new field, null on a class with a coach or
+      -- in a month not opened early (test/open_early_test.sql proves the rest).
+      perform _expect((newj->'occ'->'coach_tba_name') = 'null'::jsonb, labels[i] || ': no coach-to-be-announced flag here');
+      newj := jsonb_set(newj, '{occ}', (newj->'occ') - 'coach_tba_name');
       newj := (newj - 'boot' - 'member_id' - 'group' - 'elig') || jsonb_build_object('elig_ok', newj->'elig'->'ok');
       for f in select jsonb_object_keys(oldj) loop
         if (newj->f) is distinct from (oldj->f) then

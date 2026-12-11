@@ -6,6 +6,7 @@ import { AppShell, Denied, Notice, SectionLabel } from "@/components/ui";
 import PublishForm from "./publish-form";
 import ClearMonthButton from "./clear-month";
 import { confirmRosterFor, carryForwardNow, resendMonthRoster } from "./actions";
+import { OPEN_EARLY_STATE } from "@/lib/open-early";
 import { buttonQuietClass } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
@@ -14,6 +15,7 @@ type Facts = {
   month: string; label: string; enabled: boolean;
   is_current: boolean; is_past: boolean;
   published: boolean; published_at: string | null; auto: boolean;
+  opened_early?: boolean; coaches_told_at?: string | null; coaches_pending?: boolean;
   classes: number; open_shifts: number; bookings: number;
   booking_members: number; booking_classes: number;
   instructors: {
@@ -155,7 +157,9 @@ export default async function PublishPage({ searchParams }: { searchParams: { m?
       {searchParams.just === "1" && selected?.published && (
         <Notice kind="ok">
           {selected.label} is published: {selected.classes} classes,{" "}
-          {selected.instructors.filter((i) => i.notified_at).length} sent their roster.
+          {selected.coaches_pending
+            ? "open for booking now. No instructor has been emailed yet."
+            : `${selected.instructors.filter((i) => i.notified_at).length} sent their roster.`}
           {selected.open_shifts > 0 && (
             <> {selected.open_shifts} {selected.open_shifts === 1 ? "class has" : "classes have"} nobody
             teaching yet — {selected.open_shifts === 1 ? "it is an open shift" : "they are open shifts"} now.</>
@@ -226,9 +230,19 @@ export default async function PublishPage({ searchParams }: { searchParams: { m?
             {/* Decision 59: re-send the month's schedule email (the publish-time
                 send is once-per-month, and at Reform it went out before most
                 instructors had logins). */}
-            {selected.published && selected.instructors.length > 0 && (
+            {selected.published && (selected.instructors.length > 0 || selected.coaches_pending) && (
               <form action={resendMonthRoster} className={confirmationsOn ? "mt-3" : "mt-5"}>
                 <input type="hidden" name="month" value={selected.month} />
+                {/* Decision 139: opened early, the coaches hear when this is pressed. */}
+                {selected.coaches_pending && (
+                  <p className="mb-2 max-w-[60ch] border-l-[3px] bg-amber-tint px-3 py-2 text-[13px] leading-[19px] text-ink"
+                     style={{ borderLeftColor: "var(--amber-deep)" }}>
+                    <span className="font-medium">{OPEN_EARLY_STATE}</span>{" "}
+                    Members can book every class in {selected.label}, with or without a coach.
+                    No roster, open shift or assignment email goes out for this month until you
+                    press the button below.
+                  </p>
+                )}
                 <button className={buttonQuietClass}>Send this month&rsquo;s schedule to instructors</button>
                 <p className="mt-1.5 max-w-[60ch] text-[12px] leading-[17px] text-ink-3">
                   One email to each instructor with a login and a class this month.

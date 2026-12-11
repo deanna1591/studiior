@@ -420,6 +420,8 @@ export default async function Book({
       endLabel: o.ends_at ? fmtTime(o.ends_at, ctx.timeZone, ctx.timeFormat) : null,
       durationLabel: mins ? `${mins} min` : "",
       instructor: o.instructors?.display_name ?? null,
+      // Decision 139: no coach yet in a month opened early.
+      coachTba: o.coach_tba === true ? studioName : null,
       // Decision 126 (b): the coach and class photos come from one lookup
       // (L.photos), applied by BookWeek, not carried on every row.
       // Decision 126: what the class sheet paints from on the tap.
@@ -547,6 +549,7 @@ export default async function Book({
       {freeView === "picker" ? (
         <FreeClassList
           classes={freeList} timeZone={ctx.timeZone} timeFormat={ctx.timeFormat}
+          studioName={studioName}
           bookFirstFree={bookFirstFree}
           heading="Book your free class"
           coreOnly={settings.freeFirstCoreOnly}
@@ -613,6 +616,7 @@ type BookOcc = {
   instructor_id: string | null; guarantee_tier: string | null; flex: boolean | null;
   location_id: string | null;
   instructors: { display_name: string } | null;
+  coach_tba?: boolean | null;
   class_types: { image_focus_x: number | null; image_focus_y: number | null } | null;
   class_series: { guarantee_tier: string | null; flex: boolean | null } | null;
   rooms: { name: string | null } | null;

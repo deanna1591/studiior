@@ -9454,9 +9454,11 @@ export type Database = {
         Row: {
           auto: boolean
           classes: number
+          coaches_told_at: string | null
           id: string
           month: string
           open_shifts: number
+          opened_early: boolean
           published_at: string
           published_by: string | null
           studio_id: string
@@ -9464,9 +9466,11 @@ export type Database = {
         Insert: {
           auto?: boolean
           classes?: number
+          coaches_told_at?: string | null
           id?: string
           month: string
           open_shifts?: number
+          opened_early?: boolean
           published_at?: string
           published_by?: string | null
           studio_id: string
@@ -9474,9 +9478,11 @@ export type Database = {
         Update: {
           auto?: boolean
           classes?: number
+          coaches_told_at?: string | null
           id?: string
           month?: string
           open_shifts?: number
+          opened_early?: boolean
           published_at?: string
           published_by?: string | null
           studio_id?: string
@@ -14146,6 +14152,10 @@ export type Database = {
         Args: { p_month: string; p_studio_id: string }
         Returns: Json
       }
+      class_open_without_coach: {
+        Args: { p_booked_count: number; p_starts_at: string; p_studio_id: string }
+        Returns: boolean
+      }
       month_published: {
         Args: { p_at: string; p_studio_id: string }
         Returns: boolean
@@ -14798,7 +14808,7 @@ export type Database = {
       }
       publish_challenge: { Args: { p_challenge_id: string }; Returns: string }
       publish_month: {
-        Args: { p_month: string; p_studio_id: string }
+        Args: { p_month: string; p_open_early?: boolean; p_studio_id: string }
         Returns: Json
       }
       publish_month_preview: {

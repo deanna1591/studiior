@@ -3,6 +3,7 @@
 import { useFormState, useFormStatus } from "react-dom";
 import { Notice, buttonClass } from "@/components/ui";
 import { publishMonth, type PublishState } from "./actions";
+import { OPEN_EARLY_LABEL, OPEN_EARLY_HELP } from "@/lib/open-early";
 
 function Button({ label }: { label: string }) {
   const { pending } = useFormStatus();
@@ -39,6 +40,14 @@ export default function PublishForm({ month, label, openShifts, unreachable }: {
         </p>
       )}
       <input type="hidden" name="month" value={month} />
+      {/* Decision 139: members book now; the coaches hear when the schedule is sent. */}
+      <label className="mb-3 flex max-w-[60ch] items-start gap-2 text-[13px] leading-[19px] text-ink">
+        <input type="checkbox" name="open_early" className="mt-[3px]" />
+        <span>
+          <span className="font-medium">{OPEN_EARLY_LABEL}</span>
+          <span className="mt-0.5 block text-[12px] leading-[18px] text-ink-3">{OPEN_EARLY_HELP}</span>
+        </span>
+      </label>
       <Button label={`Publish ${label}`} />
       <p className="mt-2 text-[12px] leading-[18px] text-ink-3">
         This cannot be taken back. Members can book it from the moment you press.

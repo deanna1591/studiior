@@ -19,6 +19,7 @@ import CodeBox from "@/components/code-box";
 import { previewMemberCode } from "@/app/member/code-actions";
 import type { CodePreview } from "@/lib/discount-code";
 import type { BuyState } from "@/app/member/account/plan/actions";
+import { COACH_TBA } from "@/lib/open-early";
 
 export type CheckoutPlanRow = {
   id: string; type: string; name: string;
@@ -36,7 +37,7 @@ export type CheckoutPlanRow = {
  * (checkoutPay → book_class hold + the shared Xendit session).
  */
 export default function CheckoutBody({
-  occId, className, whenLabel, instructorFirst, costLine, covered,
+  occId, className, whenLabel, instructorFirst, coachTba = false, costLine, covered,
   plans, friendInvite, deskPayAvailable, payeeNoticeName, studioName,
   creditCents, creditSource, saveOption = false, providerConnected = true,
 }: {
@@ -44,6 +45,8 @@ export default function CheckoutBody({
   className: string;
   whenLabel: string;
   instructorFirst: string | null;
+  /** Decision 139: no coach yet in a month opened early. */
+  coachTba?: boolean;
   costLine: string;
   covered: boolean;
   plans: CheckoutPlanRow[];
@@ -100,7 +103,9 @@ export default function CheckoutBody({
       <div className="m-card p-4">
         <h2 className="text-[17px] font-semibold leading-6 text-ink">{className}</h2>
         <p className="m-sub mt-1 text-ink-2">{whenLabel}</p>
-        {instructorFirst && <p className="m-sub mt-0.5 text-ink-2">with {instructorFirst}</p>}
+        {instructorFirst
+          ? <p className="m-sub mt-0.5 text-ink-2">with {instructorFirst}</p>
+          : coachTba ? <p className="m-sub mt-0.5 text-ink-2">{COACH_TBA}</p> : null}
         <p className="mt-3 inline-flex rounded-full px-2.5 py-0.5 text-[12px] font-semibold leading-5 text-ink"
            style={{ background: "var(--accent-chip)" }}>{costLine}</p>
         {covered && (

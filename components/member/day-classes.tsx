@@ -67,6 +67,8 @@ export type Row = {
   durationLabel: string;
   instructor: string | null;
   coachAvatar?: string | null;
+  /** Decision 139: the studio's name when the coach is to be announced. */
+  coachTba?: string | null;
   room: string | null;
   /** Decision 126: the sheet paints from these the moment the card is tapped. */
   capacity?: number;
@@ -442,6 +444,7 @@ export default function DayClasses({
               name={r.name}
               instructor={r.instructor}
               coachAvatar={r.coachAvatar}
+              coachTba={r.coachTba ?? null}
               room={r.room}
               statusLabel={statusLabel}
               statusTone={statusTone}
@@ -473,6 +476,7 @@ function seedOf(r: Row): SheetSeed {
     id: r.id, name: r.name, starts_at: r.startsAt, ends_at: r.endsAt,
     capacity: r.capacity ?? 0, booked_count: r.bookedCount ?? 0, waitlist_count: r.waitlistCount ?? null,
     room: r.room, instructor: r.instructor, coach_avatar: r.coachAvatar ?? null,
+    coach_tba_name: r.coachTba ?? null,
     image_url: r.imageUrl ?? null, image_focus_x: r.imageFocusX ?? null, image_focus_y: r.imageFocusY ?? null,
     always_runs: r.alwaysRuns, flex_state: r.flexState ?? null,
   };

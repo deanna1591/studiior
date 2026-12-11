@@ -14,6 +14,7 @@ export type SheetSeed = {
   room: string | null;
   instructor: string | null;
   coach_avatar: string | null;
+  coach_tba_name?: string | null;
   image_url: string | null;
   image_focus_x: number | null;
   image_focus_y: number | null;
