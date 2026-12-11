@@ -639,6 +639,8 @@ Until something is actually hosted, editing in place is safe and `db reset` repl
 
 `btree_gist` now lives in `extensions`, not `public`. It is installed but unused — no GiST index, no exclusion constraint. If you later add one (room double-booking is the obvious candidate), its operators resolve through the database search_path, which includes `extensions`.
 
+**The paste-ready embed is built from hosted values and verified before it is handed over (Step 62b, 11 Dec 2026).** `node scripts/build-embed.mjs --out FILE --slug SLUG` reads the linked project ref and the publishable key only, and refuses a localhost, private or non-hosted URL or any other key (`lib/embed-config.mjs`, `test/embed-config.test.mjs`, 8 node tests). `.env.local` holds the local stack's values and is never the source. Before the file goes to Deanna: its URL is the hosted project, its key equals the live page's by hash, and a browser load from a real http origin renders class rows from hosted.
+
 **Seed data hides whole categories of state.** `supabase/seed.sql` gives every user a `studio_staff` row, so no seeded account has ever exercised "signed in, staff of nothing" — and a platform admin is exactly that by design. `getStaffContext()` returned null for them, callers read null as "not signed in", and sign-in looped on `app.studiior.com` while every local test passed. The suites did not catch it either, for the same reason: their fixtures also give everyone a staff row.
 
 Before trusting a green run, ask what state the seed cannot produce. Empty studios, users with no membership anywhere, a studio with no owner, a plan nobody bought, a member with no bookings. If a code path keys off "no rows", the seed almost certainly has rows.

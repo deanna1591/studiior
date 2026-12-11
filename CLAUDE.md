@@ -153,6 +153,10 @@ Migrations need timestamp filenames (`YYYYMMDDHHMMSS_name.sql`) or the CLI skips
 ./scripts/live-check.sh reformcollective
 ```
 
-**The website embed's fetch block is generated.** Edit `lib/schedule-fetch.mjs`, then run `node scripts/build-embed.mjs` (add `--out ~/Desktop/studiior-embed-reformcollective.html --url … --key … --slug reformcollective` for the paste-ready copy); `test/schedule-fetch.test.mjs` fails if the two differ.
+**The website embed's fetch block is generated.** Edit `lib/schedule-fetch.mjs`, then run `node scripts/build-embed.mjs` (add `--out ~/Desktop/studiior-embed-reformcollective.html --slug reformcollective` for the paste-ready copy); `test/schedule-fetch.test.mjs` fails if the two differ. The paste-ready copy takes its URL and key from the hosted project (the linked project ref and its publishable key, the only key the builder reads), never from `.env.local`, which points at the local stack; a localhost, private or non-hosted URL, or any other key, is refused with exit 1 and nothing is written (`lib/embed-config.mjs`, `test/embed-config.test.mjs`).
+
+**An embed file handed to Deanna is verified first: its URL is the hosted project, its key is the live publishable key, and a headless browser load from a real http origin renders class rows from hosted. The report shows those three checks.**
+
+**The sixth slip, recorded honestly: on 11 Dec 2026 (Step 62) the paste-ready embed was generated with the URL and key from `.env.local`, which are the local stack's (`127.0.0.1:54321`).** The file was handed over after only a character count, Deanna pasted it into Webflow, and the live website showed "Could not load the schedule. Please try again later." until she restored the Webflow backup. Nothing on hosted was wrong. Step 62b made the builder refuse such a file and added the rule above. While finding the publishable key, a command also printed the first 14 characters of every project key into tool output, which included 4 characters of the secret key after its prefix: a key lookup reads the publishable key only and prints none of it.
 
 Never run any of the seven suites against production. They create roles, insert fixtures, and the concurrency suite opens 50 connections.
