@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getStaffContext } from "@/lib/auth";
 import { autoMap, buildImport, parseCsvText, validateAddCreator, type ImportReport } from "@/lib/creator";
+import { creatorSwitchOutcome } from "@/lib/creator-switch-off";
 
 /**
  * Decision 134 (Creator Collab, Build A): the staff actions. Every one calls a
@@ -205,15 +206,22 @@ export async function creatorSessionInfo(occurrenceId: string): Promise<CreatorS
   return (data as CreatorSessionInfo) ?? null;
 }
 
-export async function setCreatorSession(occurrenceId: string, campaignId: string | null): Promise<CreatorState> {
+/** Decision 134 (k): `confirm` is the answer to the "cancels it now" warning. */
+export type CreatorSwitchState = { ok: boolean; message: string; confirm?: boolean; cancelled?: boolean } | null;
+
+export async function setCreatorSession(occurrenceId: string, campaignId: string | null,
+                                        confirm = false): Promise<CreatorSwitchState> {
   const supabase = createClient();
-  const { error } = await supabase.rpc("set_creator_session", {
-    p_occurrence_id: occurrenceId, p_campaign_id: campaignId as string,
+  const { data, error } = await supabase.rpc("set_creator_session", {
+    p_occurrence_id: occurrenceId, p_campaign_id: campaignId as string, p_confirm: confirm,
   });
   if (error) return { ok: false, message: sentence(error) };
-  revalidatePath("/schedule");
-  revalidatePath(`/roster/${occurrenceId}`);
-  return { ok: true, message: campaignId ? "This class is now a creator session." : "Back to an ordinary class." };
+  const out = creatorSwitchOutcome(data as { ok?: boolean; reason?: string; decided?: string } | null, !!campaignId);
+  if (out.ok) {
+    revalidatePath("/schedule");
+    revalidatePath(`/roster/${occurrenceId}`);
+  }
+  return out;
 }
 
 // --- Decision 134 (c): the round page -------------------------------------------

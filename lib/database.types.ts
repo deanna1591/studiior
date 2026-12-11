@@ -15770,7 +15770,11 @@ export type Database = {
         Returns: number
       }
       set_creator_session: {
-        Args: { p_campaign_id: string; p_occurrence_id: string }
+        Args: {
+          p_campaign_id: string
+          p_confirm?: boolean
+          p_occurrence_id: string
+        }
         Returns: Json
       }
       set_free_fee_choice: {
