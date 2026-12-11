@@ -73,6 +73,12 @@ end $$;
 -- SB classes
 \set BU  '''139e139e-0000-0000-0000-00000000cb01'''
 \set BA  '''139e139e-0000-0000-0000-00000000cb02'''
+-- Decision 139 (a): classes with a coach, for the booking alerts.
+\set AL  '''139e139e-0000-0000-0000-00000000c00b'''
+\set AC  '''139e139e-0000-0000-0000-00000000c00c'''
+\set MB  '''139e139e-0000-0000-0000-00000000b0bb'''
+\set I1U '''139e139e-0000-0000-0000-0000000000a2'''
+\set I3U '''139e139e-0000-0000-0000-0000000000b2'''
 
 -- --- Fixtures ----------------------------------------------------------------
 insert into auth.users (id) values
@@ -320,6 +326,44 @@ select expect_num('4 open shifts: one email, and it lists only the normal month'
       and payload ->> 'lines' like '%Flow U3%' and payload ->> 'lines' not like '%Flow UB%'), 1);
 
 -- =============================================================================
+-- 4b. Decision 139 (a): coach booking alerts wait until coaches are told.
+--     AL has a coach; AC has a coach and is already decided (committed).
+-- =============================================================================
+update studio_settings set instructor_booking_alerts = true, instructor_class_reminders = true
+ where studio_id in (:SA, :SB);
+insert into class_occurrences
+  (id, studio_id, location_id, class_type_id, room_id, instructor_id, name, capacity, starts_at, ends_at, status, guarantee_tier)
+values
+  (:AL, :SA, '139e139e-0000-0000-0000-0000000000aa', '139e139e-0000-0000-0000-00000000c7a1',
+   '139e139e-0000-0000-0000-0000000ee0a1', :I1, 'Alert Live', 6,
+   t139_at((select d from t139), '16:00'), t139_at((select d from t139), '16:50'), 'scheduled', 'always'),
+  (:AC, :SA, '139e139e-0000-0000-0000-0000000000aa', '139e139e-0000-0000-0000-00000000c7a1',
+   '139e139e-0000-0000-0000-0000000ee0a1', :I1, 'Alert Decided', 6,
+   t139_at((select d from t139), '17:00'), t139_at((select d from t139), '17:50'), 'scheduled', 'always');
+update class_occurrences set committed_at = now() where id = :AC;
+select expect_true('4b the month is waiting on its coaches',
+  month_coaches_pending(:SA, (select starts_at from class_occurrences where id = :AL)));
+
+insert into bookings (studio_id, occurrence_id, member_id, status, payment_source) values
+  (:SA, :AL, :MA, 'booked', 'membership'), (:SA, :AC, :MA, 'booked', 'membership');
+select expect_num('4b before told: a booking on a class with a coach queues no coach alert',
+  (select count(*) from notifications where studio_id = :SA and template_key = 'instructor_booking_alert'), 0);
+update bookings set status = 'cancelled', cancelled_at = now()
+ where member_id = :MA and occurrence_id in (:AL, :AC);
+select expect_num('4b before told: a cancellation queues no coach alert',
+  (select count(*) from notifications where studio_id = :SA and template_key = 'instructor_booking_alert'), 0);
+select expect_num('4b before told: a cancellation on a decided class queues no coach notice',
+  (select count(*) from notifications where studio_id = :SA and template_key = 'booking_cancelled_committed'), 0);
+select expect_num('4b before told: nothing at all went to the coach for these bookings',
+  (select count(*) from notifications where studio_id = :SA and user_id = :I1U
+      and template_key not in ('instructor_tomorrow','instructor_week_ahead','open_shifts_available')), 0);
+-- Part 2: the class reminder still goes, told or not.
+select sweep_instructor_class_reminders(t139_at((select d - 1 from t139), '19:30')) ->> 'evening';
+select expect_num('4b before told: the coach still gets the reminder for tomorrow''s classes',
+  (select count(*) from notifications where studio_id = :SA and user_id = :I1U
+      and template_key = 'instructor_tomorrow' and payload ->> 'class_list' like '%Alert Live%'), 1);
+
+-- =============================================================================
 -- 5. A booking in the early month, then the coaches are told.
 -- =============================================================================
 insert into bookings (studio_id, occurrence_id, member_id, status, payment_source) values
@@ -361,6 +405,30 @@ select expect_true('5 the roster record is written at the telling',
     where studio_id = :SA and instructor_id = :I1 and month = (select m_early from t139)));
 select expect_false('5 the month is no longer waiting on its coaches',
   month_coaches_pending(:SA, (select starts_at from class_occurrences where id = :A)));
+
+-- Decision 139 (a): from the telling on, the alerts are back. Nothing retroactive.
+select expect_num('5 (a) telling the coaches sends no alert for the earlier bookings',
+  (select count(*) from notifications where studio_id = :SA
+      and template_key in ('instructor_booking_alert','booking_cancelled_committed')), 0);
+insert into bookings (studio_id, occurrence_id, member_id, status, payment_source) values
+  (:SA, :AL, :MC, 'booked', 'membership'), (:SA, :AC, :MC, 'booked', 'membership');
+select expect_num('5 (a) after told: a booking queues the coach alert, one per class',
+  (select count(*) from notifications where studio_id = :SA and user_id = :I1U
+      and template_key = 'instructor_booking_alert' and (payload ->> 'n_booked')::int = 1
+      and payload ->> 'occurrence_id' in (:AL, :AC)), 2);
+update bookings set status = 'cancelled', cancelled_at = now()
+ where member_id = :MC and occurrence_id in (:AL, :AC);
+select expect_num('5 (a) after told: the cancellation joins the same alert',
+  (select count(*) from notifications where studio_id = :SA and user_id = :I1U
+      and template_key = 'instructor_booking_alert' and (payload ->> 'n_cancelled')::int = 1
+      and payload ->> 'occurrence_id' in (:AL, :AC)), 2);
+select expect_num('5 (a) after told: a cancellation on a decided class tells the coach',
+  (select count(*) from notifications where studio_id = :SA and user_id = :I1U
+      and template_key = 'booking_cancelled_committed' and channel = 'email'), 1);
+-- Tidy: these two classes and their bookings play no part in what follows.
+delete from bookings where occurrence_id in (:AL, :AC);
+delete from instructor_pay_records where occurrence_id in (:AL, :AC);
+delete from class_occurrences where id in (:AL, :AC);
 
 -- After the telling: unbooked and unstaffed hides again; booked and unstaffed stays.
 select expect_false('5 after told: U (nobody booked) is hidden again', occurrence_member_visible_run(:U, :MC));
@@ -527,6 +595,19 @@ select expect_false('10 normal publish: a re-send does not answer coaches_told',
 select set_config('request.jwt.claim.sub', null, false);
 select expect_true('10 normal publish: a re-send leaves coaches_told_at null',
   (select coaches_told_at is null from schedule_publications where studio_id = :SB and month = (select m_early from t139)));
+-- Decision 139 (a): a normal month is unchanged, the coach alert goes at once.
+insert into members (id, studio_id, first_name, last_name, email, status, waiver_signed_at) values
+  (:MB, :SB, 'Bo', 'B', '139e-mb@example.com', 'active', now());
+delete from notifications where studio_id = :SB and template_key = 'instructor_booking_alert';
+insert into bookings (studio_id, occurrence_id, member_id, status, payment_source) values
+  (:SB, :BA, :MB, 'booked', 'membership');
+select expect_num('10 (a) normal month: a booking queues the coach alert',
+  (select count(*) from notifications where studio_id = :SB and user_id = :I3U
+      and template_key = 'instructor_booking_alert' and (payload ->> 'n_booked')::int = 1), 1);
+update bookings set status = 'cancelled', cancelled_at = now() where member_id = :MB and occurrence_id = :BA;
+select expect_num('10 (a) normal month: the cancellation joins it',
+  (select count(*) from notifications where studio_id = :SB and user_id = :I3U
+      and template_key = 'instructor_booking_alert' and (payload ->> 'n_cancelled')::int = 1), 1);
 
 -- =============================================================================
 -- 11. Who may publish with the tick, and the surfaces.
