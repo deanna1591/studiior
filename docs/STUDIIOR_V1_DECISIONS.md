@@ -1449,6 +1449,58 @@ Today (STEP 0, 2 Dec):
 
 ---
 
+## 134 (k) — A creator session switched off is decided again (amendment, recorded 11 Dec 2026)
+
+**Context.** 11 Dec 2026, Reform, Friday 7:00 PM REFORMER FLOW. A creator session cancelled at its cut-off was restored with "Run it anyway" (committed, pinned to run, ₱900 pay line), its one booking was removed, then the creator session was switched off. The tier went back to flex but the committed mark, the reached-minimum mark and the pay line stayed, so an empty class read as running. Fixed by an authorised one-off the same morning.
+
+- **0. Today, in code.**
+  - "Run it anyway" (run_cancelled_class_anyway, 21 (g)) sets the class scheduled, the tier to always (the pin), committed_at and the reached-minimum mark to now, and booked_at_cutoff to the restored seats. Setting committed_at fires the pay trigger, which writes the pay line.
+  - Removing the booking lowers booked_count, which fires tg_flex_reached_minimum. That trigger leaves at once when the tier is not flex, and a pinned class reads as always, so the 21 (f) (3) check never ran.
+  - Switching off (set_creator_session with no campaign) restores the saved flex, minimum and tier. It keeps both reached-minimum marks when the class is committed, never writes committed_at, and never touches the pay line. Its update does not change booked_count, so tg_flex_reached_minimum does not fire, and the pay trigger only acts when a class becomes committed or cancelled. The cut-off sweep only looks at classes that are not yet committed. Nothing looks at the class again.
+  - The other paths were checked and are not affected. The day tier switch (set_occurrence_day_tier), "Always runs" on and off (set_occurrence_always_runs), the series tier edits, "Apply the minimum to future classes" and the Demand actions all refuse or skip a committed class. The class type change (42 (c)) does not touch the tier, the minimum or the marks. Switching a creator session on refuses a committed class.
+- **1. The rule.** Switching off a creator session decides the class again in the same transaction.
+  - If the class is flex once switched off, has no live booking and its flex cut-off has passed, it is cancelled at once with cause "minimum not met": marks cleared, any pay line set to ₱0 with no holding fee, through flex_emptied_run.
+  - If the cut-off has not passed, the committed and reached-minimum marks are cleared, any held pay line the restore created is removed, and the class is an ordinary undecided flex class.
+  - When the class's own saved tier is core or always, the switch-off returns it to that tier and does not cancel it.
+  - A pinned class (tier always for the day, 21 (g)) whose last booking is removed is left alone, as today.
+- **2. Bookings.** A class with at least one live paid booking keeps its state. This is the rule even though the switch-off is refused today while any booking sits on the class.
+- **3. The warning.** In the past cut-off case of part 1 the staff popup warns first: "This class has no bookings. Switching off the creator session cancels it now." with the buttons "Cancel the class" and "Keep it as a creator session". The database refuses a silent cancel, as 21 (h) does: the switch-off needs a confirm flag in that case.
+- **4. Other paths.** The same decision applies to any path that can leave a committed flex class with no live booking. STEP 0 found one, the creator switch-off.
+- **5. The coach.** Told through the existing cancellation notice as today (flex_emptied_run refreshes the day's unsent digest, else queues one notice). No member email when there are no bookings.
+- **6. No backfill.** No data change and no sends for past classes. The build itself queues nothing. STEP 0 found no other future class at Reform that is committed with no live booking and a pay line.
+- **Said out loud.**
+  - A class pinned by "Run it anyway" stays pinned when its last booking is removed. That is 21 (g) as written (it runs for that date whatever the bookings), and it is how the 7:00 PM class was brought back empty at 8:02 AM on 11 Dec and then booked. Deanna, 11 Dec: left alone.
+  - The "cut-off has not passed" half of part 1 cannot be reached today: a class is only restored after its cut-off, and switching on refuses a committed class. It is recorded so the function is right if that changes.
+  - set_creator_session gains a confirm parameter, so it is dropped and recreated and its grants are re-applied by OID. Anon surface stays sixteen plus resend_webhook_inbox.
+
+**Status:** recorded 11 Dec 2026, Go given 11 Dec 2026 with the three additions above (the pinned class, the saved tier, part 2); built 11 Dec 2026 in Step 61, migration 412 (`20260834240000`), commit `2b7d3f6`. One migration (set_creator_session re-issued from its newest definition, migration 385) and the staff popup. No member app, embed or store change. **Amends:** Decision 134 (a) part 2. **Reuses:** Decision 21 (f) (3), 21 (g), 21 (h), 75 (l).
+
+---
+
+## 101 (c) — Coach cancellation emails name the time (amendment, recorded 11 Dec 2026)
+
+**Context.** The coach notice for the 11 Dec 7:00 PM class named the date only, on a day the coach had other classes. The time was added by hand in the authorised one-off.
+
+- **0. Today.**
+  - instructor_class_cancelled has four senders. flex_emptied_run (21 (f) (3)) and the studio cancel from the Schedule or roster (cancel_occurrences_for_period_run) send {when} as "Friday 11 December 2026", with no time. private_cancel and private_studio_cancel send "Fri 11 Dec, 7:00 PM".
+  - The platform default subject is "{class_name} on {when} was cancelled", so it has no time from the first two senders. Its body uses {class_when}, which has the time.
+  - Reform's override uses {when} in both the subject ("Cancelled: {class_name}, {when} (RPC Studio)") and the body ("{class_name} on {when} has been cancelled"), so neither has the time from the first two senders.
+  - A class that does not reach its minimum at the cut-off (evaluate_commitment) sends no per-class coach email. The coach reads it in the daily digest, whose rows show the time. A closure or force majeure (close_studio) sends instructor_closure_notice, whose class list shows the time on every row. There is no push for any of these.
+- **1. The rule.** Every coach-facing cancellation subject and body names the class time with the date, "{class name} on {weekday} {day} {month} {year}, {time}", in the studio's clock setting.
+- **2. The senders.** The two senders that omit the time (flex_emptied_run and the studio cancel from the Schedule or roster) fill {when} as "{weekday} {day} {month} {year}, {time}" using fmt_clock and the studio's clock setting, for example "Friday 11 December 2026, 7:00 PM". No template or override edit. The private-session senders are unchanged.
+- **3. Still runs.** The coach email "a member cancelled, but it still runs" (booking_cancelled_committed) writes its time through fmt_clock in the studio's clock setting, not fixed 24 hour.
+- **4. No resend** or edit of any past notice. The build queues nothing.
+- **Said out loud.**
+  - The brief says to use the existing {class_when} token. That token renders "REFORMER FLOW on Friday 11 December at 7:00 PM": the class name is inside it, there is no year, it says "at" and not a comma, and it adds the room when a studio has more than one. It does not produce the wording in part 1.
+  - Deanna, 11 Dec: the senders, not the token. The two senders put the time in {when}, the format the one-off used, so the platform subject and Reform's override read as part 1 asks with no template or override edit, and a studio that has edited its own template is fixed too.
+  - The platform default body carries {class_when} and the subject carries {when}; both now have the time.
+  - The two private senders keep the short form with no year ("Fri 11 Dec, 7:00 PM").
+  - Found beside it and added as part 3: booking_cancelled_committed wrote its time as 24 hour "19:00" whatever the studio's clock setting.
+
+**Status:** recorded 11 Dec 2026, Go given 11 Dec 2026 (the senders, and part 3 added); built 11 Dec 2026 in Step 61, migration 412 (`20260834240000`), commit `2b7d3f6`. No member app, embed or store change. Anon surface stays sixteen plus resend_webhook_inbox. **Amends:** Decision 101 (the coach templates), Decision 21 (f) (3). **Reuses:** Decision 80 (f).
+
+---
+
 ## 90 (d) — Friend invite panel on the member page (amendment, recorded 10 Dec 2026)
 
 Step 59b (`bb61703`) labelled friend seats on the roster. The member page invite story and its resend button work only for old Decision 26 guests. A friend brought under Decision 90 gets the ordinary staff invite, which names neither the class nor the reservation fee.
