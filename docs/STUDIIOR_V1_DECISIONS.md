@@ -1497,6 +1497,29 @@ Today (STEP 0, 2 Dec):
 
 ---
 
+## 139 (a) — Coach booking alerts wait until coaches are told (amendment, recorded 11 Dec 2026)
+
+**Context.** Step 62 (`821698d`). January 2027 was published opened early on 11 Dec 2026 at 2:07 PM Manila, coaches not told. In an early-opened month, a coach already assigned to a class still receives the booking alert when a member books it, before coaches are told.
+
+**Decision.**
+
+- **1. Booking alerts wait.** For a month opened early with coaches not yet told, coach booking alerts (the per-booking and per-cancellation notices to the class's coach, email and push) are not queued. Nothing is sent retroactively when coaches are told; the roster email carries the booked counts as it does today.
+- **2. Reminders.** Class reminders to the coach are unchanged and still send.
+- **3. Daily digest.** The coach daily digest is unchanged (it only covers the next day).
+- **4. Everything else.** Everything else in 139 is unchanged. The anon surface stays exactly sixteen. No member, embed or store change.
+
+**STEP 0 answers (11 Dec 2026).** The coach-facing notices that a member's booking, cancellation, move or waitlist join can trigger:
+
+- `instructor_booking_alert` (email, batched every 15 minutes; fires on any seat gained or lost on the coach's class, which covers booking, cancelling, late cancelling, both sides of a move, and a waitlist offer accepted). Held by part 1. It has no push twin today.
+- `booking_cancelled_committed` (email and push; a member cancels a seat on a class already decided, telling the coach their pay is unchanged). A per-cancellation notice to the class's coach, so held by part 1.
+- `instructor_class_cancelled` and `instructor_late_flex_back_on` (a booking change that calls a flex class off or puts it back on). These are class status notices, not booking alerts. Unchanged.
+- Joining or leaving a waitlist sends the coach nothing.
+- `instructor_class_reminder` and `instructor_daily_digest` are time-driven, not booking-driven. Unchanged (parts 2 and 3).
+
+**Status:** built 11 Dec 2026 (Step 62a, migration 414, commit `ccd28c2`). **Amends:** Decision 139 part 4. **Reuses:** `month_coaches_pending`.
+
+---
+
 ## 134 (k) — A creator session switched off is decided again (amendment, recorded 11 Dec 2026)
 
 **Context.** 11 Dec 2026, Reform, Friday 7:00 PM REFORMER FLOW. A creator session cancelled at its cut-off was restored with "Run it anyway" (committed, pinned to run, ₱900 pay line), its one booking was removed, then the creator session was switched off. The tier went back to flex but the committed mark, the reached-minimum mark and the pay line stayed, so an empty class read as running. Fixed by an authorised one-off the same morning.

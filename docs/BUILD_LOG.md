@@ -4,6 +4,13 @@ Every build note and the history behind it, moved byte for byte from CLAUDE.md o
 
 ## Current state
 
+**Step 62a (Decision 139 (a), coach booking alerts wait until coaches are told), 11 Dec 2026.** Migration 414 (`20260834260000`). Commit `ccd28c2`.
+- **What changed:** `queue_instructor_booking_alert` and `tg_notify_committed_cancel` return early when `month_coaches_pending` is true, so `instructor_booking_alert` and `booking_cancelled_committed` are not queued for a month opened early with coaches not yet told. Nothing is sent retroactively. Reminders (`instructor_tomorrow`, `instructor_week_ahead`), the daily digest and the class called off / back on notices are untouched.
+- **Tests:** `open_early_test` gained 10 assertions (122 in all): no alert on booking or cancelling before the telling, none on a decided class, the reminder still queues, the alerts return after the telling, a normal month unchanged.
+- **Gate:** 209 SQL suites clean, 1,039 node tests, drift in step, anon sixteen, both functions closed to anon and authenticated on hosted, live check OK (server cold 904 ms and 699 ms, wall 1.23 s and 1.36 s).
+- **Hosted at deploy:** January opened early, coaches not told, 0 January bookings, 0 coach alerts ever queued for a January class, 0 notices created by the deploy.
+- **Embed re-paste:** no. **Store build:** no.
+
 **Step 62b (embed build guard and a verified embed), 11 Dec 2026.** No migration. Commit `0fddd2e`.
 - **Fault:** the Step 62 paste-ready embed carried the local stack's URL and key (taken from `.env.local`). Pasted into Webflow, the live website showed the fallback line until the Webflow backup was restored. Hosted, the API and the embed code were all fine.
 - **Fix:** `scripts/build-embed.mjs --out` and `--chat-out` take the URL and key from the hosted project (linked ref, publishable key only) and write nothing, exiting 1 with a plain message, for a localhost, private or non-hosted URL or any other key. The rules are pure in `lib/embed-config.mjs`; `test/embed-config.test.mjs` (8) covers localhost, private addresses, a wrong key, the hosted values, and the script's own exit code.
