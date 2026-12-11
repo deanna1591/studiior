@@ -4,14 +4,22 @@
 // studio. Decision 125: the same for the chat widget and lib/chat-widget.mjs.
 //
 //   node scripts/build-embed.mjs                       refresh both embeds
-//   node scripts/build-embed.mjs --out FILE --url U --key K --slug S
+//   node scripts/build-embed.mjs --out FILE --slug S
 //                                                      also write a configured schedule copy
-//   node scripts/build-embed.mjs --chat-out FILE --url U --key K --slug S [--contact E] [--position left]
+//   node scripts/build-embed.mjs --chat-out FILE --slug S [--contact E] [--position left]
 //                                                      also write a configured chat copy
 //
 // The configured copy carries the PUBLISHABLE key (public by design). It is
 // written outside the repo; nothing secret is ever read or written here.
+//
+// Step 62b: the URL and key of a configured copy come from the HOSTED project
+// (the linked project ref and its publishable key), never from .env.local,
+// which points at the local stack. --url and --key may still be passed, but a
+// copy is written only when they are exactly the hosted values
+// (lib/embed-config.mjs); otherwise the script says why and exits non-zero.
 import { readFileSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { hostedProjectUrl, embedUrlRefusal, embedConfigRefusal } from "../lib/embed-config.mjs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -52,15 +60,47 @@ export function refresh(html) {
   return html.slice(0, a) + fetchBlock() + html.slice(b + END.length);
 }
 
+/**
+ * The hosted project's URL and publishable key: the ref of the linked project
+ * and, from the Supabase CLI, the publishable key ONLY (no other key is kept
+ * or printed). Null when either cannot be read.
+ */
+function hostedConfig() {
+  try {
+    const ref = readFileSync(join(root, "supabase/.temp/project-ref"), "utf8").trim();
+    if (!/^[a-z0-9]{20}$/.test(ref)) return null;
+    const list = JSON.parse(execFileSync("supabase", ["projects", "api-keys", "--project-ref", ref, "-o", "json"],
+      { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }));
+    const pub = list.filter((k) => k.type === "publishable").map((k) => k.api_key);
+    if (pub.length !== 1) return null;
+    return { url: hostedProjectUrl(ref), key: pub[0] };
+  } catch { return null; }
+}
+
+/** The URL and key for a configured copy, or exit non-zero with the reason. */
+function configFor(arg) {
+  const refuse = (why) => { console.error(why + " Nothing was written."); process.exit(1); };
+  const url = arg("--url"), key = arg("--key");
+  // A local or private address is refused before anything is looked up.
+  if (url) { const early = embedUrlRefusal(url); if (early) refuse(early); }
+  const hosted = hostedConfig();
+  const given = { url: url ?? hosted?.url, key: key ?? hosted?.key };
+  const why = embedConfigRefusal(given, hosted);
+  if (why) refuse(why);
+  return given;
+}
+
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+  const arg = (k) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : null; };
+  const out = arg("--out"), chatOutWanted = arg("--chat-out");
+  // Decided before any file is touched, so a refusal writes nothing at all.
+  const cfg = (out || chatOutWanted) ? configFor(arg) : null;
   const path = join(root, "embed/schedule-embed.html");
   const html = refresh(readFileSync(path, "utf8"));
   writeFileSync(path, html);
-  const arg = (k) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : null; };
-  const out = arg("--out");
   if (out) {
-    const url = arg("--url"), key = arg("--key"), slug = arg("--slug");
-    if (!url || !key || !slug) throw new Error("--out needs --url, --key and --slug");
+    const url = cfg.url, key = cfg.key, slug = arg("--slug");
+    if (!slug) throw new Error("--out needs --slug");
     const copy = html
       .replace('"https://YOUR-PROJECT.supabase.co"', JSON.stringify(url))
       .replace('"YOUR-PUBLISHABLE-KEY"', JSON.stringify(key))
@@ -76,8 +116,8 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   writeFileSync(join(root, "lib/chat-embed-html.ts"), chatEmbedModule(chat));
   const chatOut = arg("--chat-out");
   if (chatOut) {
-    const url = arg("--url"), key = arg("--key"), slug = arg("--slug");
-    if (!url || !key || !slug) throw new Error("--chat-out needs --url, --key and --slug");
+    const url = cfg.url, key = cfg.key, slug = arg("--slug");
+    if (!slug) throw new Error("--chat-out needs --slug");
     writeFileSync(chatOut, configureChat(chat, { url, key, slug, contact: arg("--contact") ?? "", position: arg("--position") ?? "right" }));
     console.log(`wrote ${chatOut}`);
   }
