@@ -1449,6 +1449,54 @@ Today (STEP 0, 2 Dec):
 
 ---
 
+## 139 — Open a month for booking before coaches are assigned (recorded 11 Dec 2026)
+
+**Context.** Deanna, 11 Dec 2026. Members and creators want to book January before coach availability is final (due on the 20th). The read-only check of 11 Dec found:
+
+- Publishing a month needs no coaches.
+- Reform hides unstaffed classes ("Only show classes that have an instructor" is on). Only 19 January classes have a coach. January now has 390 classes after the two 11 Dec timetable one-offs.
+- Publishing triggers the open-shift email and the per-class coach emails.
+- Nothing tells a member that the coach is to be announced.
+- A class decided with no coach never gets a pay line when a coach is assigned later.
+- The reached-minimum mark is never stamped while a class has no coach.
+- The emailed Morning summary does not flag a class with no coach.
+
+**Decision.**
+
+- **1. The tick.** The Publish page gains a tick "Open for booking now, tell coaches later" (owner or manager). The publication row records opened_early = true and coaches_told_at = null.
+- **2. Visible and bookable with no coach.** While a month is opened early and coaches are not yet told, its classes are visible and bookable with no coach on every member surface, the embed, the store app, creator sessions, Bring a friend, the waitlist and staff booking, even when "Only show classes that have an instructor" is on. Other months keep that rule unchanged. The hidden-from-members and creator-session rules still apply.
+- **3. "Coach to be announced".**
+  - Where a coach name or photo would show, a class with no coach shows "Coach to be announced" (Book card, class page, checkout, embed, schedule posts) and the studio's initials for the photo.
+  - Member emails and the calendar invite leave the coach out as today, except booking_rebooked and class_restored, which say "Coach to be announced" in place of a blank coach.
+  - No member is told a class is unstaffed beyond that wording, and no notice is sent when the coach is assigned.
+- **4. Coaches not yet told.** While coaches are not yet told for that month: no month roster email, no open_shifts_available for that month's classes, and no per-class "You're teaching" email for assignments in that month. Assignments themselves work normally.
+- **5. Telling the coaches.** "Send this month's schedule to instructors" sets coaches_told_at, sends each coach one roster email for the month, and from then on the normal emails apply. After that, an unstaffed class in that month with no live booking follows the hide-unstaffed setting again; one with a live booking stays visible.
+- **6. Pay.** When a coach is assigned to a class already decided (committed) with no coach, its pay line is written then by the same rules as at the cut-off (75 (l)), using the heads recorded at the decision. Never a second line.
+- **7. Reached-minimum marks.** The marks are stamped whether or not a coach is assigned, so rescue emails stop once the minimum is met. Decision 129 held-open is unchanged: it needs a coach at the cut-off.
+- **8. Morning summary.**
+  - Under "Needs your attention", one line per class in the next 3 days that has at least one live booking and no coach: "{weekday} {time} {class} has {n} booked and no coach yet."
+  - The Today's and Deciding lines for a class with no coach show "no coach yet" in the coach position.
+- **9. Operating rule.** Shown as help text beside the tick: "Assign coaches before each class's cut-off. A class with bookings and no coach is flagged in your morning summary 3 days ahead."
+- **10. Surfaces.** The anon surface stays exactly sixteen. The member app and the embed stay matched; the embed must be re-pasted.
+
+**Open points for STEP 0 of the build (report, do not decide).**
+
+- Every member-facing string in section 2 of the 11 Dec report, and which of them get the new wording.
+- Whether the class_moved, convert and retention emails need it.
+- How the "Fill the timetable" emails behave under part 4.
+- Whether December's open classes are unaffected.
+
+**STEP 0 answers (11 Dec 2026).**
+
+- "Coach to be announced" shows on the Book card, the class page, checkout, the free first class list, schedule posts and the embed, and in booking_rebooked, class_restored and class_moved. Emails that leave the coach out keep leaving it out. Convert and retention emails are unchanged.
+- "Fill the timetable" and every other assignment path send no per-class coach email for an early-opened month until the coaches are told.
+- December is unaffected: it was published the normal way, so its open classes stay hidden.
+- Not covered, by design of part 4 as written: the coach's booking alert and class reminder still go to a coach already assigned to a class in an early-opened month.
+
+**Status:** built 11 Dec 2026 (Step 62, migration 413, commit `821698d`). **Amends:** Decision 48 (hide unstaffed, for an early-opened month only), Decision 25 and 59 (publishing and the roster email), Decision 138 (Morning summary). **Reuses:** Decision 75 (l), Decision 129. Decision 18 unchanged.
+
+---
+
 ## 134 (k) — A creator session switched off is decided again (amendment, recorded 11 Dec 2026)
 
 **Context.** 11 Dec 2026, Reform, Friday 7:00 PM REFORMER FLOW. A creator session cancelled at its cut-off was restored with "Run it anyway" (committed, pinned to run, ₱900 pay line), its one booking was removed, then the creator session was switched off. The tier went back to flex but the committed mark, the reached-minimum mark and the pay line stayed, so an empty class read as running. Fixed by an authorised one-off the same morning.
