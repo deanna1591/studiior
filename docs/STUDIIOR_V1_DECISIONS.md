@@ -1478,7 +1478,7 @@ Today (STEP 0, 2 Dec):
 - **5. Unchanged.** No change to what staff can see or do, to members, coaches or the embed. The anon surface stays exactly sixteen.
 - **6. Deferred, not in this build.** Merging the shell and page waves, slimming cancelled classes in month view, loading later public weeks on demand. Also noted for a separate read-only look: hosted statistics show member-app direct reads of the classes table averaging 0.8 to 1.7 s.
 
-**Status:** recorded 12 Dec 2026, not built; waits for Deanna's Go. Built after 123 (d), as its own step with its own full gate. **Amends:** Decision 126.
+**Status:** built 12 Dec 2026 (Step 64, migration 416, commit `abb81c1`). Parts 1 to 5 built; part 6 stays deferred. **Amends:** Decision 126.
 
 ---
 
