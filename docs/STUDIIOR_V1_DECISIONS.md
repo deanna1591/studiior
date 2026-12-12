@@ -1461,7 +1461,7 @@ Today (STEP 0, 2 Dec):
 - **4. Parity is a hard gate.** An md5 comparison of old versus new output on the hosted-shaped fixture, and on a hosted read-only run, before the push.
 - **5. Unchanged.** No embed change, no re-paste. The anon surface stays exactly sixteen.
 
-**Status:** recorded 12 Dec 2026, not built; waits for Deanna's Go. Built first, before 126 (c), as its own step with its own full gate, because it protects the gate. **Amends:** Decision 123.
+**Status:** built 12 Dec 2026 (Step 63, migration 415, commit `7119073`), first, before 126 (c), as its own step with its own full gate. Hosted cold build 98 and 76 ms on the live check (904 and 699 ms before); parity identical locally (23 states) and on hosted read-only before the push. **Amends:** Decision 123. **Re-issues:** `public_schedule` from migration 413.
 
 ---
 
