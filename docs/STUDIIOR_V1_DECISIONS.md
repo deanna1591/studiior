@@ -1601,7 +1601,7 @@ A pending application when its month becomes closed: it stays. The row is untouc
 - **11. The coach's screen.** The coach availability screen for such a month shows the normal open state ("{Month} availability is open · submit by {due date}.") and never the "already published" sentences.
 - **12. Decision 18.** Decision 18 is unchanged; this amends Decision 46 for an early-opened month only.
 
-**Status:** recorded 13 Dec 2026; Deanna's Go given 13 Dec 2026 (Step 65). **Amends:** Decisions 139 and 46.
+**Status:** built 13 Dec 2026 (Step 65, migration 417, commit `5b8e860`). **Amends:** Decisions 139 and 46.
 
 ---
 
