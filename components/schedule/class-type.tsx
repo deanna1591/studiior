@@ -1,8 +1,7 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
-import { classTypeOptions, changeClassType, type TypeOption } from "@/app/staff/schedule/type-actions";
+import { useState, useTransition } from "react";
+import { changeClassType, type TypeOption } from "@/app/staff/schedule/type-actions";
 import { typeConfirmLine, uncoveredLine, typeChangedLine } from "@/lib/class-type-change";
 
 /**
@@ -12,25 +11,23 @@ import { typeConfirmLine, uncoveredLine, typeChangedLine } from "@/lib/class-typ
  * leaves it alone; series, coach, time, tier and bookings are untouched. A class
  * with bookings asks first, naming any booked member whose plan would not cover
  * the new type; bookings are kept either way and booked members get a short note.
+ *
+ * Decision 126 (c): the list of types arrives with the popup's one read (the
+ * panel passes it in) instead of a call of its own, and a change refreshes the
+ * page once: the action already revalidates the Schedule, so the fresh classes
+ * come back with its answer and there is no second refresh.
  */
-export default function ClassTypeCard({ occurrenceId }: { occurrenceId: string }) {
-  const router = useRouter();
-  const [options, setOptions] = useState<TypeOption[] | null>(null);
-  const [currentId, setCurrentId] = useState<string | null>(null);
-  const [pick, setPick] = useState("");
+export default function ClassTypeCard({ occurrenceId, types }: {
+  occurrenceId: string;
+  types: { currentId: string | null; options: TypeOption[] } | { error: string };
+}) {
+  const failed = "error" in types;
+  const options: TypeOption[] | null = failed ? null : types.options;
+  const [currentId, setCurrentId] = useState<string | null>(failed ? null : types.currentId);
+  const [pick, setPick] = useState(failed ? "" : types.currentId ?? "");
   const [ask, setAsk] = useState<{ booked: number; uncovered: string[]; className: string } | null>(null);
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(failed ? { ok: false, text: types.error } : null);
   const [pending, start] = useTransition();
-
-  useEffect(() => {
-    let live = true;
-    classTypeOptions(occurrenceId).then((r) => {
-      if (!live) return;
-      if ("error" in r) { setMsg({ ok: false, text: r.error }); return; }
-      setOptions(r.options); setCurrentId(r.currentId); setPick(r.currentId ?? "");
-    });
-    return () => { live = false; };
-  }, [occurrenceId]);
 
   const go = (confirmed: boolean) => start(async () => {
     setMsg(null);
@@ -40,7 +37,6 @@ export default function ClassTypeCard({ occurrenceId }: { occurrenceId: string }
       if (r.changed) {
         setCurrentId(pick);
         setMsg({ ok: true, text: typeChangedLine(r.className, r.notified) });
-        router.refresh();
       }
     } else if (r.needsConfirm) {
       setAsk({ booked: r.booked, uncovered: r.uncovered, className: r.className });

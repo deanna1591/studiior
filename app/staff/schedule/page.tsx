@@ -6,6 +6,7 @@ import { shiftDateKey, studioDateKey, studioToday } from "@/lib/tz";
 import { hourBounds } from "@/lib/schedule-bounds";
 import ScheduleCalendar, { UNASSIGNED, type CalEvent, type Resource } from "./calendar";
 import JumpToDate from "./jump";
+import { staffSettings } from "@/lib/studio-settings";
 import InstructorFilter from "./instructor-filter";
 import ShowAllToggle from "./show-all-toggle";
 import FillPanel from "./fill/panel";
@@ -121,8 +122,8 @@ export default async function Schedule({
 
   const [{ data: classTypes }, { data: rooms },
          { data: instructors }, { data: rows, error: rangeError }, { data: pending },
-         { data: settings },
-         { data: quietPct }, { data: quietDays }, { data: fullPct },
+         settings,
+         { data: thresholds },
          { data: elsewhereData }] =
     await Promise.all([
       supabase.from("class_types")
@@ -138,12 +139,11 @@ export default async function Schedule({
       supabase.rpc("schedule_range", { p_studio_id: ctx.studioId, p_from: from, p_to: to }),
       supabase.from("shift_applications")
         .select("occurrence_id").eq("status", "pending"),
-      supabase.from("studio_settings")
-        .select("unstaffed_deadline_hours, week_starts_on, guarantees_enabled, flex_enabled, assignment_confirmations, free_first_class_enabled, open_time, close_time")
-        .eq("studio_id", ctx.studioId).maybeSingle(),
-      supabase.rpc("insight_threshold", { p_studio_id: ctx.studioId, p_key: "underfilled_pct" }),
-      supabase.rpc("insight_threshold", { p_studio_id: ctx.studioId, p_key: "underfilled_window_days" }),
-      supabase.rpc("insight_threshold", { p_studio_id: ctx.studioId, p_key: "overfilled_pct" }),
+      // Decision 126 (c): the settings row is the one the shell already read
+      // for this render, and the three thresholds come back in one call.
+      staffSettings(ctx.studioId),
+      supabase.rpc("insight_thresholds", { p_studio_id: ctx.studioId,
+        p_keys: ["underfilled_pct", "underfilled_window_days", "overfilled_pct"] }),
       supabase.rpc("next_class_day", { p_studio_id: ctx.studioId, p_from: weekStart }),
     ]);
 
@@ -170,6 +170,7 @@ export default async function Schedule({
     );
   }
 
+  const thr = (thresholds ?? {}) as Record<string, number | null>;
   const deadlineHours = settings?.unstaffed_deadline_hours ?? 48;
   // Prefixed names: an OUT parameter called `id` shadows the column inside the
   // function, so schedule_range() returns occ_* and the page reads them.
@@ -633,9 +634,9 @@ export default async function Schedule({
           events={filteredEvents} resources={shown}
           classTypes={classTypes ?? []} rooms={rooms ?? []}
           timeZone={ctx.timeZone} timeFormat={ctx.timeFormat} deadlineHours={deadlineHours}
-          quietPct={Number(quietPct ?? 0.4)}
-          quietWindowDays={Number(quietDays ?? 7)}
-          fullPct={Number(fullPct ?? 0.95)}
+          quietPct={Number(thr.underfilled_pct ?? 0.4)}
+          quietWindowDays={Number(thr.underfilled_window_days ?? 7)}
+          fullPct={Number(thr.overfilled_pct ?? 0.95)}
           // Decision 22's two switches, OR'd — the same condition as the tier
           // control. A studio using neither sees no mark and no extra sentence
           // in the legend.

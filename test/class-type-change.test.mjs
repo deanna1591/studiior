@@ -45,7 +45,8 @@ test("the card shows only for a class that has not started and is not cancelled 
 test("the popup renders the card for managers under canChangeType", () => {
   const p = read("components/schedule/block-panel.tsx");
   assert.match(p, /import ClassTypeCard from "@\/components\/schedule\/class-type"/);
-  assert.match(p, /canManage && canChangeType\(\{ cancelled: facts\.cancelled, isPrivate: facts\.isPrivate, startsAtMs: facts\.startsAtMs \}\) && \(\s*<ClassTypeCard occurrenceId=\{facts\.id\} \/>/);
+  // Decision 126 (c): the card takes its list of types from the popup's one read.
+  assert.match(p, /canManage && canChangeType\(\{ cancelled: facts\.cancelled, isPrivate: facts\.isPrivate, startsAtMs: facts\.startsAtMs \}\) && \(\s*loaded \? <ClassTypeCard occurrenceId=\{facts\.id\} types=\{loaded\.classType\} \/>/);
 });
 
 test("the card asks first, lists the uncovered names, and confirms with p_confirmed", () => {
@@ -54,9 +55,12 @@ test("the card asks first, lists the uncovered names, and confirms with p_confir
   assert.match(c, /changeClassType\(occurrenceId, pick, confirmed\)/);
   assert.match(c, /uncoveredLine\(ask\.uncovered, ask\.className\)/);
   assert.match(c, /onClick=\{\(\) => go\(true\)\}/);
-  assert.match(c, /router\.refresh\(\)/);
+  // Decision 126 (c): one refresh, not two. The action's revalidatePath brings
+  // the fresh classes back with its answer; the card asks for no second render.
+  assert.doesNotMatch(c, /router\.refresh\(\)/);
   const a = read("app/staff/schedule/type-actions.ts");
   assert.match(a, /^"use server";/);
+  assert.match(a, /if \(r\.changed\) \{\s*revalidatePath\("\/schedule"\);/);
   assert.match(a, /rpc\("change_occurrence_type", \{\s*p_occurrence_id: occurrenceId, p_class_type_id: classTypeId, p_confirmed: confirmed,/);
   assert.match(a, /\.eq\("status", "active"\)/);
   assert.match(a, /\.eq\("session_kind"/);

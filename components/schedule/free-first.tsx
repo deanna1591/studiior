@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import { useFormState } from "react-dom";
-import { setFreeFirstOverride, type FreeFirstState } from "@/app/staff/roster/actions";
+import { setFreeFirstOverride } from "@/app/staff/roster/actions";
+import { usePopupSwitch } from "@/components/schedule/use-popup-switch";
+import { freeFirstOptimistic, freeFirstOutcome } from "@/lib/popup-switch";
 
 export type FreeFirstCardState = {
   override: "open" | "closed" | null;
@@ -30,58 +30,53 @@ function noteFor(s: FreeFirstCardState): string {
  * The checkbox shows the TRUE state (by rules or override). Ticking a
  * rules-closed class writes 'open'; unticking a rules-open class writes 'closed';
  * the link clears it back to the studio rules. Front desk and up; the DB is the
- * boundary. The popup stays open across a change (useFormState re-renders it),
- * and onChange tells the calendar so the block's "Trials" marker updates.
+ * boundary.
+ *
+ * Decision 126 (c): the tick shows at once and onChange tells the calendar at
+ * the same moment, so the block's "Trials" marker follows; a refusal puts both
+ * back and shows the sentence. The popup stays open across a change.
  */
 export default function FreeFirstCard({ occurrenceId, initial, onChange }: {
   occurrenceId: string;
   initial: FreeFirstCardState;
   onChange?: (s: FreeFirstCardState) => void;
 }) {
-  const [res, action] = useFormState<FreeFirstState, FormData>(setFreeFirstOverride, null);
+  const sw = usePopupSwitch<FreeFirstCardState>(initial);
+  const s = sw.shown;
 
-  // The live state is the server action's result once it has run, else the
-  // initial state the popup was opened with.
-  const s: FreeFirstCardState = res?.ok
-    ? { override: res.override, effectiveOpen: res.effectiveOpen,
-        rulesOpen: res.why === "rules" ? res.effectiveOpen : initial.rulesOpen, reason: initial.reason }
-    : initial;
-
-  // Propagate a confirmed change to the calendar (marker + fresh server events)
-  // without closing the popup. Keyed so a re-render doesn't re-fire.
-  const sent = useRef<string | null>(null);
-  useEffect(() => {
-    if (!res?.ok) return;
-    const key = `${s.override}:${s.effectiveOpen}`;
-    if (sent.current !== key) { sent.current = key; onChange?.(s); }
-  }, [res, s, onChange]);
-
-  // Tick → open; untick → closed. (A rules-open class unticked becomes an
-  // explicit 'closed'; a rules-closed class ticked becomes an explicit 'open'.)
-  const nextValue = s.effectiveOpen ? "closed" : "open";
+  // Tick → open; untick → closed; the link → null (follow the studio rules).
+  // (A rules-open class unticked becomes an explicit 'closed'; a rules-closed
+  // class ticked becomes an explicit 'open'.)
+  const send = (value: "open" | "closed" | null) => {
+    if (sw.pending) return;
+    const before = sw.saved;
+    const fd = new FormData();
+    fd.set("occurrence_id", occurrenceId);
+    fd.set("value", value ?? "");
+    sw.run(freeFirstOptimistic(before, value),
+      async () => freeFirstOutcome(await setFreeFirstOverride(null, fd), before),
+      { optimistic: (v) => onChange?.(v), rollback: (v) => onChange?.(v), settled: (v) => onChange?.(v) });
+  };
 
   return (
     <div className="mt-3 border-t border-line pt-3">
       <p className="text-[13px] font-semibold text-ink">Free first classes</p>
-      <form action={action} className="mt-2">
-        <input type="hidden" name="occurrence_id" value={occurrenceId} />
-        <input type="hidden" name="value" value={nextValue} />
+      <div className="mt-2">
         <label className="flex items-center gap-2.5">
-          <input type="checkbox" checked={s.effectiveOpen} readOnly
-                 onChange={(e) => (e.currentTarget.form as HTMLFormElement).requestSubmit()}
+          <input type="checkbox" checked={s.effectiveOpen}
+                 onChange={() => send(s.effectiveOpen ? "closed" : "open")}
                  className="h-4 w-4" />
           <span className="text-[13px] text-ink">Open to first-timers</span>
         </label>
-      </form>
+      </div>
       <p className="mt-1.5 text-[12px] text-ink-2">{noteFor(s)}</p>
       {s.override !== null && (
-        <form action={action} className="mt-1">
-          <input type="hidden" name="occurrence_id" value={occurrenceId} />
-          <input type="hidden" name="value" value="" />
-          <button className="text-[12px] text-lime-text underline underline-offset-2">Follow studio rules</button>
-        </form>
+        <div className="mt-1">
+          <button type="button" onClick={() => send(null)}
+                  className="text-[12px] text-lime-text underline underline-offset-2">Follow studio rules</button>
+        </div>
       )}
-      {res && !res.ok && <p className="mt-1 text-[12px]" style={{ color: "var(--coral-deep)" }}>{res.message}</p>}
+      {sw.error && sw.message && <p className="mt-1 text-[12px]" style={{ color: "var(--coral-deep)" }}>{sw.message}</p>}
     </div>
   );
 }

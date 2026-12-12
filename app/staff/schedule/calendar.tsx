@@ -14,6 +14,7 @@ import BlockPanel, { type BlockFacts } from "@/components/schedule/block-panel";
 import type { FreeFirstCardState } from "@/components/schedule/free-first";
 import { trialsMarker } from "@/lib/free-first-view";
 import { TierMark } from "@/components/tier-mark";
+import { navDirection, prefetchOnIntent } from "@/lib/schedule-prefetch";
 
 /** Up to two initials, for the month chip where a full name will not fit. */
 function initialsOf(full: string): string {
@@ -242,19 +243,35 @@ export default function ScheduleCalendar({
     });
   }, [router, instructorParam]);
 
-  // Back and Next are one round trip away, so pay for them before they are
-  // pressed. Measured first: server work for a whole day is ~14 ms and a round
-  // trip from here is ~58 ms, so the wait is latency and nothing else — which
-  // is exactly the kind a prefetch removes and a faster query would not.
-  useEffect(() => {
-    // Day and week step by a fixed number of days; a month is a variable jump,
-    // so it is not prefetched (the adjacent month is a bigger, rarer fetch).
-    if (view === "month") return;
+  // Decision 126 (c) part 4: Back and Next are fetched ahead only when somebody
+  // shows they are about to press one (the mouse rests on the button, or the
+  // keyboard focuses it), and never on a touch device. This used to prefetch
+  // both neighbours on every render, so each navigation cost three full page
+  // renders on the server. lib/schedule-prefetch.mjs holds the rule.
+  const lastPointer = useRef("");
+  const prefetched = useRef<{ key: string; urls: Set<string> }>({ key: "", urls: new Set() });
+  const onNavIntent = useCallback((kind: "pointer" | "focus", el: EventTarget | null, pointerType: string) => {
+    const btn = (el as HTMLElement | null)?.closest?.(".rbc-toolbar button");
+    if (!btn) return;
+    const dir = navDirection(btn.textContent);
+    if (dir === 0) return;
     const step = view === "week" ? 7 : 1;
-    const f = instructorParam ? `&instructor=${encodeURIComponent(instructorParam)}` : "";
-    router.prefetch(`/schedule?d=${shiftDateKey(anchor, -step)}&view=${view}${f}`);
-    router.prefetch(`/schedule?d=${shiftDateKey(anchor, step)}&view=${view}${f}`);
+    const url = prefetchOnIntent({
+      kind, pointerType, view,
+      hoverCapable: typeof window !== "undefined"
+        && window.matchMedia("(hover: hover) and (pointer: fine)").matches,
+      target: shiftDateKey(anchor, dir * step), instructorParam,
+    });
+    if (!url) return;
+    const key = `${anchor}|${view}|${instructorParam ?? ""}`;
+    if (prefetched.current.key !== key) prefetched.current = { key, urls: new Set() };
+    if (prefetched.current.urls.has(url)) return;
+    prefetched.current.urls.add(url);
+    router.prefetch(url);
   }, [router, anchor, view, instructorParam]);
+  // Decision 126 (c) part 1: what a tier switch showed before it ticked, to put
+  // back if the server refuses.
+  const tierUndo = useRef<{ id: string; tier: string | null } | null>(null);
 
   // THE ONE PLACE THE ZONE IS APPLIED. react-big-calendar lays out Dates by
   // their browser-local fields, so it is handed Dates whose local fields have
@@ -910,19 +927,37 @@ export default function ScheduleCalendar({
             setSelected(null);
             startTransition(() => router.refresh());
           }}
+          // Decision 126 (c): a popup switch changes ONLY this class in the
+          // page's data, at once. There is no router.refresh() here any more:
+          // the action behind each switch already revalidates the Schedule, so
+          // the server's fresh classes come back with its answer (one refresh,
+          // where there used to be that one and then a second full render).
           onFreeFirstChange={(s) => {
             // The popup stays open; the block behind it gets the "Trials" marker
-            // at once, and the server's fresh events land right after.
+            // at once.
             setEvents((prev) => prev.map((e) => e.id === selected.id ? { ...e, freeFirst: s } : e));
             setSelected((prev) => (prev && prev.id === selected.id ? { ...prev, freeFirst: s } : prev));
-            startTransition(() => router.refresh());
           }}
           onVisibilityChange={(hidden) => {
             // Decision 91: the popup stays open; the block behind it gets the
-            // "Hidden" chip at once, then the server's fresh events land.
+            // "Hidden" chip at once.
             setEvents((prev) => prev.map((e) => e.id === selected.id ? { ...e, hidden } : e));
             setSelected((prev) => (prev && prev.id === selected.id ? { ...prev, hidden } : prev));
-            startTransition(() => router.refresh());
+          }}
+          onTierChange={(tier) => {
+            // "Runs regardless" and the day tier: the block's tier mark and its
+            // "Always runs" chip follow the switch at once; null puts back what
+            // it showed before. (`selected` is left alone, so the popup's own
+            // cards stay as they were opened, as before.)
+            setEvents((prev) => prev.map((e) => {
+              if (e.id !== selected.id) return e;
+              if (tier === null) {
+                const u = tierUndo.current;
+                return u && u.id === e.id ? { ...e, tier: u.tier } : e;
+              }
+              tierUndo.current = { id: e.id, tier: e.tier };
+              return { ...e, tier };
+            }));
           }}
         />
       )}
@@ -961,6 +996,10 @@ export default function ScheduleCalendar({
           </div>
         )}
         <div ref={wrapRef} className={`relative ${view === "week" ? "sched-week" : ""}`}
+             onPointerDownCapture={(e) => { lastPointer.current = e.pointerType; }}
+             onKeyDownCapture={() => { lastPointer.current = ""; }}
+             onPointerOver={(e) => onNavIntent("pointer", e.target, e.pointerType)}
+             onFocus={(e) => onNavIntent("focus", e.target, lastPointer.current)}
              style={{ height: "100%", opacity: isPending ? 0.45 : 1,
                       transition: "opacity 120ms ease" }}>
         {/* Painted OVER the grid's own edge, inside the rounded corner, and

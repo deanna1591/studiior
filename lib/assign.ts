@@ -45,11 +45,18 @@ export async function computeAssignCandidates(
              valid: valid !== false, qualified: qualified === true, free: free !== false };
   }));
 
-  return rows
+  return orderCandidates(rows
     .filter((r) => r.valid)
-    .map(({ id, display_name, qualified, free }) => ({ id, display_name, qualified, free }))
-    // Qualified-and-available first so the top of the list is the safe pick;
-    // the component splits them into the primary group and "show all".
-    .sort((a, b) => Number(b.qualified && b.free) - Number(a.qualified && a.free)
-      || a.display_name.localeCompare(b.display_name));
+    .map(({ id, display_name, qualified, free }) => ({ id, display_name, qualified, free })));
+}
+
+/**
+ * The list's one order: qualified-and-available first so the top of the list is
+ * the safe pick (the component splits them into the primary group and "show
+ * all"), then by name. Shared with the Schedule popup's combined read
+ * (Decision 126 (c)), which gets the same rows from one database call.
+ */
+export function orderCandidates(rows: AssignCandidate[]): AssignCandidate[] {
+  return [...rows].sort((a, b) => Number(b.qualified && b.free) - Number(a.qualified && a.free)
+    || a.display_name.localeCompare(b.display_name));
 }

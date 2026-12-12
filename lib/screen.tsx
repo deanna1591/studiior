@@ -1,3 +1,4 @@
+import { staffSettings } from "@/lib/studio-settings";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getStaffAccess, requireOnboarded, isManagerUp, type StaffContext } from "@/lib/auth";
@@ -39,19 +40,18 @@ export async function staffScreen(path?: string) {
     // head-only reads on a back-office screen.
     isManagerUp(ctx.role)
       ? Promise.all([
-          supabase.from("studio_settings").select("challenges_enabled")
-            .eq("studio_id", ctx.studioId).maybeSingle(),
+          // Decision 126 (c): one shared read of the settings row per render.
+          staffSettings(ctx.studioId),
           supabase.from("challenges").select("id", { count: "exact", head: true })
             .eq("studio_id", ctx.studioId).eq("audience", "member").limit(1),
-        ]).then(([s, c]) => (s.data?.challenges_enabled ?? false) || (c.count ?? 0) > 0)
+        ]).then(([s, c]) => (s?.challenges_enabled ?? false) || (c.count ?? 0) > 0)
       : Promise.resolve(false),
     // Payroll is opt-in (migration 139): the Pay rail item shows only when the
     // studio uses the guarantee system. A studio that pays instructors in its
     // own books sees no Pay at all — absent, not an empty screen.
     isManagerUp(ctx.role)
-      ? supabase.from("studio_settings").select("guarantees_enabled, flex_enabled")
-          .eq("studio_id", ctx.studioId).maybeSingle()
-          .then(({ data }) => (data?.guarantees_enabled ?? false) || (data?.flex_enabled ?? false))
+      ? staffSettings(ctx.studioId)
+          .then((data) => (data?.guarantees_enabled ?? false) || (data?.flex_enabled ?? false))
       : Promise.resolve(false),
   ]);
   const isPlatformAdmin = ctx.isPlatformAdmin;

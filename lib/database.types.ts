@@ -12104,6 +12104,14 @@ export type Database = {
         Returns: Json
       }
       claiming_enabled: { Args: { p_studio_id: string }; Returns: boolean }
+      class_open_without_coach: {
+        Args: {
+          p_booked_count: number
+          p_starts_at: string
+          p_studio_id: string
+        }
+        Returns: boolean
+      }
       class_seats_used_run: {
         Args: { p_occurrence_id: string }
         Returns: number
@@ -13316,6 +13324,10 @@ export type Database = {
         Args: { p_key: string; p_studio_id: string }
         Returns: number
       }
+      insight_thresholds: {
+        Args: { p_keys: string[]; p_studio_id: string }
+        Returns: Json
+      }
       instructor_announcements: { Args: { p_studio_id: string }; Returns: Json }
       instructor_assignment_requests: {
         Args: { p_instructor_id: string }
@@ -14148,13 +14160,13 @@ export type Database = {
         Args: { p_cents: number; p_currency: string }
         Returns: string
       }
+      month_coaches_pending: {
+        Args: { p_at: string; p_studio_id: string }
+        Returns: boolean
+      }
       month_publication_facts: {
         Args: { p_month: string; p_studio_id: string }
         Returns: Json
-      }
-      class_open_without_coach: {
-        Args: { p_booked_count: number; p_starts_at: string; p_studio_id: string }
-        Returns: boolean
       }
       month_published: {
         Args: { p_at: string; p_studio_id: string }
@@ -15326,6 +15338,7 @@ export type Database = {
         Returns: Json
       }
       requeue_rate_limit_drops: { Args: never; Returns: Json }
+      resend_friend_invite: { Args: { p_member_id: string }; Returns: Json }
       resend_guest_invite: { Args: { p_member_id: string }; Returns: Json }
       resend_month_roster: {
         Args: { p_month: string; p_studio_id: string }
@@ -15574,6 +15587,7 @@ export type Database = {
         Returns: string[]
       }
       say_count: { Args: { n: number }; Returns: string }
+      schedule_class_popup: { Args: { p_occurrence_id: string }; Returns: Json }
       schedule_post_data: {
         Args: {
           p_core_only?: boolean

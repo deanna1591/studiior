@@ -2,8 +2,10 @@
 
 import GrowthSuggestion, { type ScheduleGrowth } from "@/components/schedule/growth-suggestion";
 import { useEffect, useState, useTransition } from "react";
-import { republishShift, openShift, setAlwaysRuns, type AlwaysRunsState, setDayTier, type DayTierState } from "@/app/staff/roster/actions";
-import { assignCandidates, type CurrentStaffing } from "@/app/staff/schedule/actions";
+import { republishShift, openShift, setAlwaysRuns, setDayTier } from "@/app/staff/roster/actions";
+import { classPopup, type ClassPopup, type CurrentStaffing } from "@/app/staff/schedule/actions";
+import { usePopupSwitch } from "@/components/schedule/use-popup-switch";
+import { alwaysRunsOutcome, dayTierOutcome } from "@/lib/popup-switch";
 import { assignOccurrencesForPeriod, cancelOccurrencesForPeriod, studioCancelPrivate } from "@/app/staff/schedule/actions";
 import RunAnyway from "@/components/staff/run-anyway";
 import type { AssignCandidate } from "@/lib/assign";
@@ -69,7 +71,7 @@ export type BlockFacts = {
  */
 export default function BlockPanel({
   facts, canManage, rosterHref, confirmationsOn = false, freeFirstEnabled = false,
-  onAssigned, onUnassigned, onFreeFirstChange, onVisibilityChange, onClose,
+  onAssigned, onUnassigned, onFreeFirstChange, onVisibilityChange, onTierChange, onClose,
 }: {
   facts: BlockFacts;
   canManage: boolean;
@@ -84,6 +86,9 @@ export default function BlockPanel({
   onUnassigned: () => void;
   onFreeFirstChange?: (s: FreeFirstCardState) => void;
   onVisibilityChange?: (hidden: boolean) => void;
+  /** Decision 126 (c): a tier switch ticked ('always' | 'core' | 'flex'), or
+   *  null when the server refused and the block goes back to what it was. */
+  onTierChange?: (tier: string | null) => void;
   onClose: () => void;
 }) {
   const [candidates, setCandidates] = useState<AssignCandidate[] | null>(null);
@@ -96,6 +101,10 @@ export default function BlockPanel({
   // Decision 134: while the class is a creator session its visibility is fixed
   // (hidden), so the Visible card is not offered; the creator card says why.
   const [creatorOn, setCreatorOn] = useState<{ id: string; on: boolean } | null>(null);
+  // Decision 126 (c): everything the popup reads when it opens, from ONE call
+  // (the coach list, the current staffing, the creator card, the class types).
+  const [popup, setPopup] = useState<{ id: string; data: ClassPopup } | null>(null);
+  const loaded = popup?.id === facts.id ? popup.data : null;
   const isCreator = creatorOn?.id === facts.id && creatorOn.on;
   const eff = {
     instructorId: live ? live.instructorId : facts.instructorId,
@@ -124,10 +133,14 @@ export default function BlockPanel({
   useEffect(() => {
     if (!canManage) return;
     let alive = true;
-    assignCandidates(facts.id).then((r) => {
+    classPopup(facts.id).then((r) => {
       if (!alive) return;
       if ("error" in r) setLoadError(r.error);
-      else { setCandidates(r.candidates); setLive(r.current); setRequiresAvail(r.requiresAvailability); }
+      else {
+        setCandidates(r.candidates); setLive(r.current); setRequiresAvail(r.requiresAvailability);
+        setPopup({ id: facts.id, data: r });
+        setCreatorOn({ id: facts.id, on: !!r.creator?.creator_campaign_id });
+      }
     });
     return () => { alive = false; };
   }, [facts.id, canManage]);
@@ -358,7 +371,7 @@ export default function BlockPanel({
         {/* Decision 134 (a): not on a creator session, which is always flex. */}
         {canManage && !facts.cancelled && facts.showTier && !isCreator
           && (facts.tier === "flex" || facts.tier === "always") && (
-          <AlwaysRunsCard occurrenceId={facts.id}
+          <AlwaysRunsCard occurrenceId={facts.id} onTierChange={onTierChange}
                           on={facts.tier === "always"}
                           locked={!!facts.committed || (facts.startsAtMs != null && facts.startsAtMs <= Date.now())} />
         )}
@@ -367,7 +380,7 @@ export default function BlockPanel({
             any schedulable class when the studio runs flex or guarantees. */}
         {canManage && !facts.cancelled && facts.showTier && !isCreator
           && !(facts.committed || (facts.startsAtMs != null && facts.startsAtMs <= Date.now())) && (
-          <DayTierCard occurrenceId={facts.id} isCore={!!facts.isCore} />
+          <DayTierCard occurrenceId={facts.id} isCore={!!facts.isCore} onTierChange={onTierChange} />
         )}
 
         {/* Decision 91: take this class off the member side without cancelling. */}
@@ -377,14 +390,17 @@ export default function BlockPanel({
         )}
 
         {/* Decision 134: a creator session (shows only when the studio has a campaign). */}
-        {canManage && !facts.cancelled && !facts.isPrivate && (
-          <CreatorSessionCard occurrenceId={facts.id} onChange={onVisibilityChange}
+        {canManage && !facts.cancelled && !facts.isPrivate && loaded?.creator && (
+          <CreatorSessionCard occurrenceId={facts.id} info={loaded.creator} hidden={!!facts.hidden}
+                              onChange={onVisibilityChange}
                               onState={(on) => setCreatorOn({ id: facts.id, on })} />
         )}
 
         {/* Decision 42 (c): change class type for this class only (scheduled, not started). */}
         {canManage && canChangeType({ cancelled: facts.cancelled, isPrivate: facts.isPrivate, startsAtMs: facts.startsAtMs }) && (
-          <ClassTypeCard occurrenceId={facts.id} />
+          loaded ? <ClassTypeCard occurrenceId={facts.id} types={loaded.classType} />
+            : loadError ? <ClassTypeCard occurrenceId={facts.id} types={{ error: "This class could not be read." }} />
+            : null
         )}
 
         <div className="mt-3 border-t border-line pt-3">
@@ -423,21 +439,20 @@ function causeLabel(cause?: string | null): string {
  * flex flag and minimum are never touched. Locked once the class is decided or
  * has started; the card then reads "Decided at the cut-off".
  */
-function AlwaysRunsCard({ occurrenceId, on, locked }: {
+function AlwaysRunsCard({ occurrenceId, on, locked, onTierChange }: {
   occurrenceId: string; on: boolean; locked: boolean;
+  onTierChange?: (tier: string | null) => void;
 }) {
-  const [pending, start] = useTransition();
-  const [cur, setCur] = useState(on);
-  const [msg, setMsg] = useState<string | null>(null);
-  const [err, setErr] = useState(false);
+  // Decision 126 (c): ticks at once; a refusal unticks it and says why.
+  const sw = usePopupSwitch<boolean>(on);
+  const cur = sw.shown, pending = sw.pending, msg = sw.message, err = sw.error;
   function toggle(next: boolean) {
     const fd = new FormData();
     fd.set("occurrence_id", occurrenceId);
     fd.set("on", next ? "1" : "0");
-    start(async () => {
-      const r: AlwaysRunsState = await setAlwaysRuns(null, fd);
-      if (r?.ok) { setCur(next); setErr(false); setMsg(r.message); }
-      else { setErr(true); setMsg(r?.message ?? "That could not be done."); }
+    sw.run(next, async () => alwaysRunsOutcome(await setAlwaysRuns(null, fd)), {
+      optimistic: (v) => onTierChange?.(v ? "always" : "flex"),
+      rollback: () => onTierChange?.(null),
     });
   }
   return (
@@ -471,24 +486,25 @@ function AlwaysRunsCard({ occurrenceId, on, locked }: {
  * (flex today). The DB saves the original and a flip back restores it, so the
  * buttons are symmetric and the SQL decides flip-vs-restore.
  */
-export function DayTierCard({ occurrenceId, isCore }: { occurrenceId: string; isCore: boolean }) {
-  const [pending, start] = useTransition();
-  const [core, setCore] = useState(isCore);
-  const [msg, setMsg] = useState<string | null>(null);
-  const [err, setErr] = useState(false);
-  // Decision 21 (h): the warning before a switch that cancels the class.
-  const [confirm, setConfirm] = useState<string | null>(null);
+export function DayTierCard({ occurrenceId, isCore, onTierChange }: {
+  occurrenceId: string; isCore: boolean;
+  onTierChange?: (tier: string | null) => void;
+}) {
+  // Decision 126 (c): the button ticks at once. A refusal, or the database
+  // asking first (Decision 21 (h): the switch would cancel the class), puts it
+  // back; nothing has changed until "Switch and cancel" is pressed.
+  const sw = usePopupSwitch<boolean>(isCore);
+  const core = sw.shown, pending = sw.pending, msg = sw.message, err = sw.error;
+  const confirm = sw.confirm;
+  const setConfirm = (_: null) => sw.dismiss();
   function set(tier: "core" | "flex", confirmCancel = false) {
     const fd = new FormData();
     fd.set("occurrence_id", occurrenceId);
     fd.set("tier", tier);
     if (confirmCancel) fd.set("confirm_cancel", "1");
-    start(async () => {
-      const r: DayTierState = await setDayTier(null, fd);
-      if (r?.confirm) { setConfirm(r.message); setMsg(null); return; }
-      setConfirm(null);
-      if (r?.ok) { setCore(tier === "core"); setErr(false); setMsg(r.message); }
-      else { setErr(true); setMsg(r?.message ?? "That could not be done."); }
+    sw.run(tier === "core", async () => dayTierOutcome(await setDayTier(null, fd)), {
+      optimistic: (v) => onTierChange?.(v ? "core" : "flex"),
+      rollback: () => onTierChange?.(null),
     });
   }
   return (

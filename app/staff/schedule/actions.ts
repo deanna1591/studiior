@@ -1,9 +1,10 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { getStaffContext } from "@/lib/auth";
+import { currentUserId, getStaffContext } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { computeAssignCandidates, type AssignCandidate } from "@/lib/assign";
+import { computeAssignCandidates, orderCandidates, type AssignCandidate } from "@/lib/assign";
+import type { CreatorSessionInfo } from "@/app/staff/creators/actions";
 
 /**
  * The occurrence's authoritative current staffing, read fresh when the panel
@@ -72,6 +73,59 @@ export async function assignCandidates(
   }
   const candidates = await computeAssignCandidates(supabase, occ, ctx.timeZone);
   return { candidates, pendingApplications: count ?? 0, current, requiresAvailability };
+}
+
+/** Everything the Schedule class popup needs when it opens (Decision 126 (c)). */
+export type ClassPopup = {
+  candidates: AssignCandidate[];
+  pendingApplications: number;
+  current: CurrentStaffing;
+  requiresAvailability: boolean;
+  /** The Creator session card; null for a caller it is not shown to. */
+  creator: CreatorSessionInfo;
+  /** "Change class type": the current type and the types it may become. */
+  classType: { currentId: string | null; options: { id: string; name: string }[] };
+};
+
+/**
+ * Decision 126 (c): the class popup's ONE read. schedule_class_popup returns the
+ * coach list (with qualified and available worked out for every coach in one
+ * statement), the current staffing, the creator card and the class types. It
+ * replaces assignCandidates + creatorSessionInfo + classTypeOptions, which the
+ * popup called one after another (41 database requests for Reform's 11
+ * coaches); this is 1. The database is the boundary (front desk and up, PT403
+ * otherwise). The three old reads stay for the roster page.
+ */
+export async function classPopup(occurrenceId: string): Promise<ClassPopup | { error: string }> {
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("schedule_class_popup", { p_occurrence_id: occurrenceId });
+  if (error || !data) {
+    // Verified locally from the session cookie; no request.
+    if (!(await currentUserId())) return { error: "You are not signed in." };
+    return { error: "That class no longer exists." };
+  }
+  const r = data as unknown as {
+    current: { instructor_id: string | null; instructor_name: string | null; staffing: string | null;
+               booked_count: number | null; capacity: number | null; waitlist_count: number | null };
+    pending_applications: number; requires_availability: boolean;
+    candidates: AssignCandidate[]; creator: CreatorSessionInfo;
+    class_type: { current_id: string | null; options: { id: string; name: string }[] };
+  };
+  return {
+    candidates: orderCandidates(r.candidates ?? []),
+    pendingApplications: r.pending_applications ?? 0,
+    current: {
+      instructorId: r.current.instructor_id ?? null,
+      instructorName: r.current.instructor_name ?? null,
+      staffing: (r.current.staffing ?? "open") as CurrentStaffing["staffing"],
+      bookedCount: r.current.booked_count ?? 0,
+      capacity: r.current.capacity ?? 0,
+      waitlistCount: r.current.waitlist_count ?? 0,
+    },
+    requiresAvailability: r.requires_availability ?? false,
+    creator: r.creator ?? null,
+    classType: { currentId: r.class_type?.current_id ?? null, options: r.class_type?.options ?? [] },
+  };
 }
 
 export type BlockedBy = {
