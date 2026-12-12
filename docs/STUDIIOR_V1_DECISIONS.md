@@ -1449,6 +1449,39 @@ Today (STEP 0, 2 Dec):
 
 ---
 
+## 123 (d) — The public timetable build computes flex state in one pass (amendment, recorded 12 Dec 2026)
+
+**Context.** 12 Dec 2026 read-only measurement. The public_schedule cold build is 700 to 900 ms on a first call (the bar is 1.0 s) since January went public (577 classes, 60-day window). About 75% of it (about 435 ms) is the flex-state helper called once per class; the month-published check per class is about 70 ms. February going public would pass the bar.
+
+**Decision.**
+
+- **1. One pass.** public_schedule computes flex state for all its classes in one set-based pass instead of one helper call per class, and reads the month-published flag once per month, not per class. The output must be byte-identical to today's for the same data (chips, chip tone, book-by, coach_tba, every field).
+- **2. One reader.** The same set-based reader is reused by the warm-cache job and the change-triggered rebuild.
+- **3. Target.** Cold build under 400 ms on hosted with January public. The perf suite bar for the hosted-shaped fixture is tightened accordingly. The 1.0 s live-check bar is unchanged.
+- **4. Parity is a hard gate.** An md5 comparison of old versus new output on the hosted-shaped fixture, and on a hosted read-only run, before the push.
+- **5. Unchanged.** No embed change, no re-paste. The anon surface stays exactly sixteen.
+
+**Status:** recorded 12 Dec 2026, not built; waits for Deanna's Go. Built first, before 126 (c), as its own step with its own full gate, because it protects the gate. **Amends:** Decision 123.
+
+---
+
+## 126 (c) — The staff Schedule makes fewer round trips (amendment, recorded 12 Dec 2026)
+
+**Context.** The same 12 Dec 2026 read-only measurement. Database calls are fast (week 65 to 110 ms, month 260 to 350 ms). The wait comes from round trips: each navigation re-renders the whole page (18 requests) plus two prefetched neighbours; the class popup makes three server calls in series (41 requests, 33 of them the coach list); a popup switch waits for the server and the page then refreshes twice; studio_settings and insight_threshold are each read three times per render. Not caused by Steps 55 to 62a.
+
+**Decision.**
+
+- **1. Popup switches tick at once.** Popup switches (Creator session, Visible to members, Runs regardless, day tier, and any other toggle in the class popup) tick at once, update only that class in the page's data, and trigger one refresh, not two. On a refusal the tick rolls back and the refusal sentence shows. Warnings and confirm steps (for example 134 (k), 21 (h), the core warning) still appear before anything changes.
+- **2. One popup read.** The class popup loads through one combined read (creator state, class types, coach list with availability) instead of three calls in series. A new read function, staff only, with the same permission checks as the three it replaces.
+- **3. Settings read once.** studio_settings and the insight thresholds are read once per render.
+- **4. Prefetch on intent.** The previous and next periods are prefetched only when the pointer hovers or focuses Back or Next (and on touch, not at all).
+- **5. Unchanged.** No change to what staff can see or do, to members, coaches or the embed. The anon surface stays exactly sixteen.
+- **6. Deferred, not in this build.** Merging the shell and page waves, slimming cancelled classes in month view, loading later public weeks on demand. Also noted for a separate read-only look: hosted statistics show member-app direct reads of the classes table averaging 0.8 to 1.7 s.
+
+**Status:** recorded 12 Dec 2026, not built; waits for Deanna's Go. Built after 123 (d), as its own step with its own full gate. **Amends:** Decision 126.
+
+---
+
 ## 139 — Open a month for booking before coaches are assigned (recorded 11 Dec 2026)
 
 **Context.** Deanna, 11 Dec 2026. Members and creators want to book January before coach availability is final (due on the 20th). The read-only check of 11 Dec found:
