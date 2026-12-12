@@ -4,6 +4,7 @@ import InstructorShell from "@/components/instructor/shell";
 import PhoneAvailabilityEditor from "./editor";
 import { STATUS_LINE, statusHelp, type Day } from "@/lib/availability";
 import { availabilityStatusLine, type AvailabilityState } from "@/lib/availability-line";
+import { availabilityPublishedLock } from "@/lib/coach-month";
 
 export const dynamic = "force-dynamic";
 
@@ -39,7 +40,7 @@ export default async function AvailabilityPage({
     // schedule_publications row exists only when publication is on AND the month
     // was published — the same source submit_availability's PT409 uses, and
     // readable by staff (which an instructor is).
-    supabase.from("schedule_publications").select("id")
+    supabase.from("schedule_publications").select("id, opened_early, coaches_told_at")
       .eq("studio_id", ctx.studio_id).eq("month", period).maybeSingle(),
     // Decision 46: the collection deadline — availability_due_day of the month
     // before the one shown (default 20).
@@ -54,7 +55,10 @@ export default async function AvailabilityPage({
 
   const status = sub?.status ?? "none";
   const source = sub?.source ?? "none";
-  const publishedLock = !!pub;
+  // Decision 139 (b) part 10: a month opened early whose coaches are not yet
+  // told is treated as not published here, the same test submit_availability
+  // makes, so the form stays open and reads as open.
+  const publishedLock = availabilityPublishedLock(pub);
   // Decision 46 amendment: the studio entered a standing weekly pattern and no
   // submission exists — show it read-only (the studio owns it), never the "not
   // sent yet" line. A published month takes precedence (its lock sentence wins).

@@ -1553,6 +1553,58 @@ Today (STEP 0, 2 Dec):
 
 ---
 
+## 139 (b) — An early-opened month is closed to coach applications until coaches are told (amendment, recorded 13 Dec 2026)
+
+**Context.** Step 64 STEP 0a (13 Dec 2026). Decision 139 part 4 holds the roster, open-shift and assignment emails for an early-opened month, but the coach app's open-classes list and apply function only check that the month is published. Since 11 Dec, three coaches applied for January classes and a manager approved 56, sending 56 shift-approved emails before coaches were told.
+
+**Decision.**
+
+- **1. Closed to coaches.** While a month is opened early and coaches are not yet told, its classes do not appear in the coach app's open-classes list and cannot be applied for, covered or swapped into by a coach. Refusal sentence: "{Month}'s classes open to coaches soon. You will get your schedule by email."
+- **2. Applications already made.** Applications already made for such a month stay as they are. A manager can still approve or decline them; the shift-approved and "you're assigned" emails for that month are held like the other 139 part 4 notices and are not sent retroactively. The roster email carries the result when coaches are told.
+- **3. Classes already held.** Classes a coach already holds in such a month stay visible in their own schedule. Reminders are unchanged.
+- **4. After the telling.** After "Send this month's schedule to instructors", everything behaves as a normal published month.
+- **5. Existing assignments.** No change to existing assignments by this decision; whether to keep or clear the 56 January assignments is Deanna's call, made in the app.
+- **6. Unchanged.** No member or embed change. The anon surface stays exactly sixteen.
+
+**STEP 0 answers (13 Dec 2026, read-only).**
+
+Coach-facing surfaces and the check each makes on the month:
+
+- Coach app open-classes list, `instructor_open_classes`: `month_published` only. It does not look at `month_coaches_pending`. The same function lists covers a colleague asked this coach for by name, with the same check.
+- Coach app apply, `apply_for_shift`: checks `month_published` only when the studio uses claiming. Reform does not use claiming, so at Reform there is no month check at all.
+- Coach app "applied" list, `instructor_pending_claims`: no month check.
+- Coach app withdraw a pending application, `withdraw_application`, and step down from a held class, `withdraw_from_shift`: no month check.
+- Cover: `request_cover` (a coach asks out of a class they hold), `accept_cover` (a coach takes a cover) and `cover_available_to` (covers on offer; only classes inside the escalation window, a few hours ahead): no month check.
+- Swap: there is no coach-facing swap. `swap_instructors` is owners and managers only.
+- Staff app Open shifts screen for a coach signed in there (`app/staff/shifts`): reads open classes straight from the table, no month check, and applies through `apply_for_shift`.
+- Staff approval screen: `approve_shift_application`, `decline_shift_application`, `approve_cover_request`: owners and managers, no month check. Approving queues `shift_approved` to the coach and `shift_declined` to any other applicant, neither named by 139 part 4.
+- Already held by 139 part 4: `notify_open_shifts` checks both `month_published` and `month_coaches_pending`.
+
+January 2027 at Reform (published opened early 11 Dec 2:07 PM, coaches not told; claiming off):
+
+- 75 assigned, 315 open, 106 cancelled. By application, approved: Hubert 27, Kai 18, Elaine 11 (56). By the recurring class's own coach: Alla 10, Illiana 5, Migs 4 (19). None by Fill the timetable or a manual assign.
+- Pending applications: 0. Declined or withdrawn: 0. All 56 were approved by a manager (role only).
+- No January class has two applicants.
+- Core classes per coach per week against the core budget: nobody is over. Hubert (budget 3) 3 in the week of 28 Dec and 1 in the week of 4 Jan; Kai (2) 2 and 1; Elaine (2) 1 in the week of 4 Jan; Alla (2) 1 a week; Migs (3) 1 a week; Illiana (3) 0.
+- January availability submitted and approved: Elaine and Hubert. One more coach has a draft. Elaine's 11 are all inside hers. 11 of Hubert's 27 are outside his. Kai submitted none and all 18 fall outside his validity dates and hours; the 19 recurring classes are also outside their coach's validity dates.
+
+Coach notices about a January class since 11 Dec 2:07 PM: `shift_approved` 56 emails, all sent (11 Dec 7:50 PM to 12 Dec 11:28 PM). `availability_approved` 2 emails, about January availability, not a class. No push. No `instructor_assigned`, roster, `open_shifts_available`, booking alert or reminder for a January class.
+
+A pending application when its month becomes closed: it stays. The row is untouched, it still shows in the coach's "applied" list (`instructor_pending_claims` has no month check), the coach can still withdraw it and a manager can still approve or decline it. Nothing errors. Only the class's entry in the open list disappears.
+
+**Decided 13 Dec 2026 (added before the build).**
+
+- **7. Covers.** A coach taking a cover in such a month is refused with the part 1 sentence. A coach asking out of a class they already hold works as today.
+- **8. Declined notices.** The `shift_declined` notice to other applicants is held together with `shift_approved` and the assignment notice, and not sent retroactively.
+- **9. Staff app.** The staff app Open shifts screen follows the same rule as the coach app.
+- **10. Availability stays open.** For availability only, a month opened early with coaches not yet told is treated as not published: coaches can save a draft and send their availability for it, and edit a draft, submitted or changes-requested submission, exactly as before the month was published. The due date, approval, changes-requested and reopen rules are unchanged. The Decision 46 lock applies again from "Send this month's schedule to instructors". Context: 13 Dec read-only check; publishing January early locked all nine coaches without an approved January submission out of the form, and left one draft stuck.
+- **11. The coach's screen.** The coach availability screen for such a month shows the normal open state ("{Month} availability is open · submit by {due date}.") and never the "already published" sentences.
+- **12. Decision 18.** Decision 18 is unchanged; this amends Decision 46 for an early-opened month only.
+
+**Status:** recorded 13 Dec 2026; Deanna's Go given 13 Dec 2026 (Step 65). **Amends:** Decisions 139 and 46.
+
+---
+
 ## 134 (k) — A creator session switched off is decided again (amendment, recorded 11 Dec 2026)
 
 **Context.** 11 Dec 2026, Reform, Friday 7:00 PM REFORMER FLOW. A creator session cancelled at its cut-off was restored with "Run it anyway" (committed, pinned to run, ₱900 pay line), its one booking was removed, then the creator session was switched off. The tier went back to flex but the committed mark, the reached-minimum mark and the pay line stayed, so an empty class read as running. Fixed by an authorised one-off the same morning.

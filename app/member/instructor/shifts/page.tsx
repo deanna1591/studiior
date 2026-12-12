@@ -3,6 +3,7 @@ import InstructorShell from "@/components/instructor/shell";
 import { ApplyForShift, WithdrawApplication, DirectedCover } from "../actions-ui";
 import ClaimCalendar, { type MonthBlock, type Terms } from "@/components/instructor/claim-calendar";
 import ClassTag from "@/components/instructor/class-tag";
+import { monthClosedSentence } from "@/lib/coach-month";
 
 export const dynamic = "force-dynamic";
 
@@ -70,6 +71,15 @@ export default async function ShiftsPage() {
   // Decision 58: cover directed to this instructor, shown in both models.
   const { data: ocData } = await supabase.rpc("instructor_open_classes", { p_instructor_id: ctx.instructor_id });
   const directed = ((ocData as { directed_covers?: Directed[] } | null)?.directed_covers) ?? [];
+  // Decision 139 (b): months opened early that this coach is not yet let into.
+  const closedMonths = ((ocData as { closed_months?: string[] } | null)?.closed_months) ?? [];
+  const closedNote = closedMonths.length > 0 ? (
+    <div className="m-card mb-5 px-4 py-3">
+      {closedMonths.map((m) => (
+        <p key={m} className="text-[14px] leading-5 text-ink-2">{monthClosedSentence(m)}</p>
+      ))}
+    </div>
+  ) : null;
 
   // ---- CLAIMING MODEL -------------------------------------------------------
   if (claimingOn) {
@@ -84,6 +94,7 @@ export default async function ShiftsPage() {
     return (
       <InstructorShell ctx={ctx} title="Open classes" badges={{ "/instructor/shifts": mineCount + directed.length }}>
         <DirectedCovers items={directed} />
+        {closedNote}
         <ClaimCalendar
           months={months}
           coreCap={hz?.core_cap ?? 0}
@@ -126,6 +137,7 @@ export default async function ShiftsPage() {
   return (
     <InstructorShell ctx={ctx} title="Open classes" badges={{ "/instructor/shifts": pending.length + directed.length }}>
       <DirectedCovers items={directed} />
+      {closedNote}
       {pending.length > 0 && (
         <section className="mb-5">
           <h2 className="m-sub mb-2 text-ink-3">Waiting on the studio</h2>

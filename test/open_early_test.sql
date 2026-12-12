@@ -642,4 +642,261 @@ select expect_num('11 the anon surface is exactly sixteen',
     where p.pronamespace = 'public'::regnamespace and has_function_privilege('anon', p.oid, 'execute')
       and p.proname not like 'expect\_%' and p.proname not in ('call_jsonb', 't139_at')), 16);
 
+-- =============================================================================
+-- 12. Decision 139 (b): an early-opened month is closed to coach applications
+--     until coaches are told, and its availability form stays open.
+--     SC is its own studio. m_next is opened early, m_norm is published the
+--     normal way, m_unpub is not published. K1, K2 and K3 are coaches with a
+--     login; K4 has none.
+-- =============================================================================
+\set SC   '''139e139e-0000-0000-0000-000000000003'''
+\set OWNC '''139e139e-0000-0000-0000-0000000000c1'''
+\set K1U  '''139e139e-0000-0000-0000-0000000000c2'''
+\set K2U  '''139e139e-0000-0000-0000-0000000000c3'''
+\set K3U  '''139e139e-0000-0000-0000-0000000000c4'''
+\set K1   '''139e139e-0000-0000-0000-0000000d00c2'''
+\set K2   '''139e139e-0000-0000-0000-0000000d00c3'''
+\set K3   '''139e139e-0000-0000-0000-0000000d00c4'''
+\set O1   '''139e139e-0000-0000-0000-00000000cc01'''
+\set O2   '''139e139e-0000-0000-0000-00000000cc02'''
+\set O3   '''139e139e-0000-0000-0000-00000000cc03'''
+\set O4   '''139e139e-0000-0000-0000-00000000cc04'''
+\set C1   '''139e139e-0000-0000-0000-00000000cc05'''
+\set N1   '''139e139e-0000-0000-0000-00000000cc06'''
+\set X1   '''139e139e-0000-0000-0000-00000000cc07'''
+
+create or replace function expect_raises_saying(label text, code text, needle text, stmt text)
+returns void language plpgsql as $$
+begin begin execute stmt; raise exception 'WRONG  %  expected % but nothing raised', label, code;
+  exception when others then
+    if SQLSTATE = code and position(needle in SQLERRM) > 0 then raise notice 'PASS  %  (%)', label, code;
+    else raise exception 'WRONG  %  expected % saying "%", got % (%)', label, code, needle, SQLSTATE, SQLERRM; end if; end; end $$;
+
+insert into auth.users (id) values (:OWNC), (:K1U), (:K2U), (:K3U);
+insert into profiles (id, email) values
+  (:OWNC,'139e-oc@example.com'), (:K1U,'139e-k1@example.com'),
+  (:K2U,'139e-k2@example.com'), (:K3U,'139e-k3@example.com');
+insert into studios (id, name, slug, timezone, currency, status) values
+  (:SC,'Coach Studio','139e-c','Europe/Prague','CZK','active');
+insert into studio_settings (studio_id, publication_enabled, time_format, cover_auto_accept_enabled, cover_escalation_hours) values
+  (:SC, true, '12h', true, 5000);
+insert into locations (id, studio_id, name, is_primary) values
+  ('139e139e-0000-0000-0000-0000000000cc', :SC, 'Main', true);
+insert into rooms (id, studio_id, location_id, name, capacity) values
+  ('139e139e-0000-0000-0000-0000000ee0c1', :SC, '139e139e-0000-0000-0000-0000000000cc', 'RC', 6);
+insert into class_types (id, studio_id, name, duration_minutes, default_capacity) values
+  ('139e139e-0000-0000-0000-00000000c7c1', :SC, 'Flow', 50, 6);
+insert into studio_staff (id, studio_id, user_id, email, role) values
+  ('139e139e-0000-0000-0000-000000aa00c1', :SC, :OWNC, '139e-oc@example.com', 'owner'),
+  ('139e139e-0000-0000-0000-000000aa00c2', :SC, :K1U, '139e-k1@example.com', 'instructor'),
+  ('139e139e-0000-0000-0000-000000aa00c3', :SC, :K2U, '139e-k2@example.com', 'instructor'),
+  ('139e139e-0000-0000-0000-000000aa00c4', :SC, :K3U, '139e-k3@example.com', 'instructor');
+insert into instructors (id, studio_id, display_name, staff_id) values
+  (:K1, :SC, 'Kay One', '139e139e-0000-0000-0000-000000aa00c2'),
+  (:K2, :SC, 'Kit Two', '139e139e-0000-0000-0000-000000aa00c3'),
+  (:K3, :SC, 'Kim Three', '139e139e-0000-0000-0000-000000aa00c4'),
+  ('139e139e-0000-0000-0000-0000000d00c5', :SC, 'Kor Four', null);
+insert into instructor_class_types (studio_id, instructor_id, class_type_id)
+select :SC, i.id, '139e139e-0000-0000-0000-00000000c7c1' from instructors i where i.studio_id = :SC;
+
+create temp table t139b as
+  select (date_trunc('month', (now() at time zone 'Europe/Prague')) + interval '1 month')::date as m_next,
+         (date_trunc('month', (now() at time zone 'Europe/Prague')) + interval '2 months')::date as m_norm,
+         (date_trunc('month', (now() at time zone 'Europe/Prague')) + interval '3 months')::date as m_unpub;
+select set_config('t.sentence', to_char((select m_next from t139b), 'FMMonth')
+  || '''s classes open to coaches soon. You will get your schedule by email.', false);
+select set_config('t.wk', '[{"day":1,"ranges":[{"from":"07:00","to":"12:00"}]}]', false);
+select set_config('t.wk2', '[{"day":2,"ranges":[{"from":"09:00","to":"15:00"}]}]', false);
+
+insert into class_occurrences
+  (id, studio_id, location_id, class_type_id, room_id, instructor_id, name, capacity, starts_at, ends_at, status)
+select x.id, :SC, '139e139e-0000-0000-0000-0000000000cc', '139e139e-0000-0000-0000-00000000c7c1',
+       '139e139e-0000-0000-0000-0000000ee0c1', x.instr, x.name, 6,
+       t139_at(x.day, x.t), t139_at(x.day, x.t) + interval '50 minutes', 'scheduled'
+  from (values
+    (:O1::uuid, null::uuid, 'Next O1', (select m_next + 5 from t139b), time '07:00'),
+    (:O2::uuid, null::uuid, 'Next O2', (select m_next + 5 from t139b), time '09:00'),
+    (:O3::uuid, null::uuid, 'Next O3', (select m_next + 5 from t139b), time '11:00'),
+    (:O4::uuid, null::uuid, 'Next O4', (select m_next + 5 from t139b), time '13:00'),
+    (:C1::uuid, :K2::uuid,  'Next C1', (select m_next + 6 from t139b), time '07:00'),
+    (:N1::uuid, null::uuid, 'Norm N1', (select m_norm + 5 from t139b), time '07:00'),
+    (:X1::uuid, null::uuid, 'Unpub X1', (select m_unpub + 5 from t139b), time '07:00')
+  ) as x(id, instr, name, day, t);
+
+-- Before anything is published: K1 and K2 both ask for O2, K1 asks for O3, and
+-- K2 saves a draft. These are the rows a publish must leave alone.
+select set_config('request.jwt.claim.sub', :K1U, false);
+select apply_for_shift(:O2, null, false) is not null;
+select apply_for_shift(:O3, null, false) is not null;
+select set_config('request.jwt.claim.sub', :K2U, false);
+select apply_for_shift(:O2, null, false) is not null;
+select expect_text('12 before the publish K2 saves a draft',
+  submit_availability(:K2, (select m_next from t139b), current_setting('t.wk')::jsonb, false) ->> 'status', 'draft');
+
+select set_config('request.jwt.claim.sub', :OWNC, false);
+select publish_month(:SC, (select m_next from t139b), true) ->> 'ok';
+select publish_month(:SC, (select m_norm from t139b)) ->> 'ok';
+select set_config('request.jwt.claim.sub', null, false);
+select expect_true('12 m_next is published and its coaches are not yet told',
+  month_published(:SC, t139_at((select m_next + 5 from t139b), time '07:00'))
+  and month_coaches_pending(:SC, t139_at((select m_next + 5 from t139b), time '07:00')));
+select expect_num('12 the publish left the three applications alone',
+  (select count(*) from shift_applications where studio_id = :SC and status = 'pending'), 3);
+
+-- ---- the open list, apply and cover while coaches are not told ---------------
+select set_config('request.jwt.claim.sub', :K1U, false);
+select set_config('t.oc', instructor_open_classes(:K1)::text, false);
+select expect_num('12 the open list holds no class of the early-opened month',
+  (select count(*) from jsonb_array_elements(current_setting('t.oc')::jsonb -> 'classes') c
+    where (c ->> 'local_date')::date >= (select m_next from t139b) and (c ->> 'local_date')::date < (select m_norm from t139b)), 0);
+select expect_num('12 the open list still holds the normally published month',
+  (select count(*) from jsonb_array_elements(current_setting('t.oc')::jsonb -> 'classes') c
+    where c ->> 'occurrence_id' = :N1::text), 1);
+select expect_num('12 the open list never held the unpublished month',
+  (select count(*) from jsonb_array_elements(current_setting('t.oc')::jsonb -> 'classes') c
+    where c ->> 'occurrence_id' = :X1::text), 0);
+select expect_text('12 the list names the month it is keeping back',
+  current_setting('t.oc')::jsonb -> 'closed_months' ->> 0, to_char((select m_next from t139b), 'FMMonth'));
+select expect_num('12 and names only that month',
+  jsonb_array_length(current_setting('t.oc')::jsonb -> 'closed_months'), 1);
+select expect_num('12 what K1 already asked for is still pending',
+  (select count(*) from shift_applications where instructor_id = :K1 and status = 'pending'), 2);
+select expect_raises_saying('12 applying for a class in that month is refused with the sentence', 'PT409',
+  current_setting('t.sentence'), format('select apply_for_shift(%L, null, false)', :O1));
+select expect_true('12 applying in the normally published month still works',
+  apply_for_shift(:N1, null, false) is not null);
+select expect_true('12 withdrawing an application still works',
+  withdraw_application(:N1) is not null);
+
+-- Asking out of a class already held works as today (part 7): K2 asks K1.
+select set_config('request.jwt.claim.sub', :K2U, false);
+select expect_true('12 a coach can still ask out of a class they hold in that month',
+  request_cover(:C1, 'away', :K1) is not null);
+select expect_num('12 the cover request is on file',
+  (select count(*) from cover_requests where occurrence_id = :C1 and status = 'pending'), 1);
+select set_config('request.jwt.claim.sub', :K1U, false);
+select expect_num('12 the colleague is not shown the cover while coaches are not told',
+  jsonb_array_length(instructor_open_classes(:K1) -> 'directed_covers'), 0);
+select expect_raises_saying('12 taking the cover is refused with the sentence', 'PT409',
+  current_setting('t.sentence'), format('select accept_cover(%L)', :C1));
+select expect_text('12 the class still belongs to the coach who asked out',
+  (select instructor_id::text from class_occurrences where id = :C1), :K2::text);
+-- An undirected cover on offer: K3 sees none in that month.
+update cover_requests set asked_instructor_id = null where occurrence_id = :C1 and status = 'pending';
+select set_config('request.jwt.claim.sub', :K3U, false);
+select expect_num('12 covers on offer hide that month',
+  jsonb_array_length(cover_available_to(:K3) -> 'classes'), 0);
+select expect_raises_saying('12 taking an offered cover is refused with the sentence', 'PT409',
+  current_setting('t.sentence'), format('select accept_cover(%L)', :C1));
+
+-- ---- approving and declining what was already asked for: nobody is told ------
+create temp table n139c as select count(*) as n from notifications where studio_id = :SC;
+select set_config('request.jwt.claim.sub', :OWNC, false);
+select expect_num('12 a manager can still approve an application made before',
+  (approve_shift_application((select id from shift_applications where occurrence_id = :O2 and instructor_id = :K1)) ->> 'auto_declined')::bigint, 1);
+select expect_text('12 the class is assigned',
+  (select instructor_id::text from class_occurrences where id = :O2), :K1::text);
+select expect_text('12 the other applicant is declined',
+  (select status::text from shift_applications where occurrence_id = :O2 and instructor_id = :K2), 'declined');
+select expect_true('12 a manager can still decline an application made before',
+  decline_shift_application((select id from shift_applications where occurrence_id = :O3 and instructor_id = :K1), null) is not null);
+select expect_num('12 approving and declining told nobody: no approved, declined or assigned notice',
+  (select count(*) from notifications where studio_id = :SC
+    and template_key in ('shift_approved', 'shift_declined', 'instructor_assigned')), 0);
+select expect_num('12 approving and declining queued nothing at all',
+  (select count(*) from notifications where studio_id = :SC) - (select n from n139c), 0);
+
+-- ---- availability stays open (part 10) --------------------------------------
+select set_config('request.jwt.claim.sub', :K1U, false);
+select expect_text('12 a coach can save a draft for the early-opened month',
+  submit_availability(:K1, (select m_next from t139b), current_setting('t.wk')::jsonb, false) ->> 'status', 'draft');
+select expect_text('12 and send it',
+  submit_availability(:K1, (select m_next from t139b), current_setting('t.wk')::jsonb, true) ->> 'status', 'submitted');
+select expect_text('12 and change what was sent',
+  submit_availability(:K1, (select m_next from t139b), current_setting('t.wk2')::jsonb, true) ->> 'status', 'submitted');
+select set_config('request.jwt.claim.sub', :K2U, false);
+select expect_text('12 the draft saved before the publish is editable again',
+  submit_availability(:K2, (select m_next from t139b), current_setting('t.wk2')::jsonb, false) ->> 'status', 'draft');
+select expect_num('12 the draft holds the new line only',
+  (select count(*) from instructor_availability a join availability_submissions s on s.id = a.submission_id
+    where s.instructor_id = :K2 and s.period_start = (select m_next from t139b)
+      and a.day_of_week = 2), 1);
+select expect_text('12 and can be sent',
+  submit_availability(:K2, (select m_next from t139b), current_setting('t.wk2')::jsonb, true) ->> 'status', 'submitted');
+select expect_raises('12 one coach cannot submit for another', 'PT403',
+  format('select submit_availability(%L, %L, %L::jsonb, true)', :K3, (select m_next from t139b), current_setting('t.wk')));
+select expect_raises_saying('12 a normally published month is still locked to the coach', 'PT409',
+  'already published', format('select submit_availability(%L, %L, %L::jsonb, false)', :K2, (select m_norm from t139b), current_setting('t.wk')));
+select expect_text('12 an unpublished month is open as before',
+  submit_availability(:K2, (select m_unpub from t139b), current_setting('t.wk')::jsonb, false) ->> 'status', 'draft');
+-- Changes requested, then the coach answers: the rule is the same one as ever.
+select set_config('request.jwt.claim.sub', :OWNC, false);
+select request_availability_changes(
+  (select id from availability_submissions where instructor_id = :K1 and period_start = (select m_next from t139b)),
+  'Please add Tuesday.') is not null;
+select set_config('request.jwt.claim.sub', :K1U, false);
+select expect_text('12 a changes-requested submission can be sent again',
+  submit_availability(:K1, (select m_next from t139b), current_setting('t.wk')::jsonb, true) ->> 'status', 'submitted');
+-- Managers are unchanged, in the early-opened month and the normal one.
+select set_config('request.jwt.claim.sub', :OWNC, false);
+-- Every day, so the cover on offer further down is inside K3's hours.
+select expect_text('12 a manager entering it for a coach lands approved, early-opened month',
+  submit_availability(:K3, (select m_next from t139b),
+    (select jsonb_agg(jsonb_build_object('day', d, 'ranges', '[{"from":"06:00","to":"21:00"}]'::jsonb))
+       from generate_series(0, 6) d), true) ->> 'status', 'approved');
+select expect_text('12 a manager entering it lands approved, normally published month',
+  submit_availability(:K3, (select m_norm from t139b), current_setting('t.wk')::jsonb, true) ->> 'status', 'approved');
+select expect_true('12 a manager can approve the coach''s submission',
+  approve_availability_submission(
+    (select id from availability_submissions where instructor_id = :K2 and period_start = (select m_next from t139b))) is not null);
+
+-- ---- after "Send this month's schedule to instructors" ----------------------
+select set_config('request.jwt.claim.sub', :OWNC, false);
+select expect_true('12 the first send tells the coaches',
+  (resend_month_roster(:SC, (select m_next from t139b)) ->> 'coaches_told')::boolean);
+select expect_num('12 nothing held is sent late: no approved or declined notice appears',
+  (select count(*) from notifications where studio_id = :SC and template_key in ('shift_approved', 'shift_declined')), 0);
+select set_config('request.jwt.claim.sub', :K1U, false);
+select expect_raises_saying('12 Decision 46 is back: the coach can no longer change availability', 'PT409',
+  'already published', format('select submit_availability(%L, %L, %L::jsonb, true)', :K1, (select m_next from t139b), current_setting('t.wk')));
+select expect_raises_saying('12 nor save a draft', 'PT409',
+  'already published', format('select submit_availability(%L, %L, %L::jsonb, false)', :K1, (select m_next from t139b), current_setting('t.wk')));
+select set_config('t.oc2', instructor_open_classes(:K1)::text, false);
+select expect_num('12 the open list now shows the month''s open classes',
+  (select count(*) from jsonb_array_elements(current_setting('t.oc2')::jsonb -> 'classes') c
+    where c ->> 'occurrence_id' in (:O1::text, :O3::text, :O4::text)), 3);
+select expect_num('12 and keeps no month back',
+  jsonb_array_length(current_setting('t.oc2')::jsonb -> 'closed_months'), 0);
+select expect_true('12 applying works again', apply_for_shift(:O1, null, false) is not null);
+select apply_for_shift(:O4, null, false) is not null;
+select set_config('request.jwt.claim.sub', :K3U, false);
+select apply_for_shift(:O1, null, false) is not null;
+select expect_num('12 covers on offer show the month again',
+  jsonb_array_length(cover_available_to(:K3) -> 'classes'), 1);
+select set_config('request.jwt.claim.sub', :OWNC, false);
+select approve_shift_application((select id from shift_applications where occurrence_id = :O1 and instructor_id = :K1 and status = 'pending')) is not null;
+select decline_shift_application((select id from shift_applications where occurrence_id = :O4 and instructor_id = :K1 and status = 'pending'), null) is not null;
+select set_config('request.jwt.claim.sub', null, false);
+select expect_num('12 an approval now tells the coach',
+  (select count(*) from notifications where studio_id = :SC and template_key = 'shift_approved' and user_id = :K1U), 1);
+select expect_num('12 and tells the other applicant and the declined one',
+  (select count(*) from notifications where studio_id = :SC and template_key = 'shift_declined'), 2);
+
+-- ---- grants and the anon surface --------------------------------------------
+select expect_num('12 none of the seven re-issued functions is open to anon',
+  (select count(*) from pg_proc p where p.pronamespace = 'public'::regnamespace
+    and p.proname in ('submit_availability','instructor_open_classes','apply_for_shift','accept_cover',
+                      'cover_available_to','approve_shift_application','decline_shift_application')
+    and has_function_privilege('anon', p.oid, 'execute')), 0);
+select expect_num('12 all seven keep authenticated and service role',
+  (select count(*) from pg_proc p where p.pronamespace = 'public'::regnamespace
+    and p.proname in ('submit_availability','instructor_open_classes','apply_for_shift','accept_cover',
+                      'cover_available_to','approve_shift_application','decline_shift_application')
+    and has_function_privilege('authenticated', p.oid, 'execute')
+    and has_function_privilege('service_role', p.oid, 'execute')), 7);
+select expect_num('12 the anon surface is still exactly sixteen',
+  (select count(*) from pg_proc p
+    where p.pronamespace = 'public'::regnamespace and has_function_privilege('anon', p.oid, 'execute')
+      and p.proname not like 'expect\_%' and p.proname not in ('call_jsonb', 't139_at')), 16);
+
 select 'open early suite finished' as done;

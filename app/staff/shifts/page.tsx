@@ -3,6 +3,7 @@ import { staffScreen } from "@/lib/screen";
 import { fmtTime, fmtDayLong } from "@/lib/time";
 import { ApplyForm } from "./form";
 import { RequestCoverForm, WithdrawCoverForm } from "./cover/form";
+import { coachesPending, hideClosedMonths, monthClosedSentence, monthNameOf } from "@/lib/coach-month";
 
 export const dynamic = "force-dynamic";
 
@@ -38,7 +39,7 @@ export default async function Shifts() {
     );
   }
 
-  const [{ data: open }, { data: mine }, { data: teaching }, { data: covers }] = await Promise.all([
+  const [{ data: openAll }, { data: mine }, { data: teaching }, { data: covers }, { data: pubs }] = await Promise.all([
     supabase.from("class_occurrences")
       .select("id, name, starts_at, ends_at, capacity, booked_count, staffing, rooms(name)")
       .in("staffing", ["open", "pending_approval"])
@@ -54,9 +55,18 @@ export default async function Shifts() {
       .order("starts_at").limit(20),
     supabase.from("cover_requests")
       .select("id, occurrence_id").eq("instructor_id", me).eq("status", "pending"),
+    // Decision 139 (b) part 9: the same rule as the coach app. apply_for_shift
+    // is the boundary; this keeps a closed month's classes off the list.
+    supabase.from("schedule_publications")
+      .select("month, opened_early, coaches_told_at")
+      .eq("studio_id", ctx.studioId).eq("opened_early", true).is("coaches_told_at", null),
   ]);
 
   const applied = new Set((mine ?? []).map((a) => a.occurrence_id));
+  const closedKeys = (pubs ?? []).filter(coachesPending).map((p) => p.month);
+  const open = hideClosedMonths(openAll ?? [], closedKeys, applied, ctx.timeZone);
+  const thisMonth = new Date().toISOString().slice(0, 8) + "01";
+  const closedNames = closedKeys.filter((k) => k >= thisMonth).sort().map(monthNameOf);
   // Decision 18: a class they are teaching and have already asked to be let off
   // shows what they asked, not another way to ask.
   const asked = new Map((covers ?? []).map((c) => [c.occurrence_id, c.id]));
@@ -77,6 +87,9 @@ export default async function Shifts() {
   return (
     <AppShell {...shell} title="Open shifts">
       <SectionLabel>Nobody is teaching these yet</SectionLabel>
+      {closedNames.map((m) => (
+        <p key={m} className="mb-3 text-[13px] leading-5 text-ink-2">{monthClosedSentence(m)}</p>
+      ))}
       {(open ?? []).length === 0 ? (
         <Empty>No open shifts right now. The studio will publish them here.</Empty>
       ) : (
