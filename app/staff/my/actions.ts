@@ -170,6 +170,25 @@ export async function reopenSubmission(_prev: MyState, fd: FormData): Promise<My
 }
 
 /**
+ * Decision 140 part 1: "Remind coaches". Owner or manager (the database
+ * refuses anybody else). One reminder to every active coach who has not sent
+ * the month, never a second one the same day; the answer is how many it reached.
+ */
+export async function remindCoaches(period: string): Promise<
+  { ok: true; sent: number } | { ok: false; message: string }
+> {
+  const ctx = await getStaffContext();
+  if (!ctx) return { ok: false, message: "Sign in again." };
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("send_availability_reminders", {
+    p_studio_id: ctx.studioId, p_period_start: period,
+  });
+  if (error) return { ok: false, message: say(error.message) };
+  revalidatePath("/availability");
+  return { ok: true, sent: Number((data as unknown as { sent?: number } | null)?.sent ?? 0) };
+}
+
+/**
  * Decision 18(c)/(d): staff edit a submitted or approved month in place. The
  * database (manager-up) replaces only that submission's rows, keeps its status,
  * audits, emails the instructor the change lines, and returns how many of their

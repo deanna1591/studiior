@@ -11757,6 +11757,14 @@ export type Database = {
         Args: { p_period_start?: string; p_studio_id: string }
         Returns: Json
       }
+      availability_month_open_run: {
+        Args: { p_period: string; p_studio_id: string }
+        Returns: boolean
+      }
+      availability_reminder_board: {
+        Args: { p_period_start?: string; p_studio_id: string }
+        Returns: Json
+      }
       availability_submission_dates: {
         Args: { p_submission_id: string }
         Returns: Json
@@ -14927,8 +14935,22 @@ export type Database = {
         Args: { p_occurrence_id: string }
         Returns: undefined
       }
+      queue_availability_reminder_run: {
+        Args: {
+          p_instructor_id: string
+          p_period: string
+          p_send_at?: string
+          p_studio_id: string
+          p_today: string
+        }
+        Returns: string
+      }
       queue_availability_reminders: {
         Args: { p_studio_id: string }
+        Returns: number
+      }
+      queue_availability_reminders_at: {
+        Args: { p_now: string; p_studio_id: string }
         Returns: number
       }
       queue_booking_notifications: {
@@ -15670,6 +15692,10 @@ export type Database = {
           p_reference: string
           p_use_for_today: boolean
         }
+        Returns: Json
+      }
+      send_availability_reminders: {
+        Args: { p_period_start?: string; p_studio_id: string }
         Returns: Json
       }
       send_campaign: {

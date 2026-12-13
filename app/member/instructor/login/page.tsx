@@ -4,6 +4,7 @@ import type { Database } from "@/lib/database.types";
 import { currentSlug } from "@/lib/tenant";
 import { themeVars, neutralAccent, type PresetKey } from "@/lib/theme";
 import LoginForm from "./form";
+import { coachReturn } from "@/lib/auth-redirect";
 
 export const dynamic = "force-dynamic";
 
@@ -17,7 +18,7 @@ export const dynamic = "force-dynamic";
 export default async function InstructorLogin({
   searchParams,
 }: {
-  searchParams: { reset?: string };
+  searchParams: { reset?: string; next?: string };
 }) {
   const slug = currentSlug();
   const anon = createServerClient<Database>(
@@ -49,7 +50,8 @@ export default async function InstructorLogin({
             Password updated. Sign in with your new password.
           </p>
         )}
-        <LoginForm />
+        {/* Decision 140 part 10: a coach who followed a link returns to it. */}
+        <LoginForm next={coachReturn(searchParams?.next)} />
         {/* Decision 84 — forgot password, carrying the instructor role. */}
         <Link href="/forgot?role=instructor" className="m-micro mt-4 block text-center text-ink-3 underline underline-offset-4">
           Forgot your password?

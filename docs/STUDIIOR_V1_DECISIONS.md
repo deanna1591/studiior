@@ -1482,6 +1482,66 @@ Today (STEP 0, 2 Dec):
 
 ---
 
+## 140 — Reminding coaches to send their availability (recorded 13 Dec 2026)
+
+**Context.** 13 Dec 2026. Coaches could not submit January availability until Step 65. Two older gaps were found: the due-day reminder job skips any published month, so an early-opened month gets no reminder; and the approved-month guard in `submit_availability` never fires, so only the screen stops a coach changing an approved month. Deanna wants a way to remind coaches to submit next month's availability.
+
+**Decision.**
+
+- **1. Remind coaches.** The staff Availability page gains "Remind coaches" for the month being collected (owner or manager). It sends one reminder to every active coach who has not sent that month's availability (none or draft), by email and by push where the coach has a device. Coaches with a submitted, changes-requested or approved month are not reminded, except changes-requested, who get the existing changes wording. At most one manual reminder per coach per day; the button shows how many will receive it before sending. Audited `availability.reminder_sent`.
+- **2. Wording.** Reform coach voice. Subject: "{first_name}, please send your {month} availability". Body: "Hi {first_name}," / "Please send your {month} availability by {due_date}. It takes about two minutes." / `[Send my availability]({availability_url}){button}` / "Thank you!" / "RPC Studio". Push: "Please send your {month} availability by {due_date}." opening the form. The platform default has the same shape with {studio_name}. The per-email switch applies.
+- **3. Automatic reminders.** 3 days before the due date and on the due date, at 10:00 studio time, to coaches who have not sent the month. They run for a month that is unpublished or opened early with coaches not yet told, and stop once the month is published normally or coaches are told. Never more than one availability reminder per coach per day, counting manual ones.
+- **4. The page.** The page lists each active coach for the month with status (Not started, Draft, Sent, Changes requested, Approved), the date of that status and "Last reminded {date}", and shows a "Copy link" for the coach availability form.
+- **5. Approved months are locked in the database.** `submit_availability` refuses a coach's change to an approved month with "Your {month} availability is approved. Ask the studio to reopen it if something has changed." Managers and the reopen action are unchanged.
+- **6. Unchanged.** No change to due dates, approval, reopen (Decision 96) or the 139 (b) rules. No member or embed change. The anon surface stays exactly sixteen. Decision 18 is unchanged; this is a new decision.
+
+**STEP 0 answers (13 Dec 2026, read-only).**
+
+What tells a coach to submit availability today:
+
+- One template only, `availability_due`, email only. It is not in the push list (`push_templates()`), so no push has ever gone out for availability; `push_outbox` holds none. Two of Reform's eleven active coaches have a device registered.
+- Job: cron `studiior-availability-reminders` runs `sweep_availability_reminders()` hourly, which calls `queue_availability_reminders(studio)` for each studio with `availability_reminders_enabled` on (Reform: on, due day 20). Newest definition: migration `20260832300000_availability_on_file`.
+- When: from the due day onward, once a day per coach, with no hour set. At Reform the emails have left at about 12:25 AM studio time. Nothing is sent before the due day.
+- To whom: active coaches with a login whose month is "none" by `instructor_month_covered`, which counts a submitted, changes-requested or approved submission, or a standing weekly pattern that reaches the month, as on file. A draft counts as none.
+- The line that skips a published month: `if v_published then return 0; end if;` (lines 188 to 192 of that migration), where `v_published` is "a `schedule_publications` row exists for the month". It does not look at `opened_early` or `coaches_told_at`.
+- Platform wording. Subject: "Your {period} availability is due {due_wording}". Body: "Hi {instructor_name}," / "{studio_name} needs your availability for {period} by {due_on}." / "Open your instructor app and fill in the month: {href}" / "Thank you," / "{studio_name}".
+- Reform override (29 Oct 2026). Same subject. Body: "Hi Coach {instructor_name}," / "We're building the {period} schedule and need your availability by {due_on}." / "It takes a couple of minutes in the app: open My availability, tick the days and times you can teach, and send it. The earlier it's in, the more of your preferred slots you'll get." / "Fill in my availability: {href}" / "Thank you!" / "RPC Studio".
+- Sent at Reform. For December: 4 emails (3 on 20 Nov, 1 on 21 Nov), then none, because December was published on 21 Nov at 2:38 AM. For January: 0, and none would go on 20 Dec because January has a publication row since 11 Dec. Earlier: October 11 (one a day, 20 to 30 Sep); November 0 (published 1 Oct, before its due day).
+- Related emails that are not requests to submit: `availability_changes_requested` (studio asks for a change or reopens; 3 sent for December), `availability_approved` (8 for December, 2 for January), `availability_edited_by_studio`, `availability_narrowed_instructor`, `availability_narrowed_staff`.
+
+The staff Availability page today (`/availability`, owner or manager):
+
+- Shows the month being collected (next month, or `?p=`), the due date and days to go.
+- Three lists: "Not sent yet" (name, with the status label or a standing-pattern note, and "no login, so no reminder can reach them"), "Waiting for you" (name, "Sent {date}", the hours, editable, with approve and request changes), "Approved" (name, hours, and Reopen before the cut-off).
+- Draft and changes-requested coaches sit in "Not sent yet". No status date is shown there and no reminder date anywhere.
+- No send or reminder action and no copy-link. When overdue it says whoever is missing "is being reminded daily", which is not true for an early-opened month.
+
+The approved guard in `submit_availability`:
+
+- The function writes the row first (insert, or on conflict set status to submitted or draft) and tests `v_sub.status = 'approved'` afterwards, on the row it has just changed. For a coach the new status is never approved, so the refusal cannot fire.
+- It has been this way since the function was first written (migration 066, `20260830760000_availability_submissions`) and was carried through every re-issue, Step 65 included.
+- What stops a coach today is the screen: for an approved month the coach page locks the editor and shows that the month is approved and to ask the studio.
+- Hosted history: no approved submission has been changed back by a coach on their own. The audit shows three coach saves after an approval, all Kai's December on 14 Nov, and the studio had asked Kai for a change on 12 Nov, so that month was already reopened. All 8 December and 2 January approved rows are still approved.
+
+The form link on a phone:
+
+- Both link files are live on the member host. Android: `assetlinks.json` returns 200 naming the Reform package for all URLs. iPhone: `apple-app-site-association` returns 200 with every path, and the app's entitlements name the host. So with the store app installed the link is set up to open the app, and without it the browser. Not tested on a phone, and whether Resend rewrites links for click tracking (which would send the tap through the browser first) cannot be read from the code.
+- Month: the form shows next month by default, which is January until the end of December. `?p=2027-01-01` pins it.
+- After sign-in: a signed-out coach is sent to `/instructor/login` with no return path, and after signing in lands on the coach home, not the form. They reach it by Me, then My availability.
+
+**Decided 13 Dec 2026 (parts 7 to 12, replacing the points to settle).**
+
+- **7. Cadence.** Automatic reminders go 3 days before the due date, on the due date, and then once a day for up to 5 days after the due date, at 10:00 studio time. They stop as soon as the coach sends, the month is published normally, or coaches are told. This replaces the open-ended daily chase. Never more than one availability reminder per coach per day, manual included.
+- **8. Standing patterns.** A coach whose standing weekly pattern reaches the month counts as on file and is not reminded, by the button or automatically, as today. The status list shows "On file (weekly pattern)".
+- **9. One template.** `availability_due` is reworded and used for manual and automatic reminders. The Reform override and the platform default both take the part 2 shape. Reform's greeting is "Hi Coach {first_name}," and its sign-off is "Thank you!" then "RPC Studio" with a blank line between. `availability_due` is added to the push list.
+- **10. The link.** The reminder link carries the month (the `p` parameter), and a signed-out coach returns to the form after sign-in, in the browser and in the store app. The "Copy link" on the staff page gives the same link.
+- **11. Changes requested.** Coaches in changes-requested are reminded with the same wording; the studio's note is not repeated. This replaces the exception in part 1.
+- **12. The page sentence.** The staff Availability page sentence about missing coaches states what is true. When reminders are running: "Reminders go out 3 days before, on the due date and for 5 days after." Otherwise nothing.
+
+**Status:** recorded, not built.
+
+---
+
 ## 139 — Open a month for booking before coaches are assigned (recorded 11 Dec 2026)
 
 **Context.** Deanna, 11 Dec 2026. Members and creators want to book January before coach availability is final (due on the 20th). The read-only check of 11 Dec found:

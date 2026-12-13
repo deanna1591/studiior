@@ -111,5 +111,5 @@ test("the wiring", () => {
   assert.ok(page.includes("supabase.auth.getClaims()") && page.includes("{askPassword && <SetPasswordCard />}"));
   assert.ok(page.includes("await supabase.auth.getUser()"), "the login, not the token, has the last word on the mark");
   assert.ok(read("app/member/login/form.tsx").includes('<SignInLink next={next} role="member"'));
-  assert.ok(read("app/member/instructor/login/form.tsx").includes('<SignInLink next="/instructor" role="instructor"'));
+  assert.ok(read("app/member/instructor/login/form.tsx").includes('<SignInLink next={next} role="instructor"'));
 });

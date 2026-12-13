@@ -8,3 +8,4 @@ export function confirmDestination(
   next: string | null | undefined,
 ): string;
 export function isCoachNext(next: unknown): boolean;
+export function coachReturn(next: unknown): string;

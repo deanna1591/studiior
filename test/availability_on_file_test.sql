@@ -39,7 +39,9 @@ insert into profiles (id, email) values
 
 insert into studios (id, name, slug, timezone, currency, status) values
   (:S,'OnFile','onfile','Europe/Prague','CZK','active');
--- Reminders on, due_day 1 so the sweep always fires (today >= 1st of this month).
+-- Reminders on, due_day 1. Decision 140: the job is handed a clock, noon on the
+-- due day (the 1st of this month), so the cadence day does not depend on the
+-- day the suite runs.
 insert into studio_settings (studio_id, availability_reminders_enabled, availability_due_day) values
   (:S, true, 1);
 insert into locations (id, studio_id, name, is_primary) values
@@ -122,7 +124,7 @@ select set_config('request.jwt.claim.sub','',false); reset role;
 -- (3) The reminder sweep — queue nothing for a covered month, still for an
 --     uncovered one.
 -- =============================================================================
-select queue_availability_reminders(:S);
+select queue_availability_reminders_at(:S, (date_trunc('month', now() at time zone 'Europe/Prague') + interval '12 hours') at time zone 'Europe/Prague');
 select expect_num('sweep: the uncovered instructor (None) is reminded',
   (select count(*) from notifications where template_key='availability_due'
      and user_id='46f046f0-0000-0000-0000-0000000000c5')::bigint, 1);
@@ -141,7 +143,7 @@ select expect_num('sweep: the approved instructor is NOT reminded',
 delete from notifications where template_key='availability_due' and user_id='46f046f0-0000-0000-0000-0000000000c4';
 create or replace function instructor_month_covered(p_instructor_id uuid, p_period_start date)
 returns text language sql stable security definer set search_path = public as $$ select 'none'::text $$;
-select queue_availability_reminders(:S);
+select queue_availability_reminders_at(:S, (date_trunc('month', now() at time zone 'Europe/Prague') + interval '12 hours') at time zone 'Europe/Prague');
 select expect_num('RED: with the skip broken, the pattern-covered instructor IS reminded',
   (select count(*) from notifications where template_key='availability_due'
      and user_id='46f046f0-0000-0000-0000-0000000000c4')::bigint, 1);
@@ -174,7 +176,7 @@ delete from notifications where template_key='availability_due';
 insert into schedule_publications (studio_id, month, published_by) values
   (:S, current_setting('t.period')::date, '46f046f0-0000-0000-0000-0000000000a1');
 select expect_num('sweep: a published month queues nothing (returns 0)',
-  queue_availability_reminders(:S)::bigint, 0);
+  queue_availability_reminders_at(:S, (date_trunc('month', now() at time zone 'Europe/Prague') + interval '12 hours') at time zone 'Europe/Prague')::bigint, 0);
 select expect_num('...and the uncovered instructor got no reminder for the published month',
   (select count(*) from notifications where template_key='availability_due'
      and user_id='46f046f0-0000-0000-0000-0000000000c5')::bigint, 0);

@@ -255,7 +255,8 @@ const MEMBER_LINKS = {
   creator_prize_withdrawn: [{ push_body: "A note from the studio about your December creator prize." }, "app/member/creator/page.tsx"],
   // Decision 134 (j): the creator reminder and confirmation open it too.
   creator_session_reminder: [{ occurrence_id: OCC, push_body: "Your creator session is tomorrow at 9:00 AM." }, "app/member/creator/page.tsx"],
-  creator_session_confirmed: [{ occurrence_id: OCC, push_body: "Your creator session at 9:00 AM on Tuesday 8 December is going ahead." }, "app/member/creator/page.tsx"],
+  creator_session_confirmed: [{ occurrence_id: OCC, push_body: "Your creator session at 9:00 AM on Tuesday 8 December is going ahead." }, "app/member/creator/page.tsx"],  // Decision 140: the availability reminder opens the coach's form.
+  availability_due: [{ push_body: "Please send your January availability by 20 December." }, "app/member/instructor/availability/page.tsx"],
 };
 
 test("a creator push body is its own sentence; others keep the subject", () => {

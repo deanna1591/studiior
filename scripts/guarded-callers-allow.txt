@@ -42,3 +42,6 @@ staff_book_member -> book_first_free                # book_first_free_run is Dec
 growth_apply -> set_occurrence_day_tier            # growth_apply is manager-up, so the wrapper's manager guard passes; it must call the wrapper, not the _run twin, so the 21 (h) flex-after-cut-off guard still applies
 book_friend -> book_first_free                     # book_first_free_run is the reservation-completion function, NOT a twin; book_friend sets studiior.friend_booking, which book_first_free honours exactly like late_add (Decision 90 (a))
 demand_act -> set_occurrence_day_tier              # demand_act is manager-up, so the wrapper's manager guard passes for the same caller; it must call the wrapper, not the _run twin, so the 21 (h) flex-after-cut-off confirmation still applies (Decision 137)
+queue_availability_reminders_at -> instructor_month_covered  # Decision 140: the reminder job's body; reached only from queue_availability_reminders in the service sweep, no client grant; is_service_context passes
+availability_reminder_board -> instructor_month_covered      # Decision 140: manager-only reader (PT403 first); is_manager_up passes
+send_availability_reminders -> instructor_month_covered      # Decision 140: manager-only button (PT403 first); is_manager_up passes

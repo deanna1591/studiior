@@ -1,3 +1,4 @@
+import { coachFormPath, validPeriod } from "@/lib/availability-reminders";
 import Link from "next/link";
 import { instructorScreen, studioToday } from "@/lib/instructor";
 import InstructorShell from "@/components/instructor/shell";
@@ -24,13 +25,16 @@ export const dynamic = "force-dynamic";
 export default async function AvailabilityPage({
   searchParams,
 }: { searchParams: { p?: string } }) {
-  const { ctx, supabase } = await instructorScreen();
+  // Decision 140 part 10: the linked month, when it is a month; a signed-out
+  // coach is returned here, on that month, after signing in.
+  const linked = validPeriod(searchParams.p) ? searchParams.p : null;
+  const { ctx, supabase } = await instructorScreen(coachFormPath(linked));
 
   // The month being collected: next month by default, ?p=YYYY-MM-01 for another.
   const nextMonth = new Date();
   nextMonth.setUTCDate(1);
   nextMonth.setUTCMonth(nextMonth.getUTCMonth() + 1);
-  const period = searchParams.p ?? nextMonth.toISOString().slice(0, 10);
+  const period = linked ?? nextMonth.toISOString().slice(0, 10);
 
   const [{ data }, { data: pub }, { data: settings }] = await Promise.all([
     supabase.rpc("availability_submission_week", {

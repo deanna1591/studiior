@@ -1,3 +1,4 @@
+import { coachReturn } from "@/lib/auth-redirect";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
@@ -62,7 +63,7 @@ export type InstructorContext = {
  * portal. Never takes an id: the one thing this must not do is answer for
  * somebody else.
  */
-export async function instructorScreen() {
+export async function instructorScreen(returnTo?: string) {
   const supabase = createClient();
   // Decision 82: my_instructor now carries uses_payroll + unread, so the portal
   // context is ONE round trip. It used to be my_instructor, then a second wave
@@ -77,7 +78,13 @@ export async function instructorScreen() {
     supabase.from("studio_settings").select("studio_id, guarantees_enabled, flex_enabled"),
   ]);
   const ctx = data as (InstructorContext & { uses_payroll?: boolean }) | null;
-  if (!ctx?.instructor_id) redirect("/instructor/login");
+  // Decision 140 part 10: a page may say where it is, so a signed-out coach who
+  // followed a link (the availability reminder) returns to it after sign-in.
+  if (!ctx?.instructor_id) {
+    redirect(returnTo
+      ? `/instructor/login?next=${encodeURIComponent(coachReturn(returnTo))}`
+      : "/instructor/login");
+  }
   const gs = (settingsRows ?? []).find((r) => r.studio_id === ctx.studio_id);
   ctx.guaranteesEnabled = gs?.guarantees_enabled ?? false;
   ctx.flexEnabled = gs?.flex_enabled ?? false;

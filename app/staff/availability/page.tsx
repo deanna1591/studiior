@@ -5,8 +5,8 @@ import { AppShell, Denied, Empty, SectionLabel } from "@/components/ui";
 import EditLines from "./edit-lines";
 import { linesFromWeek, type AvailLine } from "@/lib/availability-edit";
 import ReopenControls from "./reopen";
-import { standingNote } from "@/lib/availability-line";
-import { standingCoverage } from "@/lib/availability-standing";
+import RemindCoaches from "./remind";
+import { REMINDER_SENTENCE, statusDetail, statusLabel } from "@/lib/availability-reminders";
 
 export const dynamic = "force-dynamic";
 
@@ -15,12 +15,15 @@ type CycleRow = {
   submission_id: string | null; status: string; submitted_at: string | null;
 };
 
-const LABEL: Record<string, string> = {
-  none: "Nothing sent",
-  draft: "Started, not sent",
-  submitted: "Waiting for you",
-  approved: "Approved",
-  changes_requested: "Sent back",
+// Decision 140 part 4: one row per active coach, from availability_reminder_board.
+type BoardCoach = {
+  instructor_id: string; name: string; has_login: boolean; state: string;
+  state_at: string | null; last_reminded_at: string | null; will_receive: boolean;
+};
+type Board = {
+  period_start: string; month: string; due_on: string; link: string;
+  month_open: boolean; template_on: boolean; reminders_running: boolean;
+  will_receive: number; coaches: BoardCoach[];
 };
 
 /**
@@ -43,12 +46,17 @@ export default async function AvailabilityInbox({
     );
   }
 
-  const [{ data: cycleData }, { data: unconfirmedData }] = await Promise.all([
+  const [{ data: cycleData }, { data: unconfirmedData }, { data: boardData }] = await Promise.all([
     supabase.rpc("availability_cycle", {
       p_studio_id: ctx.studioId, p_period_start: searchParams.p ?? undefined,
     }),
     supabase.rpc("unconfirmed_summary", { p_studio_id: ctx.studioId }),
+    // Decision 140: the per-coach status list, in the same wave.
+    supabase.rpc("availability_reminder_board", {
+      p_studio_id: ctx.studioId, p_period_start: searchParams.p ?? undefined,
+    }),
   ]);
+  const board = boardData as unknown as Board | null;
 
   const cycle = cycleData as unknown as {
     period_start: string; due_on: string; due_day: number; overdue: boolean;
@@ -70,14 +78,14 @@ export default async function AvailabilityInbox({
       .format(new Date(`${d}T12:00:00Z`));
   const month = fmt(cycle.period_start, { month: "long", year: "numeric" });
   const due = fmt(cycle.due_on, { day: "numeric", month: "long" });
+  // An instant (a status date, a reminder) as the studio's short date.
+  const stamp = (iso: string) =>
+    new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: ctx.timeZone })
+      .format(new Date(iso));
 
-  // Decision 46 follow-up: an instructor "not sent yet" whose weekly pattern
-  // was entered admin-side is NOT missing — note it beside their name.
-  const standing = cycle.period_start
-    ? await standingCoverage(supabase, ctx.studioId, cycle.period_start,
-        (cycle as { period_end?: string }).period_end ?? cycle.period_start)
-    : new Map();
-
+  // Decision 140 part 8: a coach whose weekly pattern reaches the month shows
+  // as "On file (weekly pattern)" in the status list, from the database's own
+  // rule (instructor_month_covered), so the page no longer looks it up itself.
   const missing = cycle.instructors.filter(
     (i) => i.status !== "submitted" && i.status !== "approved");
   const waiting = cycle.instructors.filter((i) => i.status === "submitted");
@@ -127,32 +135,40 @@ export default async function AvailabilityInbox({
           : cycle.due_day % 10 === 2 && cycle.due_day !== 12 ? "nd"
           : cycle.due_day % 10 === 3 && cycle.due_day !== 13 ? "rd" : "th"}{" "}
         of the month before.{" "}
-        {cycle.overdue
-          ? "That date has passed; whoever is still missing is being reminded daily."
-          : `${cycle.days_left} days to go.`}
+        {cycle.overdue ? "That date has passed." : `${cycle.days_left} days to go.`}
+        {/* Decision 140 part 12: said only while reminders are running. */}
+        {board?.reminders_running ? ` ${REMINDER_SENTENCE}` : ""}
       </p>
 
-      {missing.length > 0 && (
-        <section className="mb-8">
-          <SectionLabel>Not sent yet — {missing.length}</SectionLabel>
+      {board && (
+        <RemindCoaches period={board.period_start} month={board.month}
+          count={board.will_receive} link={board.link}
+          canRemind={board.month_open && board.template_on} />
+      )}
+
+      {board && board.coaches.length > 0 && (
+        <section className="mb-8" data-testid="coach-status-list">
+          <SectionLabel>Coaches: {board.coaches.length}</SectionLabel>
           <ul className="mt-2 divide-y divide-line rounded-xl border border-line bg-surface">
-            {missing.map((i) => (
-              <li key={i.instructor_id}
+            {board.coaches.map((c) => (
+              <li key={c.instructor_id}
                   className="flex flex-wrap items-baseline justify-between gap-x-4 px-3.5 py-2.5">
-                <span className="text-[14px] leading-5 text-ink">{i.name}</span>
+                <span className="text-[14px] leading-5 text-ink">{c.name}</span>
                 <span className="text-[12px] leading-4 text-ink-3">
-                  {standingNote(standing.get(i.instructor_id) ?? null)
-                    || (LABEL[i.status] ?? i.status)}
-                  {!i.has_login && " · no login, so no reminder can reach them"}
+                  <span className="text-ink-2">{statusLabel(c.state)}</span>
+                  {statusDetail(c, stamp) ? ` · ${statusDetail(c, stamp)}` : ""}
                 </span>
               </li>
             ))}
           </ul>
-          <p className="mt-2 max-w-[58ch] text-[12px] leading-[18px] text-ink-3">
-            You can type somebody&rsquo;s pattern in for them from their
-            instructor page — entering it yourself counts as approving it.
-          </p>
         </section>
+      )}
+
+      {missing.length > 0 && (
+        <p className="mb-8 max-w-[58ch] text-[12px] leading-[18px] text-ink-3">
+          You can type somebody&rsquo;s pattern in for them from their
+          instructor page — entering it yourself counts as approving it.
+        </p>
       )}
 
       <section className="mb-8">
