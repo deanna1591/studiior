@@ -1538,7 +1538,7 @@ The form link on a phone:
 - **11. Changes requested.** Coaches in changes-requested are reminded with the same wording; the studio's note is not repeated. This replaces the exception in part 1.
 - **12. The page sentence.** The staff Availability page sentence about missing coaches states what is true. When reminders are running: "Reminders go out 3 days before, on the due date and for 5 days after." Otherwise nothing.
 
-**Status:** recorded, not built.
+**Status:** built 13 Dec 2026 (Step 66, migration 418, commit `5e6dd38`). The sweep still runs hourly at :30; its 09:30 run queues the day's reminders to leave at 10:00 studio time.
 
 ---
 
