@@ -5,7 +5,13 @@ import { useFormState } from "react-dom";
 import { buttonQuietClass, inputClass } from "@/components/ui";
 import { dayMonth, linkChip, monthName, studioDayMonth } from "@/lib/creator";
 import { STATUSES, STATUS_LABEL, STATUS_TONE, creatorCsv, type Deliverable } from "@/lib/creator-status";
-import { bulkAction, requestFix, updateApplicant } from "../actions";
+import { bulkAction, remindCreators, requestFix, updateApplicant, type MessageContext } from "../actions";
+import { OWES_LABEL, REMIND_LABEL, lastRemindedLine } from "@/lib/creator-open";
+import Outreach, { type History } from "./outreach";
+
+/** Decision 134 (l): what a creator owes and when they were last reminded. */
+export type RemindRow = { id: string; owes: string | null; last_reminded_at: string | null; reminded_today: boolean };
+export type RemindState = { rows: RemindRow[]; owing: number; already_today: number };
 
 export type ApplicantRow = {
   id: string; name: string; email: string | null; instagram_handle: string | null; instagram_raw: string | null;
@@ -29,8 +35,11 @@ type Col = { key: string; label: string; value: (r: ApplicantRow) => string | nu
  * deadlines are derived (booked, attended and no-show come from the roster);
  * deliverables come from the creator page (Build B); the score is set on the round page (Build C).
  */
-export default function ApplicantTable({ campaignId, rows, timeZone, thumbs = {}, highlight = null }: {
+export default function ApplicantTable({ campaignId, rows, timeZone, thumbs = {}, highlight = null,
+                                         remind, context, history, studioName }: {
   campaignId: string; rows: ApplicantRow[]; timeZone: string; thumbs?: Record<string, string>;
+  // Decisions 134 (l) and (m): reminders, and the email composer with its history.
+  remind: RemindState; context: MessageContext; history: History; studioName: string;
   // Decision 134 (e): the creator just added by hand.
   highlight?: string | null;
 }) {
@@ -44,6 +53,15 @@ export default function ApplicantTable({ campaignId, rows, timeZone, thumbs = {}
   // Audit wording fixes, 7 Dec (6): once a bulk action (Invite and the rest)
   // has gone through, the rows untick, so the next press starts clean.
   useEffect(() => { if (res?.ok) setPicked(new Set()); }, [res]);
+  const remindBy = useMemo(() => new Map(remind.rows.map((x) => [x.id, x])), [remind]);
+  const [reminded, setReminded] = useState<Record<string, string>>({});
+  const [reminding, setReminding] = useState<string | null>(null);
+  const remindOne = async (rowId: string) => {
+    setReminding(rowId);
+    const r = await remindCreators(campaignId, [rowId]);
+    setReminded((m) => ({ ...m, [rowId]: r?.message ?? "" }));
+    setReminding(null);
+  };
 
   const fmtTime = (iso: string) => new Intl.DateTimeFormat("en-GB", {
     timeZone, weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit",
@@ -92,6 +110,8 @@ export default function ApplicantTable({ campaignId, rows, timeZone, thumbs = {}
 
   return (
     <div>
+      <Outreach campaignId={campaignId} studioName={studioName} timeZone={timeZone} picked={Array.from(picked)}
+                owing={remind.owing} alreadyToday={remind.already_today} context={context} history={history} />
       {/* Decision 134 (b): a filter for each status, with its count. */}
       <div className="mb-2 flex flex-wrap gap-1.5" data-testid="creator-status-filters">
         {[["", "Every status", rows.length] as const, ...STATUSES.map((k) => [k, STATUS_LABEL[k], counts[k] ?? 0] as const)]
@@ -173,6 +193,24 @@ export default function ApplicantTable({ campaignId, rows, timeZone, thumbs = {}
                     {r.decision === "winner" && <span className="block text-[11px] text-ink-3">Winner</span>}
                     {!r.eligible && !["not_selected", "withdrawn"].includes(r.status) && r.decision !== "winner" && <span className="block text-[11px] text-ink-3">Not eligible</span>}
                     {r.eligibility_override != null && <span className="block text-[11px] text-ink-3">Override: {r.eligibility_reason}</span>}
+                    {/* Decision 134 (l): only a creator who attended and owes something can be reminded. */}
+                    {remindBy.get(r.id)?.owes && (
+                      <span className="mt-1 block text-[11.5px] text-ink-2" data-testid="remind-cell">
+                        {OWES_LABEL[remindBy.get(r.id)!.owes as string]}
+                        {reminded[r.id] ? <span className="block text-ink-3">{reminded[r.id]}</span> : (
+                          <button type="button" disabled={reminding === r.id || remindBy.get(r.id)!.reminded_today}
+                            onClick={() => remindOne(r.id)}
+                            className="ml-1.5 underline underline-offset-2 disabled:no-underline disabled:opacity-60">
+                            {remindBy.get(r.id)!.reminded_today ? "Reminded today" : REMIND_LABEL}
+                          </button>
+                        )}
+                      </span>
+                    )}
+                    {remindBy.get(r.id)?.last_reminded_at && (
+                      <span className="block text-[11px] text-ink-3" data-testid="last-reminded">
+                        {lastRemindedLine(remindBy.get(r.id)!.last_reminded_at, timeZone)}
+                      </span>
+                    )}
                   </td>
                   <td className="py-2 pr-3">{r.round ? monthName(r.round) : "–"}</td>
                   <td className="py-2 pr-3">{r.session_starts_at ? <>{r.session_name}<span className="block text-[11.5px] text-ink-3">{fmtTime(r.session_starts_at)}</span></> : "–"}</td>

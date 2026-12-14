@@ -7,7 +7,9 @@ import { dayMonth, monthName, roundsSinceStart } from "@/lib/creator";
 import { CapForm, StatusButtons } from "./round-controls";
 import ImportCard from "./import-card";
 import AddCreator from "./add-creator";
-import ApplicantTable, { type ApplicantRow } from "./applicant-table";
+import ApplicantTable, { type ApplicantRow, type RemindState } from "./applicant-table";
+import type { History } from "./outreach";
+import type { MessageContext } from "../actions";
 import SettingsForm, { type Campaign } from "./settings-form";
 import ToastHost from "@/components/staff/toast-host";
 
@@ -55,6 +57,18 @@ export default async function CreatorCampaign({ params, searchParams }: {
     const { data: signed } = await supabase.storage.from("creator-uploads").createSignedUrls(paths, 3600);
     for (const s of signed ?? []) if (s.path && s.signedUrl) thumbs[s.path] = s.signedUrl;
   }
+
+  // Decisions 134 (l) and (m): who owes what and was reminded when, the month an
+  // email would talk about, and the drafts and sent emails.
+  const [remindQ, contextQ, historyQ] = await Promise.all([
+    supabase.rpc("creator_reminder_state", { p_campaign_id: params.id }),
+    supabase.rpc("creator_message_context", { p_campaign_id: params.id }),
+    supabase.rpc("creator_message_history", { p_campaign_id: params.id }),
+  ]);
+  const remind = (remindQ.data ?? { rows: [], owing: 0, already_today: 0 }) as unknown as RemindState;
+  const context = (contextQ.data ?? { campaign_name: c.name, month: null, seats_left: 0, sessions: [],
+    creator_link: "", post_link: "", insights_link: "", fix_link: "", sends_today: 0 }) as unknown as MessageContext;
+  const history = (historyQ.data ?? { drafts: [], sent: [] }) as unknown as History;
 
   const { data: staff } = await supabase
     .from("studio_staff").select("user_id, email, role, status")
@@ -136,7 +150,8 @@ export default async function CreatorCampaign({ params, searchParams }: {
         <AddCreator campaignId={c.id} />
       </div>
       <ApplicantTable campaignId={c.id} rows={o.applicants} timeZone={o.timezone} thumbs={thumbs}
-                      highlight={searchParams?.added ?? null} />
+                      highlight={searchParams?.added ?? null}
+                      remind={remind} context={context} history={history} studioName={shell.studioName ?? c.name} />
 
       <SectionLabel>Settings</SectionLabel>
       <SettingsForm campaign={c}

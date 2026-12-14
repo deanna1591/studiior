@@ -2280,6 +2280,7 @@ export type Database = {
           eligibility_override: boolean | null
           eligibility_reason: string | null
           email: string | null
+          emails_off_at: string | null
           follower_count: number | null
           id: string
           instagram_handle: string | null
@@ -2302,6 +2303,7 @@ export type Database = {
           source: string
           studio_id: string
           tryout_membership_id: string | null
+          unsubscribe_token: string
         }
         Insert: {
           applied_at?: string | null
@@ -2315,6 +2317,7 @@ export type Database = {
           eligibility_override?: boolean | null
           eligibility_reason?: string | null
           email?: string | null
+          emails_off_at?: string | null
           follower_count?: number | null
           id?: string
           instagram_handle?: string | null
@@ -2337,6 +2340,7 @@ export type Database = {
           source?: string
           studio_id: string
           tryout_membership_id?: string | null
+          unsubscribe_token?: string
         }
         Update: {
           applied_at?: string | null
@@ -2350,6 +2354,7 @@ export type Database = {
           eligibility_override?: boolean | null
           eligibility_reason?: string | null
           email?: string | null
+          emails_off_at?: string | null
           follower_count?: number | null
           id?: string
           instagram_handle?: string | null
@@ -2372,6 +2377,7 @@ export type Database = {
           source?: string
           studio_id?: string
           tryout_membership_id?: string | null
+          unsubscribe_token?: string
         }
         Relationships: [
           {
@@ -2667,6 +2673,154 @@ export type Database = {
           },
           {
             foreignKeyName: "creator_invite_tokens_studio_id_fkey"
+            columns: ["studio_id"]
+            isOneToOne: false
+            referencedRelation: "studios"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      creator_message_recipients: {
+        Row: {
+          applicant_id: string
+          created_at: string
+          message_id: string
+          notification_id: string | null
+          skipped: string | null
+          studio_id: string
+        }
+        Insert: {
+          applicant_id: string
+          created_at?: string
+          message_id: string
+          notification_id?: string | null
+          skipped?: string | null
+          studio_id: string
+        }
+        Update: {
+          applicant_id?: string
+          created_at?: string
+          message_id?: string
+          notification_id?: string | null
+          skipped?: string | null
+          studio_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "creator_message_recipients_applicant_id_fkey"
+            columns: ["applicant_id"]
+            isOneToOne: false
+            referencedRelation: "creator_applicants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "creator_message_recipients_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: false
+            referencedRelation: "creator_messages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "creator_message_recipients_notification_id_fkey"
+            columns: ["notification_id"]
+            isOneToOne: false
+            referencedRelation: "notifications"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "creator_message_recipients_studio_id_fkey"
+            columns: ["studio_id"]
+            isOneToOne: false
+            referencedRelation: "studio_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "creator_message_recipients_studio_id_fkey"
+            columns: ["studio_id"]
+            isOneToOne: false
+            referencedRelation: "studios"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      creator_messages: {
+        Row: {
+          applicant_ids: string[]
+          audience: string
+          body: string
+          body_html: string | null
+          body_text: string | null
+          campaign_id: string
+          created_at: string
+          created_by: string | null
+          id: string
+          push_line: string | null
+          recipient_count: number
+          sent_at: string | null
+          sent_by: string | null
+          skipped_count: number
+          status: string
+          studio_id: string
+          subject: string
+          updated_at: string
+        }
+        Insert: {
+          applicant_ids?: string[]
+          audience?: string
+          body?: string
+          body_html?: string | null
+          body_text?: string | null
+          campaign_id: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          push_line?: string | null
+          recipient_count?: number
+          sent_at?: string | null
+          sent_by?: string | null
+          skipped_count?: number
+          status?: string
+          studio_id: string
+          subject?: string
+          updated_at?: string
+        }
+        Update: {
+          applicant_ids?: string[]
+          audience?: string
+          body?: string
+          body_html?: string | null
+          body_text?: string | null
+          campaign_id?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          push_line?: string | null
+          recipient_count?: number
+          sent_at?: string | null
+          sent_by?: string | null
+          skipped_count?: number
+          status?: string
+          studio_id?: string
+          subject?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "creator_messages_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: false
+            referencedRelation: "creator_campaigns"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "creator_messages_studio_id_fkey"
+            columns: ["studio_id"]
+            isOneToOne: false
+            referencedRelation: "studio_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "creator_messages_studio_id_fkey"
             columns: ["studio_id"]
             isOneToOne: false
             referencedRelation: "studios"
@@ -12474,17 +12628,64 @@ export type Database = {
         Args: { p_email: string; p_studio_id: string }
         Returns: boolean
       }
+      creator_last_reminded_run: {
+        Args: { p_applicant_id: string }
+        Returns: string
+      }
       creator_leaderboard: {
         Args: { p_campaign_id: string; p_round: string }
         Returns: Json
       }
       creator_link_ok: { Args: { p_url: string }; Returns: boolean }
+      creator_message_audience: {
+        Args: { p_audience: string; p_campaign_id: string; p_ids?: string[] }
+        Returns: Json
+      }
+      creator_message_audience_run: {
+        Args: { p_audience: string; p_campaign_id: string; p_ids: string[] }
+        Returns: {
+          applicant_id: string
+          emailed_today: boolean
+          emails_off: boolean
+          first_name: string
+          free_used: boolean
+          has_app: boolean
+          has_login: boolean
+          member_id: string
+        }[]
+      }
+      creator_message_context: {
+        Args: { p_campaign_id: string }
+        Returns: Json
+      }
+      creator_message_context_run: {
+        Args: { p_campaign_id: string; p_now?: string }
+        Returns: Json
+      }
+      creator_message_fill_run: {
+        Args: { p_html: boolean; p_src: string; p_vals: Json }
+        Returns: string
+      }
+      creator_message_history: {
+        Args: { p_campaign_id: string }
+        Returns: Json
+      }
+      creator_message_save: {
+        Args: { p_campaign_id: string; p_fields: Json; p_id: string }
+        Returns: Json
+      }
+      creator_message_send: { Args: { p_message_id: string }; Returns: Json }
+      creator_message_test: { Args: { p_message_id: string }; Returns: Json }
       creator_next_open_round_run: {
         Args: { p_campaign_id: string; p_round: string }
         Returns: string
       }
       creator_not_selected_line_run: {
         Args: { p_campaign_id: string }
+        Returns: string
+      }
+      creator_owes_run: {
+        Args: { p_applicant_id: string; p_now?: string }
         Returns: string
       }
       creator_prize_plan_run: {
@@ -12499,10 +12700,19 @@ export type Database = {
         Args: { p_applicant_id: string; p_now?: string }
         Returns: Json
       }
+      creator_remind: {
+        Args: { p_applicant_ids?: string[]; p_campaign_id: string }
+        Returns: Json
+      }
+      creator_reminded_today_run: {
+        Args: { p_applicant_id: string; p_now?: string }
+        Returns: boolean
+      }
       creator_reminder_payload_run: {
         Args: { p_booking_id: string }
         Returns: Json
       }
+      creator_reminder_state: { Args: { p_campaign_id: string }; Returns: Json }
       creator_request_fix: {
         Args: { p_applicant_id: string; p_kind: string; p_note: string }
         Returns: Json

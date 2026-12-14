@@ -149,7 +149,8 @@ test("the member app knows the creator refusals", () => {
 test("the invite page asks Supabase for the sign-in link, with no service role", () => {
   const page = read("app/member/creator/[token]/actions.ts");
   assert.match(page, /signInWithOtp/);
-  assert.match(page, /buildAuthCallback\(origin, `\/creator\/\$\{token\}`\)/);
+  // Decision 134 (m) part 12: the link back keeps the place to open.
+  assert.match(page, /buildAuthCallback\(origin, creatorTokenPath\(token, fd\.get\("open"\)\)\)/);
   for (const f of ["app/member/creator/[token]/actions.ts", "app/member/creator/[token]/page.tsx", "app/member/creator/page.tsx", "app/member/creator/creator-view.tsx",
                    "app/staff/creators/actions.ts"]) {
     assert.ok(!/service_role|SERVICE_ROLE/.test(read(f)), f);

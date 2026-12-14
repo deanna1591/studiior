@@ -19,6 +19,7 @@ import EmailPreview from "@/components/staff/email-preview";
 export default function EmailComposer({
   subject, onSubject, body, onBody, studioName, templateKey = "campaign",
   onSendTest, previewFooter, children, actions,
+  previewSubject, previewBody,
   subjectPlaceholder = "What members will see first",
   bodyPlaceholder = "Plain text. Leave a blank line between paragraphs.\n\n**bold**, [a link](https://…), and Insert image for a photo.",
 }: {
@@ -37,6 +38,10 @@ export default function EmailComposer({
   children?: ReactNode;
   /** The caller's own send/schedule/confirm buttons. */
   actions?: ReactNode;
+  /** Decision 134 (m): what the preview shows in place of the raw subject and
+   *  body (tokens filled with a real recipient's values). */
+  previewSubject?: string;
+  previewBody?: string;
   subjectPlaceholder?: string;
   bodyPlaceholder?: string;
 }) {
@@ -58,14 +63,14 @@ export default function EmailComposer({
   useEffect(() => {
     const t = setTimeout(() => {
       startPreview(async () => {
-        const r = await previewEmail(templateKey, subject, body);
+        const r = await previewEmail(templateKey, previewSubject ?? subject, previewBody ?? body);
         if (r.error) { setPreviewErr(r.error); return; }
         setPreviewErr(null);
         setPreviewHtml(r.html ?? "");
       });
     }, 400);
     return () => clearTimeout(t);
-  }, [templateKey, subject, body]);
+  }, [templateKey, subject, body, previewSubject, previewBody]);
 
   // Insert an ![](url) image marker at the cursor (or the end).
   const insertAtCursor = (snippet: string) => {

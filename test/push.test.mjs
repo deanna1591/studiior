@@ -249,6 +249,8 @@ const MEMBER_LINKS = {
   creator_post_received: [{ push_body: "Thank you, we have your post." }, "app/member/creator/page.tsx"],
   creator_insights_received: [{ push_body: "Thank you, we have your insights." }, "app/member/creator/page.tsx"],
   creator_fix_requested: [{ push_body: "The studio asked for a small fix to your post." }, "app/member/creator/page.tsx"],
+  // Decision 134 (m): the optional push of a staff-written creator email.
+  creator_message: [{ push_body: "January sessions are open" }, "app/member/creator/page.tsx"],
   // Decision 134 (c): winners, staying in the running, a withdrawn prize.
   creator_winner: [{ push_body: "You're one of our December creators! Your prize is ready to book." }, "app/member/creator/page.tsx"],
   creator_not_selected: [{ push_body: "Thank you for December. You're still in the running for January." }, "app/member/creator/page.tsx"],

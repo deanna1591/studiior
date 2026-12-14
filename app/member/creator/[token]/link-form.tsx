@@ -16,7 +16,7 @@ function Send() {
 }
 
 /** Decision 134: the fallback path. Type the invited email; Supabase emails a one-tap link. */
-export default function LinkForm({ token }: { token: string }) {
+export default function LinkForm({ token, open = null }: { token: string; open?: string | null }) {
   const [res, action] = useFormState(sendCreatorLink, null);
   if (res?.ok) {
     return (
@@ -33,6 +33,7 @@ export default function LinkForm({ token }: { token: string }) {
   return (
     <form action={action} className="mt-5 space-y-3">
       <input type="hidden" name="token" value={token} />
+      {open && <input type="hidden" name="open" value={open} />}
       <label className="block">
         <span className="m-sub mb-1.5 block font-medium text-ink">The email your invitation was sent to</span>
         <input name="email" type="email" required autoComplete="email" inputMode="email"

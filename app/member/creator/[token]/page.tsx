@@ -5,6 +5,7 @@ import { currentSlug } from "@/lib/tenant";
 import { buyStudio } from "@/lib/buy-plans";
 import LinkForm from "./link-form";
 import SignOutAndRetry from "./sign-out";
+import { creatorPath, openValue } from "@/lib/creator-open";
 
 export const dynamic = "force-dynamic";
 
@@ -22,7 +23,12 @@ const WHY: Record<string, string> = {
  * one-tap sign-in link, which comes back here. Before sign-in nothing is read
  * but the studio name (studio_by_slug, the existing pre-login reader).
  */
-export default async function CreatorInvite({ params }: { params: { token: string } }) {
+export default async function CreatorInvite({ params, searchParams }: {
+  params: { token: string }; searchParams?: { open?: string | string[] };
+}) {
+  // Decision 134 (m) part 12: "Book my session" for a creator who never signed
+  // in comes through here and lands on the session list.
+  const open = openValue(searchParams?.open);
   const token = String(params.token ?? "").replace(/[^0-9a-f]/g, "").slice(0, 64);
   const uid = await currentUserId();
   const studio = currentSlug() ? await buyStudio() : null;
@@ -32,7 +38,7 @@ export default async function CreatorInvite({ params }: { params: { token: strin
     const supabase = createClient();
     const { data } = await supabase.rpc("creator_claim", { p_token: token });
     const r = data as { ok: boolean; reason?: string } | null;
-    if (r?.ok) redirect("/creator");
+    if (r?.ok) redirect(creatorPath(open));
     const reason = r?.reason ?? "unknown";
     return (
       <main className="mx-auto max-w-lg px-5 py-10">
@@ -55,7 +61,7 @@ export default async function CreatorInvite({ params }: { params: { token: strin
         in, with no password, and takes you to your creator page: the sessions you can book, what to do
         next and by when.
       </p>
-      <LinkForm token={token} />
+      <LinkForm token={token} open={open} />
     </main>
   );
 }

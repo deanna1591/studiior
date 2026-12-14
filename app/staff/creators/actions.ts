@@ -5,6 +5,9 @@ import { createClient } from "@/lib/supabase/server";
 import { getStaffContext } from "@/lib/auth";
 import { autoMap, buildImport, parseCsvText, validateAddCreator, type ImportReport } from "@/lib/creator";
 import { creatorSwitchOutcome } from "@/lib/creator-switch-off";
+import { renderBody } from "@/lib/email-body";
+import { fillOpenSessions, remindToast, sentToast, type AudienceCount, type RemindResult } from "@/lib/creator-open";
+import type { Json } from "@/lib/database.types";
 
 /**
  * Decision 134 (Creator Collab, Build A): the staff actions. Every one calls a
@@ -298,4 +301,85 @@ export async function addCreator(_prev: AddCreatorState, fd: FormData): Promise<
   revalidatePath(`/creators/${id}`);
   const newId = (data as { id?: string } | null)?.id;
   return { ok: true, message: `${v.values.name} is added. Tick them in the list to invite.`, id: newId };
+}
+
+
+// --- Decision 134 (l): Remind and Remind all -----------------------------------
+
+/** One creator (ids given) or everyone who owes something (ids null). */
+export async function remindCreators(campaignId: string, applicantIds: string[] | null): Promise<CreatorState> {
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("creator_remind", {
+    p_campaign_id: campaignId, p_applicant_ids: applicantIds ?? undefined,
+  });
+  if (error) return { ok: false, message: sentence(error) };
+  const r = data as unknown as RemindResult;
+  revalidatePath(`/creators/${campaignId}`);
+  return { ok: (r.sent ?? 0) > 0, message: remindToast(r) };
+}
+
+// --- Decision 134 (m): Email creators ------------------------------------------
+
+export type MessageContext = {
+  campaign_name: string | null; month: string | null; seats_left: number; sessions: string[];
+  creator_link: string; post_link: string; insights_link: string; fix_link: string; sends_today: number;
+};
+export type MessageDraft = { id: string | null; subject: string; body: string; audience: string;
+                             applicantIds: string[]; pushLine: string };
+export type MessageResult = { ok: true; id?: string; sentence?: string } | { error: string };
+
+/** The live count for an audience, with what the confirm sheet needs. */
+export async function creatorAudience(campaignId: string, audience: string, ids: string[]):
+  Promise<AudienceCount | { error: string }> {
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("creator_message_audience", {
+    p_campaign_id: campaignId, p_audience: audience, p_ids: ids,
+  });
+  if (error) return { error: sentence(error) };
+  return data as unknown as AudienceCount;
+}
+
+// Every save stores the rendered body on the row (the campaign composer's rule,
+// Decision 77): the open sessions are put in here, at save and again at send,
+// and the database fills each creator's own values.
+async function persistMessage(campaignId: string, d: MessageDraft):
+  Promise<{ supabase: ReturnType<typeof createClient>; id: string } | { error: string }> {
+  const supabase = createClient();
+  const { data: ctx, error: e1 } = await supabase.rpc("creator_message_context", { p_campaign_id: campaignId });
+  if (e1) return { error: sentence(e1) };
+  const sessions = ((ctx as unknown as MessageContext)?.sessions ?? []) as string[];
+  const r = renderBody(fillOpenSessions(d.body, sessions), { accent: "{accent}" });
+  const { data, error } = await supabase.rpc("creator_message_save", {
+    // A new draft has no id yet: null makes one.
+    p_campaign_id: campaignId, p_id: (d.id ?? null) as unknown as string,
+    p_fields: { subject: d.subject, body: d.body, body_html: r.html, body_text: r.text, audience: d.audience,
+                applicant_ids: d.applicantIds, push_line: d.pushLine } as unknown as Json,
+  });
+  if (error) return { error: sentence(error) };
+  return { supabase, id: (data as { id: string }).id };
+}
+
+export async function saveCreatorMessage(campaignId: string, d: MessageDraft): Promise<MessageResult> {
+  const p = await persistMessage(campaignId, d);
+  if ("error" in p) return { error: p.error };
+  revalidatePath(`/creators/${campaignId}`);
+  return { ok: true, id: p.id, sentence: "Draft saved." };
+}
+
+export async function testCreatorMessage(campaignId: string, d: MessageDraft): Promise<MessageResult> {
+  const p = await persistMessage(campaignId, d);
+  if ("error" in p) return { error: p.error };
+  const { data, error } = await p.supabase.rpc("creator_message_test", { p_message_id: p.id });
+  if (error) return { error: sentence(error) };
+  revalidatePath(`/creators/${campaignId}`);
+  return { ok: true, id: p.id, sentence: (data as { sentence?: string })?.sentence ?? "Test sent." };
+}
+
+export async function sendCreatorMessage(campaignId: string, d: MessageDraft): Promise<MessageResult> {
+  const p = await persistMessage(campaignId, d);
+  if ("error" in p) return { error: p.error };
+  const { data, error } = await p.supabase.rpc("creator_message_send", { p_message_id: p.id });
+  if (error) return { error: sentence(error) };
+  revalidatePath(`/creators/${campaignId}`);
+  return { ok: true, sentence: sentToast(data as { sent?: number; skipped?: number }) };
 }

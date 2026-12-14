@@ -6,6 +6,8 @@ import { statusLine, type Progress } from "@/lib/creator-status";
 import { upsellLine, type Upsell } from "@/lib/creator-shell";
 import { InsightsSection, PostSection } from "./deliverables";
 import { PrizeSection, ReelsSection } from "./prize";
+import OpenAt from "./open-at";
+import { openBlock } from "@/lib/creator-open";
 
 export type Session = { id: string; starts_at: string; ends_at: string; name: string; instructor: string | null; seats_left: number; month: string };
 export type Campaign = {
@@ -24,9 +26,16 @@ export type Home = { campaigns: Campaign[]; timezone: string; time_format: strin
  * the staff "Preview as creator" (Decision 134 (f)). Everything comes from
  * creator_home (or creator_home_preview, which returns the same shape).
  */
-export default function CreatorView({ home, thumbs, studioId, fallbackTz, fallbackFormat }: {
+export default function CreatorView({ home, thumbs, studioId, fallbackTz, fallbackFormat, open = null }: {
   home: Home; thumbs: Record<string, string>; studioId: string; fallbackTz: string; fallbackFormat: string;
+  // Decision 134 (l) part 6: the form or list to open at, from ?open.
+  open?: string | null;
 }) {
+  const fixOf = (d: { fix_note?: string | null } | null | undefined) => !!d?.fix_note;
+  const at = openBlock(open, {
+    postFix: home.campaigns.some((c) => fixOf(c.progress?.post)),
+    insightsFix: home.campaigns.some((c) => fixOf(c.progress?.insights)),
+  });
   const tz = home.timezone ?? fallbackTz;
   const h12 = (home.time_format ?? fallbackFormat) === "12h";
   const when = (iso: string) => new Intl.DateTimeFormat("en-GB", {
@@ -41,6 +50,7 @@ export default function CreatorView({ home, thumbs, studioId, fallbackTz, fallba
     && home.campaigns.some((c) => c.progress?.status === "late_cancelled" || c.progress?.status === "no_show");
   return (
     <>
+      <OpenAt block={at} />
       {home.campaigns.length === 0 ? (
         <div className="m-card p-5" data-testid="creator-none">
           {/* Decision 134 (g): a member with no creator side. */}
@@ -104,11 +114,11 @@ export default function CreatorView({ home, thumbs, studioId, fallbackTz, fallba
             )}
 
             {attended && p && (
-              <PostSection applicantId={c.applicant_id} studioId={studioId} campaignId={c.campaign_id}
+              <PostSection startOpen={at === "post"} applicantId={c.applicant_id} studioId={studioId} campaignId={c.campaign_id}
                            progress={p} thumbs={thumbs} timeZone={tz} />
             )}
             {attended && p && postIn && (
-              <InsightsSection applicantId={c.applicant_id} studioId={studioId} campaignId={c.campaign_id}
+              <InsightsSection startOpen={at === "insights"} applicantId={c.applicant_id} studioId={studioId} campaignId={c.campaign_id}
                                progress={p} thumbs={thumbs} timeZone={tz} />
             )}
 

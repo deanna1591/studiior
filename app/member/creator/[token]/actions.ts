@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { currentMemberOrigin } from "@/lib/tenant";
 import { buildAuthCallback } from "@/lib/auth-redirect";
 import { isValidEmail } from "@/lib/creator";
+import { creatorTokenPath } from "@/lib/creator-open";
 
 export type LinkState = { ok: true; email: string } | { ok: false; message: string } | null;
 
@@ -24,7 +25,7 @@ export async function sendCreatorLink(_prev: LinkState, fd: FormData): Promise<L
   const supabase = createClient();
   const { error } = await supabase.auth.signInWithOtp({
     email,
-    options: { emailRedirectTo: buildAuthCallback(origin, `/creator/${token}`), shouldCreateUser: true },
+    options: { emailRedirectTo: buildAuthCallback(origin, creatorTokenPath(token, fd.get("open"))), shouldCreateUser: true },
   });
   if (error && (error.status === 429 || /rate|seconds/i.test(error.message))) {
     return { ok: false, message: "A link was just sent. Please wait a minute, then try again." };

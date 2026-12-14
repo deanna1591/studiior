@@ -79,7 +79,7 @@ function FixNote({ d }: { d: Deliverable | null | undefined }) {
 const fieldClass = "m-tap w-full rounded-lg border border-line-2 bg-surface px-3 text-[15px] text-ink";
 
 /** Decision 134 (b): "Your post", every item on the campaign's list. */
-export function PostSection(props: Common) {
+export function PostSection(props: Common & { startOpen?: boolean }) {
   const { progress: p, thumbs } = props;
   const router = useRouter();
   const list = p.deliverables ?? ["reel", "feed_post"];
@@ -87,7 +87,8 @@ export function PostSection(props: Common) {
   const sent = !!post?.first_submitted_at;
   const story = post?.uploads.find((u) => u.kind === "story") ?? null;
   const locked = p.locked;
-  const [editing, setEditing] = useState(!sent);
+  // Decision 134 (l) part 6: a link that opens at this form opens it for editing.
+  const [editing, setEditing] = useState(!sent || (!!props.startOpen && !p.locked));
   const [reel, setReel] = useState(post?.reel_url ?? "");
   const [feed, setFeed] = useState(post?.post_url ?? "");
   const [file, setFile] = useState<File | null>(null);
@@ -186,13 +187,14 @@ export function PostSection(props: Common) {
 type Shot = { path: string | null; file: File | null; key: string };
 
 /** Decision 134 (b): "Your insights", open once the post is in. */
-export function InsightsSection(props: Common) {
+export function InsightsSection(props: Common & { startOpen?: boolean }) {
   const { progress: p, thumbs } = props;
   const router = useRouter();
   const ins = p.insights ?? null;
   const sent = !!ins?.first_submitted_at;
   const locked = p.locked;
-  const [editing, setEditing] = useState(!sent);
+  // Decision 134 (l) part 6: a link that opens at this form opens it for editing.
+  const [editing, setEditing] = useState(!sent || (!!props.startOpen && !p.locked));
   const [shots, setShots] = useState<Shot[]>(
     (ins?.uploads ?? []).map((u) => ({ path: u.path, file: null, key: u.path })));
   const [nums, setNums] = useState<Record<NumKey, string>>({

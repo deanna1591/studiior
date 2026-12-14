@@ -1482,6 +1482,72 @@ Today (STEP 0, 2 Dec):
 
 ---
 
+## 134 (l) — Staff can remind creators to submit (amendment, recorded 14 Dec 2026)
+
+A manager can send the reminder a creator would get anyway, by hand, to one creator or to everyone who owes something. Not built; waits for Go.
+
+- **0. Today (STEP 0, read-only, 14 Dec 2026).**
+  - Reminders that exist: creator_post_reminder and creator_insights_reminder (two days before the due day and on the due day, 10:00 studio time, from sweep_creator_reminders, deduped on applicant, step, due day and which reminder), creator_fix_requested (when staff press "Needs a fix"), creator_session_reminder (24 hours before the session, 134 (j)). Each has a per-email switch, Reform wording and a push twin. Nothing is sent after the due day, so an overdue creator hears nothing more.
+  - Sent on hosted so far: creator_invitation 99, creator_session_pending 30, creator_session_reminder 8 (15 scheduled), creator_session_confirmed 4, creator_session_not_running 2, creator_post_reminder 1. No insights reminder, receipt or fix email has gone yet.
+  - Every creator email and push points at one address, {creator_url}, which is the member host's /creator with nothing after it. The creator page has no anchors and reads no parameters; its sections (session list, post, insights) exist only as blocks on one page.
+  - Signed out: the page sends the creator to /login with no return address, although the login page already honours a safe ?next. After signing in they land on Home, where an open creator item wins on a cold start. Not tried live.
+  - Store app: the per-studio app link files (Decision 52a) are served on the member host, so a link to the member host opens the installed app. Whether a parameter survives into the app was not tried.
+  - The staff Creators page: applicant table with status chips and filters, bulk actions, the applicant panel with the post links, screenshots and numbers, "Needs a fix", Export CSV, the preview. No "Remind", no "Last reminded", no history of what a creator was sent.
+  - Hosted counts, Reform, 77 applicants, all invited: 57 never booked (20 not signed in, 37 signed in), 16 booked and not yet attended, 3 attended and owing a post, 0 owing insights, 0 with a fix open, 1 no-show, 0 withdrawn or not selected. 0 creators have a push device. 1 creator is also a member on another plan.
+- **1. Remind and Remind all.**
+  - The Creators page gains "Remind" on an applicant's row and "Remind all" above the list, owner or manager.
+  - Only for a creator who attended a creator session and owes something: the post, the insights, or a requested fix. Never for a creator who has not attended, has submitted everything, or is withdrawn or not selected.
+  - "Remind all" shows the count and asks to confirm. Toast "Reminder sent to {n} creators."
+- **2. What is sent.** Each creator gets the reminder that fits what they owe, from the existing templates with Reform's wording (creator_post_reminder, creator_insights_reminder, creator_fix_requested), by email and by push where they have a device. A switched-off email stays off.
+- **3. Limits and record.** At most one reminder per creator per day, counting the automatic ones. The row shows "Last reminded {date}". Audited creator.reminder_sent.
+- **4. The link.** The reminder's button opens the creator page at the right form ("Submit my post", "Submit my insights", "Fix and resubmit"), in the store app when installed, otherwise the browser. A signed-out creator signs in and returns to that form. The automatic reminders get the same link behaviour.
+- **5. Security.** New functions are manager-up and closed to public and anon; every flag read is coalesced; anon stays exactly sixteen, plus the insert-only resend_webhook_inbox. Decision 18 unchanged. No member or embed change.
+- **6. Opening at a form.** The creator page reads one parameter: /creator?open=post, insights, fix or sessions, and opens at that form or list. No # anchors, because an anchor is lost on the way through sign-in. An unknown value is ignored.
+- **7. Signed out.** A signed-out visitor goes to the login with the full return address and lands back on the same form after signing in.
+- **8. After the due day.** The same templates read "was due on {date}" once the due day has passed, by token; no new template.
+- **9. Already reminded.** "Remind all" says "{n} already reminded today" and sends to the rest.
+- **10. Fix and post both owing.** The fix reminder is sent, since it carries the note.
+- **11. Push.** Sent only where a device exists; no change otherwise.
+- **12. A creator who is also a member.** The link is under /creator, which already switches the app to the creator side (134 (g)). No change.
+- **Said out loud.** Whether the parameter reaches the installed store app was not tried on a device. If it does not, the fix is in the app's link handler and needs a store build. Expected: no store build.
+
+**Status:** approved by Deanna 14 Dec 2026 with the open points folded in as parts; build in progress (Step 69).
+
+---
+
+## 134 (m) — Staff can email creators from the Creators page (amendment, recorded 14 Dec 2026)
+
+A manager can write to campaign applicants from the Creators page, in the studio's email frame, to a chosen group, with a preview, a test and a history. Not built; waits for Go.
+
+- **0. Today (STEP 0, read-only, 14 Dec 2026).** The counts and links are in 134 (l) part 0.
+  - Closest fit for the email: the Decision 50 campaign composer (draft, live audience count, preview in the frame, "Send me a test", send, duplicate) with the Decision 80 frame and composer rules. It cannot be used as it stands: its audience is members who said yes to news, and it leaves creator-only members out on purpose (134 (b)).
+  - Closest fit for the optional push: Decision 135 broadcasts (audience, preview, confirm, limits, history). Its audiences are members, not applicants.
+  - template_sample_context and the test send already know the creator tokens (80 (g)).
+  - Announcements are for members and are not a fit.
+  - Creators were invited as leads with no marketing consent (134 (b)). No creator has unsubscribed. There is no "campaign emails" switch for a creator today; the only opt-out is the member marketing one (Decision 50).
+- **1. Email creators.** The Creators page gains "Email creators", owner or manager: a composer with subject and body, in the studio's email frame and voice, under the Templates composer rules (plain body, buttons as [Label]({url}){button}, no cards unless chosen).
+- **2. Audience, one of:** invited and never booked; booked and not yet attended; attended and owing a post or insights; everyone in the campaign; or the creators ticked in the list. Withdrawn and not-selected creators are never included unless ticked by hand. The live count shows before sending.
+- **3. Tokens.** {first_name}, {campaign_name}, {month}, {open_sessions} (a short list of the creator sessions still open for booking with date and time, built at send time; dropped with its line when none), {seats_left} for the month, {creator_link}, and the studio tokens every email has. Buttons: "Book my session" opens the creator page at the session list; the 134 (l) links are also available.
+- **4. Preview and send.** Preview at phone and desktop width with a real creator's values, "Send me a test", then a confirm sheet "This will go to {n} creators." Optional push with a short line. Sent through the normal queue.
+- **5. Limits and history.** At most one staff-written creator email per creator per day and three sends per studio per day. A creator who unsubscribed from campaign emails is skipped and counted as skipped. History on the page: date, audience, subject, sent, delivered, opened if known, skipped, and "Use again" to start from a past message. Drafts can be saved. Audited creator.message_sent.
+- **6. Reform's starting draft, editable.** Subject "{first_name}, January creator sessions are open". Body: "Hi {first_name}," / "{month} is now open for Creator Collab sessions, and your free class is still waiting for you." / "{open_sessions}" / "Spots are limited each month, so book yours while they are open." / [Book my session]({creator_link}){button} / "See you at the reformer!🎀" / "RPC Studio", each on its own paragraph.
+- **7. Reach and security.** Only campaign applicants can be reached; never members who did not apply. No member or embed change. New functions are manager-up and closed to public and anon; every flag read is coalesced; anon stays exactly sixteen, plus the insert-only resend_webhook_inbox. Decision 18 unchanged.
+- **8. Programme emails, not marketing.** These are emails to people who applied to the campaign. Each carries an unsubscribe line using the existing one-tap link and function (unsubscribe_marketing), so the anon surface stays exactly sixteen. The opt-out is stored against the creator application, is separate from the member's marketing consent and never changes it. An opted-out creator is skipped by staff-written emails and still gets automatic reminders and receipts.
+- **9. Seeded subject.** "{first_name}, {month} creator sessions are open", replacing the hand-typed January in part 6.
+- **10. Which month.** {month}, {open_sessions} and {seats_left} mean the earliest month open for booking that has creator seats left. The send is refused with a clear message when there is none ("No creator sessions are open for booking.") if the message uses one of them.
+- **11. "Haven't booked yet".** The first audience in part 2 means: free class unused, not forfeited, and no upcoming creator booking. It includes creators who booked and then cancelled, and creators who have never signed in.
+- **12. "Book my session" for a creator who never signed in.** They go through the same sign-in or account step the invitation uses and land on /creator?open=sessions.
+- **13. Everyone.** "Everyone in the campaign" shows a warning on the confirm sheet when it includes creators whose free class is used or forfeited.
+- **14. History.** Shows sent, delivered and skipped. Opened is shown only if opens are already stored.
+- **15. Own table, own audience function.** Creators never appear in member campaign counts or member audiences.
+- **16. Daily limits, counted apart.** One reminder per creator per day including automatic ones (134 (l)); one staff-written email per creator per day; three staff-written sends per studio per day. A reminder never blocks a message, or the other way round.
+- **17. Optional push.** The confirm sheet says "{n} have the app".
+- **18. A creator who is also a member** gets the creator email as a creator, with the creator link. No change.
+
+**Status:** approved by Deanna 14 Dec 2026 with the open points folded in as parts; build in progress (Step 69).
+
+---
+
 ## 141 — Coaches no longer confirm classes for pay (recorded 14 Dec 2026)
 
 **Context.** Deanna, 14 Dec 2026: "remove the additional friction for the instructor, it is so confusing for them, the check-in for pay. But do not remove the ability of the instructors to check in members, only the check-in for pay for them."

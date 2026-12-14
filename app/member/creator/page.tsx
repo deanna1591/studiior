@@ -4,6 +4,9 @@ import CreatorView, { type Home } from "./creator-view";
 import PushDeniedCard from "@/components/member/push-denied";
 import SetPasswordCard from "@/components/member/set-password-card";
 import { showPasswordCard } from "@/lib/password-card";
+import { redirect } from "next/navigation";
+import { currentUserId } from "@/lib/auth";
+import { creatorLoginPath, openValue } from "@/lib/creator-open";
 
 export const dynamic = "force-dynamic";
 
@@ -14,7 +17,12 @@ export const dynamic = "force-dynamic";
  * rights paragraph. Everything comes from creator_home (authenticated, own).
  * Decision 134 (f): the body is CreatorView, shared with the staff preview.
  */
-export default async function CreatorPage() {
+export default async function CreatorPage({ searchParams }: { searchParams?: { open?: string | string[] } }) {
+  // Decision 134 (l) parts 6 and 7: /creator?open=post, insights, fix or sessions
+  // opens at that form or list; a signed-out visitor goes to the login with the
+  // full return address and lands back on the same form.
+  const open = openValue(searchParams?.open);
+  if (!(await currentUserId())) redirect(creatorLoginPath(open));
   const { ctx, supabase, studioName, logoUrl, preset, accent, openOffers, memberName, avatarUrl } = await memberScreen();
   const { data } = await supabase.rpc("creator_home", { p_studio_id: ctx.studioId });
   const home = (data ?? { campaigns: [] }) as unknown as Home;
@@ -48,7 +56,7 @@ export default async function CreatorPage() {
       {askPassword && <SetPasswordCard />}
       {/* Decision 128 (b): the phone refused notifications (store app only). */}
       <PushDeniedCard appName={studioName} />
-      <CreatorView home={home} thumbs={thumbs} studioId={ctx.studioId} fallbackTz={ctx.timeZone} fallbackFormat={ctx.timeFormat} />
+      <CreatorView home={home} thumbs={thumbs} studioId={ctx.studioId} fallbackTz={ctx.timeZone} fallbackFormat={ctx.timeFormat} open={open} />
     </MemberShell>
   );
 }
