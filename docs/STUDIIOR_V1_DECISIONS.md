@@ -1495,7 +1495,7 @@ Today (STEP 0, 2 Dec):
 - **5. Unchanged.** No member, coach or embed change, no re-paste. No email or push is sent by the build. The anon surface stays exactly sixteen.
 - **6. Recorded.** CLAUDE.md and REFERENCE note that hosted compute is Small (2 GB) since 14 Dec 2026, previously Nano, with the 14 Dec outage and its cause.
 
-**Status:** approved by Deanna 14 Dec 2026; build in progress (Step 67). **Amends:** Decision 123. **Re-issues:** `daily_money_check` from migration 413.
+**Status:** built 14 Dec 2026 (Step 67, migration 419, commit `516ddc5`). The catch-up removed about 621,000 rows; the maintenance command ran at 3:52 PM Manila with nothing else active and took about 3 seconds; the history table went from 138 MB to 17 MB and the database from 205 MB to 83 MB. **Amends:** Decision 123. **Re-issues:** `daily_money_check` from migration 413.
 
 ---
 

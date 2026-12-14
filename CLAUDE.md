@@ -117,6 +117,8 @@ The only names of ours that belong in that output are the **sixteen** pre-login 
 
 Supabase (Postgres, RLS per tenant) · Next.js (staff app + member PWA) · Stripe Connect Standard, studio's own account — money never touches the platform · Vercel, auto-deploy on push.
 
+**Hosted compute is Small (2 GB) since 14 Dec 2026, previously Nano (0.5 GB).** The 14 Dec outage (database stalls on 10, 12 and 14 Dec, cron runs failing with "job startup timeout") was the database out of memory on Nano: memory commitment severe, swap above RAM. It was not a code change. `cron.job_run_details` keeps seven days (Decision 123 (e), job `studiior-prune-cron-history`); the daily money check reports a slow database. Details in `docs/REFERENCE.md`, Known issues.
+
 Staff app at `app.studiior.com`. Member PWA at `{studio}.studiior.app`, per-studio branding, no app store. Notifications are email plus web push only; iOS push works post-install only.
 
 ---
