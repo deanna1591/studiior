@@ -18,5 +18,6 @@ export function needsOpenMonth(subject: string, body: string): boolean;
 export function fillOpenSessions(body: string, sessions: string[] | null | undefined): string;
 export function previewFill(text: string, vals: Record<string, unknown>): string;
 export type AudienceCount = { count: number; unsubscribed: number; emailed_today: number; free_used: number; have_app: number; sample_first_name: string | null };
-export function confirmLines(a: AudienceCount | null | undefined, o?: { audience?: string; push?: boolean }): string[];
+export function confirmLines(a: AudienceCount | null | undefined, o?: { audience?: string; push?: boolean; month?: string | null }): string[];
+export function pickMonth(saved: string | null | undefined, months: { month_start: string }[] | null | undefined, fallback: string | null | undefined): string | null;
 export function sentToast(r: { sent?: number; skipped?: number } | null | undefined): string;

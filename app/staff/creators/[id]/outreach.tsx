@@ -5,8 +5,8 @@ import { useRouter } from "next/navigation";
 import EmailComposer from "@/components/staff/email-composer";
 import { buttonQuietClass } from "@/components/ui";
 import {
-  AUDIENCES, MESSAGE_TOKENS, REMIND_ALL_LABEL, audienceLabel, confirmLines, fillOpenSessions, needsOpenMonth,
-  previewFill, remindAllConfirm, type AudienceCount,
+  AUDIENCES, MESSAGE_TOKENS, REMIND_ALL_LABEL, audienceLabel, confirmLines, fillOpenSessions,
+  pickMonth, previewFill, remindAllConfirm, type AudienceCount,
 } from "@/lib/creator-open";
 import {
   creatorAudience, remindCreators, saveCreatorMessage, sendCreatorMessage, testCreatorMessage,
@@ -14,8 +14,8 @@ import {
 } from "../actions";
 
 export type Draft = { id: string; subject: string; body: string; audience: string; applicant_ids: string[];
-                      push_line: string | null; updated_at: string };
-export type Sent = { id: string; subject: string; body: string; audience: string; push_line: string | null;
+                      push_line: string | null; month: string | null; updated_at: string };
+export type Sent = { id: string; subject: string; body: string; audience: string; push_line: string | null; month: string | null;
                      sent_at: string; sent: number; skipped: number; delivered: number; failed: number };
 export type History = { drafts: Draft[]; sent: Sent[] };
 
@@ -25,6 +25,9 @@ export type History = { drafts: Draft[]; sent: Sent[] };
  * push, drafts and history. Every action calls a function that checks owner or
  * manager itself.
  */
+const monthLabel = (iso: string) =>
+  new Intl.DateTimeFormat("en-GB", { month: "long", timeZone: "UTC" }).format(new Date(`${iso.slice(0, 10)}T00:00:00Z`));
+
 export default function Outreach({ campaignId, studioName, timeZone, picked, owing, alreadyToday, context, history }: {
   campaignId: string; studioName: string; timeZone: string; picked: string[];
   owing: number; alreadyToday: number; context: MessageContext; history: History;
@@ -41,6 +44,9 @@ export default function Outreach({ campaignId, studioName, timeZone, picked, owi
   const [pushOn, setPushOn] = useState(!!first?.push_line);
   const [pushLine, setPushLine] = useState(first?.push_line ?? "");
   const [count, setCount] = useState<AudienceCount | null>(null);
+  // Step 69a: the month the email is about; only months open with creator seats left.
+  const [month, setMonth] = useState<string | null>(pickMonth(first?.month, context.months, context.month_start));
+  const chosen = context.months.find((m) => m.month_start === month) ?? null;
   const [confirming, setConfirming] = useState(false);
   const pickedKey = picked.join(",");
 
@@ -55,20 +61,21 @@ export default function Outreach({ campaignId, studioName, timeZone, picked, owi
 
   const draft = (): MessageDraft => ({
     id, subject, body, audience, applicantIds: audience === "ticked" ? picked : [],
-    pushLine: pushOn ? pushLine.trim() : "",
+    pushLine: pushOn ? pushLine.trim() : "", month,
   });
-  const load = (m: { subject: string; body: string; audience: string; push_line: string | null }, draftId: string | null) => {
+  const load = (m: { subject: string; body: string; audience: string; push_line: string | null; month: string | null }, draftId: string | null) => {
     setId(draftId); setSubject(m.subject); setBody(m.body); setAudience(m.audience);
+    setMonth(pickMonth(m.month, context.months, context.month_start));
     setPushOn(!!m.push_line); setPushLine(m.push_line ?? ""); setOpen(true); setConfirming(false); setNote(null);
   };
 
   // The preview shows a real creator's values (part 4).
   const vals = useMemo(() => ({
     first_name: count?.sample_first_name ?? "there", campaign_name: context.campaign_name ?? "",
-    month: context.month ?? "", seats_left: context.seats_left ?? "", creator_link: context.creator_link,
+    month: chosen?.month ?? "", seats_left: chosen?.seats_left ?? "", creator_link: context.creator_link,
     post_link: context.post_link, insights_link: context.insights_link, fix_link: context.fix_link,
-  }), [count, context]);
-  const noMonth = needsOpenMonth(subject, body) && !context.month;
+  }), [count, context, chosen]);
+  const noMonth = !chosen;
   const limit = context.sends_today >= 3;
   const fmt = (iso: string) => new Intl.DateTimeFormat("en-GB", {
     timeZone, day: "numeric", month: "short", hour: "numeric", minute: "2-digit",
@@ -102,7 +109,7 @@ export default function Outreach({ campaignId, studioName, timeZone, picked, owi
           <EmailComposer
             subject={subject} onSubject={setSubject} body={body} onBody={setBody} studioName={studioName}
             previewSubject={previewFill(subject, vals)}
-            previewBody={previewFill(fillOpenSessions(body, context.sessions), vals)}
+            previewBody={previewFill(fillOpenSessions(body, chosen?.sessions ?? []), vals)}
             subjectPlaceholder="What creators will see first"
             onSendTest={async () => {
               const r = await testCreatorMessage(campaignId, draft());
@@ -160,15 +167,27 @@ export default function Outreach({ campaignId, studioName, timeZone, picked, owi
               </p>
             </fieldset>
 
+            <label className="mt-3 block text-[13px] text-ink">
+              <span className="block text-[11px] text-ink-3">Month</span>
+              <select value={month ?? ""} onChange={(e) => setMonth(e.target.value || null)} data-testid="email-month"
+                className="mt-1 rounded border border-line-2 bg-surface px-2 py-1.5 text-[13px] text-ink">
+                {context.months.length === 0 && <option value="">No month open</option>}
+                {context.months.map((m) => (
+                  <option key={m.month_start} value={m.month_start}>
+                    {m.month}: {m.seats_left} creator {m.seats_left === 1 ? "seat" : "seats"} left
+                  </option>
+                ))}
+              </select>
+            </label>
+
             <div className="mt-3 rounded border border-line p-3 text-[12.5px] text-ink-2">
               <p>Tokens: {MESSAGE_TOKENS.join(" ")}</p>
               <p className="mt-1">A button: [Book my session]({"{creator_link}"}){"{button}"} on its own line.</p>
               <p className="mt-1" data-testid="open-month">
-                {context.month
-                  ? `${context.month} is open: ${context.sessions.length} ${context.sessions.length === 1 ? "session" : "sessions"} with seats, ${context.seats_left} creator ${context.seats_left === 1 ? "seat" : "seats"} left.`
+                {chosen
+                  ? `${chosen.month}: ${chosen.sessions.length} ${chosen.sessions.length === 1 ? "session" : "sessions"} with seats, ${chosen.seats_left} creator ${chosen.seats_left === 1 ? "seat" : "seats"} left.`
                   : "No creator sessions are open for booking."}
               </p>
-              {noMonth && <p className="mt-1 text-coral">This message uses {"{month}"}, {"{open_sessions}"} or {"{seats_left}"}, so it cannot go until a session is open.</p>}
               {limit && <p className="mt-1 text-coral">Three creator emails have gone out today. The next one can go tomorrow.</p>}
             </div>
 
@@ -184,7 +203,7 @@ export default function Outreach({ campaignId, studioName, timeZone, picked, owi
 
             {confirming && count && (
               <div className="mt-3 rounded border border-ink p-3" role="dialog" aria-label="Confirm send" data-testid="confirm-sheet">
-                {confirmLines(count, { audience, push: pushOn && !!pushLine.trim() }).map((l) => (
+                {confirmLines(count, { audience, push: pushOn && !!pushLine.trim(), month: chosen?.month }).map((l) => (
                   <p key={l} className="text-[13px] text-ink">{l}</p>
                 ))}
                 <div className="mt-2 flex gap-2">
@@ -214,14 +233,14 @@ export default function Outreach({ campaignId, studioName, timeZone, picked, owi
           <ul className="divide-y divide-line">
             {history.drafts.map((d) => (
               <li key={d.id} className="flex flex-wrap items-center justify-between gap-2 py-1.5 text-[13px]">
-                <span><span className="text-ink-3">Draft · {audienceLabel(d.audience)} · </span>{d.subject || "No subject"}</span>
+                <span><span className="text-ink-3">Draft · {audienceLabel(d.audience)}{d.month ? ` · ${monthLabel(d.month)}` : ""} · </span>{d.subject || "No subject"}</span>
                 <button type="button" className="text-[12.5px] underline underline-offset-2" onClick={() => load(d, d.id)}>Open</button>
               </li>
             ))}
             {history.sent.map((m) => (
               <li key={m.id} className="flex flex-wrap items-center justify-between gap-2 py-1.5 text-[13px]">
                 <span>
-                  <span className="text-ink-3">{fmt(m.sent_at)} · {audienceLabel(m.audience)} · </span>{m.subject}
+                  <span className="text-ink-3">{fmt(m.sent_at)} · {audienceLabel(m.audience)}{m.month ? ` · ${monthLabel(m.month)} sessions` : ""} · </span>{m.subject}
                   <span className="block text-[12px] text-ink-2">
                     <span className="num">{m.sent}</span> sent · <span className="num">{m.delivered}</span> delivered · <span className="num">{m.skipped}</span> skipped
                     {m.failed > 0 && <> · <span className="num">{m.failed}</span> not delivered</>}

@@ -2754,6 +2754,7 @@ export type Database = {
           created_at: string
           created_by: string | null
           id: string
+          month: string | null
           push_line: string | null
           recipient_count: number
           sent_at: string | null
@@ -2774,6 +2775,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           id?: string
+          month?: string | null
           push_line?: string | null
           recipient_count?: number
           sent_at?: string | null
@@ -2794,6 +2796,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           id?: string
+          month?: string | null
           push_line?: string | null
           recipient_count?: number
           sent_at?: string | null
@@ -12668,6 +12671,10 @@ export type Database = {
       }
       creator_message_history: {
         Args: { p_campaign_id: string }
+        Returns: Json
+      }
+      creator_message_month_run: {
+        Args: { p_campaign_id: string; p_month: string; p_now?: string }
         Returns: Json
       }
       creator_message_save: {

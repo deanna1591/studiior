@@ -320,12 +320,15 @@ export async function remindCreators(campaignId: string, applicantIds: string[] 
 
 // --- Decision 134 (m): Email creators ------------------------------------------
 
+/** Step 69a: one month on offer. */
+export type MonthContext = { month: string; month_start: string; seats_left: number; sessions: string[] };
 export type MessageContext = {
-  campaign_name: string | null; month: string | null; seats_left: number; sessions: string[];
+  campaign_name: string | null; month: string | null; month_start: string | null; seats_left: number; sessions: string[];
+  months: MonthContext[];
   creator_link: string; post_link: string; insights_link: string; fix_link: string; sends_today: number;
 };
 export type MessageDraft = { id: string | null; subject: string; body: string; audience: string;
-                             applicantIds: string[]; pushLine: string };
+                             applicantIds: string[]; pushLine: string; month: string | null };
 export type MessageResult = { ok: true; id?: string; sentence?: string } | { error: string };
 
 /** The live count for an audience, with what the confirm sheet needs. */
@@ -347,13 +350,16 @@ async function persistMessage(campaignId: string, d: MessageDraft):
   const supabase = createClient();
   const { data: ctx, error: e1 } = await supabase.rpc("creator_message_context", { p_campaign_id: campaignId });
   if (e1) return { error: sentence(e1) };
-  const sessions = ((ctx as unknown as MessageContext)?.sessions ?? []) as string[];
+  // Step 69a: the chosen month's sessions, or the default month's.
+  const c = ctx as unknown as MessageContext;
+  const chosen = d.month ? (c?.months ?? []).find((m) => m.month_start === d.month) : null;
+  const sessions = ((chosen ? chosen.sessions : c?.sessions) ?? []) as string[];
   const r = renderBody(fillOpenSessions(d.body, sessions), { accent: "{accent}" });
   const { data, error } = await supabase.rpc("creator_message_save", {
     // A new draft has no id yet: null makes one.
     p_campaign_id: campaignId, p_id: (d.id ?? null) as unknown as string,
     p_fields: { subject: d.subject, body: d.body, body_html: r.html, body_text: r.text, audience: d.audience,
-                applicant_ids: d.applicantIds, push_line: d.pushLine } as unknown as Json,
+                applicant_ids: d.applicantIds, push_line: d.pushLine, month: d.month ?? "" } as unknown as Json,
   });
   if (error) return { error: sentence(error) };
   return { supabase, id: (data as { id: string }).id };

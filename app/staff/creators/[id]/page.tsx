@@ -66,7 +66,7 @@ export default async function CreatorCampaign({ params, searchParams }: {
     supabase.rpc("creator_message_history", { p_campaign_id: params.id }),
   ]);
   const remind = (remindQ.data ?? { rows: [], owing: 0, already_today: 0 }) as unknown as RemindState;
-  const context = (contextQ.data ?? { campaign_name: c.name, month: null, seats_left: 0, sessions: [],
+  const context = (contextQ.data ?? { campaign_name: c.name, month: null, month_start: null, months: [], seats_left: 0, sessions: [],
     creator_link: "", post_link: "", insights_link: "", fix_link: "", sends_today: 0 }) as unknown as MessageContext;
   const history = (historyQ.data ?? { drafts: [], sent: [] }) as unknown as History;
 

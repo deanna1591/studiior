@@ -435,10 +435,95 @@ select expect_text('6 the history is refused to the desk',
   t134d_as(:DESK, format('select creator_message_history(%L)', (select id from t134d_c))) ->> 'err', 'PT403');
 
 -- =============================================================================
+-- 6a. Step 69a: staff choose the month
+-- =============================================================================
+-- Fixtures: this month and next month each get a session with seats, an hour
+-- clear of the others; the round caps decide which months have creator seats.
+select t134d_session('c134d000-0000-0000-0000-0000000c0011',
+  ((date_trunc('month', now() at time zone 'Asia/Manila') + interval '1 month' + interval '9 days 9 hours') at time zone 'Asia/Manila'));
+select t134d_session('c134d000-0000-0000-0000-0000000c0012',
+  greatest(now() + interval '2 hours',
+    ((date_trunc('month', now() at time zone 'Asia/Manila') + interval '1 month' - interval '3 hours') at time zone 'Asia/Manila')));
+create temp table t134d_mo as
+select date_trunc('month', now() at time zone 'Asia/Manila')::date as this_m,
+       (date_trunc('month', now() at time zone 'Asia/Manila') + interval '1 month')::date as next_m;
+grant select on t134d_mo to authenticated;
+create or replace function t134d_months() returns jsonb language sql as $$
+  select t134d_as('c134d000-0000-0000-0000-0000000000a1', format('select creator_message_context(%L)', (select id from t134d_c))) $$;
+revoke all on function t134d_months() from public, anon, authenticated;
+
+select expect_true('6a both months are offered while both have seats',
+  (select array_agg(e ->> 'month_start' order by e ->> 'month_start') = array[this_m::text, next_m::text]
+     from t134d_mo, jsonb_array_elements(t134d_months() -> 'months') e group by this_m, next_m));
+select expect_text('6a the default is next month when it is open with seats',
+  t134d_months() ->> 'month_start', (select next_m::text from t134d_mo));
+-- One creator booked next month, and its cap set to what is taken: it is full.
+select t134d_book('c134d000-0000-0000-0000-0000000b0011', 'c134d000-0000-0000-0000-0000000c0011', :A1, 'booked');
+insert into creator_rounds (campaign_id, studio_id, month, cap)
+select (select id from t134d_c), :S, next_m, creator_round_taken_run((select id from t134d_c), next_m) from t134d_mo;
+select expect_num('6a fixture: next month has exactly one creator seat taken',
+  (select creator_round_taken_run((select id from t134d_c), next_m)::bigint from t134d_mo), 1);
+select expect_text('6a with next month full the default falls back to this month',
+  t134d_months() ->> 'month_start', (select this_m::text from t134d_mo));
+select expect_true('6a and next month is no longer offered',
+  (select count(*) = 1 and bool_and(e ->> 'month_start' = (select this_m::text from t134d_mo))
+     from jsonb_array_elements(t134d_months() -> 'months') e));
+update creator_rounds set cap = 24 where campaign_id = (select id from t134d_c);
+
+-- The chosen month drives the tokens; the send re-checks it.
+create or replace function t134d_save_m(p_month date, p_ids uuid[]) returns uuid language sql as $$
+  select (t134d_as('c134d000-0000-0000-0000-0000000000a1', format('select creator_message_save(%L, null, %L)',
+    (select id from t134d_c), jsonb_build_object(
+      'subject', '{first_name}, {month} creator sessions are open',
+      'body', E'{month}: {seats_left} seats.\n\n{open_sessions}',
+      'body_html', '<p>{month}: {seats_left} seats.</p>', 'body_text', E'{month}: {seats_left} seats.',
+      'audience', 'ticked', 'applicant_ids', to_jsonb(p_ids), 'month', p_month))) ->> 'id')::uuid $$;
+revoke all on function t134d_save_m(date, uuid[]) from public, anon, authenticated;
+delete from creator_messages where studio_id = :S and status = 'sent';
+create temp table t134d_m2 as
+select t134d_save_m((select this_m from t134d_mo), array['c134d000-0000-0000-0000-0000000f0003']::uuid[]) as this_draft,
+       t134d_save_m((select next_m from t134d_mo), array['c134d000-0000-0000-0000-0000000f0005']::uuid[]) as next_draft;
+grant select on t134d_m2 to authenticated;
+select expect_text('6a the draft keeps its month',
+  (select month::text from creator_messages where id = (select this_draft from t134d_m2)), (select this_m::text from t134d_mo));
+select expect_true('6a the history lists the draft with its month (Use again restores it)',
+  (select bool_or(e ->> 'month' = (select this_m::text from t134d_mo))
+     from jsonb_array_elements(t134d_as(:OWN, format('select creator_message_history(%L)', (select id from t134d_c))) -> 'drafts') e));
+delete from notifications where member_id = t134d_mem(:A3) and template_key = 'creator_message';
+select t134d_as(:OWN, format('select creator_message_test(%L)', (select this_draft from t134d_m2)));
+select expect_text('6a the test uses the chosen month',
+  case when (select payload ->> 'subject' from notifications n
+    where n.studio_id = 'c134d000-0000-0000-0000-000000000001' and n.template_key = 'creator_message' and n.member_id is null
+    order by n.created_at desc limit 1) like '[Test] %, ' || (select trim(to_char(this_m, 'FMMonth')) from t134d_mo) || ' creator sessions are open'
+  then 'ok' end, 'ok');
+select expect_text('6a the send fills {month} and {seats_left} from the chosen month',
+  (select t134d_send((select this_draft from t134d_m2)) ->> 'sent'), '1');
+select expect_text('6a this month, with its own seats left',
+  (select payload ->> 'body' from notifications where member_id = t134d_mem(:A3) and template_key = 'creator_message'),
+  (select trim(to_char(this_m, 'FMMonth')) || ': ' ||
+          (24 - creator_round_taken_run((select id from t134d_c), this_m)) || ' seats.' from t134d_mo));
+select expect_text('6a the sent message records its month',
+  (select month::text from creator_messages where id = (select this_draft from t134d_m2)), (select this_m::text from t134d_mo));
+insert into creator_rounds (campaign_id, studio_id, month, cap)
+select (select id from t134d_c), :S, next_m, creator_round_taken_run((select id from t134d_c), next_m) from t134d_mo
+on conflict (campaign_id, month) do update set cap = excluded.cap;
+select expect_text('6a a chosen month that filled before the send is refused, with the month named',
+  t134d_send((select next_draft from t134d_m2)) ->> 'msg',
+  (select 'There are no creator seats left for ' || trim(to_char(next_m, 'FMMonth')) || '. Choose another month.' from t134d_mo));
+select expect_text('6a and it stays a draft', (select status from creator_messages where id = (select next_draft from t134d_m2)), 'draft');
+update class_occurrences set status = 'cancelled' where creator_campaign_id = (select id from t134d_c) and starts_at > now();
+select expect_text('6a with no month open at all the send says so',
+  t134d_send((select next_draft from t134d_m2)) ->> 'msg', 'No creator sessions are open for booking.');
+select expect_num('6a and the page offers no month', (select jsonb_array_length(t134d_months() -> 'months')), 0);
+select expect_true('6a the month function is closed to clients',
+  not has_function_privilege('authenticated', 'creator_message_month_run(uuid, date, timestamptz)', 'execute')
+  and not has_function_privilege('anon', 'creator_message_month_run(uuid, date, timestamptz)', 'execute'));
+
+-- =============================================================================
 -- 7. RLS, grants, templates
 -- =============================================================================
-select expect_text('7 the owner reads the studio''s messages',
-  t134d_as(:OWN, 'select to_jsonb(count(*)) from creator_messages') #>> '{}', '5');
+select expect_text('7 the owner reads the studio''s messages (two drafts from part 6, two from 6a)',
+  t134d_as(:OWN, 'select to_jsonb(count(*)) from creator_messages') #>> '{}', '4');
 select expect_true('7 the desk, a stranger, another owner and a creator read none, nor any recipient',
   (select bool_and(t134d_as(u, 'select to_jsonb((select count(*) from creator_messages) + (select count(*) from creator_message_recipients))') #>> '{}' = '0')
      from unnest(array[:DESK, :OUT, :OWN2, 'c134d000-0000-0000-0000-0000000000e5']) u));

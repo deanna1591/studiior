@@ -1534,7 +1534,7 @@ A manager can write to campaign applicants from the Creators page, in the studio
 - **7. Reach and security.** Only campaign applicants can be reached; never members who did not apply. No member or embed change. New functions are manager-up and closed to public and anon; every flag read is coalesced; anon stays exactly sixteen, plus the insert-only resend_webhook_inbox. Decision 18 unchanged.
 - **8. Programme emails, not marketing.** These are emails to people who applied to the campaign. Each carries an unsubscribe line using the existing one-tap link and function (unsubscribe_marketing), so the anon surface stays exactly sixteen. The opt-out is stored against the creator application, is separate from the member's marketing consent and never changes it. An opted-out creator is skipped by staff-written emails and still gets automatic reminders and receipts.
 - **9. Seeded subject.** "{first_name}, {month} creator sessions are open", replacing the hand-typed January in part 6.
-- **10. Which month.** {month}, {open_sessions} and {seats_left} mean the earliest month open for booking that has creator seats left. The send is refused with a clear message when there is none ("No creator sessions are open for booking.") if the message uses one of them.
+- **10. Which month (amended 14 Dec 2026, Step 69a).** The composer has a Month choice listing only months open for booking that have creator seats left. It defaults to the next calendar month when that month is open for booking with creator seats left, otherwise the current month. {month}, {open_sessions} and {seats_left} all follow the chosen month. The preview, Send me a test and the confirm sheet ("This will go to {n} creators for {month} sessions.") use the chosen month. History records the month of each send and Use again restores it. The send is refused with a clear message when no month is open with seats, or when the chosen month has no seats left at send time. (Replaces: the earliest month open for booking that has creator seats left, which on 14 Dec picked December while January was the month to promote.)
 - **11. "Haven't booked yet".** The first audience in part 2 means: free class unused, not forfeited, and no upcoming creator booking. It includes creators who booked and then cancelled, and creators who have never signed in.
 - **12. "Book my session" for a creator who never signed in.** They go through the same sign-in or account step the invitation uses and land on /creator?open=sessions.
 - **13. Everyone.** "Everyone in the campaign" shows a warning on the confirm sheet when it includes creators whose free class is used or forfeited.
@@ -1544,7 +1544,7 @@ A manager can write to campaign applicants from the Creators page, in the studio
 - **17. Optional push.** The confirm sheet says "{n} have the app".
 - **18. A creator who is also a member** gets the creator email as a creator, with the creator link. No change.
 
-**Status:** approved by Deanna 14 Dec 2026 with the open points folded in as parts; built 14 Dec 2026 (Step 69, migration 421, commit `5abafeb`).
+**Status:** approved by Deanna 14 Dec 2026 with the open points folded in as parts; built 14 Dec 2026 (Step 69, migration 421, commit `5abafeb`). Part 10 amended by Deanna 14 Dec 2026; build in progress (Step 69a).
 
 ---
 

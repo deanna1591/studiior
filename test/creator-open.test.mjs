@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
   openValue, creatorPath, creatorLoginPath, creatorTokenPath, openBlock, remindAllConfirm, remindToast,
-  lastRemindedLine, AUDIENCES, needsOpenMonth, fillOpenSessions, previewFill, confirmLines, sentToast,
+  lastRemindedLine, AUDIENCES, needsOpenMonth, fillOpenSessions, previewFill, confirmLines, sentToast, pickMonth,
 } from "../lib/creator-open.mjs";
 import { safeNext, buildAuthCallback } from "../lib/auth-redirect.mjs";
 import { renderBody } from "../lib/email-body.mjs";
@@ -134,4 +134,32 @@ test("the confirm sheet", () => {
     ["This will go to 1 creator."]);
   assert.equal(sentToast({ sent: 5, skipped: 4 }), "Sent to 5 creators. 4 skipped.");
   assert.equal(sentToast({ sent: 1, skipped: 0 }), "Sent to 1 creator.");
+});
+
+test("Step 69a: the confirm sheet names the chosen month", () => {
+  const a = { count: 57, unsubscribed: 0, emailed_today: 0, free_used: 0, have_app: 4, sample_first_name: "Ana" };
+  assert.equal(confirmLines(a, { audience: "not_booked", month: "January" })[0], "This will go to 57 creators for January sessions.");
+  assert.equal(confirmLines({ ...a, count: 1 }, { month: "December" })[0], "This will go to 1 creator for December sessions.");
+});
+
+test("Step 69a: the month a draft opens on", () => {
+  const both = [{ month_start: "2026-12-01" }, { month_start: "2027-01-01" }];
+  // The default from the database (next month when open with seats).
+  assert.equal(pickMonth(null, both, "2027-01-01"), "2027-01-01");
+  // A saved month still offered wins; Use again restores it.
+  assert.equal(pickMonth("2026-12-01", both, "2027-01-01"), "2026-12-01");
+  // A saved month no longer offered falls back to the default.
+  assert.equal(pickMonth("2026-11-01", both, "2027-01-01"), "2027-01-01");
+  // Only this month open: it is the choice.
+  assert.equal(pickMonth(null, [{ month_start: "2026-12-01" }], "2026-12-01"), "2026-12-01");
+  assert.equal(pickMonth(null, [], null), null);
+});
+
+test("Step 69a: the composer has a Month choice and the save carries it", () => {
+  const ui = readFileSync(new URL("../app/staff/creators/[id]/outreach.tsx", import.meta.url), "utf8");
+  assert.match(ui, /data-testid="email-month"/);
+  assert.match(ui, /fillOpenSessions\(body, chosen\?\.sessions \?\? \[\]\)/);
+  assert.match(ui, /month: chosen\?\.month/);
+  const act = readFileSync(new URL("../app/staff/creators/actions.ts", import.meta.url), "utf8");
+  assert.match(act, /month: d\.month \?\? ""/);
 });
