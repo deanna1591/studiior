@@ -3,7 +3,6 @@ import { instructorScreen, studioToday, shiftDate } from "@/lib/instructor";
 import InstructorShell from "@/components/instructor/shell";
 import { ConfirmWeek, ConfirmSeriesAssignments, ConfirmOrDecline } from "../actions-ui";
 import { markGuide } from "../actions";
-import PayCheckIn from "../pay-checkin";
 import GuideHint from "@/components/instructor/guide-hint";
 import { HINTS } from "@/lib/instructor-guide";
 import ClassTag from "@/components/instructor/class-tag";
@@ -370,14 +369,7 @@ function ClassRow({ c, confirmationsOn, guaranteesEnabled, flexEnabled }: {
           <span className="num">{c.booked_count}</span> checked in
         </p>
       )}
-      {/* Decision 28: check in for pay. A ran, committed class you have not
-          checked into, while the window is open. */}
-      {!off && c.committed && !c.checked_in && c.checkin_open && (
-        <PayCheckIn occurrenceId={c.occurrence_id} />
-      )}
-      {!off && c.checked_in && (
-        <p className="mt-1.5 text-[12px] font-medium" style={{ color: "var(--lime-text)" }}>Checked in for pay ✓</p>
-      )}
+      {/* Decision 141: a coach never checks themselves in to be paid. */}
       {!off && (
         <a href={`/instructor/ics/class/${c.occurrence_id}`}
            className="m-press mt-1.5 inline-block text-[12px] leading-[17px] text-ink-3 underline underline-offset-4">

@@ -392,23 +392,6 @@ export async function markNotificationsRead(instructorId: string): Promise<void>
 }
 
 /**
- * Decision 28: the instructor checks themselves in for a class, so their pay is
- * released. One tap; the window and "your class" checks are in the function.
- */
-export async function confirmClass(_prev: InstructorState, form: FormData): Promise<InstructorState> {
-  const supabase = createClient();
-  const { data, error } = await supabase.rpc("instructor_confirm_class", {
-    p_occurrence_id: String(form.get("occurrence_id")),
-  });
-  if (error) return { error: error.message };
-  const r = (data ?? {}) as { ok?: boolean };
-  if (!r.ok) return { error: "That could not be confirmed." };
-  revalidatePath("/instructor");
-  revalidatePath("/instructor/schedule");
-  return { ok: "Checked in. Your pay for this class is released." };
-}
-
-/**
  * Decision 38 — the instructor confirms a class the studio assigned them, or
  * asks for cover. "Confirm" and "Confirm all" set the confirmation; "Can't make
  * it" raises a cover request (Decision 18: the class stays theirs until someone

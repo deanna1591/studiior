@@ -141,13 +141,16 @@ select expect_eq('F line is not from a previous period',
 -- =============================================================================
 -- (h) close: held records are a reason, not a raise; then it closes
 -- =============================================================================
--- F and U are both committed => HELD (unconfirmed) class records in P0.
+-- F and U are both committed => unconfirmed class records in P0.
+-- Decision 141: with attendance finalised and nobody checked in, both are "Check this class" items.
+update class_occurrences set attendance_finalised_at = coalesce(attendance_finalised_at, now())
+ where id in (select occurrence_id from instructor_pay_records where type = 'class' and confirmed_at is null and period_id = p0());
 select expect_eq('close with held records returns a reason, not an error',
   as_jsonb('b252b252-0000-0000-0000-00000000000f',
     format('select close_pay_period(%L)', p0())) ->> 'reason', 'held_records');
-select expect_eq('the reason lists both held classes',
+select expect_eq('the reason lists only the class nobody was checked in for',
   jsonb_array_length(as_jsonb('b252b252-0000-0000-0000-00000000000f',
-    format('select close_pay_period(%L)', p0())) -> 'classes')::text, '2');
+    format('select close_pay_period(%L)', p0())) -> 'classes')::text, '1');
 
 -- Confirm both (a manager release), then close succeeds.
 update instructor_pay_records set confirmed_at = now(), confirm_method = 'manager'

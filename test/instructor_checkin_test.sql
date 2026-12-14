@@ -107,7 +107,7 @@ select expect_num('the held record has its Decision 22 amount',
 -- =============================================================================
 select expect_true('an instructor cannot confirm another''s class',
   as_state('9a4d9a4d-0000-0000-0000-0000000000d2',
-    $$ select instructor_confirm_class('9a4d9a4d-0000-0000-0000-00000000c001')::text $$) = 'ERR:PT403');
+    $$ select instructor_confirm_class('9a4d9a4d-0000-0000-0000-00000000c001')::text $$) = 'ERR:42501');
 select set_config('request.jwt.claim.sub','',false); reset role;
 
 -- =============================================================================
@@ -115,16 +115,24 @@ select set_config('request.jwt.claim.sub','',false); reset role;
 -- =============================================================================
 select expect_true('checking in after the window has closed is refused',
   as_state('9a4d9a4d-0000-0000-0000-0000000000d1',
-    $$ select instructor_confirm_class('9a4d9a4d-0000-0000-0000-00000000c002')::text $$) = 'ERR:PT422');
+    $$ select instructor_confirm_class('9a4d9a4d-0000-0000-0000-00000000c002')::text $$) = 'ERR:42501');
 select set_config('request.jwt.claim.sub','',false); reset role;
 
 -- =============================================================================
 -- 1. In the window, the instructor confirms and the record becomes payable.
 -- =============================================================================
-select expect_true('the instructor checks in within the window',
-  (as_state('9a4d9a4d-0000-0000-0000-0000000000d1',
-    $$ select instructor_confirm_class('9a4d9a4d-0000-0000-0000-00000000c001')::text $$)::jsonb ->> 'ok')::boolean);
+-- Decision 141 (15): the coach's own check-in for pay is closed to signed-in
+-- callers. A line confirmed that way before 141 keeps its stamp (method self);
+-- the fixture writes one as history. Ran Old and B Ran have their attendance
+-- finalised with nobody checked in, so they are "Check this class" items.
+select expect_true('the coach''s own class is refused too (the function is closed)',
+  as_state('9a4d9a4d-0000-0000-0000-0000000000d1',
+    $$ select instructor_confirm_class('9a4d9a4d-0000-0000-0000-00000000c001')::text $$) = 'ERR:42501');
 select set_config('request.jwt.claim.sub','',false); reset role;
+update instructor_pay_records set confirmed_at = now(), confirm_method = 'self'
+ where occurrence_id = '9a4d9a4d-0000-0000-0000-00000000c001';
+update class_occurrences set attendance_finalised_at = now()
+ where id in ('9a4d9a4d-0000-0000-0000-00000000c002','9a4d9a4d-0000-0000-0000-00000000c00b');
 select expect_true('the record is now confirmed (method self, payable)',
   (select confirmed_at is not null and confirm_method='self' from instructor_pay_records where occurrence_id='9a4d9a4d-0000-0000-0000-00000000c001'));
 

@@ -1482,6 +1482,43 @@ Today (STEP 0, 2 Dec):
 
 ---
 
+## 141 — Coaches no longer confirm classes for pay (recorded 14 Dec 2026)
+
+**Context.** Deanna, 14 Dec 2026: "remove the additional friction for the instructor, it is so confusing for them, the check-in for pay. But do not remove the ability of the instructors to check in members, only the check-in for pay for them."
+
+**STEP 0 (read-only, 14 Dec 2026).**
+
+- **(a) Today.** A class pay line is written at the class's terminal transition by `record_class_pay`. For a class that ran it is written held (`confirmed_at` null) unless the coach has tapped "Check in for pay" on their schedule (`app/member/instructor/schedule/page.tsx`, `pay-checkin.tsx`, function `instructor_confirm_class`, method `self`), which works only inside the member check-in window (60 minutes before the start to 30 minutes after the end at Reform) and afterwards refuses with "ask a manager to release the pay". There is no QR or geofence for the coach. A cancelled class is confirmed automatically (method `auto`). A held line stays held until a manager releases it (`confirm_class_for_pay`, method `manager`, with a reason) or resolves it under Decision 115 (`resolve_unrecorded_class`, `resolve_unrecorded_all_ran`). While any line is held, `close_pay_period` refuses, the Pay page says "n classes unconfirmed, an instructor has not checked in" (`studio_unconfirmed_pay_count`), and after 3 days the daily money check and the Morning summary list "{coach}: the pay line for {class} has been held for {n} days" (item 16).
+- **(b) Owners.** Decision 28 ("The instructor checks themselves in for pay, and a held record blocks the period from closing": "A ran class's pay is written HELD, and a held record cannot sit in a closed period"; "An instructor no-show is THIS check-in, not a cancellation cause"). Decision 115 (pay period override: "Ran as scheduled, pay the coach" or, only with no live bookings, "Did not run"). Decision 108 (b) (the held-line check item). Decision 75 (l) owns the amounts and is not changed. Decision 82 (instructors check members in) and Decision 38 (coaches confirm the classes assigned to them) are different things and are not changed.
+- **(c) Reform since 9 Nov.** 89 classes ended without being cancelled; 87 have a pay line. Of those 87: 33 confirmed by the coach (₱29,675), 37 by a manager afterwards (₱34,725), 17 still held (₱15,400). So the coach's tap covered 38% of classes that ran. Audit rows: 34 releases, 12 Decision 115 resolutions. Held now, all in an open period: Kai 10 lines (8, 10, 11, 13 and 14 Dec, ₱9,525), Migs 4 (8, 9 and 10 Dec, ₱3,175), Illiana 1 (12 Dec, ₱900), Alla 1 (12 Dec, ₱900), Elaine 1 (14 Dec, ₱900). 16 of the 17 have members checked in (₱15,000). The other is Migs, 8 Dec 3:00 PM, ₱400, nobody booked.
+- **(d) What depends on the confirmation.** Closing a pay period; the Pay page count; the daily money check item 16 and through it the Morning summary; the held state on coach statements, the pay summary and the CSV export (`pay_statement`, `instructor_pay_summary`, `pay_period_export`). Only class lines are ever held: conversion bonus lines are not. Cover pay follows whoever is the coach on the class when the line is written. Private sessions write their line through the same function.
+- **(e) What already says a class ran.** Member check-ins and attended bookings (Decision 75 (f): `check_ins` is the truth); `committed_at` (the class was decided to run, including the always-runs commit); `attendance_finalised_at`; the class not being cancelled.
+
+**Decision.**
+
+- **1. No coach confirmation.** A coach never has to check themselves in or confirm a class to be paid. The coach app removes that button and wording. Checking members in, scanning, marking attended or no-show, walk-ins and the roster are unchanged.
+- **2. Automatic at finalisation.** A class that ran is confirmed for pay automatically at finalisation, by the existing pay rules (75 (l) and the term sheet). "Ran" means: decided to run and at least one member was checked in or marked attended, or it is a private session that was held.
+- **3. Check this class.** A class decided to run with nobody checked in is not paid automatically. It appears on the manager's Pay page as "Check this class" with two choices: "It ran, pay the coach" and "It did not run". Core holding fees and other no-heads pay follow the existing rules and are not held by this.
+- **4. Exceptions are the manager's.** "Did not teach" (pay ₱0 with a note) and "Taught by {coach}" (the line moves to that coach) on any class in an open pay period, audited.
+- **5. Lines held today.** Lines held only because the coach did not confirm are released by the same rules when this ships: paid if members were checked in, listed under "Check this class" otherwise. No change to closed periods.
+- **6. Summary and check.** The Morning summary and daily money check list "Check this class" items instead of unconfirmed-by-coach lines.
+- **7. Unchanged.** No member or embed change. The anon surface stays exactly sixteen. Decision 18 is unchanged.
+
+- **8. Coach no-show.** A coach who did not teach is recorded by the manager's "Did not teach"; a held line is no longer the record. A pay period refuses to close only while a "Check this class" item is open in it.
+- **9. No heads.** A line with no heads (core or always-runs holding fee, nobody booked) is confirmed automatically and never listed.
+- **10. The amount stands.** "It ran, pay the coach" pays the amount already on the line, as in Decision 115.
+- **11. The guard stays.** "It did not run" on a class with members booked keeps Decision 115's guard and sends the manager to Cancel class.
+- **12. Pending.** Before the class ends its line shows "Pending, class not finished" and does not block a period close.
+- **13. Private sessions.** A private session that was not cancelled is confirmed at its end with no check-in.
+- **14. Taught by.** "Taught by {coach}" recomputes the line on the new coach's rate card and changes the class's coach to match.
+- **15. The old function.** The coach's check-in-for-pay function is closed to signed-in callers; old stamps stay as history.
+- **16. Wording.** It changes in one pass: the Pay page count, daily check item 16, "Checked in for pay" and the held wording on statements and the CSV.
+- **17. Nobody checked in.** Classes where nobody was checked in land in "Check this class" and show in the Morning summary; accepted.
+
+**Status:** approved by Deanna 14 Dec 2026 with parts 8 to 17; build in progress (Step 68).
+
+---
+
 ## 123 (e) — The cron run history keeps seven days, and a slow database is reported (amendment, recorded 14 Dec 2026)
 
 **Context.** 14 Dec 2026. The hosted database stalled for minutes at a time on 10, 12 and 14 Dec (cron runs failing with "job startup timeout", the last at 3:04 to 3:07 PM Manila). The cause was memory: the project ran on Nano compute (0.5 GB), memory commitment was severe and swap was above RAM. Deanna moved it to Small (2 GB) at 3:40 PM Manila on 14 Dec; the restart took under a minute. The same read found cron.job_run_details holding 710,667 rows back to 31 Aug 2026 (122 MB plus a 16 MB index, about 70% of a 205 MB database), of which 621,262 are older than seven days. Nothing reads that history past a few days.

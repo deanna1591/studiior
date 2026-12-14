@@ -1,12 +1,13 @@
 import { createClient } from "@/lib/supabase/server";
 import { getStaffContext } from "@/lib/auth";
+import { csvPayStatus } from "@/lib/pay-state";
 
 // Decision 126 (a): never Next's Data Cache, whatever this route reads first.
 export const dynamic = "force-dynamic";
 export const fetchCache = "force-no-store";
 export const revalidate = 0;
 
-type Row = { instructor_name: string; date: string; time: string | null; name: string | null;
+type Row = { state?: string | null; instructor_name: string; date: string; time: string | null; name: string | null;
   status: string | null; headcount: number | null; rate_version_id: string | null;
   amount_cents: number; category: string };
 type Sum = { instructor_name: string; total_cents: number };
@@ -25,11 +26,11 @@ export async function GET(_req: Request, { params }: { params: { periodId: strin
   if (error) return new Response(error.message, { status: 403 });
   const e = data as unknown as { starts_on: string; ends_on: string; currency: string; rows: Row[]; summary: Sum[] };
 
-  const head = ["Instructor", "Date", "Time", "Class", "Status", "Headcount", "Rate version", "Amount", "Category"];
+  const head = ["Instructor", "Date", "Time", "Class", "Status", "Headcount", "Rate version", "Amount", "Category", "Pay status"];
   const lines = [head.map(esc).join(",")];
   for (const r of e.rows ?? []) {
     lines.push([r.instructor_name, r.date, r.time ?? "", r.name ?? "", r.status ?? "", r.headcount ?? "",
-      r.rate_version_id ?? "", money(r.amount_cents), r.category].map(esc).join(","));
+      r.rate_version_id ?? "", money(r.amount_cents), r.category, csvPayStatus(r.state)].map(esc).join(","));
   }
   lines.push("");
   lines.push(["Instructor", "Total"].map(esc).join(","));

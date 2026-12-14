@@ -6,6 +6,9 @@ import { money } from "@/lib/dashboard";
 import PayStatementView, { type Statement } from "@/components/pay/statement";
 import MarkPaid from "./mark-paid";
 import ClosePeriod from "./close";
+import CheckItems from "./check-items";
+import PayExceptions from "./exceptions";
+import type { HeldClass } from "../actions";
 
 export const dynamic = "force-dynamic";
 
@@ -18,11 +21,16 @@ export default async function PayPeriod({ params }: { params: { periodId: string
   const { ctx, supabase, shell } = screen;
   if (!isManagerUp(ctx.role)) return <AppShell {...shell} title="Pay"><Denied what="Payroll" role={ctx.role} /></AppShell>;
 
-  const [{ data }, { data: settlements }, { data: studio }] = await Promise.all([
+  const [{ data }, { data: settlements }, { data: studio }, { data: checkRows }, { data: coachRows }] = await Promise.all([
     supabase.rpc("pay_period_export", { p_period_id: params.periodId }),
     supabase.from("instructor_pay_settlements").select("instructor_id, paid_on, method").eq("period_id", params.periodId),
     supabase.from("studios").select("contact_email").eq("id", ctx.studioId).maybeSingle(),
+    // Decision 141: the "Check this class" items, and the coaches for "Taught by".
+    supabase.rpc("pay_check_items", { p_period_id: params.periodId }),
+    supabase.from("instructors").select("id, display_name").eq("studio_id", ctx.studioId).eq("status", "active").order("display_name"),
   ]);
+  const checkItems = (checkRows as unknown as HeldClass[] | null) ?? [];
+  const coaches = (coachRows ?? []).map((c) => ({ id: c.id, name: c.display_name ?? "Coach" }));
   const e = data as unknown as Export | null;
   if (!e) return <AppShell {...shell} title="Pay"><p className="text-[13px] text-ink-2">Period not found.</p></AppShell>;
   const paidBy = new Map((settlements ?? []).map((s) => [s.instructor_id, s]));
@@ -50,6 +58,7 @@ export default async function PayPeriod({ params }: { params: { periodId: string
         {e.settle_on && <> · pays <span className="font-medium text-ink">{d(e.settle_on)}</span></>}</p>
 
       {/* Decision 75b-2 (h): the Close button, manager-up. Held records show as a reason. */}
+      {!closed && checkItems.length > 0 && <CheckItems items={checkItems} periodId={params.periodId} />}
       {!closed && <div className="mb-4"><ClosePeriod periodId={params.periodId} /></div>}
       {closed && (history ?? []).length > 0 && (
         <div className="s-card mb-4 max-w-2xl px-4 py-3" data-testid="period-history">
@@ -76,9 +85,15 @@ export default async function PayPeriod({ params }: { params: { periodId: string
                     <span className="text-[14px] text-ink">{s.instructor_name}</span>
                     <span className="num text-[14px] font-semibold text-ink">{money(s.total_cents, e.currency)}</span>
                   </summary>
-                  {st && <div className="mt-3 border-t border-line pt-3"><PayStatementView s={st} contactEmail={contactEmail} rosterBase="/roster" /></div>}
+                  {st && <div className="mt-3 border-t border-line pt-3"><PayStatementView s={st} contactEmail={contactEmail} rosterBase="/roster" audience="staff" />
+                    {!closed && (
+                      <PayExceptions periodId={params.periodId} instructorId={s.instructor_id} coaches={coaches}
+                        classes={st.lines.filter((l) => l.type === "class" && l.occurrence_id)
+                          .map((l) => ({ id: l.occurrence_id as string, label: `${l.name} · ${l.date}${l.time ? ` ${l.time}` : ""}` }))} />
+                    )}
+                  </div>}
                 </details>
-                {s.held_cents > 0 && <p className="mt-0.5 text-[12px] text-ink-2">{money(s.held_cents, e.currency)} held — unconfirmed.</p>}
+                {s.held_cents > 0 && <p className="mt-0.5 text-[12px] text-ink-2">{money(s.held_cents, e.currency)} not confirmed yet.</p>}
                 {paid
                   ? <p className="mt-1 text-[12px]" style={{ color: "var(--lime-text)" }}>Paid {d(paid.paid_on)} · {paid.method.replace("_", " ")}</p>
                   : closed

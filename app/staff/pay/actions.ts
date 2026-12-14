@@ -69,7 +69,7 @@ export async function closePeriod(_prev: CloseState, fd: FormData): Promise<Clos
   }
   const r = data as unknown as { ok: boolean; reason?: string; classes?: HeldClass[] } | null;
   if (r && !r.ok && r.reason === "held_records") {
-    return { ok: false, message: "This period still has classes with no check-in recorded. Resolve each, then close.", held: r.classes ?? [] };
+    return { ok: false, message: "This period has classes to check: nobody was checked in. Settle each, then close.", held: r.classes ?? [] };
   }
   revalidatePath(`/pay/${periodId}`);
   return { ok: true, message: "Period closed. Corrections from here are adjustments in the next period." };
@@ -104,4 +104,30 @@ export async function resolveAllRan(periodId: string): Promise<{ ok: boolean; er
   if (error) return { ok: false, error: error.code === "PT403" ? "Owners and managers only." : error.message };
   revalidatePath(`/pay/${periodId}`);
   return { ok: true, resolved: (data as { resolved?: number })?.resolved ?? 0 };
+}
+
+/** Decision 141 (4): the coach did not teach; the line pays nothing, with a note. */
+export async function didNotTeach(occurrenceId: string, note: string, periodId: string): Promise<{ ok: boolean; error?: string }> {
+  const ctx = await getStaffContext();
+  if (!ctx) return { ok: false, error: "Not signed in." };
+  if (!note.trim()) return { ok: false, error: "Add a note saying what happened." };
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("pay_did_not_teach", { p_occurrence_id: occurrenceId, p_note: note.trim() });
+  if (error) return { ok: false, error: error.code === "PT403" ? "Owners and managers only." : error.message };
+  if (!(data as { ok?: boolean })?.ok) return { ok: false, error: "That could not be saved." };
+  revalidatePath(`/pay/${periodId}`);
+  return { ok: true };
+}
+
+/** Decision 141 (14): another coach taught it; the class and its pay line move to them. */
+export async function taughtBy(occurrenceId: string, instructorId: string, periodId: string): Promise<{ ok: boolean; error?: string }> {
+  const ctx = await getStaffContext();
+  if (!ctx) return { ok: false, error: "Not signed in." };
+  if (!instructorId) return { ok: false, error: "Choose the coach who taught it." };
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("pay_taught_by", { p_occurrence_id: occurrenceId, p_instructor_id: instructorId });
+  if (error) return { ok: false, error: error.code === "PT403" ? "Owners and managers only." : error.message };
+  if (!(data as { ok?: boolean })?.ok) return { ok: false, error: "That could not be saved." };
+  revalidatePath(`/pay/${periodId}`);
+  return { ok: true };
 }

@@ -11716,6 +11716,10 @@ export type Database = {
       }
       auth_staff_studios: { Args: never; Returns: string[] }
       auto_assign_enabled: { Args: { p_studio_id: string }; Returns: boolean }
+      auto_confirm_class_pay_run: {
+        Args: { p_studio_id?: string }
+        Returns: number
+      }
       auto_renew_charge_run: {
         Args: { p_membership_id: string; p_reason: string }
         Returns: Json
@@ -14396,7 +14400,13 @@ export type Database = {
         Args: { p_date: string; p_now?: string; p_studio: string }
         Returns: Json
       }
+      pay_check_items: { Args: { p_period_id: string }; Returns: Json }
+      pay_did_not_teach: {
+        Args: { p_note: string; p_occurrence_id: string }
+        Returns: Json
+      }
       pay_line_review_run: { Args: { p_line_id: string }; Returns: Json }
+      pay_line_state_run: { Args: { p_record_id: string }; Returns: string }
       pay_period_export: { Args: { p_period_id: string }; Returns: Json }
       pay_period_history: {
         Args: { p_period_id: string }
@@ -14411,6 +14421,10 @@ export type Database = {
       }
       pay_statement: {
         Args: { p_instructor_id: string; p_period_id: string }
+        Returns: Json
+      }
+      pay_taught_by: {
+        Args: { p_instructor_id: string; p_occurrence_id: string }
         Returns: Json
       }
       payment_method_begin: { Args: { p_studio_id: string }; Returns: string }

@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { useFormState, useFormStatus } from "react-dom";
 import Link from "next/link";
 import { closePeriod, resolveClass, resolveAllRan, type CloseState, type HeldClass } from "../actions";
+import { RAN_LABEL, NOT_RUN_LABEL } from "@/lib/pay-state";
 
 function Btn() {
   const { pending } = useFormStatus();
@@ -15,13 +16,12 @@ function Btn() {
 }
 
 /**
- * Decision 115: a class with no check-in recorded blocks the close. The manager
- * resolves each listed class — "Ran as scheduled, pay the coach" always, and
- * "Did not run" only when it is empty; a class with members booked offers a link
- * to the normal Cancel class (which refunds and notifies). "Resolve all as ran"
- * settles every listed class at once.
+ * Decisions 115 and 141: a class decided to run where nobody was checked in
+ * blocks the close. The manager settles each: it ran (the coach is paid the
+ * amount on the line), or it did not run (only when it is empty; a class with
+ * members booked links to the normal Cancel class, which refunds and notifies).
  */
-function HeldRow({ h, periodId, onDone }: { h: HeldClass; periodId: string; onDone: () => void }) {
+export function HeldRow({ h, periodId, onDone }: { h: HeldClass; periodId: string; onDone: () => void }) {
   const [pending, start] = useTransition();
   const [err, setErr] = useState<string | null>(null);
   const booked = Number(h.booked) > 0;
@@ -39,7 +39,7 @@ function HeldRow({ h, periodId, onDone }: { h: HeldClass; periodId: string; onDo
       <div className="mt-1 flex flex-wrap items-center gap-2">
         <button disabled={pending} onClick={() => act("ran")}
           className="rounded-full border border-line-2 bg-surface px-3 py-1 text-[12px] font-semibold text-ink disabled:opacity-60">
-          Ran as scheduled
+          {RAN_LABEL}
         </button>
         {booked ? (
           <Link href={`/roster/${h.occurrence_id}`} className="text-[12px] text-ink-2 underline underline-offset-2">
@@ -48,7 +48,7 @@ function HeldRow({ h, periodId, onDone }: { h: HeldClass; periodId: string; onDo
         ) : (
           <button disabled={pending} onClick={() => act("did_not_run")}
             className="rounded-full border border-line-2 bg-surface px-3 py-1 text-[12px] text-ink-2 disabled:opacity-60">
-            Did not run
+            {NOT_RUN_LABEL}
           </button>
         )}
         {err && <span className="text-[11px] text-ink-2">{err}</span>}
@@ -75,16 +75,16 @@ export default function ClosePeriod({ periodId }: { periodId: string }) {
           {state.held && state.held.length > 0 && (
             <>
               <div className="mt-2 flex items-center justify-between">
-                <span className="text-[12px] text-ink-3">{state.held.length} class{state.held.length === 1 ? "" : "es"} to resolve</span>
+                <span className="text-[12px] text-ink-3">{state.held.length} class{state.held.length === 1 ? "" : "es"} to check</span>
                 <button disabled={allPending}
                   onClick={() => startAll(async () => {
                     setNote(null);
                     const r = await resolveAllRan(periodId);
                     if (!r.ok) { setNote(r.error ?? "Could not resolve all."); return; }
-                    setNote(`Resolved ${r.resolved} as ran. Press Close again.`);
+                    setNote(`${r.resolved} settled as ran. Press Close again.`);
                   })}
                   className="rounded-full border border-line-2 bg-surface px-3 py-1 text-[12px] font-semibold text-ink disabled:opacity-60">
-                  {allPending ? "Resolving…" : "Resolve all as ran"}
+                  {allPending ? "Saving…" : "All ran, pay the coaches"}
                 </button>
               </div>
               <ul className="mt-1.5">

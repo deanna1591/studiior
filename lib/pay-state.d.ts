@@ -1,0 +1,10 @@
+export const CHECK_HEADING: string;
+export const RAN_LABEL: string;
+export const NOT_RUN_LABEL: string;
+export const DID_NOT_TEACH_LABEL: string;
+export const PENDING_LABEL: string;
+export function taughtByLabel(name: string | null | undefined): string;
+export function payLineNote(state: string | null | undefined, audience: "coach" | "staff"): string | null;
+export function checkCountLine(n: number | null | undefined): string | null;
+export function unconfirmedLine(amount: string, count: number | null | undefined): string | null;
+export function csvPayStatus(state: string | null | undefined): string;

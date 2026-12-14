@@ -405,11 +405,11 @@ select expect_eq('a class that ran with no pay line is listed',
   (select count(*)::text from jsonb_array_elements_text(daily_money_check('13a00000-0000-0000-0000-0000000000a0') -> 'items') i
     where i like 'T60%ran with no pay line%'), '1');
 update pay_periods set status = 'open' where studio_id = '13a00000-0000-0000-0000-0000000000a0';
-update instructor_pay_records set created_at = now() - interval '5 days'
- where occurrence_id = '13a00000-0000-0000-0000-00000000c003';
-select expect_eq('a pay line held more than 3 days is listed',
-  (select count(*)::text from jsonb_array_elements_text(daily_money_check('13a00000-0000-0000-0000-0000000000a0') -> 'items') i
-    where i like '%held for%'), '1');
+-- Decision 141 (6): item 16 lists a class that ran with nobody checked in.
+update class_occurrences set attendance_finalised_at = now() where id = '13a00000-0000-0000-0000-00000000c003';
+select expect_eq('a class with nobody checked in is listed to check',
+  (select (count(*) >= 1)::text from jsonb_array_elements_text(daily_money_check('13a00000-0000-0000-0000-0000000000a0') -> 'items') i
+    where i like 'Check this class:%'), 'true');
 update class_occurrences set attendance_finalised_at = now() where id = '13a00000-0000-0000-0000-00000000c010';
 -- the sweep above already trued it up; set a stale amount to see the watchdog.
 update instructor_pay_records set amount_cents = 90000 where occurrence_id = '13a00000-0000-0000-0000-00000000c010' and type = 'class';

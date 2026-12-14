@@ -1,4 +1,5 @@
 import { money } from "@/lib/dashboard";
+import { payLineNote, unconfirmedLine } from "@/lib/pay-state";
 import { classLineText, lineStatusWords, statusChip, settleWording, disputeMailto } from "@/lib/pay-statement";
 
 // Decision 75b-2 (i) — the ONE statement view, rendered from a pay_statement
@@ -14,6 +15,8 @@ type Line = {
   held_open_until?: string | null;
   from_previous_period: boolean; first_class_on: string | null;
   amount_cents: number; confirmed: boolean; payable: boolean; note: string | null;
+  /** Decision 141: confirmed, pending, ready or check. */
+  state?: string | null;
   basis?: { full_house?: boolean; holding_fee?: boolean } | null;
 };
 export type Statement = {
@@ -27,8 +30,10 @@ const dmy = (iso: string) =>
   new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", day: "numeric", month: "short" })
     .format(new Date(`${iso}T00:00:00Z`));
 
-export default function PayStatementView({ s, contactEmail, rosterBase = null }: {
+export default function PayStatementView({ s, contactEmail, rosterBase = null, audience = "coach" }: {
   s: Statement; contactEmail: string | null;
+  /** Decision 141: staff see "Check this class"; a coach sees that the studio is checking. */
+  audience?: "coach" | "staff";
   /** Decision 75 (m): a class line links to `${rosterBase}/${occurrence_id}`. */
   rosterBase?: string | null;
 }) {
@@ -55,7 +60,7 @@ export default function PayStatementView({ s, contactEmail, rosterBase = null }:
       {settle && <p className="mt-1 text-[12px] text-ink-2">{settle}</p>}
       {s.held_count > 0 && (
         <p className="mt-1 text-[12px] text-ink-2">
-          {money(s.held_cents, s.currency)} held until {s.held_count === 1 ? "a class is" : "classes are"} checked in.
+          {unconfirmedLine(money(s.held_cents, s.currency), s.held_count)}
         </p>
       )}
 
@@ -97,7 +102,7 @@ export default function PayStatementView({ s, contactEmail, rosterBase = null }:
                 </span>
                 <span className="shrink-0 text-right">
                   <span className="num block text-[14px] font-semibold leading-5 text-ink">{money(l.amount_cents, s.currency)}</span>
-                  {l.type === "class" && !l.confirmed && <span className="block text-[11px] text-ink-2">held</span>}
+                  {l.type === "class" && !l.confirmed && <span className="block text-[11px] text-ink-2" data-testid="pay-line-state">{payLineNote(l.state ?? "pending", audience)}</span>}
                 </span>
               </div>
               {mailto && (

@@ -3,6 +3,7 @@ import { isManagerUp } from "@/lib/auth";
 import { staffScreen } from "@/lib/screen";
 import { AppShell, Denied, Empty, SectionLabel } from "@/components/ui";
 
+import { checkCountLine } from "@/lib/pay-state";
 export const dynamic = "force-dynamic";
 
 export default async function Pay() {
@@ -26,7 +27,7 @@ export default async function Pay() {
       {(held.data ?? 0) > 0 && (
         <p className="mb-4 max-w-2xl border-l-[3px] px-3 py-2.5 text-[13px] text-ink"
            style={{ borderLeftColor: "var(--coral)", background: "var(--coral-tint)" }}>
-          <span className="num font-semibold">{held.data}</span> class{(held.data ?? 0) === 1 ? "" : "es"} unconfirmed — an instructor has not checked in. A period cannot close until every held record is confirmed or released.
+          {checkCountLine(held.data)}
         </p>
       )}
       <SectionLabel>Pay periods</SectionLabel>

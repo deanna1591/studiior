@@ -194,6 +194,10 @@ reset role;
 
 \echo '==== 3. Decision 115: pay period override ===='
 -- close refuses with the two held classes, carrying occurrence_id + booked
+-- Decision 141: only a class whose attendance is finalised with nobody checked in is listed.
+reset role; update class_occurrences set attendance_finalised_at = now() where id in ('b1080000-0000-0000-0000-00000000a600','b1080000-0000-0000-0000-00000000a700');
+-- An attended booking would confirm the line automatically; this class is the one where nobody was marked.
+update bookings set status = 'booked' where id = 'b1080000-0000-0000-0000-0000000000b7';
 reset role; set role authenticated; select set_config('request.jwt.claim.sub','b1080000-0000-0000-0000-0000000000a1',false);
 select set_config('t.close1', close_pay_period('b1080000-0000-0000-0000-0000000000ef')::text, false);
 select expect_text('close refused: held_records', current_setting('t.close1')::jsonb->>'reason', 'held_records');
