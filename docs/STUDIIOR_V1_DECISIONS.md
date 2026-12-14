@@ -1511,7 +1511,9 @@ A manager can send the reminder a creator would get anyway, by hand, to one crea
 - **12. A creator who is also a member.** The link is under /creator, which already switches the app to the creator side (134 (g)). No change.
 - **Said out loud.** Whether the parameter reaches the installed store app was not tried on a device. If it does not, the fix is in the app's link handler and needs a store build. Expected: no store build.
 
-**Status:** approved by Deanna 14 Dec 2026 with the open points folded in as parts; built 14 Dec 2026 (Step 69, migration 421, commit `5abafeb`).
+- **13. Remind on the monthly round page, with a preview (amended 14 Dec 2026, Step 69b).** The monthly round page is the main place to remind creators. Each creator in the round who attended and owes something shows what they owe (Post due, Post overdue, Insights due, Insights overdue, Fix requested), a tick box and a Remind button. A Tick all who owe box and a Remind selected ({n}) button sit above the list. Remind and Remind selected never send straight away: they open a preview showing the exact email each creator will get (subject, body, button, their real due date), with previous and next to see each ticked creator, and a list of who gets which reminder and who is skipped because they were already reminded today. Nothing sends until staff press Send {n} reminders. Rows show Last reminded {date}. The Remind controls on the Creators page open the same preview. The wording is the existing reminder templates; the preview links to the template for editing. Limits, eligibility, links and audit are unchanged. (Replaces, in part 1: Remind sending at once and Remind all sending after a count-only confirm.)
+
+**Status:** approved by Deanna 14 Dec 2026 with the open points folded in as parts; built 14 Dec 2026 (Step 69, migration 421, commit `5abafeb`). Part 13 amended by Deanna 14 Dec 2026; build in progress (Step 69b).
 
 ---
 

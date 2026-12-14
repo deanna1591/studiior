@@ -12711,6 +12711,14 @@ export type Database = {
         Args: { p_applicant_ids?: string[]; p_campaign_id: string }
         Returns: Json
       }
+      creator_remind_payload_run: {
+        Args: { p_applicant_id: string; p_now?: string }
+        Returns: Json
+      }
+      creator_remind_preview: {
+        Args: { p_applicant_ids?: string[]; p_campaign_id: string }
+        Returns: Json
+      }
       creator_reminded_today_run: {
         Args: { p_applicant_id: string; p_now?: string }
         Returns: boolean

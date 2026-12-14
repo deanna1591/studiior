@@ -3,13 +3,14 @@
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import EmailComposer from "@/components/staff/email-composer";
+import RemindPreview from "./remind-preview";
 import { buttonQuietClass } from "@/components/ui";
 import {
   AUDIENCES, MESSAGE_TOKENS, REMIND_ALL_LABEL, audienceLabel, confirmLines, fillOpenSessions,
-  pickMonth, previewFill, remindAllConfirm, type AudienceCount,
+  pickMonth, previewFill, type AudienceCount,
 } from "@/lib/creator-open";
 import {
-  creatorAudience, remindCreators, saveCreatorMessage, sendCreatorMessage, testCreatorMessage,
+  creatorAudience, saveCreatorMessage, sendCreatorMessage, testCreatorMessage,
   type MessageContext, type MessageDraft,
 } from "../actions";
 
@@ -44,6 +45,8 @@ export default function Outreach({ campaignId, studioName, timeZone, picked, owi
   const [pushOn, setPushOn] = useState(!!first?.push_line);
   const [pushLine, setPushLine] = useState(first?.push_line ?? "");
   const [count, setCount] = useState<AudienceCount | null>(null);
+  // Step 69b: Remind all opens the same preview as the round page; it sends nothing itself.
+  const [previewOpen, setPreviewOpen] = useState(false);
   // Step 69a: the month the email is about; only months open with creator seats left.
   const [month, setMonth] = useState<string | null>(pickMonth(first?.month, context.months, context.month_start));
   const chosen = context.months.find((m) => m.month_start === month) ?? null;
@@ -85,14 +88,7 @@ export default function Outreach({ campaignId, studioName, timeZone, picked, owi
     <div className="mb-3 rounded border border-line p-3" data-testid="creator-outreach">
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" className={buttonQuietClass} disabled={pending || owing === 0} data-testid="remind-all"
-          onClick={() => {
-            if (!window.confirm(remindAllConfirm(owing, alreadyToday))) return;
-            start(async () => {
-              const r = await remindCreators(campaignId, null);
-              setNote(r ? { ok: r.ok, text: r.message } : null);
-              router.refresh();
-            });
-          }}>
+          onClick={() => setPreviewOpen(true)}>
           {REMIND_ALL_LABEL} <span className="num">({owing})</span>
         </button>
         <button type="button" className={buttonQuietClass} onClick={() => setOpen(!open)} data-testid="email-creators">
@@ -103,6 +99,10 @@ export default function Outreach({ campaignId, studioName, timeZone, picked, owi
         </span>
         {note && <span className={`text-[12.5px] ${note.ok ? "text-ink-2" : "text-coral"}`} data-testid="outreach-note">{note.text}</span>}
       </div>
+      {previewOpen && (
+        <RemindPreview campaignId={campaignId} ids={null} timeZone={timeZone} onClose={() => setPreviewOpen(false)}
+          onDone={(text, ok) => { setNote({ ok, text }); setPreviewOpen(false); }} />
+      )}
 
       {open && (
         <div className="mt-3 border-t border-line pt-3">

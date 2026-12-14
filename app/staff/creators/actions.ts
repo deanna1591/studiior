@@ -1,5 +1,7 @@
 "use server";
 
+import type { Preview } from "@/lib/creator-remind";
+
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getStaffContext } from "@/lib/auth";
@@ -316,6 +318,16 @@ export async function remindCreators(campaignId: string, applicantIds: string[] 
   const r = data as unknown as RemindResult;
   revalidatePath(`/creators/${campaignId}`);
   return { ok: (r.sent ?? 0) > 0, message: remindToast(r) };
+}
+
+/** Step 69b: the preview Remind opens; nothing is sent by it. */
+export async function previewReminders(campaignId: string, applicantIds: string[] | null): Promise<{ ok: true; preview: Preview } | { ok: false; message: string }> {
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("creator_remind_preview", {
+    p_campaign_id: campaignId, p_applicant_ids: applicantIds ?? undefined,
+  });
+  if (error) return { ok: false, message: sentence(error) };
+  return { ok: true, preview: data as unknown as Preview };
 }
 
 // --- Decision 134 (m): Email creators ------------------------------------------

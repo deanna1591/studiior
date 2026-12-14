@@ -5,6 +5,8 @@ import { AppShell, Denied, NavLink } from "@/components/ui";
 import { dayMonth, monthName } from "@/lib/creator";
 import type { LeaderboardRow } from "@/lib/creator-status";
 import RoundBoard, { type Board } from "./round-board";
+import RoundRemind from "./round-remind";
+import type { RemindStateRow } from "@/lib/creator-remind";
 
 export const dynamic = "force-dynamic";
 
@@ -22,9 +24,11 @@ export default async function CreatorRound({ params }: { params: { id: string; m
     return <AppShell {...shell} title="Creators"><Denied what="Creator Collab" role={ctx.role} /></AppShell>;
   }
   if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(params.month)) notFound();
-  const { data, error } = await supabase.rpc("creator_leaderboard", {
-    p_campaign_id: params.id, p_round: `${params.month}-01`,
-  });
+  const [{ data, error }, remindQ] = await Promise.all([
+    supabase.rpc("creator_leaderboard", { p_campaign_id: params.id, p_round: `${params.month}-01` }),
+    // Step 69b: who in this round owes something, and when they were last reminded.
+    supabase.rpc("creator_reminder_state", { p_campaign_id: params.id }),
+  ]);
   if (error || !data) notFound();
   const b = data as unknown as Board & { rows: LeaderboardRow[] };
   const r = b.round;
@@ -44,6 +48,8 @@ export default async function CreatorRound({ params }: { params: { id: string; m
           Reel within {b.campaign.posting_days} days of each visit. Everyone else here moves to {monthName(r.next_round)}.
         </p>
       </div>
+      <RoundRemind campaignId={params.id} roundRows={b.rows} timeZone={b.timezone}
+        state={(remindQ.data as unknown as { rows: RemindStateRow[] } | null) ?? null} />
       <RoundBoard board={b} rows={b.rows} campaignId={params.id} />
     </AppShell>
   );

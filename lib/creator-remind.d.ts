@@ -1,0 +1,16 @@
+export type RemindStateRow = { id: string; owes: string | null; label?: string | null; due_date?: string | null;
+  last_reminded_at: string | null; reminded_today: boolean };
+export type PreviewRow = { id: string; first_name: string; owes: string | null; label: string | null; due_date: string | null;
+  template_key: string | null; skip: string | null; subject: string | null; text: string | null; html: string | null };
+export type Preview = { rows: PreviewRow[]; send: number; already_today: number };
+export const TEMPLATE_LABEL: Record<string, string>;
+export const SKIP_LABEL: Record<string, string>;
+export function owingInRound<T extends { id: string; name: string }>(roundRows: T[], state: { rows: RemindStateRow[] } | null | undefined): (RemindStateRow & { name: string })[];
+export function tickAllWhoOwe(rows: { id: string; owes: string | null }[]): Set<string>;
+export function remindSelectedLabel(n: number): string;
+export function sendLabel(n: number): string;
+export function dueLine(row: { due_date?: string | null; label?: string | null } | null | undefined, timeZone: string): string | null;
+export function previewSummary(p: Preview | null | undefined): { send: PreviewRow[]; sendIds: string[];
+  skipped: (PreviewRow & { why: string })[]; byTemplate: { key: string; label: string; names: string[] }[] };
+export function step(i: number, d: number, n: number): number;
+export function templateHref(key: string): string;

@@ -223,8 +223,47 @@ select expect_text('2 a creator cannot remind',
 select expect_num('2 nothing was queued by the refused calls',
   (select count(*) from notifications where studio_id = :S), 0);
 
+-- 2b. Step 69b: the preview, before anything is sent
+create or replace function t134d_prev(p_uid text, p_ids uuid[]) returns jsonb language sql as $$
+  select t134d_as(p_uid, format('select creator_remind_preview(%L, %L::uuid[])', (select id from t134d_c), p_ids)) $$;
+revoke all on function t134d_prev(text, uuid[]) from public, anon, authenticated;
+select expect_text('2b the front desk cannot preview', t134d_prev(:DESK, null) ->> 'err', 'PT403');
+select expect_text('2b a stranger cannot preview', t134d_prev(:OUT, null) ->> 'err', 'PT403');
+select expect_text('2b another studio''s owner cannot preview', t134d_prev(:OWN2, null) ->> 'err', 'PT403');
+select expect_text('2b a creator cannot preview',
+  t134d_prev('c134d000-0000-0000-0000-0000000000e5', null) ->> 'err', 'PT403');
+select expect_text('2b preview of A5: one to send, the post reminder, Post overdue',
+  (select concat_ws(',', p ->> 'send', e ->> 'template_key', e ->> 'label', e ->> 'skip' is null)
+     from (select t134d_prev(:OWN, array[:A5]::uuid[]) p) x, jsonb_array_elements(p -> 'rows') e), '1,creator_post_reminder,Post overdue,t');
+select expect_true('2b it shows the real due date, the subject, the body and the button',
+  (select e ->> 'subject' ilike '%your creator post was due on %'
+      and e ->> 'text' like '%was due on ' || to_char((e ->> 'due_date')::date, 'FMDay FMDD FMMonth') || '%'
+      and e ->> 'html' like '%Submit my post%' and e ->> 'html' like '%/creator?open=post%'
+     from jsonb_array_elements(t134d_prev(:OWN, array[:A5]::uuid[]) -> 'rows') e));
+select expect_true('2b a ticked creator who owes nothing is listed as skipped, nothing owed',
+  (select e ->> 'skip' = 'nothing_owed' and e ->> 'subject' is null
+     from jsonb_array_elements(t134d_prev(:OWN, array[:A1]::uuid[]) -> 'rows') e));
+select expect_true('2b with nobody ticked the preview lists only those who owe',
+  (select bool_and(e ->> 'owes' is not null) and count(*) = 4
+     from jsonb_array_elements(t134d_prev(:OWN, null) -> 'rows') e));
+select expect_num('2b the preview queued nothing', (select count(*) from notifications where studio_id = :S), 0);
+create temp table t134d_pv as
+select e ->> 'subject' subject, e ->> 'text' body from jsonb_array_elements(t134d_prev(:OWN, array[:A5]::uuid[]) -> 'rows') e;
+grant select on t134d_pv to authenticated;
+
 select expect_text('2 Remind on A5 sends one',
   t134d_as(:OWN, format('select creator_remind(%L, array[%L]::uuid[])', (select id from t134d_c), :A5)) ->> 'sent', '1');
+select expect_true('2b what was sent is what the preview showed (subject and body)',
+  (select n.payload ->> 'subject' is not distinct from (select subject from t134d_pv)
+          or exists (select 1 from render_notification(n.id) r where r.subject = (select subject from t134d_pv)
+                       and r.text_body = (select body from t134d_pv))
+     from notifications n where n.member_id = t134d_mem(:A5) and n.template_key = 'creator_post_reminder'));
+select expect_true('2b after the send the preview lists A5 as already reminded today',
+  (select e ->> 'skip' = 'already_today' from jsonb_array_elements(t134d_prev(:OWN, array[:A5]::uuid[]) -> 'rows') e));
+select expect_text('2b and the row reads Post overdue with its due date',
+  (select concat_ws(',', e ->> 'label', e ->> 'due_date' is not null)
+     from jsonb_array_elements(t134d_as(:OWN, format('select creator_reminder_state(%L)', (select id from t134d_c))) -> 'rows') e
+    where (e ->> 'id')::uuid = :A5), 'Post overdue,t');
 select expect_true('2 it is the post reminder, reading "was due on"',
   (select payload ->> 'due_phrase' like 'was due on %' from notifications
     where member_id = t134d_mem(:A5) and template_key = 'creator_post_reminder'));
@@ -538,7 +577,7 @@ select expect_true('7 the internal functions are closed to clients',
   and not has_function_privilege('authenticated', 'creator_last_reminded_run(uuid)', 'execute'));
 select expect_true('7 the staff functions are for signed-in users only, never anon',
   (select bool_and(has_function_privilege('authenticated', f, 'execute') and not has_function_privilege('anon', f, 'execute'))
-     from unnest(array['creator_remind(uuid, uuid[])', 'creator_reminder_state(uuid)', 'creator_message_audience(uuid, text, uuid[])',
+     from unnest(array['creator_remind(uuid, uuid[])', 'creator_remind_preview(uuid, uuid[])', 'creator_reminder_state(uuid)', 'creator_message_audience(uuid, text, uuid[])',
        'creator_message_context(uuid)', 'creator_message_save(uuid, uuid, jsonb)', 'creator_message_send(uuid)',
        'creator_message_test(uuid)', 'creator_message_history(uuid)']) f));
 select expect_true('7 the reminder templates read the due phrase by token and carry the new link words',

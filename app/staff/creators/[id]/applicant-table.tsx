@@ -5,7 +5,8 @@ import { useFormState } from "react-dom";
 import { buttonQuietClass, inputClass } from "@/components/ui";
 import { dayMonth, linkChip, monthName, studioDayMonth } from "@/lib/creator";
 import { STATUSES, STATUS_LABEL, STATUS_TONE, creatorCsv, type Deliverable } from "@/lib/creator-status";
-import { bulkAction, remindCreators, requestFix, updateApplicant, type MessageContext } from "../actions";
+import { bulkAction, requestFix, updateApplicant, type MessageContext } from "../actions";
+import RemindPreview from "./remind-preview";
 import { OWES_LABEL, REMIND_LABEL, lastRemindedLine } from "@/lib/creator-open";
 import Outreach, { type History } from "./outreach";
 
@@ -56,12 +57,8 @@ export default function ApplicantTable({ campaignId, rows, timeZone, thumbs = {}
   const remindBy = useMemo(() => new Map(remind.rows.map((x) => [x.id, x])), [remind]);
   const [reminded, setReminded] = useState<Record<string, string>>({});
   const [reminding, setReminding] = useState<string | null>(null);
-  const remindOne = async (rowId: string) => {
-    setReminding(rowId);
-    const r = await remindCreators(campaignId, [rowId]);
-    setReminded((m) => ({ ...m, [rowId]: r?.message ?? "" }));
-    setReminding(null);
-  };
+  // Step 69b: Remind opens the preview; the send happens there.
+  const remindOne = (rowId: string) => setReminding(rowId);
 
   const fmtTime = (iso: string) => new Intl.DateTimeFormat("en-GB", {
     timeZone, weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit",
@@ -112,6 +109,10 @@ export default function ApplicantTable({ campaignId, rows, timeZone, thumbs = {}
     <div>
       <Outreach campaignId={campaignId} studioName={studioName} timeZone={timeZone} picked={Array.from(picked)}
                 owing={remind.owing} alreadyToday={remind.already_today} context={context} history={history} />
+      {reminding && (
+        <RemindPreview campaignId={campaignId} ids={[reminding]} timeZone={timeZone} onClose={() => setReminding(null)}
+          onDone={(text) => { setReminded((m) => ({ ...m, [reminding]: text })); setReminding(null); }} />
+      )}
       {/* Decision 134 (b): a filter for each status, with its count. */}
       <div className="mb-2 flex flex-wrap gap-1.5" data-testid="creator-status-filters">
         {[["", "Every status", rows.length] as const, ...STATUSES.map((k) => [k, STATUS_LABEL[k], counts[k] ?? 0] as const)]
@@ -198,7 +199,7 @@ export default function ApplicantTable({ campaignId, rows, timeZone, thumbs = {}
                       <span className="mt-1 block text-[11.5px] text-ink-2" data-testid="remind-cell">
                         {OWES_LABEL[remindBy.get(r.id)!.owes as string]}
                         {reminded[r.id] ? <span className="block text-ink-3">{reminded[r.id]}</span> : (
-                          <button type="button" disabled={reminding === r.id || remindBy.get(r.id)!.reminded_today}
+                          <button type="button" disabled={reminding === r.id}
                             onClick={() => remindOne(r.id)}
                             className="ml-1.5 underline underline-offset-2 disabled:no-underline disabled:opacity-60">
                             {remindBy.get(r.id)!.reminded_today ? "Reminded today" : REMIND_LABEL}
