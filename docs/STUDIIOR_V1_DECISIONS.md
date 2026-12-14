@@ -1515,7 +1515,7 @@ Today (STEP 0, 2 Dec):
 - **16. Wording.** It changes in one pass: the Pay page count, daily check item 16, "Checked in for pay" and the held wording on statements and the CSV.
 - **17. Nobody checked in.** Classes where nobody was checked in land in "Check this class" and show in the Morning summary; accepted.
 
-**Status:** approved by Deanna 14 Dec 2026 with parts 8 to 17; build in progress (Step 68).
+**Status:** built 14 Dec 2026 (Step 68, migration 420, commit `62996c3`). The release confirmed all 17 held lines (₱15,400) in the open 1 to 15 Dec period; none became a "Check this class" item; every coach's total was the same before and after. "Finalisation" is the attendance sweep; a class the sweep never finalises is treated as finalised one day after it ends.
 
 ---
 
