@@ -1511,7 +1511,7 @@ A manager can send the reminder a creator would get anyway, by hand, to one crea
 - **12. A creator who is also a member.** The link is under /creator, which already switches the app to the creator side (134 (g)). No change.
 - **Said out loud.** Whether the parameter reaches the installed store app was not tried on a device. If it does not, the fix is in the app's link handler and needs a store build. Expected: no store build.
 
-**Status:** approved by Deanna 14 Dec 2026 with the open points folded in as parts; build in progress (Step 69).
+**Status:** approved by Deanna 14 Dec 2026 with the open points folded in as parts; built 14 Dec 2026 (Step 69, migration 421, commit `5abafeb`).
 
 ---
 
@@ -1544,7 +1544,7 @@ A manager can write to campaign applicants from the Creators page, in the studio
 - **17. Optional push.** The confirm sheet says "{n} have the app".
 - **18. A creator who is also a member** gets the creator email as a creator, with the creator link. No change.
 
-**Status:** approved by Deanna 14 Dec 2026 with the open points folded in as parts; build in progress (Step 69).
+**Status:** approved by Deanna 14 Dec 2026 with the open points folded in as parts; built 14 Dec 2026 (Step 69, migration 421, commit `5abafeb`).
 
 ---
 
