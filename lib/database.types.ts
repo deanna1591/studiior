@@ -12618,6 +12618,7 @@ export type Database = {
         }
         Returns: Json
       }
+      cron_slow_count_run: { Args: { p_since: string }; Returns: number }
       current_waiver: { Args: { p_studio_id: string }; Returns: Json }
       daily_money_check: { Args: { p_studio_id: string }; Returns: Json }
       dashboard_absent_cards: { Args: { p_studio_id: string }; Returns: Json }
@@ -14797,6 +14798,10 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      prune_cron_history: {
+        Args: { p_batch?: number; p_keep_days?: number; p_max_batches?: number }
+        Returns: number
       }
       public_schedule: {
         Args: { p_days?: number; p_slug: string }

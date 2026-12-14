@@ -1482,6 +1482,23 @@ Today (STEP 0, 2 Dec):
 
 ---
 
+## 123 (e) — The cron run history keeps seven days, and a slow database is reported (amendment, recorded 14 Dec 2026)
+
+**Context.** 14 Dec 2026. The hosted database stalled for minutes at a time on 10, 12 and 14 Dec (cron runs failing with "job startup timeout", the last at 3:04 to 3:07 PM Manila). The cause was memory: the project ran on Nano compute (0.5 GB), memory commitment was severe and swap was above RAM. Deanna moved it to Small (2 GB) at 3:40 PM Manila on 14 Dec; the restart took under a minute. The same read found cron.job_run_details holding 710,667 rows back to 31 Aug 2026 (122 MB plus a 16 MB index, about 70% of a 205 MB database), of which 621,262 are older than seven days. Nothing reads that history past a few days.
+
+**Decision.**
+
+- **1. Seven days.** cron.job_run_details keeps seven days. A daily job, studiior-prune-cron-history at 19:50 UTC (3:50 AM Manila, a minute with two other starts, so the Step 16 rule of at most three starts per minute holds), deletes older rows in batches of 20,000, at most ten batches a run.
+- **2. One-time catch-up.** The migration deletes the rows older than seven days in batches of 50,000. The space is given back by one maintenance command run by hand outside the migration at a quiet minute, named before it is run: `vacuum (full, analyze) cron.job_run_details`.
+- **3. The daily money check says when the database was slow.** When cron runs failed with "job startup timeout" more than 3 times in the last 24 hours, the check gains one line: "The database was slow {n} times yesterday." At 3 or fewer it says nothing. The line is about the platform, so every studio's check shows it.
+- **4. Nothing a person may look up is pruned.** audit_logs, payments and notifications stay as they are.
+- **5. Unchanged.** No member, coach or embed change, no re-paste. No email or push is sent by the build. The anon surface stays exactly sixteen.
+- **6. Recorded.** CLAUDE.md and REFERENCE note that hosted compute is Small (2 GB) since 14 Dec 2026, previously Nano, with the 14 Dec outage and its cause.
+
+**Status:** approved by Deanna 14 Dec 2026; build in progress (Step 67). **Amends:** Decision 123. **Re-issues:** `daily_money_check` from migration 413.
+
+---
+
 ## 140 — Reminding coaches to send their availability (recorded 13 Dec 2026)
 
 **Context.** 13 Dec 2026. Coaches could not submit January availability until Step 65. Two older gaps were found: the due-day reminder job skips any published month, so an early-opened month gets no reminder; and the approved-month guard in `submit_availability` never fires, so only the screen stops a coach changing an approved month. Deanna wants a way to remind coaches to submit next month's availability.
