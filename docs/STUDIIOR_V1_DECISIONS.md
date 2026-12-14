@@ -1544,7 +1544,7 @@ A manager can write to campaign applicants from the Creators page, in the studio
 - **17. Optional push.** The confirm sheet says "{n} have the app".
 - **18. A creator who is also a member** gets the creator email as a creator, with the creator link. No change.
 
-**Status:** approved by Deanna 14 Dec 2026 with the open points folded in as parts; built 14 Dec 2026 (Step 69, migration 421, commit `5abafeb`). Part 10 amended by Deanna 14 Dec 2026; build in progress (Step 69a).
+**Status:** approved by Deanna 14 Dec 2026 with the open points folded in as parts; built 14 Dec 2026 (Step 69, migration 421, commit `5abafeb`). Part 10 amended by Deanna 14 Dec 2026; built 14 Dec 2026 (Step 69a, migration 422, commit `08f82f5`).
 
 ---
 
