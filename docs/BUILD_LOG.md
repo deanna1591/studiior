@@ -4,6 +4,17 @@ Every build note and the history behind it, moved byte for byte from CLAUDE.md o
 
 ## Current state
 
+**Step 74 (Decision 134 (n), creator links accept every real Instagram and TikTok link), 15 Dec 2026.** Migration 428 (`20260834400000`). Commit `832813d`.
+- **Why:** a creator due to post on 15 Dec reported the form would not send. Nothing of hers had reached hosted (no row, no uploaded file), and the form refuses links before it uploads, so nothing is logged. Locally the form refused instagram.com/{user}/reel/..., instagram.com/share/... and m.instagram.com. Which link she pasted is not known.
+- **One rule:** `lib/creator-link.mjs` holds the patterns and the steps (drop hidden characters, split on spaces, find the one web address, trim the punctuation round it, match a single post). `creator_link_clean(text)` (new, internal) carries the same strings; `creator_link_ok` asks it. `test/creator-link.test.mjs` compares them character for character and runs the link list of `test/creator_links_test.sql` through the form's rule. The server actions still check nothing; the database does.
+- **Accepted:** the shapes in the decision, plus TikTok photo posts (tiktok.com/@user/photo/{id}), which the first sentence of part 1 covers and its list does not name. Two links in one field, a profile, a story link and any other site are refused.
+- **Stored:** as pasted, trimmed; a link with no https:// still gets it, as before, so staff can open it.
+- **Refusal:** "Your Reel link doesn't look right. Paste the link from Share > Copy link, for example instagram.com/reel/ABC123." and the same for "Your feed post link". The prize Reel uses the first.
+- **Re-issued:** `creator_submit_post` and `creator_submit_visit_reel`, only the link check lines; hosted's definitions matched the base first. The insights form has no link.
+- **Screenshots:** HEIC and HEIF could already be chosen; a picture `createImageBitmap` cannot read now gets a second try through an image. An Apple HEIC converts in WebKit on a Mac. Chrome cannot read HEIC, and shows the new sentence.
+- **Local end to end:** a post with a username Reel link, a share link and a 3 MB PNG; insights; a fix asked by the owner and re-sent with a share link.
+- **Tests:** `test/creator_links_test.sql` (4, over 57 links), `test/creator-link.test.mjs` (6), three more in `test/creator_deliverables_test.sql`. Node 1,188 pass. Full gate 219 clean, 0 failed (3m46s); the run before it had one failure, an assertion upset by links a new test left behind. Hosted: migrations 431 matched, drift IN STEP, anon EXACTLY SIXTEEN plus `resend_webhook_inbox` insert, only the four link functions changed, live check OK. No hosted writes, no email, no push. Not checked on an iPhone. Embed re-paste: no. Store build: no.
+
 **Step 73b (Decision 145 (a), a staff or coach record alone does not waive the reservation fee), 15 Dec 2026.** Migration 427 (`20260834390000`). Commit `2cdbe20`.
 - **Why:** 145 (1) waived the fee for any active staff or coach record, so eight accounts with no complimentary plan (six coaches, a manager, the owner's login) could each book one free first class with no fee. None had.
 - **Fix:** `reservation_fee_exempt_run` re-issued from hosted's definition without its staff clause; nothing else in it changed, grants re-applied. Exempt on hosted: 13 to 5 (Allyza, App, Deanna's member login, Jennifer, Karla), all on a complimentary plan that covers every class.

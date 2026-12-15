@@ -1564,7 +1564,7 @@ A creator with a post due today reported that the form would not send it. The fo
 - **5. The story screenshot.** It accepts PNG, JPEG, WebP and HEIC or HEIF (converted on the phone before upload). If a picture cannot be read, the message says "Please take a screenshot (PNG or JPEG) and try again."
 - **6. Nothing else changes.** Due dates, scoring, reminders, statuses and permissions stay the same.
 
-**Status:** recorded 15 Dec 2026, Go given 15 Dec 2026. **Amends:** Decisions 134 (b) part 1 (the link rule and the screenshot formats), 134 (c) (the prize Reel link) and 134 (i) part 2 (the link rule and its sentence). Deanna, 15 Dec 2026.
+**Status:** recorded 15 Dec 2026, Go given 15 Dec 2026, built in Step 74, migration 428 (`20260834400000`), commit 832813d. Build notes: TikTok photo posts are accepted too; a bare link still gets https:// when stored. **Amends:** Decisions 134 (b) part 1 (the link rule and the screenshot formats), 134 (c) (the prize Reel link) and 134 (i) part 2 (the link rule and its sentence). Deanna, 15 Dec 2026.
 
 ---
 
