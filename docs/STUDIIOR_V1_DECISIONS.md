@@ -1618,7 +1618,7 @@ A manager can write to campaign applicants from the Creators page, in the studio
 
 **What changes.** `reservation_fee_exempt_run` no longer looks at staff records. Those eight accounts pay the ₱500 reservation for a free first class, returned as credit when they attend, as before Decision 145. The five accounts with a complimentary plan and every other member are unchanged. Rules 2 to 5 stand.
 
-**Status:** approved by Deanna 15 Dec 2026. **Amends:** Decision 145 (1).
+**Status:** approved by Deanna 15 Dec 2026, built in Step 73b (commit `2cdbe20`). **Amends:** Decision 145 (1).
 
 ---
 
