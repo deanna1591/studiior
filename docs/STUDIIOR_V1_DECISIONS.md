@@ -1634,10 +1634,14 @@ Creators were asked for screenshots of their insights, and staff scored each cre
 - **Typed numbers.** They are a reading like any other, under the same day 7 rule.
 - **A new link.** Readings belong to the link. A creator who replaces their Reel link is scored on the new Reel only.
 - **The last day.** A post submitted after the final read that morning is read within the hour, until the round locks at midnight.
+- **Read now.** Once a day counts a read that worked or is under way. One that did not work can be pressed again.
+- **The first links-only round.** It is a date on the campaign (`creator_campaigns.links_only_from`, 1 January 2027), so each creator follows the rule of the round they are in, a carried-over creator included.
+- **The thank-you email.** A creator in a links-only round gets `creator_post_in` instead of the one that asks for insights.
+- **One tap.** The suggested winner's button confirms straight away, with what it will do written above it. It opens on the lock date, as Confirm winners always has.
 
 **Unchanged:** December's submission rules and reminders, booking, sessions, "Add for them", Needs a fix, the prize, the winner email, the not selected email, Decision 18, and everything outside Creator Collab.
 
-**Status:** recorded 15 Dec 2026, Go given 15 Dec 2026. **Amends:** Decisions 134 (b) (the insights step and the story), 134 (c) (scoring, who can win, and who hears they are still in the running) and 134 (o) part 2. Deanna, 15 Dec 2026.
+**Status:** recorded 15 Dec 2026, Go given 15 Dec 2026. **Amends:** Decisions 134 (b) (the insights step and the story), 134 (c) (scoring, who can win, and who hears they are still in the running) and 134 (o) part 2. Built in Step 77, migration 431 (`20260834430000`), commit `f54ac64`, live 15 Dec 2026. First real reading: 16 Dec 2026, 1:37 AM Manila. Deanna, 15 Dec 2026.
 
 ---
 

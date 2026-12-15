@@ -4,6 +4,21 @@ Every build note and the history behind it, moved byte for byte from CLAUDE.md o
 
 ## Current state
 
+**Step 77 (Decision 134 (p), Creator Collab public numbers and automatic ranking), 15 Dec 2026.** Migration 431 (`20260834430000`). Commit `f54ac64`.
+- **Why:** creators sent screenshots of their insights and staff scored by hand. The public numbers of a Reel can be read for us, so the round now ranks itself.
+- **The read:** `sweep_creator_reads` joins the existing group `studiior-every-2-min`, so there is no new start. When a read is due it signs a request with the studio's dispatch key (Decision 128) to `/api/creators/read` (`lib/creator-reader.mjs`), which starts one Apify run and answers its id; later calls collect the numbers. `APIFY_TOKEN` is read from the app's environment only, sent in a header, never logged or stored.
+- **When:** every 2 days from 5 AM studio time, and the day before a round locks. A read that did not work is tried again half an hour later, three times at most that morning. After noon a missed morning waits for the next day. On the final day a post sent later is read within the half hour.
+- **Cost:** caps of 0.25 (Instagram), 0.15 (the official reader, for what the first one missed) and 0.10 USD (TikTok), 0.50 together.
+- **Tables:** `creator_read_runs`, `creator_read_jobs` (backend only) and `creator_post_readings`, one row a post a read, a missing number null. Readings belong to the post's own code, so one link sent twice is one post.
+- **The score:** `creator_points`, `creator_reel_score_run` (which reading, what was filled, what is missing) and `creator_round_ranking_run`. `creator_confirm_winners` was dropped and created again with an optional reason; a choice other than the suggestion needs one, and the audit keeps the suggestion, the reason and the ranking.
+- **Who can win now:** a Reel link in, not insights in. The "still in the running" email follows the same test.
+- **Links only from January 2027:** `creator_progress_run` returns `insights_step`; the reminders, what is owed, Add for them, Needs a fix and the creator page read it. New email `creator_post_in`, with the studio's own wording for Reform. December's emails are unchanged.
+- **Screens:** the judges, the rubric, the score control and the Scored count are gone; what was saved stays in the database.
+- **Re-issued:** nineteen functions from hosted's definitions, only the needed lines. Hosted's were checked unchanged just before the push.
+- **Local, on screen:** the November test round showed the suggestion, a "Can't read this link" flag, the reason box, and one tap closed it; the creator page showed links only.
+- **Tests:** `test/creator_numbers_test.sql` (129), `test/creator-reader.test.mjs` (12, Apify mocked). The older creator suites set the links-only date far ahead, so they keep covering the insights rounds after 1 January. Node 1,210 pass. Full gate 222 clean, 0 failed (3m22s). Hosted: migrations 434 matched, drift IN STEP, anon EXACTLY SIXTEEN plus `resend_webhook_inbox` insert, live check OK.
+- **One real read on hosted,** asked for in the Go, with an audit row: one post, stored in four minutes, 124.3 points, ranked first, marked So far. No email, no push. Embed re-paste: no. Store build: no.
+
 **Step 76 (Decisions 134 (n) amended and 134 (o), any web link, and staff can add a creator's deliverables), 15 Dec 2026.** Migration 430 (`20260834420000`). Commit `970c2ee`.
 - **Why:** a creator pasted a link to their profile as the feed post and could not send their post. On hosted nothing of theirs was saved, and the screenshot bucket is empty: no creator has ever uploaded a file.
 - **The "New" box:** the form drew that word for every picture just chosen, on every phone. It was not a picture that had not loaded, and the file would still have been prepared and sent on Submit, which the link check stopped. The box now shows the picture, and one that cannot be drawn says so at once and another can be chosen. Not checked on an iPhone.
