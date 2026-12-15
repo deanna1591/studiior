@@ -4,6 +4,18 @@ Every build note and the history behind it, moved byte for byte from CLAUDE.md o
 
 ## Current state
 
+**Step 76 (Decisions 134 (n) amended and 134 (o), any web link, and staff can add a creator's deliverables), 15 Dec 2026.** Migration 430 (`20260834420000`). Commit `970c2ee`.
+- **Why:** a creator pasted a link to their profile as the feed post and could not send their post. On hosted nothing of theirs was saved, and the screenshot bucket is empty: no creator has ever uploaded a file.
+- **The "New" box:** the form drew that word for every picture just chosen, on every phone. It was not a picture that had not loaded, and the file would still have been prepared and sent on Submit, which the link check stopped. The box now shows the picture, and one that cannot be drawn says so at once and another can be chosen. Not checked on an iPhone.
+- **Any web link:** `creator_link_clean` and `lib/creator-link.mjs` keep the first http or https link in the text. Only an empty field or text with no link is refused, with the same named message. `looksLikeProfile` shows the hint; nothing reads it to stop a submit.
+- **Staff add:** `creator_staff_submit` (desk-up) calls the creator's own `creator_submit_post` and `creator_submit_insights`, told by transaction-local flags that also need a desk-up caller. Re-issued from hosted's definitions with only the needed lines: the ownership check, the story, the day posted and who added it. `creator_progress_run` gains `added_by_studio`. Due days, reminders, judging and the leaderboard follow from it unchanged.
+- **Posted on:** noon studio time of that day, or the moment of saving when it is today. Not ahead, and not before their session.
+- **Front desk:** `creator_staff_add_board` lists who can be added for, with no email, score or note. Creators is in their menu and shows that list only; the campaign page and the scores stay with managers.
+- **Email:** `creator_deliverable_added`, once, when staff first add the post. Insights added alone send the existing insights email. It has its own switch.
+- **Files:** staff of the studio may now put a screenshot in the creator bucket (new storage policy, desk-up); who may read it is unchanged.
+- **Local, on screen:** front desk added a post with a profile link, a picture and an earlier date; the creator saw "Added by the studio" and replaced it. An old script from the local service worker hid the new lines at first; live file names change with every deploy, so this is local only.
+- **Tests:** `test/creator_staff_add_test.sql` (64), `test/creator-staff-add.test.mjs` (5), the link list now 65 links. Node 1,198 pass. Full gate 221 clean, 0 failed (3m07s). Hosted: migrations 433 matched, drift IN STEP, anon EXACTLY SIXTEEN plus `resend_webhook_inbox` insert, cron unchanged, only the eight functions and the one policy changed, live check OK. No hosted writes beyond the migration, no email, no push. Embed re-paste: no. Store build: no.
+
 **Step 75 (Decision 103 (q), the staff sheet books with the member's credit and asks nothing), 15 Dec 2026.** Migration 429 (`20260834410000`). Commit `dda8070`.
 - **Why:** staff could not rebook Mica's free first class. The sheet said the ₱500 credit covered the reservation, showed no choice, and the booking was refused with "Choose whether the reservation fee is due or waived."
 - **Cause:** `staff_book_member` checks for a fee choice before it calls `book_first_free`. That early check (103 (k)) was never given the credit test that 103 (l) put in `book_first_free`, `convert_booking_to_free_first` and the sheet. Step 13's test called `book_first_free` directly, so it passed.

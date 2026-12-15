@@ -1587,7 +1587,7 @@ A creator pasted a link to their profile in the feed post field and could not se
 - **3. One rule.** The form and the database still share one definition.
 - **4. The chosen screenshot shows.** STEP 0: the box that said "New" is what the form drew for every picture just chosen, on every phone. It did not mean the picture had not loaded. The box now shows the picture itself. If it cannot be read, the form says so at once and another can be chosen.
 
-**Status:** recorded 15 Dec 2026, Go given 15 Dec 2026. **Amends:** Decision 134 (n) parts 1 and 5. Deanna, 15 Dec 2026.
+**Status:** settled and built, Step 76, 15 Dec 2026 (commit `970c2ee`, migration 430). **Amends:** Decision 134 (n) parts 1 and 5. Deanna, 15 Dec 2026.
 
 ---
 
@@ -1604,7 +1604,7 @@ Some creators send their post or insights to the studio by message. Staff can no
 
 **Unchanged:** due dates, scoring rules, the reminder rules, what creators and members may do, and every other email.
 
-**Status:** recorded 15 Dec 2026, Go given 15 Dec 2026. **Amends:** Decisions 134 (b) and 134 (c). Deanna, 15 Dec 2026.
+**Status:** settled and built, Step 76, 15 Dec 2026 (commit `970c2ee`, migration 430). **Amends:** Decisions 134 (b) and 134 (c). Deanna, 15 Dec 2026.
 
 ---
 
