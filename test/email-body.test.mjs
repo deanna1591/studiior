@@ -54,10 +54,10 @@ test("task 8: a non-token, non-http inline URL still falls through to literal te
   assert.match(norm(html), /<p>\[bad\]\(\{not a token\}\)<\/p>/);
 });
 
-test("![alt](url) on its own line → a full-width img; text becomes [alt]", () => {
+test("![alt](url) on its own line → a full-width img; text becomes the alt text (Decision 112 (b))", () => {
   const { html, text } = renderBody("before\n\n![our studio](https://cdn.example.com/a.jpg)\n\nafter");
   assert.match(html, /<img src="https:\/\/cdn\.example\.com\/a\.jpg" alt="our studio"[^>]*width:100%/);
-  assert.equal(text, "before\n\n[our studio]\n\nafter");
+  assert.equal(text, "before\n\nour studio\n\nafter");
 });
 
 test("an image line with an unsafe URL is not an img — falls back to text", () => {

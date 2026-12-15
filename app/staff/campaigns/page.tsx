@@ -3,6 +3,10 @@ import { staffScreen } from "@/lib/screen";
 import { AppShell, Denied } from "@/components/ui";
 import { conditionLabels, cadenceLine } from "@/lib/campaigns";
 import PreviewList from "./preview-list";
+import Link from "next/link";
+import { fmtClock } from "@/lib/time";
+import { groupCampaigns, situationLabel, sentStats, AFTER_DAYS } from "@/lib/campaign-oneoff";
+import OneOffLists from "./oneoff-lists";
 
 export const dynamic = "force-dynamic";
 
@@ -28,13 +32,47 @@ export default async function CampaignsScreen() {
     return <AppShell {...shell} title="Campaigns"><Denied what="campaigns" role={ctx.role} /></AppShell>;
   }
 
-  const [{ data: settings }, { data: audData }, { data: prevData }, { data: resData }] = await Promise.all([
+  const [{ data: settings }, { data: audData }, { data: prevData }, { data: resData }, { data: oneOffRaw }] = await Promise.all([
     supabase.from("studio_settings").select("weekly_campaigns_enabled").eq("studio_id", ctx.studioId).maybeSingle(),
     supabase.from("campaign_audiences").select("id, name, conditions, template_keys, cadence_weeks, max_weekly, monthly_mode, status")
       .eq("studio_id", ctx.studioId).order("priority", { ascending: true }),
     supabase.rpc("campaign_preview", { p_studio_id: ctx.studioId }),
     supabase.rpc("campaign_results", { p_studio_id: ctx.studioId }),
+    // Decision 112 (a): the one-off emails (Decision 50), newest first.
+    supabase.from("campaigns").select("id, subject, status, audience, updated_at, scheduled_for, sent_at, recipient_count")
+      .eq("studio_id", ctx.studioId).neq("status", "cancelled").order("updated_at", { ascending: false }).limit(200),
   ]);
+
+  const lists = groupCampaigns(oneOffRaw ?? []);
+  const sentShown = lists.sent.slice(0, 20);
+  const when = (iso: string | null) => {
+    if (!iso) return "";
+    const d = new Intl.DateTimeFormat("en-GB", { timeZone: ctx.timeZone, day: "numeric", month: "short", year: "numeric" }).format(new Date(iso));
+    return `${d} · ${fmtClock(iso, ctx.timeZone, ctx.timeFormat)}`;
+  };
+  // Sent counts: recipients and their notification status, then bookings and
+  // payments in the window from the earliest send to 14 days after the latest.
+  let recips: { campaign_id: string; member_id: string; status: string | null }[] = [];
+  let bks: { member_id: string; booked_at: string | null }[] = [];
+  let pays: { member_id: string; paid_at: string | null }[] = [];
+  if (sentShown.length > 0) {
+    const times = sentShown.map((c) => Date.parse(c.sent_at ?? c.updated_at ?? "")).filter(Number.isFinite);
+    const from = new Date(Math.min(...times)).toISOString();
+    const to = new Date(Math.max(...times) + AFTER_DAYS * 86400000).toISOString();
+    const [{ data: r }, { data: b }, { data: p }] = await Promise.all([
+      supabase.from("campaign_recipients").select("campaign_id, member_id, notifications(status)")
+        .in("campaign_id", sentShown.map((c) => c.id)),
+      supabase.from("bookings").select("member_id, booked_at")
+        .eq("studio_id", ctx.studioId).gte("booked_at", from).lte("booked_at", to),
+      supabase.from("payments").select("member_id, paid_at")
+        .eq("studio_id", ctx.studioId).in("status", ["succeeded", "partially_refunded"]).gte("paid_at", from).lte("paid_at", to),
+    ]);
+    recips = ((r ?? []) as unknown as { campaign_id: string; member_id: string; notifications: { status: string } | null }[])
+      .map((x) => ({ campaign_id: x.campaign_id, member_id: x.member_id, status: x.notifications?.status ?? null }));
+    bks = (b ?? []) as typeof bks;
+    pays = ((p ?? []) as { member_id: string | null; paid_at: string | null }[])
+      .filter((x): x is { member_id: string; paid_at: string | null } => !!x.member_id);
+  }
 
   const on = settings?.weekly_campaigns_enabled ?? false;
   const audiences = (audData ?? []) as Audience[];
@@ -42,7 +80,13 @@ export default async function CampaignsScreen() {
   const results = new Map(((resData ?? []) as Result[]).map((r) => [r.audience_id, r]));
 
   return (
-    <AppShell {...shell} title="Campaigns">
+    <AppShell {...shell} title="Campaigns"
+      actions={
+        <Link href="/campaigns/new" data-testid="new-email"
+          className="inline-flex items-center rounded bg-ink px-3 py-1.5 text-[13px] font-medium text-paper hover:bg-ink-2">
+          New email
+        </Link>
+      }>
       {!on && (
         <div className="mb-4 rounded border border-line bg-amber-tint px-3.5 py-3">
           <p className="text-[13px] text-ink">
@@ -90,6 +134,15 @@ export default async function CampaignsScreen() {
           })}
         </div>
       )}
+
+      <OneOffLists
+        drafts={lists.drafts.map((c) => ({ id: c.id, subject: c.subject ?? "", situation: situationLabel(c.audience), edited: when(c.updated_at) }))}
+        scheduled={lists.scheduled.map((c) => ({ id: c.id, subject: c.subject ?? "", situation: situationLabel(c.audience), sendAt: when(c.scheduled_for) }))}
+        sent={sentShown.map((c) => ({
+          id: c.id, subject: c.subject ?? "", situation: situationLabel(c.audience), date: when(c.sent_at ?? c.updated_at),
+          ...sentStats({ sent_at: c.sent_at ?? c.updated_at }, recips.filter((x) => x.campaign_id === c.id), bks, pays),
+        }))}
+      />
     </AppShell>
   );
 }

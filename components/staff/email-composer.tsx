@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useTransition, type ReactNode } from "reac
 import { shrinkImage } from "@/lib/image-shrink";
 import { uploadEmailImage, previewEmail } from "@/app/staff/email-image-actions";
 import EmailPreview from "@/components/staff/email-preview";
+import { imageLine, imageLineProblems } from "@/lib/email-body";
 
 /**
  * Decision 77 / 80d — the shared email composer, used by Campaigns, the closure
@@ -49,6 +50,19 @@ export default function EmailComposer({
   const fileRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
   const [imgErr, setImgErr] = useState<string | null>(null);
+  // Decision 112 (b): Add image, from a link (no upload).
+  const [addOpen, setAddOpen] = useState(false);
+  const [addUrl, setAddUrl] = useState("");
+  const [addAlt, setAddAlt] = useState("");
+  const [addTo, setAddTo] = useState<"none" | "book" | "plans">("none");
+  const [addErr, setAddErr] = useState<string | null>(null);
+  const addImage = () => {
+    const r = imageLine(addUrl, addAlt, addTo);
+    if (r.error || !r.line) { setAddErr(r.error ?? "That did not work."); return; }
+    insertAtCursor(r.line);
+    setAddErr(null); setAddUrl(""); setAddAlt(""); setAddTo("none"); setAddOpen(false);
+  };
+  const imgProblems = imageLineProblems(body);
   const [testMsg, setTestMsg] = useState<string | null>(null);
   const [testErr, setTestErr] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -130,14 +144,50 @@ export default function EmailComposer({
 
         <div className="mt-4 flex items-center justify-between">
           <label className="block text-[12px] font-medium text-ink-2">Message</label>
-          <button type="button" disabled={uploading}
-            onClick={() => fileRef.current?.click()}
-            className="rounded border border-line-2 bg-surface px-2.5 py-1 text-[12px] font-medium text-ink hover:bg-paper disabled:opacity-50">
-            {uploading ? "Uploading…" : "Insert image"}
-          </button>
+          <span className="flex gap-2">
+            <button type="button" onClick={() => setAddOpen((o) => !o)} data-testid="add-image"
+              className="rounded border border-line-2 bg-surface px-2.5 py-1 text-[12px] font-medium text-ink hover:bg-paper">
+              Add image
+            </button>
+            <button type="button" disabled={uploading}
+              onClick={() => fileRef.current?.click()}
+              className="rounded border border-line-2 bg-surface px-2.5 py-1 text-[12px] font-medium text-ink hover:bg-paper disabled:opacity-50">
+              {uploading ? "Uploading…" : "Insert image"}
+            </button>
+          </span>
           <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml"
                  className="hidden" onChange={(e) => onPick(e.target.files?.[0] ?? null)} />
         </div>
+        {addOpen && (
+          <div className="mt-2 space-y-2 rounded border border-line bg-surface px-3 py-2.5" data-testid="add-image-panel">
+            <label className="block">
+              <span className="block text-[11px] text-ink-3">Image link (https://…)</span>
+              <input value={addUrl} onChange={(e) => setAddUrl(e.target.value)} placeholder="https://"
+                className="mt-1 w-full rounded border border-line-2 bg-surface px-2 py-1.5 text-[13px] text-ink" />
+            </label>
+            <label className="block">
+              <span className="block text-[11px] text-ink-3">Alt text (what the image says, for people who do not load images)</span>
+              <input value={addAlt} onChange={(e) => setAddAlt(e.target.value)}
+                className="mt-1 w-full rounded border border-line-2 bg-surface px-2 py-1.5 text-[13px] text-ink" />
+            </label>
+            <label className="block">
+              <span className="block text-[11px] text-ink-3">Link to</span>
+              <select value={addTo} onChange={(e) => setAddTo(e.target.value as "none" | "book" | "plans")}
+                className="mt-1 rounded border border-line-2 bg-surface px-2 py-1.5 text-[13px] text-ink">
+                <option value="none">None</option>
+                <option value="book">Booking page</option>
+                <option value="plans">Plans</option>
+              </select>
+            </label>
+            {addErr && <p className="text-[12px] text-coral" role="alert">{addErr}</p>}
+            <div className="flex gap-2">
+              <button type="button" onClick={addImage}
+                className="rounded bg-ink px-2.5 py-1 text-[12px] font-medium text-paper hover:bg-ink-2">Insert</button>
+              <button type="button" onClick={() => { setAddOpen(false); setAddErr(null); }}
+                className="rounded border border-line-2 bg-surface px-2.5 py-1 text-[12px] font-medium text-ink">Cancel</button>
+            </div>
+          </div>
+        )}
         <textarea
           ref={textareaRef}
           value={body} onChange={(e) => onBody(e.target.value)}
@@ -156,6 +206,7 @@ export default function EmailComposer({
           Add <code>style: accent</code> to a card to fill it with your studio colour (white text).
         </p>
         {imgErr && <p className="mt-1 text-[12px] text-coral">{imgErr}</p>}
+        {imgProblems.map((m, i) => <p key={i} className="mt-1 text-[12px] text-coral" role="alert">{m}</p>)}
 
         {children}
 

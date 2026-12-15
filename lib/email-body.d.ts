@@ -11,3 +11,11 @@ export interface RenderBodyOptions {
   } | null;
 }
 export function renderBody(input: string, opts?: RenderBodyOptions): { html: string; text: string };
+/** Decision 112 (b): an image or link URL made email safe, or null when unusable. */
+export function cleanEmailUrl(url: string): string | null;
+/** Decision 112 (b): sentences for image lines that will not render as images. */
+export function imageLineProblems(input: string): string[];
+/** Decision 112 (b) note: fill {book_url}/{plans_url} with https member app links. */
+export function fillLinkTokens(input: string, links: Record<string, string>): string;
+export const IMAGE_LINK_TO: { none: null; book: string; plans: string };
+export function imageLine(url: string, alt: string, linkTo?: "none" | "book" | "plans"): { line?: string; error?: string };

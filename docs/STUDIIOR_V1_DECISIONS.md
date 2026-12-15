@@ -1550,6 +1550,41 @@ A manager can write to campaign applicants from the Creators page, in the studio
 
 ---
 
+## 112 (a) — New email button and one-off emails on Campaigns (recorded 15 Dec 2026)
+
+**Context:** since Decision 112 the Campaigns page lists only the automatic campaigns. The one-off composer of Decision 50 (with the Decision 142 situations) is reached only by typing /campaigns/new, and a saved draft is listed nowhere.
+
+**Decision:**
+1. The Campaigns page gains a "New email" button for an owner or manager, opening the one-off composer at /campaigns/new.
+2. Below the automatic campaigns, a section "One-off emails" with three lists:
+   - **Drafts:** subject, situation, last edited, Continue (opens the composer) and Delete (a draft only, with a confirm).
+   - **Scheduled:** subject, situation, send time and Cancel (the existing cancel).
+   - **Sent:** subject, date, situation, sent, delivered, booked after and bought after within 14 days of the send, and View. Opens are not stored, so the list says so instead of showing a number.
+3. Automatic campaigns, audiences, consent and limits are unchanged. Front desk and coaches still see no Campaigns page.
+
+**Where:** app only. Managers already read `campaigns`, `campaign_recipients`, `notifications`, `bookings` and `payments` under RLS; Delete removes a draft row and checks one row was removed. No migration, no new function, no anon change.
+
+**Status:** approved by Deanna 15 Dec 2026, to build.
+
+---
+
+## 112 (b) — Images in staff-written emails (recorded 15 Dec 2026)
+
+**Context:** the one renderer (`lib/email-body.mjs`, Decision 77) already turns `![alt](url)` on its own line into an image, but it fills the width with no limit, cannot be tapped, breaks on a link with brackets in it such as a Webflow file name "ticket (1).png", and accepts http.
+
+**Decision:**
+1. The one-off composer and the email templates accept an image line `![alt text](https://...)` on its own line, optionally wrapped in a link `[![alt text](https://image)](https://target)` so the image can be tapped. It renders as a centred image, full width up to 560 px, height auto, rounded corners like the email frame, no border, alt text kept, in the email, the preview and the test send. The plain-text part shows the alt text, and the link when wrapped.
+2. Only https image links. Anything else stays plain text. A link target may be https or a token such as {book_url}. Spaces and brackets in a link are encoded (a space as %20, ( as %28, ) as %29); a link with a quote or angle bracket is refused, and the composer says "That image link has characters an email cannot use. Copy the link again from the image's page."
+3. Email-client safe: inline styles only, a width attribute, display block, no background images, so it works in Gmail (web, iOS, Android, dark mode) and Apple Mail.
+4. An "Add image" helper in the composer: paste the image link, type the alt text, choose "Link to: booking page, plans or none", and it inserts the line. Uploading stays as it is (out of scope to change).
+5. A body with no image line renders byte for byte as before.
+
+**Where:** `lib/email-body.mjs` and the composer only. The templates editor, the one-off preview, the test send and the send all call the same renderer, so they change together. No migration.
+
+**Status:** approved by Deanna 15 Dec 2026, to build.
+
+---
+
 ## 142 — Come back offer after a first class (recorded 14 Dec 2026)
 
 **Context.** Deanna, 14 Dec 2026. Of 389 real Reform members, 120 have attended a class, 103 of them only once, and 19 have bought a paid plan. About 1 in 8 first-timers buy within 14 days of their free class.

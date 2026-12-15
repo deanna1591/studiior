@@ -4,7 +4,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getStaffContext } from "@/lib/auth";
-import { renderBody } from "@/lib/email-body";
+import { renderBody, fillLinkTokens } from "@/lib/email-body";
+import { staffMemberOrigin } from "@/lib/member-urls-server";
 import type { Json } from "@/lib/database.types";
 
 /**
@@ -41,6 +42,17 @@ const say = (m: string) =>
   : /PT4\d\d/.test(m) ? m.replace(/^.*?:\s*/, "").replace(/\s*\(.*$/, "")
   : m;
 
+/** Decision 112 (b) note: a one-off email's payload carries only its unsubscribe
+ *  link, so {book_url} and {plans_url} are filled here with the studio's member
+ *  app address before rendering; render_email would otherwise blank them. */
+async function renderOneOff(supabase: ReturnType<typeof createClient>, campaignId: string, body: string) {
+  const { data: c } = await supabase.from("campaigns").select("studios(slug)").eq("id", campaignId).maybeSingle();
+  const slug = (c as { studios: { slug: string } | null } | null)?.studios?.slug ?? null;
+  const origin = slug ? await staffMemberOrigin(supabase, slug) : null;
+  const filled = origin ? fillLinkTokens(body, { book_url: `${origin}/book`, plans_url: `${origin}/account/plan` }) : body;
+  return renderBody(filled, { accent: "{accent}" });
+}
+
 function revalidate(id?: string) {
   revalidatePath("/campaigns");
   if (id) revalidatePath(`/campaigns/${id}`, "page");
@@ -67,7 +79,7 @@ export async function saveCampaign(
   id: string, subject: string, body: string, filter: AudienceFilter,
 ): Promise<CampaignResult> {
   const supabase = createClient();
-  const r = renderBody(body, { accent: "{accent}" });
+  const r = await renderOneOff(supabase, id, body);
   const { error } = await supabase
     .from("campaigns")
     .update({ subject, body, body_html: r.html, body_text: r.text,
@@ -96,7 +108,7 @@ export async function audienceCount(id: string, filter: AudienceFilter): Promise
 // reads body_html/body_text and the markup is parsed in ONE place (Next).
 async function persist(id: string, subject: string, body: string, filter: AudienceFilter) {
   const supabase = createClient();
-  const r = renderBody(body, { accent: "{accent}" });
+  const r = await renderOneOff(supabase, id, body);
   await supabase
     .from("campaigns")
     .update({ subject, body, body_html: r.html, body_text: r.text,
@@ -142,6 +154,21 @@ export async function cancelCampaign(id: string): Promise<CampaignResult> {
   if (error) return { error: say(error.message) };
   revalidate(id);
   return { ok: true, sentence: "Campaign cancelled." };
+}
+
+/** Decision 112 (a): delete a one-off draft. Only a draft; RLS limits it to the
+ *  studio's owners and managers, and a refused delete changes nothing, so the
+ *  rows removed are checked. */
+export async function deleteDraft(id: string): Promise<CampaignResult> {
+  const ctx = await getStaffContext();
+  if (!ctx) return { error: "You are not signed in." };
+  const supabase = createClient();
+  const { data, error } = await supabase
+    .from("campaigns").delete().eq("id", id).eq("status", "draft").select("id");
+  if (error) return { error: say(error.message) };
+  if (!data?.length) return { error: "That draft could not be deleted. It may have been sent, or you are not an owner or manager." };
+  revalidate();
+  return { ok: true, sentence: "Draft deleted." };
 }
 
 /** Duplicate any campaign into a fresh draft, then open it. */
