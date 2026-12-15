@@ -41,7 +41,7 @@ export default async function Applications() {
       .select("id, name, starts_at, booked_count, rooms(name)")
       .eq("staffing", "open").eq("status", "scheduled")
       .gt("starts_at", new Date().toISOString())
-      .order("starts_at").limit(30),
+      .order("starts_at").order("id").limit(30),
     // B (155): future classes whose assigned instructor has since narrowed their
     // availability out from under them. Same weight as an unstaffed class — the
     // instructor is still on it, so it is a decision to reassign or open, not an

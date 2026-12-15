@@ -1,0 +1,66 @@
+# Decision 143: dated lists that do not end in a unique key, each with its reason.
+# "function | the exact order by  # reason", or "file | finding  # reason".
+# Editing the ORDER BY retires the entry, and the gate asks again.
+
+# --- Off limits: the only gap is two rows at the very same start, and the function is
+# --- shared with booking, pay, money, an email, a cron job or the public schedule.
+public_schedule | c.starts_at  # the public schedule and the website embed are off limits
+add_walk_in | x.starts_at  # booking write; names the overlapping classes in its reply
+core_classes_for_rescue | p.grp, p.rn  # booking rescue; its limits depend on the order, so a new key could change which rows show
+free_first_eligible_classes_run | coalesce(o.booked_count, 0) desc, o.starts_at  # free class rule; the picker sorts by start then id itself
+free_first_class_list | NO ORDER BY  # wrapper of the line above; the picker sorts by start then id itself
+member_reservation_dues | o.starts_at  # payments: one member's own bookings that owe the reservation fee
+member_wallet | occ.starts_at asc  # payments: what is due at the desk
+close_pay_period | o.starts_at  # pay
+pay_check_items | o.starts_at  # pay; one coach's classes, a class that ran cannot overlap another
+instructor_pay_summary | x.starts_at desc  # pay
+instructor_pay_periods | x.starts_on desc  # pay; periods of one studio do not share a start
+commitment_pending | o.starts_at  # read by the flex cut-off cron job; its screen reader flex_pending orders to the id
+unconfirmed_summary | b.starts_at  # read by the week confirmation cron job; one coach's scheduled classes cannot overlap
+closure_impact | starts_at  # read by close_studio, which writes
+set_occurrence_horizon | starts_at  # a settings write; names the booked classes in its refusal
+demand_act | w.starts_at  # a write; the list is its audit record
+roster_carry_plan | NO ORDER BY  # a write plan looked up by id; the report it shows is ordered by its label
+creator_message_context_run | o.starts_at  # the creator email's session lines
+creator_message_month_run | o.starts_at  # the creator email's session lines
+schedule_post_data_run | starts_at, cname  # the Instagram post image; ties fall to the class name
+
+# --- Looked up by id or day, never shown as a list in the order returned.
+member_book_list | NO ORDER BY  # the week strip's dots; the class list beside it orders to the id
+member_peak_slots | NO ORDER BY  # looked up by occurrence id
+
+# --- One row per key already: the order is fixed without an id.
+instructor_time_off | 1  # one row per first day away
+instructor_weekly_load | wk.ws  # one row per week
+availability_submission_dates | a.starts_at_time  # hours within a day, not classes; two blocks at one start would overlap
+availability_submission_week | a.starts_at_time  # hours within a day, not classes; two blocks at one start would overlap
+instructor_availability_week | a.starts_at_time  # hours within a day, not classes; two blocks at one start would overlap
+set_instructor_availability_rows | day_of_week, starts_at_time  # a write's audit record
+studio_peak_windows | w.day_of_week, w.starts_at  # peak hours, not classes; a settings list
+demand_layer | k.dow, k.hr, k.type_name  # one row per weekday, hour and class type
+private_slots | u.t1, u.rep nulls first  # free hours, not classes; the app merges them to one per start
+
+# --- Not lists of classes, bookings, shifts or sessions; their own documented order.
+commitment_report | a.avg_all nulls last, a.iname  # coaches by average
+creator_home_run | a.invited_at desc  # a creator's campaigns, newest invitation first
+dashboard_recent_bookings | evt.happened_at desc  # an activity feed, newest first
+instructor_announcements | a.pinned desc, a.starts_at desc  # announcements, pinned first
+member_announcements | a.pinned desc, a.starts_at desc  # announcements, pinned first
+staff_announcements | a.pinned desc, a.starts_at desc  # announcements, pinned first
+member_activity | x.at desc, x.kind  # the member's journey, newest first
+member_challenges | (p.id is not null) desc, c.starts_on  # challenges, joined first
+member_live_plans | o.pos  # plans by position
+member_plan_overview | NO ORDER BY  # rows joined by member id inside other functions, never a list itself
+my_private_credits | t.people  # credits by group size
+promotion_bounds | NO ORDER BY  # one row
+promotions_list | pp.starts_on desc, pp.created_at desc  # promotions, newest first
+retention_board | b.section, b.days_since desc, b.member_name  # members, longest away first
+retention_payment_failed | ms.renewal_failed_at  # members by failure time
+sales_history | bought_on desc  # money: sales, newest first
+staff_plan_changes | 6, 3  # plan changes by date
+studios_due_for_brief | NO ORDER BY  # a cron job's studios
+
+# --- Screens.
+app/staff/series/[id]/page.tsx | reads classes by start time with no id after it  # one series cannot hold two classes at one start (unique index)
+app/staff/sales/page.tsx | takes a UTC day from a start time  # KNOWN: the class date beside a group sale is the UTC day; a value, not an order, so not changed by Decision 143
+app/staff/shifts/cover/page.tsx | takes a UTC day from a start time  # KNOWN: the date given to the valid-on check is the UTC day; a rule, not an order, so not changed by Decision 143

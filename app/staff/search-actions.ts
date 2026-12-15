@@ -46,7 +46,7 @@ export async function searchStudio(q: string): Promise<SearchItem[]> {
     supabase.from("class_occurrences")
       .select("id, name, starts_at").ilike("name", like)
       .gte("starts_at", new Date(Date.now() - 7 * 864e5).toISOString())
-      .order("starts_at").limit(5),
+      .order("starts_at").order("id").limit(5),
     manager ? supabase.from("rooms").select("id, name").ilike("name", like).limit(4)
             : Promise.resolve({ data: [] as never[] }),
     manager ? supabase.from("class_types").select("id, name").ilike("name", like).limit(4)

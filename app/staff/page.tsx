@@ -83,7 +83,7 @@ export default async function Dashboard({
       .select("id, name, starts_at, capacity, booked_count, waitlist_count, status, room_id, instructor_id, instructors!instructor_id(display_name), rooms(name)")
       .gte("starts_at", dayStart(new Date(), ctx.timeZone).toISOString())
       .lt("starts_at", addDays(dayStart(new Date(), ctx.timeZone), 1).toISOString())
-      .order("starts_at"),
+      .order("starts_at").order("id"),
     // Whether the studio uses tiers at all — the suggestions block is hidden
     // entirely when neither guarantees nor flex is on (Decision 56).
     manager

@@ -6,6 +6,7 @@ import { markGuide } from "../actions";
 import GuideHint from "@/components/instructor/guide-hint";
 import { HINTS } from "@/lib/instructor-guide";
 import ClassTag from "@/components/instructor/class-tag";
+import { groupByStudioDay } from "@/lib/schedule-order";
 
 export const dynamic = "force-dynamic";
 
@@ -20,7 +21,7 @@ function weekStartOf(iso: string, weekStartsOn: number): string {
 }
 
 type Klass = {
-  occurrence_id: string; name: string; local_date: string;
+  occurrence_id: string; name: string; starts_at: string; local_date: string;
   local_start: string; local_end: string; room_name: string | null;
   capacity: number; booked_count: number; waitlist_count: number;
   status: string; cancellation_reason: string | null; cancellation_cause: string | null;
@@ -110,22 +111,24 @@ export default async function MySchedule({
   const pending = allPending.filter((p) => p.local_date >= from && p.local_date <= to);
   const pendingOutside = allPending.length - pending.length;
 
-  type Day = { klass?: Klass; pending?: Pending };
-  const byDay = new Map<string, Day[]>();
-  for (const c of classes) {
-    if (!byDay.has(c.local_date)) byDay.set(c.local_date, []);
-    byDay.get(c.local_date)!.push({ klass: c });
+  // Decision 143: classes and pending claims are merged by their real start,
+  // never by the time as written. A pending claim carries no start of its own,
+  // so it is read here, only when there is one to place.
+  const pendingStart = new Map<string, string>();
+  if (pending.length > 0) {
+    const { data: starts } = await supabase.from("class_occurrences")
+      .select("id, starts_at").in("id", pending.map((p) => p.occurrence_id)).order("starts_at").order("id");
+    for (const o of starts ?? []) pendingStart.set(o.id, o.starts_at);
   }
-  for (const p of pending) {
-    if (!byDay.has(p.local_date)) byDay.set(p.local_date, []);
-    byDay.get(p.local_date)!.push({ pending: p });
-  }
-  const days = [...byDay.keys()].sort();
-
-  const dayLabel = (iso: string) =>
-    new Intl.DateTimeFormat("en-GB", {
-      timeZone: "UTC", weekday: "long", day: "numeric", month: "short",
-    }).format(new Date(`${iso}T00:00:00Z`));
+  type Entry = { klass?: Klass; pending?: Pending };
+  const days = groupByStudioDay<Entry>(
+    [...classes.map((c) => ({ klass: c })), ...pending.map((p) => ({ pending: p }))],
+    {
+      timeZone: ctx.timezone,
+      start: (r) => r.klass?.starts_at ?? pendingStart.get(r.pending!.occurrence_id),
+      id: (r) => r.klass?.occurrence_id ?? r.pending!.occurrence_id,
+      day: (r) => r.klass?.local_date ?? r.pending!.local_date,
+    });
 
   const unconfirmed = confirmationsOn
     ? classes.filter((c) => c.status === "scheduled" && !c.confirmed && !c.cover_requested)
@@ -247,16 +250,10 @@ export default async function MySchedule({
             Add this month to your calendar
           </a>
           {days.map((day) => (
-            <section key={day}>
-              <h2 className="m-sub mb-2 text-ink-3">
-                {day === today ? "Today" : dayLabel(day)}
-              </h2>
+            <section key={day.key}>
+              <h2 className="m-sub mb-2 text-ink-3">{day.label}</h2>
               <ul className="space-y-2">
-                {(byDay.get(day) ?? [])
-                  .sort((a, b) =>
-                    (a.klass?.local_start ?? a.pending!.local_start).localeCompare(
-                      b.klass?.local_start ?? b.pending!.local_start))
-                  .map((row, i) =>
+                {day.items.map((row, i) =>
                     row.klass
                       ? <ClassRow key={row.klass.occurrence_id} c={row.klass} confirmationsOn={confirmationsOn}
                           guaranteesEnabled={ctx.guaranteesEnabled} flexEnabled={ctx.flexEnabled} />

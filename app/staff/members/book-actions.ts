@@ -139,7 +139,7 @@ export async function classPickerDays(): Promise<PickClass[]> {
     .eq("hidden_from_members", false)
     .gt("starts_at", now.toISOString())
     .lt("starts_at", to.toISOString())
-    .order("starts_at")
+    .order("starts_at").order("id")
     .limit(200);
   return (data ?? []).map((o) => {
     const left = Math.max((o.capacity ?? 0) - (o.booked_count ?? 0), 0);

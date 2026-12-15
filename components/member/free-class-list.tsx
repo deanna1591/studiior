@@ -9,6 +9,7 @@ import { FREE_PICKER_HEADING, FREE_PICKER_BUTTON, freePickerSubline, freePickerT
 import type { BookResult } from "@/app/member/actions";
 import type { TimeFormat } from "@/lib/time";
 import { COACH_TBA } from "@/lib/open-early";
+import { sortByStart } from "@/lib/schedule-order";
 
 type FreeClass = {
   occurrence_id: string; name: string; starts_at: string; duration_min?: number | null; room_name: string | null;
@@ -91,9 +92,8 @@ export default function FreeClassList({
   const [typeFilter, setTypeFilter] = useState<string | null>(null);
   if (classes.length === 0 || !firstKey) return null;
   const key = selected ?? firstKey;
-  const rows = (byDay.get(key) ?? [])
-    .filter((c) => !typeFilter || c.name === typeFilter)
-    .slice().sort((a, b) => a.starts_at.localeCompare(b.starts_at));
+  const rows = sortByStart((byDay.get(key) ?? [])
+    .filter((c) => !typeFilter || c.name === typeFilter));
 
   const book = (id: string) => start(async () => {
     const f = new FormData();

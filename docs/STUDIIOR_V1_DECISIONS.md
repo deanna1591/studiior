@@ -1585,6 +1585,21 @@ A manager can write to campaign applicants from the Creators page, in the studio
 
 ---
 
+## 143 — Dated lists are ordered by start time, then id (recorded 15 Dec 2026)
+
+**Context.** Coaches reported My schedule in a shuffled order: 1:00 PM, 10:00 AM, 11:00 AM under Today. The screen sorted each day by the time as written. That worked while times read 13:00; since Decision 55 (3 Oct 2026, the 12-hour clock) "1:00 PM" sorts before "10:00 AM" and "8:00 PM" before "9:00 AM". Coach Home picks its Next class with the same sort. Separately, several lists order by start time alone, so two classes with the same start (a cancelled class and the one that replaced it) have no fixed order and can swap between loads.
+
+**Decision.**
+- **1. The fix.** A list of classes, bookings, shifts or sessions is ordered by its start time, then by id, in SQL. My schedule, coach Home, the free class picker and the member check-in page sort again on the client by the real timestamp, then id, through one helper, `lib/schedule-order.mjs` (`sortByStart`, `groupByStudioDay`). My schedule's day headers read Today, Tomorrow, then "Wed 16 Dec", in the studio's time zone.
+- **2. What counts as a fault.** A list that sorts on a formatted time, has no ORDER BY, or orders by start time with no unique last key. Lists already in a fixed order are not touched.
+- **3. Order only.** No row, column or value changes. In a re-issued function only ORDER BY lines differ from the newest definition. Before and after snapshots of every changed function are compared, sorted by id, and must match.
+- **4. Off limits.** Booking and cancellation rules, pay, payments, credits, check-in rules, emails, push, cron jobs, permissions, the anon surface, the public schedule and the website embed. A list that shares its function with one of these and lacks only the id tiebreak stays as it is, and is named with its reason in `scripts/list-order-allow.txt`.
+- **5. Prevention.** `scripts/check-list-order.sh` joins the static gates. It fails on a function that returns dated rows without an ORDER BY ending in a unique key, and on a screen that sorts or groups by a formatted time or a UTC day. A suite covers 10:00 AM against 1:00 PM, two classes at the same start, and a 10:30 PM Manila class on its Manila day. Node tests shuffle the input 50 times and must get one order.
+
+**Where.** One migration (425) re-issues the faulted reader functions; `lib/schedule-order.mjs`; the faulted screens; the gate script, the suite and the node tests. No new function, grant or cron. Decision 18 unchanged.
+
+**Status:** approved by Deanna 15 Dec 2026, to build. **Amends:** Decision 55 (times are for reading, never for sorting).
+
 ## 142 — Come back offer after a first class (recorded 14 Dec 2026)
 
 **Context.** Deanna, 14 Dec 2026. Of 389 real Reform members, 120 have attended a class, 103 of them only once, and 19 have bought a paid plan. About 1 in 8 first-timers buy within 14 days of their free class.

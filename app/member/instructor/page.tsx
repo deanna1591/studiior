@@ -11,11 +11,12 @@ import { Icon } from "@/components/member/icons";
 import { notifLabel, relTime, type NotifItem } from "@/lib/instructor-notify";
 import { notificationHref } from "@/lib/notification-href";
 import PushDeniedCard from "@/components/member/push-denied";
+import { sortByStart } from "@/lib/schedule-order";
 
 export const dynamic = "force-dynamic";
 
 type Klass = {
-  occurrence_id: string; name: string; local_date: string;
+  occurrence_id: string; name: string; starts_at: string; local_date: string;
   local_start: string; local_end: string; room_name: string | null;
   capacity: number; booked_count: number; status: string;
   confirmed: boolean; cover_requested: boolean;
@@ -74,10 +75,7 @@ export default async function InstructorHome() {
 
   const w = week.data as { classes?: Klass[]; confirmations_on?: boolean } | null;
   const confirmationsOn = w?.confirmations_on ?? false;
-  const classes = (w?.classes ?? [])
-    .filter((c) => c.status === "scheduled")
-    .sort((a, b) =>
-      (a.local_date + a.local_start).localeCompare(b.local_date + b.local_start));
+  const classes = sortByStart((w?.classes ?? []).filter((c) => c.status === "scheduled"));
   let next = classes[0] ?? null;
   // Decision 58: nothing in the next fortnight — name and show the next week
   // this instructor actually teaches, rather than "nothing coming up".
@@ -88,9 +86,8 @@ export default async function InstructorHome() {
       const { data: fw } = await supabase.rpc("instructor_week", {
         p_instructor_id: ctx.instructor_id, p_from: nw, p_to: shiftDate(nw, 6),
       });
-      const fclasses = ((fw as { classes?: Klass[] } | null)?.classes ?? [])
-        .filter((c) => c.status === "scheduled")
-        .sort((a, b) => (a.local_date + a.local_start).localeCompare(b.local_date + b.local_start));
+      const fclasses = sortByStart(((fw as { classes?: Klass[] } | null)?.classes ?? [])
+        .filter((c) => c.status === "scheduled"));
       next = fclasses[0] ?? null;
       if (next) {
         nextWeekLabel = new Intl.DateTimeFormat("en-GB", {

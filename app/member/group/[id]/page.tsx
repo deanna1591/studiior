@@ -149,7 +149,7 @@ export default async function GroupBooking({
     .select("id, name, starts_at, status, capacity, booked_count, class_type_id")
     .eq("studio_id", ctx.studioId).eq("status", "scheduled")
     .gte("starts_at", new Date(nowMs).toISOString())
-    .order("starts_at").limit(200);
+    .order("starts_at").order("id").limit(200);
   const typed = (classes ?? []).map((c) => ({ ...c, occurrence_id: c.id }));
   const restricted = restrict.length > 0
     ? typed.filter((c) => c.class_type_id && restrict.includes(c.class_type_id))

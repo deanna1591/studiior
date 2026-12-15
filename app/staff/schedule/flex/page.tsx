@@ -78,7 +78,7 @@ export default async function FlexDecisions() {
     .select("id, name, starts_at")
     .eq("studio_id", ctx.studioId).eq("status", "cancelled").eq("cancellation_cause", "unmet_minimum")
     .gt("starts_at", new Date().toISOString())
-    .order("starts_at").limit(20);
+    .order("starts_at").order("id").limit(20);
   const cancelledAtCutoff = (cancelledData ?? []) as { id: string; name: string; starts_at: string }[];
   const freeSeats = new Map<string, { n: number; paid: number; due: number; waived: number }>(
     ((freeData ?? []) as { occurrence_id: string; n: number; paid: number; due: number; waived: number }[])

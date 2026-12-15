@@ -45,14 +45,14 @@ export default async function Shifts() {
       .in("staffing", ["open", "pending_approval"])
       .eq("status", "scheduled")
       .gt("starts_at", new Date().toISOString())
-      .order("starts_at").limit(40),
+      .order("starts_at").order("id").limit(40),
     supabase.from("shift_applications")
       .select("id, occurrence_id, status").eq("instructor_id", me).eq("status", "pending"),
     supabase.from("class_occurrences")
       .select("id, name, starts_at, booked_count, rooms(name)")
       .eq("instructor_id", me).eq("status", "scheduled")
       .gt("starts_at", new Date().toISOString())
-      .order("starts_at").limit(20),
+      .order("starts_at").order("id").limit(20),
     supabase.from("cover_requests")
       .select("id, occurrence_id").eq("instructor_id", me).eq("status", "pending"),
     // Decision 139 (b) part 9: the same rule as the coach app. apply_for_shift

@@ -97,7 +97,7 @@ export default async function MemberHome() {
       // a private, a class the studio hid); cancelled ones are not scheduled.
       .eq("hidden_from_members", false)
       .gt("starts_at", new Date().toISOString())
-      .order("starts_at")
+      .order("starts_at").order("id")
       .limit(3),
     // One read for both windows (see checkinsSinceISO above): occurrence_id +
     // checked_in_at from the earlier bound, split into "this month" and the

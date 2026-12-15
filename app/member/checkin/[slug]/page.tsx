@@ -7,6 +7,7 @@ import MemberShell from "@/components/member/shell";
 import SelfCheckIn from "@/components/member/self-check-in";
 import { fmtTime } from "@/lib/time";
 import { checkinNotice } from "@/lib/checkin-notice";
+import { sortByStart } from "@/lib/schedule-order";
 import { themeVars, neutralAccent, type PresetKey } from "@/lib/theme";
 
 export const dynamic = "force-dynamic";
@@ -104,10 +105,9 @@ export default async function Checkin({ params }: { params: { slug: string } }) 
     new Intl.DateTimeFormat("en-CA", { timeZone: ctx.timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
   const todayKey = dayKey(new Date(now));
 
-  const bookings = ((data ?? []) as unknown as Booking[])
-    .filter((b) => b.class_occurrences)
-    .sort((a, b) =>
-      new Date(a.class_occurrences!.starts_at).getTime() - new Date(b.class_occurrences!.starts_at).getTime());
+  const bookings = sortByStart(
+    ((data ?? []) as unknown as Booking[]).filter((b) => b.class_occurrences),
+    { start: (b) => b.class_occurrences!.starts_at, id: (b) => b.id });
 
   const startMs = (b: Booking) => new Date(b.class_occurrences!.starts_at).getTime();
   const closeMs = (b: Booking) =>

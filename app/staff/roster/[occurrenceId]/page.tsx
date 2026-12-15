@@ -85,7 +85,7 @@ export default async function Roster({ params, searchParams }: { params: { occur
       .select("id, status, payment_source, waitlist_position, member_id, override_reason, hold_until, brought_by_member_id, members(first_name, last_name, preferred_name, avatar_url, health_band, health_reason, waiver_signed_at, phone)")
       .eq("occurrence_id", params.occurrenceId)
       .order("waitlist_position", { ascending: true, nullsFirst: true })
-      .order("booked_at"),
+      .order("booked_at").order("id"),
     supabase.from("check_ins").select("booking_id, method, distance_m").eq("occurrence_id", params.occurrenceId),
     // Decision 26: who on this roster is a GUEST, and who brought them.
     supabase.from("guest_passes")

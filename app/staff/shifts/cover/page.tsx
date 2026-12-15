@@ -36,7 +36,7 @@ export default async function Cover() {
         .select(`id, reason, requested_at, escalated_at, occurrence_id, instructor_id,
                  instructors!cover_requests_instructor_id_fkey(display_name),
                  class_occurrences(id, name, starts_at, ends_at, booked_count, rooms(name))`)
-        .eq("status", "pending").order("requested_at"),
+        .eq("status", "pending").order("requested_at").order("id"),
       // Decision 58: a named colleague agreed to cover (auto-accept off) — staff
       // approve with one tap.
       supabase.from("cover_requests")
@@ -44,12 +44,12 @@ export default async function Cover() {
                  instructors!cover_requests_instructor_id_fkey(display_name),
                  taker:instructors!cover_requests_covered_by_fkey(display_name),
                  class_occurrences(name, starts_at)`)
-        .eq("status", "accepted_pending").order("requested_at"),
+        .eq("status", "accepted_pending").order("requested_at").order("id"),
       supabase.from("cover_requests")
         .select(`id, status, resolution, decided_at,
                  instructors!cover_requests_instructor_id_fkey(display_name),
                  class_occurrences(name, starts_at)`)
-        .neq("status", "pending").order("decided_at", { ascending: false }).limit(8),
+        .neq("status", "pending").order("decided_at", { ascending: false }).order("id").limit(8),
       supabase.from("instructors").select("id, display_name")
         .eq("status", "active").order("display_name"),
       // studio_settings directly, not studio_member_settings(): that function

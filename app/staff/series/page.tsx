@@ -40,7 +40,7 @@ export default async function SeriesList({
   const [{ data: series }, { data: settings }, { data: classTypes }, { data: roomRows }, { data: instrRows }, { data: suggestRows }] = await Promise.all([
     supabase.from("class_series")
       .select("id, name, rrule, time_of_day, duration_minutes, ends_on, status, capacity, instructor_id, class_type_id, guarantee_tier, tier_from, flex, minimum_bookings, free_first_allowed, class_types(name, color), rooms(name)")
-      .order("status").order("time_of_day"),
+      .order("status").order("time_of_day").order("id"),
     supabase.from("studio_settings")
       .select("week_starts_on, guarantees_enabled, flex_enabled, flex_min_bookings, core_min_bookings, free_first_class_enabled")
       .eq("studio_id", ctx.studioId).maybeSingle(),
