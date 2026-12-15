@@ -4,6 +4,17 @@ Every build note and the history behind it, moved byte for byte from CLAUDE.md o
 
 ## Current state
 
+**Step 79 (Decision 146, pay totals and the owner's pay overview), 15 Dec 2026.** Migration 433 (`20260834450000`). Commit `61cf84c`.
+- **Why:** the Pay page listed periods only. The owner could not see what coaches cost in a month, what it went on, or how it compared with class income.
+- **Database:** four new read-only functions, nothing re-issued. `pay_line_facts_run` is the one place that says what a line is (ran, holding, private, other) and which Manila month it belongs to. `pay_period_totals` and `pay_overview` are guarded for owners and managers; `pay_overview_run` and the facts reader are closed to every client role.
+- **Projection:** `compute_class_pay_run` on each class still scheduled this month that has no pay line, so it follows the same pay rules as the line will. One call a class, about 90 ms of the total for 154 classes.
+- **Income:** `dashboard_revenue` per month, its own source names: membership, pack, trial, drop_in, private, reservation. Gift, merch and other are left out and the page says so.
+- **App:** `components/pay/overview.tsx` (plain HTML bars, no library), `lib/pay-overview.mjs`, three totals at the top of a period and a line under each coach.
+- **Caught by the tests:** a class running across midnight at the end of a month was counted in the next month's projection.
+- **Reform, 15 Dec:** December ₱32,975 so far (40 paid classes), November ₱67,900, projected ₱52,525. Six months: 0, 0, 0, ₱1,200, ₱67,900, ₱32,975. Pay was 89.9% of class income in November and 249.9% so far in December, when no pack or membership has been bought.
+- **October 2026:** 1 to 15 October is open only because nobody pressed Close. It holds 6 owner test classes at ₱0. Closing it would stamp it closed and write an audit row, pay ₱0 and send nothing. Left as it is.
+- **Tests:** `test/pay_overview_test.sql` (59), `test/pay-overview.test.mjs` (7). Node 1,219 pass. Full gate 224 clean, 0 failed (3m16s). Hosted: migrations 436 matched, drift IN STEP, anon EXACTLY SIXTEEN plus `resend_webhook_inbox` insert, live check OK, the overview in about 150 ms. No pay line, period or status changed, no email, no push, no embed re-paste, no store build.
+
 **Step 78 (Decision 134 (p) amended, no insights in any round), 15 Dec 2026.** Migration 432 (`20260834440000`). Commit `cd1b911`.
 - **Why:** rounds rank on the public numbers, so December's insights step asked creators for something nobody uses.
 - **How:** every insights status, due date, reminder, count and form already followed `creator_campaigns.links_only_from` (Step 77). It moved from 1 January 2027 to 1 January 2020, for the open campaign (audited) and as the default. The ranking, the reads and the winner steps never look at it.

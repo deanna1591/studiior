@@ -1736,7 +1736,7 @@ The Pay page lists periods and nothing else, so the owner cannot see what coache
 
 **Unchanged:** every pay amount, line, period and status, closing a period, marking paid, the export, the coach's own pay page, Decision 18.
 
-**Status:** recorded 15 Dec 2026, Go given 15 Dec 2026. Deanna, 15 Dec 2026.
+**Status:** approved by Deanna 15 Dec 2026, built in Step 79 (commit `61cf84c`).
 
 ---
 
