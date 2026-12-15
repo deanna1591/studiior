@@ -4,6 +4,15 @@ Every build note and the history behind it, moved byte for byte from CLAUDE.md o
 
 ## Current state
 
+**Step 75 (Decision 103 (q), the staff sheet books with the member's credit and asks nothing), 15 Dec 2026.** Migration 429 (`20260834410000`). Commit `dda8070`.
+- **Why:** staff could not rebook Mica's free first class. The sheet said the ₱500 credit covered the reservation, showed no choice, and the booking was refused with "Choose whether the reservation fee is due or waived."
+- **Cause:** `staff_book_member` checks for a fee choice before it calls `book_first_free`. That early check (103 (k)) was never given the credit test that 103 (l) put in `book_first_free`, `convert_booking_to_free_first` and the sheet. Step 13's test called `book_first_free` directly, so it passed.
+- **Fix:** `staff_book_member` re-issued from hosted's definition with one added condition, credit below the fee; grants re-applied. The owner's override goes through the same check and is fixed with it. The credit is still used once, by `apply_free_fee_choice`.
+- **Sheet:** the rule moved to `lib/free-fee.mjs` so it can be tested; same behaviour. The credit line ends with a full stop and its amount is no longer bold.
+- **Trial on hosted, always rolled back:** before the fix the booking is refused and nothing is written. After it: one confirmed seat marked covered, the ₱500 credit used once, no payment, no checkout, no fee email. A second press is refused. Counts unchanged; nobody was booked.
+- **Local, on screen:** a member with the credit sees the line and books; one without still sees Due online, Pays at the studio and Waive.
+- **Tests:** `test/staff_credit_booking_test.sql` (21), `test/free-fee.test.mjs` (4). Node 1,192 pass. Full gate 220 clean, 0 failed (3m13s). Hosted: migrations 432 matched, drift IN STEP, anon EXACTLY SIXTEEN plus `resend_webhook_inbox` insert, only `staff_book_member` changed, live check OK. No hosted writes, no email, no push. Embed re-paste: no. Store build: no.
+
 **Step 74 (Decision 134 (n), creator links accept every real Instagram and TikTok link), 15 Dec 2026.** Migration 428 (`20260834400000`). Commit `832813d`.
 - **Why:** a creator due to post on 15 Dec reported the form would not send. Nothing of hers had reached hosted (no row, no uploaded file), and the form refuses links before it uploads, so nothing is logged. Locally the form refused instagram.com/{user}/reel/..., instagram.com/share/... and m.instagram.com. Which link she pasted is not known.
 - **One rule:** `lib/creator-link.mjs` holds the patterns and the steps (drop hidden characters, split on spaces, find the one web address, trim the punctuation round it, match a single post). `creator_link_clean(text)` (new, internal) carries the same strings; `creator_link_ok` asks it. `test/creator-link.test.mjs` compares them character for character and runs the link list of `test/creator_links_test.sql` through the form's rule. The server actions still check nothing; the database does.

@@ -582,7 +582,7 @@ When a member's reservation credit (or a paid reservation) covers the fee, the s
 
 - **Today (STEP 0, read-only).** 103 (l) built this in the sheet, in `book_first_free` and in `convert_booking_to_free_first`. The sheet calls `staff_book_member`, whose own check runs first and looks at the fee, the date, the waiver and the 145 exemptions but not at the credit, so it refused with "Choose whether the reservation fee is due or waived." while the sheet, rightly, showed no choice. Nothing was written. A paid reservation becomes credit when the seat is cancelled on time, so the credit is the one thing to check.
 
-**Status:** recorded 15 Dec 2026, Go given 15 Dec 2026. **Amends:** Decision 103 (l). Deanna, 15 Dec 2026.
+**Status:** settled and built, Step 75, 15 Dec 2026 (commit `dda8070`, migration 429). **Amends:** Decision 103 (l). Deanna, 15 Dec 2026.
 
 ---
 
