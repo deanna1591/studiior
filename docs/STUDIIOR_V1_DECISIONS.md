@@ -1610,6 +1610,16 @@ A manager can write to campaign applicants from the Creators page, in the studio
 
 **Status:** approved by Deanna 15 Dec 2026, built in Step 73 (commit `49a309f`). **Amends:** Decisions 30 and 103.
 
+### 145 (a) — A staff or coach record alone does not waive the fee (recorded 15 Dec 2026)
+
+**Context.** 145 (1) also waived the fee for anyone with an active staff or coach record. Eight accounts have one and no complimentary plan (six coaches, one manager and the owner's login), so each could book a free first class with no fee. A rolled-back trial on hosted confirmed it. None had done so.
+
+**Decision.** 145 (1) is replaced by: "A member who holds an active complimentary plan that covers the class (for example Complimentary Team) is never charged the free first class reservation fee and is never routed to the reservation checkout. A staff or coach record alone does not waive the fee; staff who should take classes free are given a complimentary plan."
+
+**What changes.** `reservation_fee_exempt_run` no longer looks at staff records. Those eight accounts pay the ₱500 reservation for a free first class, returned as credit when they attend, as before Decision 145. The five accounts with a complimentary plan and every other member are unchanged. Rules 2 to 5 stand.
+
+**Status:** approved by Deanna 15 Dec 2026. **Amends:** Decision 145 (1).
+
 ---
 
 ## 144 — The waiver banner stays until the waiver is signed (recorded 15 Dec 2026)

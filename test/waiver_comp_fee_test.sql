@@ -1,8 +1,9 @@
 -- =============================================================================
 -- Decisions 144 and 145 (migration 20260834380000)
 -- =============================================================================
--- UUID space d145. A complimentary or staff member books with no reservation
--- fee and keeps their free class; a new member still gets the fee; an uncovered
+-- UUID space d145. A complimentary member books with no reservation fee and
+-- keeps their free class; a staff member or coach with no such plan (145 (a))
+-- and a new member get the fee; an uncovered
 -- class follows the normal rules; a creator tryout plan changes nothing; the
 -- waiver flag is on until signed; anon stays sixteen.
 -- =============================================================================
@@ -33,7 +34,7 @@ create or replace function act_as(p text) returns void language sql as $$
   select set_config('request.jwt.claims',
     case when p is null then '' else json_build_object('sub', 'd1450000-0000-0000-0000-00000000' || lpad(p, 4, '0'), 'role', 'authenticated')::text end, false); $$;
 
-insert into auth.users (id) values ('d1450000-0000-0000-0000-0000000000a1'), ('d1450000-0000-0000-0000-0000000000b1'), ('d1450000-0000-0000-0000-0000000000b2'), ('d1450000-0000-0000-0000-0000000000b3'), ('d1450000-0000-0000-0000-0000000000b4'), ('d1450000-0000-0000-0000-0000000000b5'), ('d1450000-0000-0000-0000-0000000000b6'), ('d1450000-0000-0000-0000-0000000000b7');
+insert into auth.users (id) values ('d1450000-0000-0000-0000-0000000000a1'), ('d1450000-0000-0000-0000-0000000000b1'), ('d1450000-0000-0000-0000-0000000000b2'), ('d1450000-0000-0000-0000-0000000000b3'), ('d1450000-0000-0000-0000-0000000000b4'), ('d1450000-0000-0000-0000-0000000000b5'), ('d1450000-0000-0000-0000-0000000000b6'), ('d1450000-0000-0000-0000-0000000000b7'), ('d1450000-0000-0000-0000-0000000000b8');
 insert into profiles (id, email) select id, id::text || '@example.com' from auth.users where id::text like 'd1450000%';
 insert into studios (id, name, slug, timezone, currency, status) values ('d1450000-0000-0000-0000-000000000001','Comp A','d145-s','Asia/Manila','PHP','active');
 insert into studio_settings (studio_id, free_first_class_enabled, require_waiver, cancellation_cutoff_minutes,
@@ -44,6 +45,10 @@ insert into studio_staff (studio_id, user_id, email, role, status) values
   ('d1450000-0000-0000-0000-000000000001','d1450000-0000-0000-0000-0000000000a1','d145-a1@example.com','owner','active'),
   ('d1450000-0000-0000-0000-000000000001','d1450000-0000-0000-0000-0000000000b4','d145-b4@example.com','manager','active'),
   ('d1450000-0000-0000-0000-000000000001','d1450000-0000-0000-0000-0000000000b7','d145-b7@example.com','manager','removed');
+insert into studio_staff (id, studio_id, user_id, email, role, status) values
+  ('d1450000-0000-0000-0000-0000000005b8','d1450000-0000-0000-0000-000000000001','d1450000-0000-0000-0000-0000000000b8','d145-b8@example.com','instructor','active');
+insert into instructors (id, studio_id, staff_id, display_name, status) values
+  ('d1450000-0000-0000-0000-0000000006b8','d1450000-0000-0000-0000-000000000001','d1450000-0000-0000-0000-0000000005b8','Coach Eight','active');
 insert into members (id, studio_id, user_id, first_name, last_name, email, status) values
 
   ('d1450000-0000-0000-0000-000000000fb1','d1450000-0000-0000-0000-000000000001','d1450000-0000-0000-0000-0000000000b1','New','D145b1','d145-b1@example.com','lead'),
@@ -52,7 +57,8 @@ insert into members (id, studio_id, user_id, first_name, last_name, email, statu
   ('d1450000-0000-0000-0000-000000000fb4','d1450000-0000-0000-0000-000000000001','d1450000-0000-0000-0000-0000000000b4','Desk','D145b4','d145-b4@example.com','lead'),
   ('d1450000-0000-0000-0000-000000000fb5','d1450000-0000-0000-0000-000000000001','d1450000-0000-0000-0000-0000000000b5','Maker','D145b5','d145-b5@example.com','active'),
   ('d1450000-0000-0000-0000-000000000fb6','d1450000-0000-0000-0000-000000000001','d1450000-0000-0000-0000-0000000000b6','Other','D145b6','d145-b6@example.com','active'),
-  ('d1450000-0000-0000-0000-000000000fb7','d1450000-0000-0000-0000-000000000001','d1450000-0000-0000-0000-0000000000b7','Gone','D145b7','d145-b7@example.com','lead');
+  ('d1450000-0000-0000-0000-000000000fb7','d1450000-0000-0000-0000-000000000001','d1450000-0000-0000-0000-0000000000b7','Gone','D145b7','d145-b7@example.com','lead'),
+  ('d1450000-0000-0000-0000-000000000fb8','d1450000-0000-0000-0000-000000000001','d1450000-0000-0000-0000-0000000000b8','Coach','D145b8','d145-b8@example.com','lead');
 insert into class_types (id, studio_id, name, duration_minutes, default_capacity) values
   ('d1450000-0000-0000-0000-0000000000c1','d1450000-0000-0000-0000-000000000001','Sculpt',50,6), ('d1450000-0000-0000-0000-0000000000c2','d1450000-0000-0000-0000-000000000001','Burn',50,6);
 insert into membership_plans (id, studio_id, name, type, price_cents, currency, credits, visibility, status, restrictions, billing_interval) values
@@ -75,7 +81,7 @@ select book_class('d1450000-0000-0000-0000-000000001001','d1450000-0000-0000-000
 
 -- ---- the helpers -------------------------------------------------------------
 select expect_text('who pays no reservation fee', (select string_agg(first_name, ',' order by first_name) from members
-  where studio_id = 'd1450000-0000-0000-0000-000000000001' and reservation_fee_exempt_run(id)), 'Comp,Desk,Part');
+  where studio_id = 'd1450000-0000-0000-0000-000000000001' and reservation_fee_exempt_run(id)), 'Comp,Part');
 select expect_true('team plan covers every class', comp_plan_covers_run('d1450000-0000-0000-0000-000000000fb2', null));
 select expect_true('a class-type plan does not cover every class', not comp_plan_covers_run('d1450000-0000-0000-0000-000000000fb3', null));
 select expect_true('it covers its own type', comp_plan_covers_run('d1450000-0000-0000-0000-000000000fb3', 'd1450000-0000-0000-0000-000000001001'));
@@ -107,12 +113,24 @@ select expect_num('part: nothing due', (select count(*) from member_reservation_
 reset role; select act_as(null);
 select expect_text('part: the seat reads waived', (select free_seat_reservation_state_run(id) ->> 'state' from bookings where member_id = 'd1450000-0000-0000-0000-000000000fb3'), 'waived');
 
--- ---- a staff member with no plan ---------------------------------------------
+-- ---- 145 (a): a staff member or coach with no complimentary plan pays the fee -
 select act_as('b4'); set role authenticated;
-select expect_true('staff: no fee asked', (select fee_waived from member_bootstrap('d145-s')));
-select expect_text('staff: no reservation', reserve_free_first('d1450000-0000-0000-0000-000000001003') ->> 'reason', 'fee_waived');
-select expect_text('staff: free class books', book_first_free('d1450000-0000-0000-0000-000000001003') ->> 'ok', 'true');
+select expect_true('staff, no plan: the fee is asked', (select not fee_waived and free_first_reservation_fee_cents = 50000 from member_bootstrap('d145-s')));
+select expect_text('staff, no plan: the reservation holds a seat at 500', (select (x ->> 'ok') || '/' || (x ->> 'fee_cents') from reserve_free_first('d1450000-0000-0000-0000-000000001003') x), 'true/50000');
+select act_as('b8');
+select expect_true('coach, no plan: the fee is asked', (select not fee_waived from member_bootstrap('d145-s')));
+select expect_text('coach, no plan: an empty class is refused', reserve_free_first('d1450000-0000-0000-0000-000000001004') ->> 'reason', 'coach_join_first');
+select expect_text('coach, no plan: the reservation holds a seat at 500', (select (x ->> 'ok') || '/' || (x ->> 'fee_cents') from reserve_free_first('d1450000-0000-0000-0000-000000001003') x), 'true/50000');
 reset role; select act_as(null);
+select expect_text('coach: the held seat is a join booking', (select status::text || '/' || is_join from bookings where member_id = 'd1450000-0000-0000-0000-000000000fb8'), 'pending_payment/true');
+-- Given a complimentary plan, the same coach pays nothing and keeps her free class.
+insert into memberships (studio_id, member_id, plan_id, status, price_cents, currency, starts_on, complimentary)
+  values ('d1450000-0000-0000-0000-000000000001','d1450000-0000-0000-0000-000000000fb8','d1450000-0000-0000-0000-0000000000d1','active',0,'PHP',current_date - 1,true);
+select act_as('b8'); set role authenticated;
+select expect_true('coach given the team plan: no fee', (select fee_waived from member_bootstrap('d145-s')));
+select expect_text('coach given the team plan: books on it', (select payment_source::text || '/' || coalesce(failure_reason,'ok') from book_class('d1450000-0000-0000-0000-000000001001','d1450000-0000-0000-0000-000000000fb8','member')), 'membership/ok');
+reset role; select act_as(null);
+select expect_num('coach given the team plan: free class kept', (select count(*) from guest_passes where guest_member_id = 'd1450000-0000-0000-0000-000000000fb8'), 0);
 
 -- ---- everyone else ------------------------------------------------------------
 select act_as('b1'); set role authenticated;
