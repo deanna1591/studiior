@@ -1612,7 +1612,7 @@ A manager can write to campaign applicants from the Creators page, in the studio
 
 **Where.** `lib/schedule-order.mjs` gains `nextClass`; coach Home and the cover requests page use the helper. The Sales page gives its studio-time formatter the full start time instead of a cut-off UTC date. The two exceptions these pages had in `scripts/list-order-allow.txt` are removed, so the gate now holds them to the rule. No migration. Decision 18 unchanged.
 
-**Status:** approved by Deanna 15 Dec 2026, to build. **Amends:** Decision 143.
+**Status:** approved by Deanna 15 Dec 2026, built in Step 72b (commit `02a2af0`). **Amends:** Decision 143.
 
 ## 142 — Come back offer after a first class (recorded 14 Dec 2026)
 
