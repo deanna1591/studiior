@@ -62,5 +62,3 @@ studios_due_for_brief | NO ORDER BY  # a cron job's studios
 
 # --- Screens.
 app/staff/series/[id]/page.tsx | reads classes by start time with no id after it  # one series cannot hold two classes at one start (unique index)
-app/staff/sales/page.tsx | takes a UTC day from a start time  # KNOWN: the class date beside a group sale is the UTC day; a value, not an order, so not changed by Decision 143
-app/staff/shifts/cover/page.tsx | takes a UTC day from a start time  # KNOWN: the date given to the valid-on check is the UTC day; a rule, not an order, so not changed by Decision 143

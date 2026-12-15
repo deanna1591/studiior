@@ -1600,6 +1600,20 @@ A manager can write to campaign applicants from the Creators page, in the studio
 
 **Status:** approved by Deanna 15 Dec 2026, built in Step 72 (commit `124d6f6`). **Amends:** Decision 55 (times are for reading, never for sorting).
 
+### 143 (a) — Three dates read in studio time (recorded 15 Dec 2026)
+
+**Context.** The order fix turned up three dates that were wrong in their own right, and left them alone because they are not order. Coach Home called today's first class the next class after it had ended. The cover requests page asked which coaches are valid on the class's UTC day, so a class before 8:00 AM in Manila was checked against the day before. The Sales page showed the class date beside a group sale in UTC, one day early for the same classes.
+
+**Decision.**
+- **1. Next class.** Coach Home shows the first scheduled class that has not ended. A class in progress still shows. With none left today it shows the next class with its day, looking past the two weeks it reads first. With none at all the empty card stays as it is.
+- **2. Cover requests.** The day used to decide which coaches are valid is the class's day in the studio's time zone. The rule itself does not change.
+- **3. Group sales.** The class date beside a group sale is the class's day in the studio's time zone.
+- **4. Nothing else.** No database function, row, permission, email, cron job or price changes. The public schedule and the embed are untouched.
+
+**Where.** `lib/schedule-order.mjs` gains `nextClass`; coach Home and the cover requests page use the helper. The Sales page gives its studio-time formatter the full start time instead of a cut-off UTC date. The two exceptions these pages had in `scripts/list-order-allow.txt` are removed, so the gate now holds them to the rule. No migration. Decision 18 unchanged.
+
+**Status:** approved by Deanna 15 Dec 2026, to build. **Amends:** Decision 143.
+
 ## 142 — Come back offer after a first class (recorded 14 Dec 2026)
 
 **Context.** Deanna, 14 Dec 2026. Of 389 real Reform members, 120 have attended a class, 103 of them only once, and 19 have bought a paid plan. About 1 in 8 first-timers buy within 14 days of their free class.

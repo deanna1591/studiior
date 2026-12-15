@@ -2,7 +2,7 @@
 // the studio's own day. Run: node --test test/schedule-order.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { sortByStart, groupByStudioDay, studioDayKey, studioDayLabel } from "../lib/schedule-order.mjs";
+import { sortByStart, groupByStudioDay, nextClass, studioDayKey, studioDayLabel } from "../lib/schedule-order.mjs";
 
 const TZ = "Asia/Manila";
 // Wed 16 Dec 2026, 8:00 AM in Manila.
@@ -95,4 +95,47 @@ test("classes and pending claims merge into one order", () => {
     start: (r) => (r.klass ?? r.pending).starts_at, id: (r) => (r.klass ?? r.pending).occurrence_id,
   });
   assert.deepEqual(g[0].items.map((r) => (r.klass ?? r.pending).occurrence_id), ["f", "p", "a"]);
+});
+
+// ---- Decision 143 (a): coach Home's next class, and the day of an early class ----
+const cls = (id, d, t, mins = 50) => {
+  const starts_at = at(d, t);
+  return { occurrence_id: id, starts_at, ends_at: new Date(Date.parse(starts_at) + mins * 60000).toISOString() };
+};
+const WEEK = [cls("late", "2026-12-16", "22:30"), cls("early", "2026-12-16", "08:00"), cls("tmrw", "2026-12-17", "07:00")];
+
+test("next class: one that ended earlier today is skipped", () => {
+  assert.equal(nextClass(WEEK, at("2026-12-16", "12:00")).occurrence_id, "late");
+  assert.equal(nextClass(WEEK, at("2026-12-16", "08:50")).occurrence_id, "late");
+});
+
+test("next class: one in progress still shows, as does one not yet started", () => {
+  assert.equal(nextClass(WEEK, at("2026-12-16", "08:49")).occurrence_id, "early");
+  assert.equal(nextClass(WEEK, at("2026-12-16", "06:00")).occurrence_id, "early");
+});
+
+test("next class: a 10:30 PM class stays on its Manila day", () => {
+  const n = nextClass(WEEK, at("2026-12-16", "23:00"));
+  assert.equal(n.occurrence_id, "late");
+  assert.equal(studioDayKey(n.starts_at, TZ), "2026-12-16");
+});
+
+test("next class: none left today gives the next day's, none at all gives none", () => {
+  const n = nextClass(WEEK, at("2026-12-16", "23:30"));
+  assert.equal(n.occurrence_id, "tmrw");
+  assert.equal(studioDayKey(n.starts_at, TZ), "2026-12-17");
+  assert.equal(nextClass(WEEK, at("2026-12-17", "12:00")), null);
+  assert.equal(nextClass([], NOW), null);
+  assert.equal(nextClass(null, NOW), null);
+});
+
+test("next class: one running past midnight still shows", () => {
+  const over = cls("over", "2026-12-16", "23:30");
+  assert.equal(nextClass([...WEEK, over], at("2026-12-17", "00:10")).occurrence_id, "over");
+});
+
+test("a 7:00 AM Manila class is on its Manila day, as the cover requests page reads it", () => {
+  const iso = "2026-12-16T23:00:00+00:00";
+  assert.equal(studioDayKey(iso, TZ), "2026-12-17");
+  assert.notEqual(iso.slice(0, 10), "2026-12-17");
 });

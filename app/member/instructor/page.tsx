@@ -11,12 +11,12 @@ import { Icon } from "@/components/member/icons";
 import { notifLabel, relTime, type NotifItem } from "@/lib/instructor-notify";
 import { notificationHref } from "@/lib/notification-href";
 import PushDeniedCard from "@/components/member/push-denied";
-import { sortByStart } from "@/lib/schedule-order";
+import { nextClass, sortByStart } from "@/lib/schedule-order";
 
 export const dynamic = "force-dynamic";
 
 type Klass = {
-  occurrence_id: string; name: string; starts_at: string; local_date: string;
+  occurrence_id: string; name: string; starts_at: string; ends_at: string; local_date: string;
   local_start: string; local_end: string; room_name: string | null;
   capacity: number; booked_count: number; status: string;
   confirmed: boolean; cover_requested: boolean;
@@ -44,7 +44,8 @@ export default async function InstructorHome() {
 
   const [week, rosters, changes, coverNeeded, notifData, anns, settings, availCovered, nextTeach, availPub] = await Promise.all([
     supabase.rpc("instructor_week", {
-      p_instructor_id: ctx.instructor_id, p_from: today, p_to: shiftDate(today, 13),
+      // From yesterday, so a class still running past midnight is seen (143 (a)).
+      p_instructor_id: ctx.instructor_id, p_from: shiftDate(today, -1), p_to: shiftDate(today, 13),
     }),
     supabase.from("roster_confirmations")
       .select("month, classes_at_notify")
@@ -66,7 +67,9 @@ export default async function InstructorHome() {
     supabase.rpc("instructor_month_covered", {
       p_instructor_id: ctx.instructor_id, p_period_start: nextMonthISO }),
     // Decision 58: when this fortnight is empty, open on the next week they teach.
-    supabase.rpc("instructor_next_teaching_week", { p_instructor_id: ctx.instructor_id }),
+    // Asked from the day after it, or this week's finished classes answer first.
+    supabase.rpc("instructor_next_teaching_week", {
+      p_instructor_id: ctx.instructor_id, p_today: shiftDate(today, 14) }),
     // Decision 46 amendment: a published next month is never asked for (an actual
     // schedule_publications row, not month_published which is true publication-off).
     supabase.from("schedule_publications").select("id")
@@ -75,8 +78,10 @@ export default async function InstructorHome() {
 
   const w = week.data as { classes?: Klass[]; confirmations_on?: boolean } | null;
   const confirmationsOn = w?.confirmations_on ?? false;
-  const classes = sortByStart((w?.classes ?? []).filter((c) => c.status === "scheduled"));
-  let next = classes[0] ?? null;
+  const fortnight = sortByStart((w?.classes ?? []).filter((c) => c.status === "scheduled"));
+  const classes = fortnight.filter((c) => c.local_date >= today);
+  // Decision 143 (a): the next class is the first one that has not ended.
+  let next = nextClass(fortnight);
   // Decision 58: nothing in the next fortnight — name and show the next week
   // this instructor actually teaches, rather than "nothing coming up".
   let nextWeekLabel: string | null = null;
@@ -86,9 +91,8 @@ export default async function InstructorHome() {
       const { data: fw } = await supabase.rpc("instructor_week", {
         p_instructor_id: ctx.instructor_id, p_from: nw, p_to: shiftDate(nw, 6),
       });
-      const fclasses = sortByStart(((fw as { classes?: Klass[] } | null)?.classes ?? [])
+      next = nextClass(((fw as { classes?: Klass[] } | null)?.classes ?? [])
         .filter((c) => c.status === "scheduled"));
-      next = fclasses[0] ?? null;
       if (next) {
         nextWeekLabel = new Intl.DateTimeFormat("en-GB", {
           timeZone: "UTC", day: "numeric", month: "short",

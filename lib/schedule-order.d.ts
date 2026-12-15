@@ -3,6 +3,10 @@ export type OrderKeys<T> = {
   id?: (row: T) => string | null | undefined;
 };
 export function sortByStart<T>(rows: readonly T[] | null | undefined, get?: OrderKeys<T>): T[];
+export function nextClass<T>(
+  rows: readonly T[] | null | undefined, now?: Date | string,
+  get?: OrderKeys<T> & { end?: (row: T) => string | Date | null | undefined },
+): T | null;
 export function studioDayKey(at: string | Date | null | undefined, timeZone: string): string | null;
 export function studioDayLabel(key: string, todayKey: string | null): string;
 export function groupByStudioDay<T>(

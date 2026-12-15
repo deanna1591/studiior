@@ -2,6 +2,7 @@ import { isManagerUp } from "@/lib/auth";
 import { staffScreen } from "@/lib/screen";
 import { AppShell, Denied, Empty, NavLink, SectionLabel } from "@/components/ui";
 import { fmtTime, fmtDayLong } from "@/lib/time";
+import { studioDayKey } from "@/lib/schedule-order";
 import { DecideCoverForm, ApproveAgreedForm } from "./form";
 
 export const dynamic = "force-dynamic";
@@ -78,7 +79,8 @@ export default async function Cover() {
   const validMap = new Map<string, Set<string>>();
   await Promise.all(rows.map(async (r) => {
     const o = r.class_occurrences!;
-    const day = o.starts_at.slice(0, 10);
+    // The class's day in the studio, never the UTC date (Decision 143 (a)).
+    const day = studioDayKey(o.starts_at, ctx.timeZone)!;
     const free = new Set<string>();
     const valid = new Set<string>();
     await Promise.all((instructors ?? []).map(async (x) => {

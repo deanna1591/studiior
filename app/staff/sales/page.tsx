@@ -370,7 +370,7 @@ export default async function Sales({
                     <td className="px-3 py-2"><StateChip state={GROUP_STATE[g.status] ?? g.status} /></td>
                     <td className="px-3 py-2 text-ink-2">
                       {g.class_occurrences
-                        ? <>{g.class_occurrences.name ?? "a class"} · {d(g.class_occurrences.starts_at.slice(0, 10))}</>
+                        ? <>{g.class_occurrences.name ?? "a class"} · {d(g.class_occurrences.starts_at)}</>
                         : <span className="text-ink-3">—</span>}
                     </td>
                   </tr>
