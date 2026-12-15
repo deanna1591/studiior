@@ -576,6 +576,16 @@ When staff book a free first class for a member whose unused reservation credit 
 
 ---
 
+## 103 (q) — The staff sheet books with the credit and asks nothing (amendment, recorded 15 Dec 2026)
+
+When a member's reservation credit (or a paid reservation) covers the fee, the staff sheet books with that credit automatically: no due/waived choice is asked and no message asks for one; the line reads "Their ₱500 credit covers the reservation." When it does not cover the fee, the due/waived choice is shown and required as today. Nothing else changes.
+
+- **Today (STEP 0, read-only).** 103 (l) built this in the sheet, in `book_first_free` and in `convert_booking_to_free_first`. The sheet calls `staff_book_member`, whose own check runs first and looks at the fee, the date, the waiver and the 145 exemptions but not at the credit, so it refused with "Choose whether the reservation fee is due or waived." while the sheet, rightly, showed no choice. Nothing was written. A paid reservation becomes credit when the seat is cancelled on time, so the credit is the one thing to check.
+
+**Status:** recorded 15 Dec 2026, Go given 15 Dec 2026. **Amends:** Decision 103 (l). Deanna, 15 Dec 2026.
+
+---
+
 ## 97 (b) — Test accounts (amendment, recorded 26 Nov 2026)
 
 members.is_test_account (manager-up switch on the member profile, "Test account", audited). A test account is excluded from campaigns, the convert, keep and retention sequences, rescue emails (Decision 119) and any catch-up send or backfill, from audience counts, members export, growth and dashboard member counts, and from the daily check's member items. Transactional emails for its own bookings and purchases still send so the owner can test flows. Reform: Deanna's accounts drewdeanna15@gmail.com, deannasallao15@gmail.com, deanna@dsvdigital.com and any @example.com member are marked by the migration.

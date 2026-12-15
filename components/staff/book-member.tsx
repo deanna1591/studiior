@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useTransition } from "react";
 import { accentSolid } from "@/lib/accent-pair";
+import { creditLine, feeFields, freeFeeState } from "@/lib/free-fee";
 import { amountToCollect, creditToUse } from "@/lib/paid-line";
 import { memberCreditBalance } from "@/app/staff/members/book-actions";
 import { staffWhen } from "@/lib/staff-when";
@@ -75,14 +76,12 @@ export function Sheet({
   }, [memberId, occurrenceId]);
 
   const chosen: BookOption | undefined = opts?.options[idx];
-  const isFree = !!chosen && (chosen.kind === "free_first" || chosen.kind === "free_first_override");
   // Decision 103 (k): a free first class that owes the reservation fee shows the
   // fee and its deadline with a waive switch (staff only). An instructor late add
   // shows the line alone: the fee is due by the end of the studio day.
   // Decision 103 (l): unused reservation credit that covers the fee is used
   // automatically, so there is no Due or Waive choice to make.
-  const creditCovers = isFree && !!terms?.required && !!terms?.credit_covers;
-  const feeChoice = isFree && !!terms?.required && !creditCovers;
+  const { creditCovers, feeChoice } = freeFeeState(chosen?.kind, terms);
   const isInstructor = opts?.method === "instructor";
 
   function submit() {
@@ -95,10 +94,7 @@ export function Sheet({
       (source as Record<string, unknown>).amount_cents = amountToCollect(price, credit);
       if (credit > 0) (source as Record<string, unknown>).credit_cents = credit;
     }
-    if (feeChoice) {
-      (source as Record<string, unknown>).fee_choice = isInstructor ? "due" : feeMode;
-      if (!isInstructor && feeMode !== "due" && feeNote.trim()) (source as Record<string, unknown>).fee_note = feeNote.trim();
-    }
+    Object.assign(source, feeFields({ feeChoice, isInstructor, feeMode, feeNote }));
     if (chosen.kind === "free_first" && freeOnFlex) {
       (source as Record<string, unknown>).allow_free_on_flex = true;
     }
@@ -168,9 +164,7 @@ export function Sheet({
 
             {creditCovers && terms && (
               <div className="mt-3 rounded-lg bg-paper px-3 py-2.5" data-testid="fee-credit-line">
-                <p className="text-[13px] text-ink">
-                  Their <span className="num font-semibold">{terms.fee_text}</span> credit covers the reservation
-                </p>
+                <p className="text-[13px] text-ink">{creditLine(terms.fee_text)}</p>
               </div>
             )}
 
