@@ -4,6 +4,10 @@ import { staffScreen } from "@/lib/screen";
 import { AppShell, Denied, Empty, SectionLabel } from "@/components/ui";
 
 import { checkCountLine } from "@/lib/pay-state";
+import { BlockError } from "@/components/dashboard/block";
+import PayOverviewView from "@/components/pay/overview";
+import type { PayOverview } from "@/lib/pay-overview";
+
 export const dynamic = "force-dynamic";
 
 export default async function Pay() {
@@ -14,11 +18,13 @@ export default async function Pay() {
 
   // One wave (1 Nov speed pass): the period list and the unconfirmed count are
   // independent and were awaited one after the other.
-  const [{ data: periods }, held] = await Promise.all([
+  const [{ data: periods }, held, overview] = await Promise.all([
     supabase.from("pay_periods")
       .select("id, starts_on, ends_on, status").eq("studio_id", ctx.studioId)
       .order("starts_on", { ascending: false }).limit(24),
     supabase.rpc("studio_unconfirmed_pay_count", { p_studio_id: ctx.studioId }),
+    // Decision 146: read only, owners and managers only.
+    supabase.rpc("pay_overview", { p_studio_id: ctx.studioId }),
   ]);
   const d = (iso: string) => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
 
@@ -30,6 +36,12 @@ export default async function Pay() {
           {checkCountLine(held.data)}
         </p>
       )}
+      <section className="mb-8">
+        <SectionLabel>Overview</SectionLabel>
+        {overview.error || !overview.data
+          ? <BlockError what="pay overview" message={overview.error?.message ?? "no data came back"} />
+          : <PayOverviewView o={overview.data as unknown as PayOverview} />}
+      </section>
       <SectionLabel>Pay periods</SectionLabel>
       {(periods ?? []).length === 0 ? (
         <Empty>No pay periods yet. One is created when there is a class to pay for.</Empty>

@@ -15192,8 +15192,27 @@ export type Database = {
         Args: { p_note: string; p_occurrence_id: string }
         Returns: Json
       }
+      pay_line_facts_run: {
+        Args: { p_from?: string; p_studio_id: string }
+        Returns: {
+          amount_cents: number
+          at: string
+          bucket: string
+          instructor_id: string
+          is_class: boolean
+          line_id: string
+          month: string
+          period_id: string
+          taught: boolean
+        }[]
+      }
       pay_line_review_run: { Args: { p_line_id: string }; Returns: Json }
       pay_line_state_run: { Args: { p_record_id: string }; Returns: string }
+      pay_overview: { Args: { p_studio_id: string }; Returns: Json }
+      pay_overview_run: {
+        Args: { p_now?: string; p_studio_id: string }
+        Returns: Json
+      }
       pay_period_export: { Args: { p_period_id: string }; Returns: Json }
       pay_period_history: {
         Args: { p_period_id: string }
@@ -15202,6 +15221,7 @@ export type Database = {
           line: string
         }[]
       }
+      pay_period_totals: { Args: { p_period_id: string }; Returns: Json }
       pay_settle_on: {
         Args: { p_dow: number; p_ends_on: string; p_offset_days: number }
         Returns: string

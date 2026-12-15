@@ -1703,6 +1703,43 @@ Insights are no longer asked for in any round, including December 2026. Rounds a
 
 ---
 
+## 146 — Pay totals and owner pay dashboard (recorded 15 Dec 2026)
+
+The Pay page lists periods and nothing else, so the owner cannot see what coaches cost in a month, what it went on, or how it compares with what classes brought in.
+
+- **0. Today (STEP 0, read-only).**
+  - Every line sits in `instructor_pay_records`, in a pay period, with the amount and how it was worked out. Types are class, conversion and adjustment.
+  - The 1 to 15 December 2026 period holds 231 lines for 9 coaches and sums to ₱32,975, each coach's total being the sum of their lines. 191 of the lines are ₱0, for classes that did not run.
+  - A holding fee is a class line whose class did not run as a core class, or ran with nobody in it. A private is a class line of kind private, duo or trio. Conversion bonuses have no class.
+  - Income has one reader, `dashboard_revenue`, behind the revenue page. It splits payments by what they were for.
+  - The app draws its charts itself, with no chart library.
+  - The 1 to 15 October 2026 period is open because nobody has pressed Close on it. It holds 6 of the owner's test classes, all set to ₱0 on 25 November. The closes on 10 and 30 November skipped it, and nothing depends on it.
+- **1. Pay period page.** Each pay period page shows at the top: the period total, number of paid class lines, and average per class. Each coach row shows classes taught, total and average per class.
+- **2. Overview.** A new "Overview" at the top of the Pay page (owner and manager only):
+  - cards for this month's total, last month's total and the change, and a projection for this month (paid so far plus lines for classes still scheduled this month at their current expected amount, clearly labelled "projected");
+  - a bar chart of the last 6 months of coach pay, each bar split by coach;
+  - a table by month and coach (classes, pay, average per class);
+  - a breakdown of what pay went to (classes that ran, core holding fees for empty classes, private sessions, other);
+  - coach pay as a share of that month's class income, using the existing revenue readers, saying exactly which income counts.
+- **3. Months and figures.** Months are calendar months in the studio time zone. All figures come from the existing pay lines and revenue data; nothing is entered by hand and no amount, period or status changes.
+- **4. Who sees it.** Instructors and front desk never see the overview.
+
+**How the parts above are read in the build:**
+- **A paid class.** A class line with an amount above ₱0. Holding fees and privates count; ₱0 lines do not.
+- **Average per class.** The pay of paid classes divided by the number of them. Bonuses and adjustments are in the total and left out of the average, or one bonus would make a coach's classes look dearer.
+- **Classes taught.** Classes that ran with somebody in them, privates included. Holding fees are named beside it.
+- **Which month.** A class line belongs to the month its class started. A bonus or adjustment with no class belongs to the month it was recorded, as on the pay statement.
+- **Projection.** Every class still scheduled this month with no pay line yet, at the amount the pay rules give it today with the people booked now. An empty flex class counts ₱0 and an empty core class its holding fee. A class with no coach is left out and the card says how many.
+- **Other.** Conversion bonuses, adjustments, and a cancelled class that was still paid.
+- **Class income.** Memberships, class packs, trials, drop-ins, privates and reservation fees, on the day they were paid, refunds not taken off. Gift cards, merchandise and anything else are left out.
+- **Chart.** Eight coaches get their own colour, the highest paid over the six months. Any others are drawn as "Other coaches" and are named in the table.
+
+**Unchanged:** every pay amount, line, period and status, closing a period, marking paid, the export, the coach's own pay page, Decision 18.
+
+**Status:** recorded 15 Dec 2026, Go given 15 Dec 2026. Deanna, 15 Dec 2026.
+
+---
+
 ## 145 — No reservation fee for staff and complimentary members (recorded 15 Dec 2026)
 
 **Context.** A Complimentary Team member with no bookings yet was treated as a new member: the app offered their free first class and sent them to the ₱500 reservation checkout, although their plan covers every class. Coaches and managers with a member account met the same checkout.
