@@ -3573,6 +3573,7 @@ export type Database = {
       }
       discount_code_batches: {
         Row: {
+          amount_off_cents: number | null
           cancelled_at: string | null
           created_at: string
           created_by: string | null
@@ -3581,7 +3582,7 @@ export type Database = {
           kind: string
           max_uses: number | null
           name: string
-          pct: number
+          pct: number | null
           plan_ids: string[]
           private_sessions: boolean
           product_ids: string[]
@@ -3589,6 +3590,7 @@ export type Database = {
           studio_id: string
         }
         Insert: {
+          amount_off_cents?: number | null
           cancelled_at?: string | null
           created_at?: string
           created_by?: string | null
@@ -3597,7 +3599,7 @@ export type Database = {
           kind: string
           max_uses?: number | null
           name: string
-          pct: number
+          pct?: number | null
           plan_ids?: string[]
           private_sessions?: boolean
           product_ids?: string[]
@@ -3605,6 +3607,7 @@ export type Database = {
           studio_id: string
         }
         Update: {
+          amount_off_cents?: number | null
           cancelled_at?: string | null
           created_at?: string
           created_by?: string | null
@@ -3613,7 +3616,7 @@ export type Database = {
           kind?: string
           max_uses?: number | null
           name?: string
-          pct?: number
+          pct?: number | null
           plan_ids?: string[]
           private_sessions?: boolean
           product_ids?: string[]
@@ -3835,7 +3838,9 @@ export type Database = {
           code: string
           created_at: string
           id: string
+          member_id: string | null
           studio_id: string
+          valid_until: string | null
         }
         Insert: {
           batch_id: string
@@ -3844,7 +3849,9 @@ export type Database = {
           code: string
           created_at?: string
           id?: string
+          member_id?: string | null
           studio_id: string
+          valid_until?: string | null
         }
         Update: {
           batch_id?: string
@@ -3853,7 +3860,9 @@ export type Database = {
           code?: string
           created_at?: string
           id?: string
+          member_id?: string | null
           studio_id?: string
+          valid_until?: string | null
         }
         Relationships: [
           {
@@ -3871,6 +3880,20 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "discount_codes_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "member_quick_view"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "discount_codes_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "discount_codes_studio_id_fkey"
             columns: ["studio_id"]
             isOneToOne: false
@@ -3879,6 +3902,133 @@ export type Database = {
           },
           {
             foreignKeyName: "discount_codes_studio_id_fkey"
+            columns: ["studio_id"]
+            isOneToOne: false
+            referencedRelation: "studios"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      first_class_offers: {
+        Row: {
+          amount_off_cents: number | null
+          batch_id: string
+          booking_id: string | null
+          code_id: string
+          created_at: string
+          expires_at: string
+          id: string
+          kind: string
+          member_id: string
+          notification_id: string | null
+          occurrence_id: string | null
+          offer_line: string
+          pct: number | null
+          plan_ids: string[]
+          reminded_at: string | null
+          sent_at: string
+          studio_id: string
+          used_at: string | null
+        }
+        Insert: {
+          amount_off_cents?: number | null
+          batch_id: string
+          booking_id?: string | null
+          code_id: string
+          created_at?: string
+          expires_at: string
+          id?: string
+          kind: string
+          member_id: string
+          notification_id?: string | null
+          occurrence_id?: string | null
+          offer_line: string
+          pct?: number | null
+          plan_ids?: string[]
+          reminded_at?: string | null
+          sent_at: string
+          studio_id: string
+          used_at?: string | null
+        }
+        Update: {
+          amount_off_cents?: number | null
+          batch_id?: string
+          booking_id?: string | null
+          code_id?: string
+          created_at?: string
+          expires_at?: string
+          id?: string
+          kind?: string
+          member_id?: string
+          notification_id?: string | null
+          occurrence_id?: string | null
+          offer_line?: string
+          pct?: number | null
+          plan_ids?: string[]
+          reminded_at?: string | null
+          sent_at?: string
+          studio_id?: string
+          used_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "first_class_offers_batch_id_fkey"
+            columns: ["batch_id"]
+            isOneToOne: false
+            referencedRelation: "discount_code_batches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "first_class_offers_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "first_class_offers_code_id_fkey"
+            columns: ["code_id"]
+            isOneToOne: false
+            referencedRelation: "discount_codes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "first_class_offers_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "member_quick_view"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "first_class_offers_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "first_class_offers_notification_id_fkey"
+            columns: ["notification_id"]
+            isOneToOne: false
+            referencedRelation: "notifications"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "first_class_offers_occurrence_id_fkey"
+            columns: ["occurrence_id"]
+            isOneToOne: false
+            referencedRelation: "class_occurrences"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "first_class_offers_studio_id_fkey"
+            columns: ["studio_id"]
+            isOneToOne: false
+            referencedRelation: "studio_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "first_class_offers_studio_id_fkey"
             columns: ["studio_id"]
             isOneToOne: false
             referencedRelation: "studios"
@@ -10236,6 +10386,12 @@ export type Database = {
           dropin_payment_window_minutes: number
           finalise_attendance: boolean
           finalise_days_after: number
+          first_class_offer_amount_cents: number | null
+          first_class_offer_enabled: boolean
+          first_class_offer_hours: number
+          first_class_offer_kind: string
+          first_class_offer_pct: number
+          first_class_offer_plan_ids: string[] | null
           flex_deadline_hours: number
           flex_deadline_mode: string
           flex_deadline_time: string
@@ -10393,6 +10549,12 @@ export type Database = {
           dropin_payment_window_minutes?: number
           finalise_attendance?: boolean
           finalise_days_after?: number
+          first_class_offer_amount_cents?: number | null
+          first_class_offer_enabled?: boolean
+          first_class_offer_hours?: number
+          first_class_offer_kind?: string
+          first_class_offer_pct?: number
+          first_class_offer_plan_ids?: string[] | null
           flex_deadline_hours?: number
           flex_deadline_mode?: string
           flex_deadline_time?: string
@@ -10550,6 +10712,12 @@ export type Database = {
           dropin_payment_window_minutes?: number
           finalise_attendance?: boolean
           finalise_days_after?: number
+          first_class_offer_amount_cents?: number | null
+          first_class_offer_enabled?: boolean
+          first_class_offer_hours?: number
+          first_class_offer_kind?: string
+          first_class_offer_pct?: number
+          first_class_offer_plan_ids?: string[] | null
           flex_deadline_hours?: number
           flex_deadline_mode?: string
           flex_deadline_time?: string
@@ -12145,6 +12313,14 @@ export type Database = {
       campaign_preview: { Args: { p_studio_id: string }; Returns: Json }
       campaign_results: { Args: { p_studio_id: string }; Returns: Json }
       campaign_results_sweep: { Args: { p_now?: string }; Returns: number }
+      campaign_situation_counts: {
+        Args: { p_studio_id: string }
+        Returns: Json
+      }
+      campaign_situation_run: {
+        Args: { p_at?: string; p_member_id: string; p_situation: string }
+        Returns: boolean
+      }
       campaign_status: { Args: { p_campaign_id: string }; Returns: Json }
       cancel_booking: {
         Args: { p_booking_id: string }
@@ -13216,6 +13392,59 @@ export type Database = {
       }
       finalise_attendance_sweep: { Args: never; Returns: Json }
       finalise_pay_true_up: { Args: { p_occurrence_id: string }; Returns: Json }
+      first_class_offer_core_ok_run: {
+        Args: { p_booking_id: string; p_member_id: string }
+        Returns: boolean
+      }
+      first_class_offer_line_run: {
+        Args: { p_studio_id: string }
+        Returns: string
+      }
+      first_class_offer_live_run: {
+        Args: { p_at?: string; p_member_id: string }
+        Returns: Json
+      }
+      first_class_offer_plan_ids_run: {
+        Args: { p_studio_id: string }
+        Returns: string[]
+      }
+      first_class_offer_remind_at: {
+        Args: { p_expires: string; p_tz: string }
+        Returns: string
+      }
+      first_class_offer_send_at: {
+        Args: { p_end: string; p_tz: string }
+        Returns: string
+      }
+      first_class_offer_settings: {
+        Args: { p_studio_id: string }
+        Returns: Json
+      }
+      first_class_offer_settings_save: {
+        Args: {
+          p_amount_cents: number
+          p_enabled: boolean
+          p_hours: number
+          p_kind: string
+          p_pct: number
+          p_plan_ids: string[]
+          p_studio_id: string
+        }
+        Returns: Json
+      }
+      first_class_offer_stats: {
+        Args: { p_from?: string; p_studio_id: string; p_to?: string }
+        Returns: Json
+      }
+      first_class_offer_sweep: {
+        Args: { p_now?: string; p_studio_id: string }
+        Returns: Json
+      }
+      first_class_offer_sweep_all: { Args: never; Returns: Json }
+      first_class_offer_takes_over_run: {
+        Args: { p_booking_id: string; p_member_id: string }
+        Returns: boolean
+      }
       flex_cutoff_words: { Args: { p_studio_id: string }; Returns: string }
       flex_deadline_for: {
         Args: { p_occurrence_id: string }
@@ -14131,6 +14360,7 @@ export type Database = {
           occurrence_id: string
         }[]
       }
+      member_first_class_offer: { Args: { p_member_id: string }; Returns: Json }
       member_first_class_run: {
         Args: { p_member_id: string }
         Returns: {
@@ -14453,6 +14683,7 @@ export type Database = {
           reference: string
         }[]
       }
+      my_first_class_offer: { Args: { p_studio_id: string }; Returns: Json }
       my_friend_invite: { Args: { p_studio_id: string }; Returns: Json }
       my_guest_plans: { Args: { p_studio_id: string }; Returns: Json }
       my_instructor: { Args: never; Returns: Json }

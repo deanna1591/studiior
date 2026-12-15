@@ -88,7 +88,7 @@ export default async function Sales({
   const planId = merchOnly ? null : (searchParams.plan || null);
   const status = searchParams.status || null;
 
-  const [{ data: plans }, salesRes, totalsRes, groupsRes, refundsRes] = await Promise.all([
+  const [{ data: plans }, salesRes, totalsRes, groupsRes, refundsRes, { data: fcoRaw }] = await Promise.all([
     supabase.from("membership_plans").select("id, name").order("name"),
     supabase.rpc("sales_history", {
       p_studio_id: ctx.studioId, p_from: from, p_to: to,
@@ -109,7 +109,10 @@ export default async function Sales({
       .order("created_at", { ascending: false }),
     // Decision 111: the refunds settled this period, their own list.
     supabase.rpc("sales_refunds", { p_studio_id: ctx.studioId, p_from: from, p_to: to }),
+    // Decision 142: the first class offer this period (managers; desk sees no card).
+    supabase.rpc("first_class_offer_stats", { p_studio_id: ctx.studioId, p_from: from, p_to: to }),
   ]);
+  const fco = (fcoRaw ?? null) as unknown as { sent: number; used: number; revenue_cents: number; discount_cents: number; currency: string } | null;
   const refunds = (refundsRes.data ?? []) as Refund[];
   const groups = (groupsRes.data ?? []) as unknown as {
     id: string; status: string; group_size: number; created_at: string;
@@ -244,6 +247,19 @@ export default async function Sales({
             <div><dt className="text-ink-3">After VAT</dt><dd className="num text-ink">{formatMoney(totals.private.after_vat_cents, totals.currency)}</dd></div>
             <div><dt className="text-ink-3">Coach pay</dt><dd className="num text-ink">{formatMoney(totals.private.coach_pay_cents, totals.currency)}</dd></div>
             <div><dt className="text-ink-3">Studio keeps</dt><dd className="num text-ink">{formatMoney(totals.private.studio_keeps_cents, totals.currency)}</dd></div>
+          </dl>
+        </div>
+      )}
+
+      {/* Decision 142: the first class offer, by the month it was sent. */}
+      {fco && fco.sent > 0 && (
+        <div className="mb-4 max-w-2xl rounded border border-line bg-surface px-3.5 py-3" data-testid="first-class-offer-sales">
+          <p className="text-[13px] font-medium text-ink">First class offer</p>
+          <dl className="mt-2 grid grid-cols-2 gap-x-6 gap-y-1 text-[13px] sm:grid-cols-4">
+            <div><dt className="text-ink-3">Sent</dt><dd className="num text-ink">{fco.sent}</dd></div>
+            <div><dt className="text-ink-3">Used</dt><dd className="num text-ink">{fco.used}</dd></div>
+            <div><dt className="text-ink-3">Revenue</dt><dd className="num text-ink">{formatMoney(fco.revenue_cents, fco.currency)}</dd></div>
+            <div><dt className="text-ink-3">Discount given</dt><dd className="num text-ink">{formatMoney(fco.discount_cents, fco.currency)}</dd></div>
           </dl>
         </div>
       )}

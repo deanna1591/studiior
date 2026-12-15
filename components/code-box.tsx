@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { formatMoney } from "@/lib/format-money";
 import type { CodePreview } from "@/lib/discount-code";
 
@@ -9,18 +9,21 @@ import type { CodePreview } from "@/lib/discount-code";
  * shows "Code {code}: -{amount}" and the refusal sentence sits under the field.
  * The applied code travels in a hidden input named `name` inside the parent
  * form, and onChange tells the parent the new price.
+ * Decision 142: initialCode (the member's first class offer) opens the box with
+ * the code already in it and applies it once, so nothing is typed.
  */
 export default function CodeBox({
-  preview, currency, name = "code", onChange, compact = false,
+  preview, currency, name = "code", onChange, compact = false, initialCode = null,
 }: {
   preview: (code: string) => Promise<CodePreview>;
   currency: string;
   name?: string | null;
   onChange?: (p: CodePreview | null) => void;
   compact?: boolean;
+  initialCode?: string | null;
 }) {
-  const [open, setOpen] = useState(false);
-  const [text, setText] = useState("");
+  const [open, setOpen] = useState(!!initialCode);
+  const [text, setText] = useState(initialCode ?? "");
   const [res, setRes] = useState<CodePreview | null>(null);
   const [pending, start] = useTransition();
 
@@ -33,6 +36,14 @@ export default function CodeBox({
       onChange?.(r.ok && r.applied ? r : null);
     });
   }
+  // Apply the pre-filled code once, on first render.
+  const applied0 = useRef(false);
+  useEffect(() => {
+    if (!initialCode || applied0.current) return;
+    applied0.current = true;
+    apply();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialCode]);
   function clear() {
     setRes(null); setText(""); onChange?.(null);
   }

@@ -28,7 +28,7 @@ export default async function Checkout({ params }: { params: { occurrenceId: str
     await memberScreen();
   const occId = params.occurrenceId;
 
-  const [{ data: occ }, { data: covers }, { data: catalogue }, { data: friendInvite }, { data: introCfg }, { data: introWin }, { data: credits }, prices, { data: autoRenew }] =
+  const [{ data: occ }, { data: covers }, { data: catalogue }, { data: friendInvite }, { data: introCfg }, { data: introWin }, { data: credits }, prices, { data: autoRenew }, { data: offerRaw }] =
     await Promise.all([
       // RLS occ_member_read: a scheduled, visible class only — notFound otherwise,
       // the same answer the class page gives.
@@ -57,6 +57,8 @@ export default async function Checkout({ params }: { params: { occurrenceId: str
       planPrices(supabase, ctx.studioId),
       // Decision 131: whether a recurring plan offers "Save this method".
       supabase.rpc("my_auto_renew", { p_studio_id: ctx.studioId }),
+      // Decision 142: a live first class offer, applied to the plans it covers.
+      supabase.rpc("my_first_class_offer", { p_studio_id: ctx.studioId }),
     ]);
 
   if (!occ || occ.status !== "scheduled") notFound();
@@ -134,6 +136,7 @@ export default async function Checkout({ params }: { params: { occurrenceId: str
         creditSource={creditSource}
         saveOption={saveOption}
         providerConnected={settings.xenditEnabled}
+        offer={(offerRaw ?? null) as { code: string; plan_ids: string[] } | null}
       />
     </MemberShell>
   );

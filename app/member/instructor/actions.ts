@@ -494,6 +494,14 @@ export async function deskMemberCredit(occurrenceId: string, memberId: string): 
   return (data as number | null) ?? 0;
 }
 
+/** Decision 142: the member's live first class offer, so the desk sale applies it. */
+export async function deskMemberOffer(memberId: string): Promise<{ code: string; plan_ids: string[] } | null> {
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("member_first_class_offer", { p_member_id: memberId });
+  if (error || !data) return null;
+  return data as unknown as { code: string; plan_ids: string[] };
+}
+
 export async function sellPlanAtDesk(
   occurrenceId: string, memberId: string, planId: string, method: string, reference: string, useForToday: boolean,
   code?: string, creditCents?: number,

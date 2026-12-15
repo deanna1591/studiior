@@ -1550,6 +1550,48 @@ A manager can write to campaign applicants from the Creators page, in the studio
 
 ---
 
+## 142 — Come back offer after a first class (recorded 14 Dec 2026)
+
+**Context.** Deanna, 14 Dec 2026. Of 389 real Reform members, 120 have attended a class, 103 of them only once, and 19 have bought a paid plan. About 1 in 8 first-timers buy within 14 days of their free class.
+
+**STEP 0 (read-only, 14 Dec 2026).**
+
+- **(a) After a first attended class today.** With Reform's convert sequence on (Decision 78, `convert_sequence_enabled` true): `free_reservation_credited` when the ₱500 fee comes back as credit on check-in; `convert_after_class` 2 hours after the class ends, only if checked in, promoting the intro offer plan; `convert_day3` and `convert_day7` if nothing bought (day 7 also opens a retention task); no "last day" email at Reform in practice, since `intro_offer_days` is 90. A no-show gets `convert_missed_you` instead. The weekly audiences (Decision 112) add `convert_week_2` and `convert_week_3`. All are transactional (no marketing consent needed), quiet hours 21:00 to 08:00. The Intro Offer is ₱1,799 for 3 classes valid 14 days, `intro_offer_plan_id` points to it, `intro_offer_exclusive` is off, so every member and visitor sees it on Plans and /buy. Nothing today carries a discount: Decision 78 (h) put coupons out of scope.
+- **(b) Discount machinery.** Decision 117 promotions: percent off chosen plans for a date range, for everyone, no per-member or fixed-amount form. Decision 120 codes: single-use batch codes or a shared code, percent 1 to 100, valid by studio dates (not hours), no stacking (the lower price wins), held by a pending checkout, returned on refund; a code must be typed in "Have a code?", and a batch code works for anyone who has it, not one member. So neither gives a personal offer applied without typing, and neither expires by the hour. The price path (`plan_price_now_run`, the code check in checkout, the discount columns on payments and the Sales lines) can be reused.
+- **(c) On sale at Reform today.** Intro Offer ₱1,799 (3 classes, 14 days); Single Drop-in ₱1,050; 5-Class Pack ₱4,750; 6 Classes for the Price of 5 ₱4,750; 10-Class Pack ₱8,500; 12 Classes for the Price of 10 ₱8,500; 8 Classes Monthly ₱6,000; Founding Unlimited ₱8,900; Unlimited Monthly ₱10,500 (hidden); private Solo ₱2,200, Duo ₱3,000, Trio ₱3,600; 5-Session Private Pack ₱10,500; 10-Session Private Pack ₱20,000; Barkada (6 pax) ₱6,000. No promotion running. Christmas Wall code batches (5% to 100%) run 1 to 30 Dec, 0 used.
+- **(d) Campaign composer.** The Campaigns composer (Decision 50, `campaign_audience`) filters only by plan state, health band and joined within N days. It cannot target lapsed, never booked, or unfinished checkout. The weekly audiences (Decision 112) have `never_booked` and `last_visit_min_days`, but no "no upcoming booking" and no checkout condition. Counts today (consenting in brackets; real members, creators excluded): lapsed 72 (67); signed up, never booked 96 (58); unfinished checkout in the last 30 days, nothing bought since 22 (15). All three are missing from the composer.
+- **(e) Counts.** Members whose first attended class was in the last 30 days and who have no paid plan: 47, of whom 31 have marketing consent.
+- **Correction to the 14 Dec read.** `free_first_core_only` now reads true at Reform; the earlier read the same day showed false, so it was switched on in between. The reservation fee is ₱500 from 16 Nov 2026.
+
+**Decision.**
+
+- **1. When.** About 2 hours after a member's first attended class ends, they get an email and a push: a thank-you, one button "Book your next class", and a personal offer applied automatically at checkout. If that time is after 21:00 studio time, it goes at 09:00 the next morning.
+- **2. Who.** Only when it was the member's first ever attended class and they hold no paid pack or membership. Never staff, coaches, creator-side accounts or test accounts. Marketing consent is required, as for other offers.
+- **3. The setting.** A studio setting: on or off, percent or peso amount, which plans, hours valid. Reform: 15% off the Intro Offer, class packs and memberships, valid 72 hours; never the drop-in, private sessions or Barkada. One per member ever. It combines with nothing else; the better price wins.
+- **4. Reminder.** One reminder 12 hours before it ends, only if unused.
+- **5. Template.** `first_class_offer` in the studio voice (warm, no em dashes, a blank line between paragraphs and between the sign-off lines, "See you at the reformer!🎀" then "RPC Studio"), subject "{first_name}, thank you for your first class", with `{offer_line}` and `{offer_ends}`. Editable in Templates.
+- **6. Staff.** A Settings switch; Sales or Growth shows offers sent, used and revenue.
+- **7. Audiences.** STEP 0 (d) found all three missing, so the Campaigns composer gains lapsed (attended before, nothing in 21 days, no upcoming booking), signed up and never booked, and started a checkout in the last 30 days with no purchase since, in the same build.
+- **8. Unchanged.** The anon surface stays exactly sixteen. Decision 18 is unchanged.
+
+**Open points.** Settled by Deanna, 14 Dec 2026: every recommendation below as written, except P2, which includes the Intro Offer.
+
+- **P1. Two emails at once.** `convert_after_class` goes at the same moment to the same member. Recommend: a member who gets `first_class_offer` does not also get `convert_after_class`; members without consent keep `convert_after_class` as today.
+- **P2. Which plans.** Settled by Deanna, 14 Dec 2026, changing the recommendation: the Intro Offer, class packs (5, 6 for 5, 10, 12 for 10) and memberships (8 Classes Monthly, Founding Unlimited, Unlimited Monthly). Never the drop-in, private sessions or Barkada.
+- **P3. Where it applies.** Recommend: member checkout when signed in as that member, and staff Record a payment or desk sale for that member (shown, not typed); not /buy without an account, so no anon change.
+- **P4. Clock and quiet hours.** Recommend: the 72 hours run from the moment the email is sent. A reminder that falls between 21:00 and 09:00 goes at 20:00 the evening before.
+- **P5. Recurring plans.** Recommend: the offer covers the first period only; renewals are at the normal price, as Decision 117 (a) does after a sale ends.
+- **P6. Held and refunded.** Recommend the Decision 120 code rules: held by a pending checkout, used when the payment succeeds, usable again after a refund only if still inside its 72 hours.
+- **P7. Peso amount.** Promotions and codes are percent only today. Recommend: build the peso option in the setting, never below the ₱20 Xendit floor; Reform uses percent.
+- **P8. Consent never answered.** No Reform member is unanswered today. Recommend: unanswered counts as no.
+- **P9. Push.** Native app members only (10 today), respecting the marketing push opt-out; no web push exists.
+- **P10. Where staff see it.** Recommend: one "First class offer" line on Sales (sent, used, revenue, discount given), and the Journey line "First class offer sent" and "used".
+- **P11. Amends.** This amends Decision 78 (h) (no discounts in the convert sequence) and Decision 117's "Not in V1" (per-member offers and fixed-amount discounts) for this offer only.
+
+**Status:** settled, Go given by Deanna 14 Dec 2026, to build. **Amends:** Decision 78 (h) and Decision 117 "Not in V1", for this offer only.
+
+---
+
 ## 141 — Coaches no longer confirm classes for pay (recorded 14 Dec 2026)
 
 **Context.** Deanna, 14 Dec 2026: "remove the additional friction for the instructor, it is so confusing for them, the check-in for pay. But do not remove the ability of the instructors to check in members, only the check-in for pay for them."

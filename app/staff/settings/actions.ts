@@ -1209,6 +1209,33 @@ export async function saveStudioName(_prev: PlainState, fd: FormData): Promise<P
   return { ok: true, message: "Saved." };
 }
 
+// Decision 142: the come back offer after a first class. Saved through the
+// manager-only RPC, which validates and audits it.
+export async function saveFirstClassOffer(_prev: PlainState, fd: FormData): Promise<PlainState> {
+  const ctx = await getStaffContext();
+  if (!ctx) return { ok: false, message: "You are not signed in." };
+  const enabled = String(fd.get("first_class_offer_enabled") ?? "") === "on";
+  const kind = String(fd.get("first_class_offer_kind") ?? "percent") === "amount" ? "amount" : "percent";
+  const pct = Math.trunc(Number(String(fd.get("first_class_offer_pct") ?? "15")));
+  const amountRaw = String(fd.get("first_class_offer_amount_cents") ?? "").trim(); // whole pesos
+  const amountCents = amountRaw === "" ? null : Math.round(Number(amountRaw) * 100);
+  const hours = Math.trunc(Number(String(fd.get("first_class_offer_hours") ?? "72")));
+  const custom = String(fd.get("custom_plans") ?? "") === "on";
+  const planIds = custom ? fd.getAll("first_class_offer_plan_ids").map(String) : null;
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("first_class_offer_settings_save", {
+    p_studio_id: ctx.studioId, p_enabled: enabled, p_kind: kind,
+    p_pct: (kind === "percent" && Number.isFinite(pct) ? pct : null) as number,
+    p_amount_cents: (kind === "amount" && amountCents != null && Number.isFinite(amountCents) ? amountCents : null) as number,
+    p_plan_ids: planIds as string[], p_hours: (Number.isFinite(hours) ? hours : null) as number,
+  });
+  if (error) return { ok: false, message: error.code === "PT403" ? "Only owners and managers change this." : error.message };
+  const r = data as { ok: boolean; message?: string } | null;
+  if (!r?.ok) return { ok: false, message: r?.message ?? "Nothing was saved." };
+  revalidatePath("/settings"); revalidatePath("/settings/memberships");
+  return { ok: true, message: enabled ? "Saved. New first-timers will get the offer." : "Saved. The first class offer is off." };
+}
+
 // Decision 78a — the Convert-and-keep section: the convert-sequence switch, the
 // intro offer (plan + window + exclusivity) and who retention tasks go to.
 export async function saveConvertKeep(_prev: PlainState, fd: FormData): Promise<PlainState> {

@@ -16,6 +16,13 @@ const PLAN_STATES: [string, string][] = [
   ["free_only", "Free class only"],
   ["none", "No plan"],
 ];
+// Decision 142 part 7: three situations to win members back.
+const SITUATIONS: [string, string][] = [
+  ["", "Any"],
+  ["lapsed", "Lapsed: no class in 21 days"],
+  ["never_booked", "Signed up, never booked"],
+  ["unfinished_checkout", "Started a checkout, did not finish"],
+];
 const HEALTH: [string, string][] = [
   ["", "Any"],
   ["healthy", "Healthy"],
@@ -47,6 +54,7 @@ export default function Editor({
   const [health, setHealth] = useState(initialFilter.health ?? "");
   const [joinedDays, setJoinedDays] = useState(
     initialFilter.joined_days ? String(initialFilter.joined_days) : "");
+  const [situation, setSituation] = useState(initialFilter.situation ?? "");
   const [count, setCount] = useState<number | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -58,6 +66,7 @@ export default function Editor({
     plan_state: planState || null,
     health: health || null,
     joined_days: joinedDays ? Number(joinedDays) : null,
+    situation: situation || null,
   });
 
   // Live audience count — recomputes whenever a filter changes.
@@ -69,7 +78,7 @@ export default function Editor({
     });
     return () => { live = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [planState, health, joinedDays]);
+  }, [planState, health, joinedDays, situation]);
 
   const run = (fn: () => Promise<{ ok: true; sentence?: string } | { error: string }>) =>
     startTransition(async () => {
@@ -115,6 +124,13 @@ export default function Editor({
       >
         <fieldset className="mt-5 rounded border border-line p-3">
           <legend className="px-1 text-[12px] font-medium text-ink-2">Who it goes to</legend>
+          <label className="mb-3 block">
+            <span className="block text-[11px] text-ink-3">Situation</span>
+            <select value={situation} onChange={(e) => setSituation(e.target.value)}
+              className="mt-1 w-full rounded border border-line-2 bg-surface px-2 py-1.5 text-[13px] text-ink sm:w-auto">
+              {SITUATIONS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+            </select>
+          </label>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <label className="block">
               <span className="block text-[11px] text-ink-3">Plan</span>

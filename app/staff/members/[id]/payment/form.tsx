@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { NOT_ON_SALE_TAG } from "@/lib/plan-sale";
 import { useFormState, useFormStatus } from "react-dom";
 import { Field, Notice, buttonClass, inputClass } from "@/components/ui";
@@ -44,7 +44,7 @@ const METHODS = [
 ];
 
 export default function PaymentForm({
-  memberId, plans, bookings, currency, trialUsed = false, creditBalance = 0,
+  memberId, plans, bookings, currency, trialUsed = false, creditBalance = 0, offer = null,
 }: {
   memberId: string;
   plans: Plan[];
@@ -54,6 +54,8 @@ export default function PaymentForm({
   trialUsed?: boolean;
   /** Decision 121: the member's unused credit (reservation, gift, studio). */
   creditBalance?: number;
+  /** Decision 142: the member's live first class offer, applied without typing. */
+  offer?: { code: string; plan_ids: string[] } | null;
 }) {
   const [state, action] = useFormState<PayState, FormData>(recordPayment, null);
   const [kind, setKind] = useState<"plan" | "dropin" | "other">("plan");
@@ -85,6 +87,21 @@ export default function PaymentForm({
     setCodeRes(r);
     if (r.ok && r.applied && r.priceCents != null) setAmount((r.priceCents / 100).toFixed(2));
   }
+
+  // Decision 142: a plan the member's first class offer covers gets its code
+  // applied at once, the same check Apply runs; staff can still Remove it.
+  useEffect(() => {
+    if (kind !== "plan" || !offer || !planId || !offer.plan_ids.includes(planId)) return;
+    let live = true;
+    setCodeText(offer.code);
+    previewStaffCode({ memberId, planId, code: offer.code }).then((r) => {
+      if (!live) return;
+      setCodeRes(r);
+      if (r.ok && r.applied && r.priceCents != null) setAmount((r.priceCents / 100).toFixed(2));
+    });
+    return () => { live = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [planId, kind]);
 
   // Prefilled from the plan, and editable: a studio that takes 2000 off a 2500
   // plan because somebody paid the rest last month should not have to fight the

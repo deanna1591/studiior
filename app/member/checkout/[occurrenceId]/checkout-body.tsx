@@ -39,7 +39,7 @@ export type CheckoutPlanRow = {
 export default function CheckoutBody({
   occId, className, whenLabel, instructorFirst, coachTba = false, costLine, covered,
   plans, friendInvite, deskPayAvailable, payeeNoticeName, studioName,
-  creditCents, creditSource, saveOption = false, providerConnected = true,
+  creditCents, creditSource, saveOption = false, providerConnected = true, offer = null,
 }: {
   occId: string;
   className: string;
@@ -60,6 +60,8 @@ export default function CheckoutBody({
   saveOption?: boolean;
   /** Audit wording fixes, 7 Dec (10): an online payment provider is connected. */
   providerConnected?: boolean;
+  /** Decision 142: the member's live first class offer, applied without typing. */
+  offer?: { code: string; plan_ids: string[] } | null;
 }) {
   // Decision 67(b): when online payments settle to an account under a different
   // legal name, say so before the member leaves for Xendit. Blank = no line.
@@ -178,7 +180,8 @@ export default function CheckoutBody({
               <div className="mt-2">
                 <CodeBox key={selected.id} name={null} currency={selected.currency}
                          preview={(c) => previewMemberCode({ code: c, planId: selected.id })}
-                         onChange={setCode} />
+                         onChange={setCode}
+                         initialCode={offer && offer.plan_ids.includes(selected.id) ? offer.code : null} />
               </div>
               <CreditApplied creditCents={creditCents} priceCents={selected.price_cents} currency={selected.currency} creditSource={creditSource} />
               <div className="mt-2 flex items-baseline justify-between gap-3 border-t border-line pt-2">

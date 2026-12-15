@@ -25,7 +25,7 @@ export default async function RecordPayment({ params }: { params: { id: string }
   const { ctx, supabase, shell } = screen;
 
   const [{ data: member }, { data: plans }, { data: unpaid }, { data: studio },
-         { data: seats }, { data: held }, { data: trialHeld }, prices, { data: credits }] =
+         { data: seats }, { data: held }, { data: trialHeld }, prices, { data: credits }, { data: offerRaw }] =
     await Promise.all([
       supabase.from("members").select("id, first_name, last_name").eq("id", params.id).maybeSingle(),
       supabase.from("membership_plans")
@@ -57,6 +57,8 @@ export default async function RecordPayment({ params }: { params: { id: string }
       // Decision 121: their unused credit (reservation, gift, studio), for "Use their credit".
       supabase.from("member_credits").select("amount_cents, used_cents")
         .eq("member_id", params.id).is("voided_at", null),
+      // Decision 142: the member's live first class offer, applied to the plans it covers.
+      supabase.rpc("member_first_class_offer", { p_member_id: params.id }),
     ]);
   // Decision 24 (a): plans capped by the number ever sold.
   const { data: soldStates } = await supabase.rpc("plan_sold_states", { p_studio_id: ctx.studioId });
@@ -81,6 +83,7 @@ export default async function RecordPayment({ params }: { params: { id: string }
       ) : (
         <PaymentForm
           memberId={params.id}
+          offer={(offerRaw ?? null) as { code: string; plan_ids: string[] } | null}
           currency={studio?.currency ?? "USD"}
           trialUsed={trialUsed}
           creditBalance={creditBalance}

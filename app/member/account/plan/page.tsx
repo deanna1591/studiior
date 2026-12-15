@@ -43,7 +43,7 @@ export default async function Plan({ searchParams }: { searchParams: { return?: 
   // the batch — it depended on nothing in it and was a needless extra wave,
   // exactly as /account already folds it in.
   const guestEnabled = settings.guestPassesEnabled;
-  const [{ live, recurring, breakdown }, { count: planCount }, { count: activeGuests }, { data: peak }, { data: freeElig }, { data: catalogue }, { data: seats }, { data: unbookedGroupRes }, { data: introCfg }, { data: introWin }, prices, { data: privateTypes }, { data: changeRaw }, { data: arRaw }] =
+  const [{ live, recurring, breakdown }, { count: planCount }, { count: activeGuests }, { data: peak }, { data: freeElig }, { data: catalogue }, { data: seats }, { data: unbookedGroupRes }, { data: introCfg }, { data: introWin }, prices, { data: privateTypes }, { data: changeRaw }, { data: arRaw }, { data: offerRaw }] =
     await Promise.all([
       membershipState(supabase, ctx.memberId, studioToday(ctx.timeZone)),
       // Every plan ever held (any status), for the "you have had N plans" line.
@@ -84,7 +84,12 @@ export default async function Plan({ searchParams }: { searchParams: { return?: 
       supabase.rpc("member_plan_change_options", { p_member_id: ctx.memberId }),
       // Decision 131: the saved method and each recurring plan's auto-renew.
       supabase.rpc("my_auto_renew", { p_studio_id: ctx.studioId }),
+      // Decision 142: a live first class offer, applied to the plans it covers.
+      supabase.rpc("my_first_class_offer", { p_studio_id: ctx.studioId }),
     ]);
+  const offer = (offerRaw ?? null) as unknown as { code: string; offer_line: string; ends_label: string; plan_ids: string[] } | null;
+  const offerFor = (planId: string | null | undefined) =>
+    offer && planId && offer.plan_ids.includes(planId) ? offer.code : null;
   const ar = (arRaw ?? null) as unknown as MyAutoRenew | null;
   const arOn = !!ar?.enabled;
   const arMs = arOn && recurring ? ar!.memberships.find((m) => m.id === recurring.id) ?? null : null;
@@ -218,7 +223,7 @@ export default async function Plan({ searchParams }: { searchParams: { return?: 
                         This plan is full. Ask the studio.
                       </p>
                     ) : (
-                      <div className="mt-3 flex justify-end"><BuyPlan planId={p.id} returnTo={settleReturn} saveOption={saveOption && p.type === "recurring"} /></div>
+                      <div className="mt-3 flex justify-end"><BuyPlan planId={p.id} returnTo={settleReturn} saveOption={saveOption && p.type === "recurring"} offerCode={offerFor(p.id)} /></div>
                     )
                   )}
                 </li>
@@ -257,6 +262,16 @@ export default async function Plan({ searchParams }: { searchParams: { return?: 
       <h1 className="m-title mb-4 text-ink">Your plan</h1>
 
       {payeeLine && <p className="m-sub mb-4 text-ink-3">{payeeLine}</p>}
+
+      {/* Decision 142: the come back offer after a first class, already applied. */}
+      {offer && (
+        <div className="m-card mb-3 p-4" style={{ background: "var(--accent-chip)" }} data-testid="first-class-offer">
+          <p className="text-[15px] font-medium leading-5 text-ink">Thank you for your first class</p>
+          <p className="m-sub mt-1 text-ink-2">
+            {offer.offer_line.charAt(0).toUpperCase() + offer.offer_line.slice(1)}, until {offer.ends_label}. It is already applied below.
+          </p>
+        </div>
+      )}
 
       {/* Decision 73b: when sent here from an unpaid booking, say what any
           purchase does for it. */}
@@ -298,7 +313,7 @@ export default async function Plan({ searchParams }: { searchParams: { return?: 
           <p className="text-[15px] font-semibold leading-5 text-ink">Your {change.ended_switch.plan_name} is ready</p>
           <p className="m-sub mt-1 text-ink-2">Your old plan ended on {shortDay(change.ended_switch.ended_on, todayIso)}, as you asked. Pay for your new plan to start it.</p>
           {settings.xenditEnabled && (
-            <div className="mt-3 flex justify-end"><BuyPlan planId={change.ended_switch.plan_id} returnTo={settleReturn} saveOption={saveOption} /></div>
+            <div className="mt-3 flex justify-end"><BuyPlan planId={change.ended_switch.plan_id} returnTo={settleReturn} saveOption={saveOption} offerCode={offerFor(change.ended_switch.plan_id)} /></div>
           )}
         </div>
       )}

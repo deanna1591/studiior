@@ -8,7 +8,7 @@ import Link from "next/link";
 import { formatMoney } from "@/lib/plans";
 import { saleAppliedLine, type PlanPrice } from "@/lib/promo";
 import { fmtClock } from "@/lib/time";
-import { addWalkIn, reopenForWalkIn, moveBookingHere, recordDeskDropinPaid, sellPlanAtDesk, deskMemberCredit,
+import { addWalkIn, reopenForWalkIn, moveBookingHere, recordDeskDropinPaid, sellPlanAtDesk, deskMemberCredit, deskMemberOffer,
          type WalkInResult, type DeskResult } from "./actions";
 import { amountToCollect, creditToUse } from "@/lib/paid-line";
 
@@ -169,9 +169,23 @@ export function DeskPay({
   const [useCredit, setUseCredit] = useState(true);
   const salePrice = plans.find((p) => p.id === planId)?.price_cents ?? 0;
   const credit = useCredit && balance ? creditToUse(balance, salePrice) : 0;
+  // Decision 142: the member's first class offer, put in the code field for a plan it covers.
+  const [offer, setOffer] = useState<{ code: string; plan_ids: string[] } | null | undefined>(undefined);
+  const offerFor = (id: string, o = offer) => (o && o.plan_ids.includes(id) ? o.code : null);
+  function choosePlan(id: string) {
+    setPlanId(id);
+    const c = offerFor(id);
+    if (c) setSCode(c);
+    else if (offer && sCode === offer.code) setSCode("");
+  }
   function openSell() {
     setOpen(open === "sell" ? null : "sell");
     if (balance == null) deskMemberCredit(occurrenceId, memberId).then(setBalance);
+    if (offer === undefined) deskMemberOffer(memberId).then((o) => {
+      setOffer(o);
+      const c = offerFor(planId, o);
+      if (c) setSCode((cur) => cur || c);
+    });
   }
 
   function done(r: DeskResult) {
@@ -238,7 +252,7 @@ export function DeskPay({
 
       {open === "sell" && (
         <div className="mt-2 rounded-lg px-2.5 py-2.5" style={{ background: "var(--paper)" }}>
-          <select className={field} value={planId} onChange={(e) => setPlanId(e.target.value)} disabled={busy}>
+          <select className={field} value={planId} onChange={(e) => choosePlan(e.target.value)} disabled={busy}>
             {plans.map((p) => <option key={p.id} value={p.id}>{p.name} · {formatMoney(p.price_cents, currency)}{p.promo ? ` (was ${formatMoney(p.list_cents ?? p.price_cents, currency)})` : ""}{p.sold_out ? " · Sold out" : ""}{p.not_on_sale ? ` · ${NOT_ON_SALE_TAG}` : ""}</option>)}
           </select>
           {/* Decision 117: the sale price is what the desk charges. */}
@@ -264,6 +278,7 @@ export function DeskPay({
             </>
           )}
           <input className={`${field} mt-2 uppercase`} value={sCode} onChange={(e) => setSCode(e.target.value)} placeholder="Discount code (optional)" autoComplete="off" />
+          {offer && sCode === offer.code && <p className="mt-1 text-[13px] text-ink-2">Their first class offer is applied.</p>}
           {unpaidDropin && (
             <label className="mt-2 flex items-center gap-2 text-[13px] text-ink">
               <input type="checkbox" checked={useToday} onChange={(e) => setUseToday(e.target.checked)} />

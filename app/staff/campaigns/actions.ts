@@ -22,6 +22,8 @@ export type AudienceFilter = {
   plan_state?: string | null;
   health?: string | null;
   joined_days?: number | null;
+  /** Decision 142 part 7: lapsed, never_booked or unfinished_checkout. */
+  situation?: string | null;
 };
 
 function cleanFilter(f: AudienceFilter): Json {
@@ -29,6 +31,7 @@ function cleanFilter(f: AudienceFilter): Json {
   if (f.plan_state) o.plan_state = f.plan_state;
   if (f.health) o.health = f.health;
   if (f.joined_days && f.joined_days > 0) o.joined_days = f.joined_days;
+  if (f.situation && ["lapsed", "never_booked", "unfinished_checkout"].includes(f.situation)) o.situation = f.situation;
   return o;
 }
 
