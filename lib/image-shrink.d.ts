@@ -24,3 +24,8 @@ export function stepDownToBytes<B extends { size: number }>(
   opts?: { maxBytes?: number; qualities?: number[]; minScale?: number },
 ): Promise<{ blob: B; quality: number; scale: number; tried: { quality: number; scale: number; size: number }[] }>;
 export function shrinkUnderBytes(file: File, opts?: { maxPx?: number; maxBytes?: number }): Promise<File>;
+export type DecodedPicture = { source?: CanvasImageSource; width: number; height: number; close?: () => void };
+export function decodePicture(
+  file: File,
+  opts?: { bitmap?: (f: File) => Promise<DecodedPicture>; image?: (f: File) => Promise<DecodedPicture> },
+): Promise<DecodedPicture>;

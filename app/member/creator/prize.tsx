@@ -5,7 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { accentSolid } from "@/lib/accent-pair";
 import { LINK_PLACEHOLDER } from "@/lib/creator";
-import { BAD_LINK, creatorLinkOk, shortDay, type Progress, type Visit } from "@/lib/creator-status";
+import { badLinkLine, creatorLinkClean } from "@/lib/creator-link";
+import { shortDay, type Progress, type Visit } from "@/lib/creator-status";
 import { submitVisitReel } from "./actions";
 
 const fieldClass = "m-tap w-full rounded-lg border border-line-2 bg-surface px-3 text-[15px] text-ink";
@@ -69,9 +70,10 @@ function VisitRow({ v, ended }: { v: Visit; ended: boolean }) {
     e.preventDefault();
     setMsg(null);
     if (!url.trim()) return setMsg({ ok: false, text: "Add your Reel link." });
-    if (!creatorLinkOk(url)) return setMsg({ ok: false, text: BAD_LINK });
+    const link = creatorLinkClean(url);
+    if (!link) return setMsg({ ok: false, text: badLinkLine("reel") });
     setBusy(true);
-    const res = await submitVisitReel(v.id, url.trim());
+    const res = await submitVisitReel(v.id, link);
     setBusy(false);
     setMsg(res ? { ok: res.ok, text: res.message } : null);
     if (res?.ok) { setEditing(false); router.refresh(); }

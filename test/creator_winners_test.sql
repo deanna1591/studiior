@@ -400,7 +400,7 @@ select expect_text('5 the link rule (Decision 134 (i)): a TikTok profile is not 
      'https://tiktok.com/@bea/1')) ->> 'reason', 'creator_bad_link');
 select expect_text('5 134i the prize reel refuses with the post step''s sentence',
   t134c_as(:U2, format('select creator_submit_visit_reel(%L, %L)', (select id from creator_visit_reels where applicant_id = :BEA),
-     'https://linktr.ee/bea')) ->> 'msg', 'That doesn''t look like an Instagram or TikTok link.');
+     'https://linktr.ee/bea')) ->> 'msg', 'Your Reel link doesn''t look right. Paste the link from Share > Copy link, for example instagram.com/reel/ABC123.');
 select expect_text('5 Bea adds her Reel: winner_reel_in',
   t134c_as(:U2, format('select creator_submit_visit_reel(%L, %L)', (select id from creator_visit_reels where applicant_id = :BEA),
      'instagram.com/reel/BEA1/')) ->> 'status', 'winner_reel_in');

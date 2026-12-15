@@ -7,9 +7,10 @@ import { LINK_PLACEHOLDER } from "@/lib/creator";
 import { createClient } from "@/lib/supabase/client";
 import { prepareCreatorShot } from "@/lib/browser-image";
 import {
-  BAD_LINK, DELIVERABLE_LABEL, closedLine, creatorLinkOk, shortDay, studioDay,
+  DELIVERABLE_LABEL, closedLine, shortDay, studioDay,
   type Deliverable, type Progress,
 } from "@/lib/creator-status";
+import { badLinkLine, creatorLinkClean } from "@/lib/creator-link";
 import { submitInsights, submitPost } from "./actions";
 
 const BUCKET = "creator-uploads";
@@ -29,7 +30,7 @@ async function uploadShot(file: File, { studioId, campaignId, applicantId }: Com
   try {
     prepared = await prepareCreatorShot(file);
   } catch {
-    throw new Error("That picture could not be read. Try a screenshot saved as JPEG or PNG.");
+    throw new Error("That picture could not be read. Please take a screenshot (PNG or JPEG) and try again.");
   }
   const path = `${studioId}/${campaignId}/${applicantId}/${kind}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
   const up = await createClient().storage.from(BUCKET).upload(path, prepared, { upsert: false, contentType: "image/jpeg" });
@@ -101,7 +102,7 @@ export function PostSection(props: Common & { startOpen?: boolean }) {
     for (const [k, v] of [["reel", reel], ["feed_post", feed]] as const) {
       if (!list.includes(k)) continue;
       if (!v.trim()) return setMsg({ ok: false, text: "Add every link before you submit." });
-      if (!creatorLinkOk(v)) return setMsg({ ok: false, text: BAD_LINK });
+      if (!creatorLinkClean(v)) return setMsg({ ok: false, text: badLinkLine(k) });
     }
     if (list.includes("story") && !file && !story) {
       return setMsg({ ok: false, text: "Add a screenshot of your story before you submit." });
@@ -109,8 +110,8 @@ export function PostSection(props: Common & { startOpen?: boolean }) {
     setBusy(true);
     try {
       const storyPath = list.includes("story") && file ? await uploadShot(file, props, "story") : null;
-      const res = await submitPost(props.applicantId, list.includes("reel") ? reel.trim() : null,
-                                   list.includes("feed_post") ? feed.trim() : null, storyPath);
+      const res = await submitPost(props.applicantId, list.includes("reel") ? creatorLinkClean(reel) : null,
+                                   list.includes("feed_post") ? creatorLinkClean(feed) : null, storyPath);
       setMsg(res ? { ok: res.ok, text: res.message } : null);
       if (res?.ok) { setEditing(false); setFile(null); router.refresh(); }
     } catch (err) {

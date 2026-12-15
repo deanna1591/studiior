@@ -230,7 +230,7 @@ select expect_text('2 nor can a stranger',
 select expect_text('2 a link that is neither Instagram nor TikTok is refused (Decision 134 (i))',
   t134b_as(:U1, format('select creator_submit_post(%L, %L, %L, null)', :A1,
     'https://www.youtube.com/watch?v=abc', 'https://www.instagram.com/p/def/')) ->> 'msg',
-  'That doesn''t look like an Instagram or TikTok link.');
+  'Your Reel link doesn''t look right. Paste the link from Share > Copy link, for example instagram.com/reel/ABC123.');
 select expect_text('2 a TikTok profile is not a video and is refused',
   t134b_as(:U1, format('select creator_submit_post(%L, %L, %L, null)', :A1,
     'https://www.tiktok.com/@one', 'https://www.instagram.com/p/def/')) ->> 'reason', 'creator_bad_link');
@@ -308,6 +308,20 @@ select expect_text('2 an edit saves',
 select expect_true('2 the edit keeps the first submitted time and moves updated_at',
   (select d.first_submitted_at = f.f - interval '1 minute' and d.updated_at > d.first_submitted_at
      from creator_deliverables d, t134b_first f where d.applicant_id = :A1 and d.kind = 'post'));
+-- Decision 134 (n): a fix re-sent with a username link and a share link, text around one of them.
+select expect_text('2 134n a username Reel link and a share link save',
+  t134b_as(:U1, format('select creator_submit_post(%L, %L, %L, null)', :A1,
+    'My Reel: https://www.instagram.com/one.moves/reel/DSabc123/?igsh=MWxy== ', 'instagram.com/share/p/BAP9x2kQmZ')) ->> 'status', 'posted');
+select expect_text('2 134n stored as pasted, trimmed',
+  (select reel_url || ' ' || post_url from creator_deliverables where applicant_id = :A1 and kind = 'post'),
+  'https://www.instagram.com/one.moves/reel/DSabc123/?igsh=MWxy== https://instagram.com/share/p/BAP9x2kQmZ');
+select expect_text('2 134n a refused feed post link is named',
+  t134b_as(:U1, format('select creator_submit_post(%L, %L, %L, null)', :A1,
+    'https://www.instagram.com/reel/abc/', 'https://www.instagram.com/p/a/ https://www.instagram.com/p/b/')) ->> 'msg',
+  'Your feed post link doesn''t look right. Paste the link from Share > Copy link, for example instagram.com/reel/ABC123.');
+-- Back to the links the later sections expect.
+select t134b_as(:U1, format('select creator_submit_post(%L, %L, %L, null)', :A1,
+  'https://www.instagram.com/reels/NEW/', 'https://www.instagram.com/p/def/')) is not null as restored;
 select expect_true('2 the story is kept when the edit sends no new one',
   (select count(*) = 1 from creator_uploads u join creator_deliverables d on d.id = u.deliverable_id where d.applicant_id = :A1));
 select expect_num('2 and no second received email',

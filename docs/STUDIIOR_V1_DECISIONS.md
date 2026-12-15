@@ -1550,6 +1550,24 @@ A manager can write to campaign applicants from the Creators page, in the studio
 
 ---
 
+## 134 (n) — Creator links accept every real Instagram and TikTok link (amendment, recorded 15 Dec 2026)
+
+A creator with a post due today reported that the form would not send it. The form was found to refuse real Instagram links: with the username before the Reel, the share form, and the m. address.
+
+- **0. Today (STEP 0, read-only).**
+  - A creator link is checked in three places, all by one pattern kept twice: the post form and the prize Reel form (`creatorLinkOk` in lib/creator-status.mjs), and `creator_link_ok` in the database, called by `creator_submit_post` and `creator_submit_visit_reel`. The server actions and the tables check nothing. The insights form takes screenshots and numbers, no link. A fix is sent through the same post or insights form.
+  - The same submit path can also refuse, all unchanged here: an entry that is not the creator's, no attended session yet, a round locked on its selection day, a missing link or screenshot, a file outside the creator's folder, over 1 MB or not uploaded.
+- **1. Every genuine link to a single post is accepted.** The creator post, insights and fix forms accept every genuine link to a single Instagram or TikTok post: instagram.com and m.instagram.com, with or without www; /reel/, /reels/, /p/ and /tv/; the same with a username before them (instagram.com/{user}/reel/{code}, /{user}/p/{code}); instagram.com/share/... links; any query string (?igsh=, ?utm_..., ?img_index=); TikTok www.tiktok.com/@{user}/video/{id}, m.tiktok.com, vm.tiktok.com and vt.tiktok.com short links. Spaces and text pasted around a single link are trimmed.
+- **2. Stored as pasted.** Links are stored as pasted (trimmed). Nothing is fetched from Instagram or TikTok.
+- **3. The refusal names the field.** When a link is refused, the message names the field ("Your Reel link") and shows an example: "Paste the link from Share > Copy link, for example instagram.com/reel/ABC123."
+- **4. One rule.** The same rule in the form and in the database, from one shared definition.
+- **5. The story screenshot.** It accepts PNG, JPEG, WebP and HEIC or HEIF (converted on the phone before upload). If a picture cannot be read, the message says "Please take a screenshot (PNG or JPEG) and try again."
+- **6. Nothing else changes.** Due dates, scoring, reminders, statuses and permissions stay the same.
+
+**Status:** recorded 15 Dec 2026, Go given 15 Dec 2026. **Amends:** Decisions 134 (b) part 1 (the link rule and the screenshot formats), 134 (c) (the prize Reel link) and 134 (i) part 2 (the link rule and its sentence). Deanna, 15 Dec 2026.
+
+---
+
 ## 112 (a) — New email button and one-off emails on Campaigns (recorded 15 Dec 2026)
 
 **Context:** since Decision 112 the Campaigns page lists only the automatic campaigns. The one-off composer of Decision 50 (with the Decision 142 situations) is reached only by typing /campaigns/new, and a saved draft is listed nowhere.
