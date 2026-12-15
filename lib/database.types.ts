@@ -12689,6 +12689,59 @@ export type Database = {
         }
         Returns: boolean
       }
+      class_plan: { Args: { p_studio_id: string }; Returns: Json }
+      class_plan_apply: {
+        Args: { p_from?: string; p_key: string; p_studio_id: string }
+        Returns: Json
+      }
+      class_plan_counts_run: {
+        Args: { p_pairs: Json; p_studio_id: string }
+        Returns: Json
+      }
+      class_plan_facts_run: {
+        Args: { p_studio_id: string; p_week?: string }
+        Returns: Json
+      }
+      class_plan_label_run: {
+        Args: { p_dow: number; p_format: string; p_hr: number; p_type: string }
+        Returns: string
+      }
+      class_plan_moves_run: {
+        Args: { p_studio_id: string; p_today?: string }
+        Returns: {
+          gain_cents: number
+          kind: string
+          move_key: string
+          pairs: Json
+          rank: number
+          slot_a: Json
+          slot_b: Json
+          to_type: string
+        }[]
+      }
+      class_plan_slots_run: {
+        Args: { p_studio_id: string; p_today?: string }
+        Returns: {
+          booked: number
+          by_week: Json
+          class_type_id: string
+          costed: number
+          dow: number
+          empty_weeks: number
+          free_seats: number
+          holding_cents: number
+          hr: number
+          income_cents: number
+          n_weeks: number
+          new_people: number
+          pay_cents: number
+          ran: number
+          sched: number
+          seats: number
+          type_key: string
+          type_name: string
+        }[]
+      }
       class_seats_used_run: {
         Args: { p_occurrence_id: string }
         Returns: number
@@ -15034,6 +15087,10 @@ export type Database = {
       }
       my_push_state: { Args: { p_slug: string }; Returns: Json }
       name_last_part: { Args: { p: string }; Returns: string }
+      narrative_answer_run: {
+        Args: { p_content: string; p_kind: string }
+        Returns: Json
+      }
       narrative_covers_days: { Args: { p_facts: Json }; Returns: number }
       narrative_numbers: { Args: { p_text: string }; Returns: string[] }
       narrative_offending_number: {

@@ -17,14 +17,14 @@ export default function DemandActionsList({ layer, timeFormat, currency }: {
   return (
     <section className="s-card mb-6 p-5" data-testid="demand-list">
       <div className="mb-1 flex items-baseline justify-between gap-3">
-        <h2 className="s-head">Timetable actions this week</h2>
+        <h2 className="s-head">Classes to promote this week</h2>
         <Link href="/schedule?layer=demand" className="text-[13px] text-lime-text underline underline-offset-4">Open the Demand layer</Link>
       </div>
       <p className="mb-3 text-[12px] leading-4 text-ink-3">
-        From each slot&rsquo;s last 4 weeks with classes, launch week left out. Nothing changes until you tap.
+        From each slot&rsquo;s last 4 weeks with classes, launch week left out. Nothing is sent until you press Send.
       </p>
       {layer.actions.length === 0 ? (
-        <p className="text-[13px] text-ink-2">Nothing to change this week.</p>
+        <p className="text-[13px] text-ink-2">No class to promote this week.</p>
       ) : (
         <ul className="divide-y divide-line">
           {layer.actions.map((a) => {

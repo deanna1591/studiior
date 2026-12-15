@@ -2,7 +2,7 @@ import Link from "next/link";
 import { isManagerUp } from "@/lib/auth";
 import { staffScreen } from "@/lib/screen";
 import { todaysBrief } from "@/lib/brief";
-import { dashboardData, narrativeFor, recentBookings, revenueWindow, studioToday, growthProposals, growthMonday } from "@/lib/dashboard";
+import { dashboardData, narrativeFor, recentBookings, revenueWindow, studioToday, growthMonday } from "@/lib/dashboard";
 import { searchStudio } from "@/app/staff/search-actions";
 import MorningBrief from "@/components/morning-brief";
 import InsightsPanel from "@/components/dashboard/insights-panel";
@@ -15,6 +15,7 @@ import ActivityFeed from "@/components/dashboard/activity-feed";
 import RecentBookings from "@/components/dashboard/recent-bookings";
 import TierSuggestions from "@/components/dashboard/tier-suggestions";
 import GrowthCard from "@/components/dashboard/growth-card";
+import type { ClassPlan } from "@/lib/class-plan";
 import Tasks from "@/components/dashboard/tasks";
 import MonthSnapshot from "@/components/dashboard/month-snapshot";
 import { Block, BlockEmpty } from "@/components/dashboard/block";
@@ -64,7 +65,7 @@ export default async function Dashboard({
 
   // Two hops for the whole screen. staffScreen() is the first; everything
   // below is one batch that waits on nothing else in it.
-  const [brief, data, todays, settings, deskRecent, lowStockRes, growth] = await Promise.all([
+  const [brief, data, todays, settings, deskRecent, lowStockRes, planRes, planWords] = await Promise.all([
     manager ? todaysBrief(supabase, ctx.studioId, ctx.timeZone) : Promise.resolve(null),
     manager
       ? dashboardData(supabase, ctx.studioId, ctx.timeZone, {
@@ -95,19 +96,17 @@ export default async function Dashboard({
     !manager && deskUp ? recentBookings(supabase, ctx.studioId) : Promise.resolve(null),
     // Decision 63: products running low (desk-up; empty when nothing tracked is low).
     deskUp ? supabase.rpc("product_low_stock", { p_studio_id: ctx.studioId }) : Promise.resolve(null),
-    // Decision 106: the week's growth proposals (the weekly ai_insights row).
-    manager ? growthProposals(supabase, ctx.studioId, growthMonday(ctx.timeZone)) : Promise.resolve(null),
+    // Decision 147: what each slot earns, and the week in words.
+    manager ? supabase.rpc("class_plan", { p_studio_id: ctx.studioId }) : Promise.resolve(null),
+    manager ? supabase.rpc("dashboard_narrative", { p_studio_id: ctx.studioId, p_kind: "plan", p_for_date: growthMonday(ctx.timeZone) }) : Promise.resolve(null),
   ]);
   const lowStock = ((lowStockRes?.data ?? []) as { product_id: string; name: string; stock: number }[]);
 
   const showTierBlock = manager
     && ((settings?.data?.guarantees_enabled ?? false) || (settings?.data?.flex_enabled ?? false));
 
-  // Decision 106 — the growth summary: the AI paragraph when one was written,
-  // else the deterministic one, else nothing.
-  const growthSummary = growth
-    ? (growth.narrative?.state === "ok" ? growth.narrative.text : (growth.payload?.summary.text ?? null))
-    : null;
+  // Decision 147: the AI paragraph when one stands, else the written one.
+  const planSummary = (planWords?.data as unknown as { text: string | null } | null)?.text ?? null;
 
   const dayLabel = relativeDayName(`${today}T12:00:00Z`, ctx.timeZone)
     ?? fmtDayLong(`${today}T12:00:00Z`, ctx.timeZone);
@@ -249,10 +248,11 @@ export default async function Dashboard({
             {showTierBlock && <TierSuggestions rows={data.tiers} error={data.tiersError} />}
           </div>
 
-          {/* Decision 106 — grow your week (shown where the studio uses tiers). */}
+          {/* Decision 147 — which classes earn (shown where the studio uses tiers). */}
           {showTierBlock && (
             <div className="mb-6">
-              <GrowthCard payload={growth?.payload ?? null} summary={growthSummary} error={growth?.error ?? null} />
+              <GrowthCard plan={(planRes?.data ?? null) as unknown as ClassPlan | null} summary={planSummary}
+                          timeFormat={ctx.timeFormat === "12h" ? "12h" : "24h"} error={planRes?.error?.message ?? null} />
             </div>
           )}
 

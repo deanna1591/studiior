@@ -1,17 +1,17 @@
 "use client";
 
+import Link from "next/link";
 import { useFormState, useFormStatus } from "react-dom";
 import { Block, BlockEmpty, Narrative } from "@/components/dashboard/block";
-import { applyGrowthTier, raiseInstructorBudget, type GrowthState } from "@/app/staff/growth-actions";
-import type { GrowthCoach, GrowthSlot, GrowthPayload } from "@/lib/dashboard";
+import { applyGrowthTier, type GrowthState } from "@/app/staff/growth-actions";
+import { moveTitle, type ClassPlan } from "@/lib/class-plan";
+import { formatMoney } from "@/lib/format-money";
 
 /**
- * Decision 106 — the growth card. Per instructor and weekday, each coach's class
- * slots ranked by a score; every qualifying slot is proposed core (106(a): the
- * weekly budget informs, a slot past it says so and offers to raise it),
- * with a "Make core" / "Make flex" button each. A slot with fewer than four
- * weeks of history shows "Collecting data" with no proposal. Nothing changes
- * without a tap; the RPCs re-check manager-up in the database.
+ * Decision 147 — the dashboard's growth card: the week's summary and the top
+ * moves, with the tap itself on the Growth page. It replaced the Decision 106
+ * Make core and Make flex list, which had no fixed count. ApplyForm stays for
+ * the class sheet.
  */
 
 function SubmitPill({ label }: { label: string }) {
@@ -40,123 +40,37 @@ export function ApplyForm({ occId, tier, scope, label, raise = false }: {
   );
 }
 
-function RaiseForm({ instructorId, to, coach }: { instructorId: string; to: number; coach: string }) {
-  const [state, action] = useFormState<GrowthState, FormData>(raiseInstructorBudget, null);
-  return (
-    <form action={action} className="mt-1 flex items-center gap-2">
-      <input type="hidden" name="instructor_id" value={instructorId} />
-      <input type="hidden" name="n" value={to} />
-      <SubmitPill label={`Raise ${coach}’s budget to ${to}`} />
-      {state && "error" in state && <span className="text-[11px] text-coral">{state.error}</span>}
-    </form>
-  );
-}
-
-function tierChip(t: "core" | "flex") {
-  return (
-    <span className="inline-flex items-center rounded-sm border border-line-2 bg-paper px-1.5 py-px text-[11px] leading-4 text-ink-2">
-      {t}
-    </span>
-  );
-}
-
-/** Decision 106(a): "Hubert would hold 4 core classes this week, budget 3". */
-export function overBudgetLine(coach: string, slot: GrowthSlot, budget: number): string | null {
-  if (!slot.over_budget || slot.would_hold == null) return null;
-  return `${coach} would hold ${slot.would_hold} core classes this week, budget ${budget}`;
-}
-
-function SlotRow({ slot, coach, budget }: { slot: GrowthSlot; coach: string; budget: number }) {
-  const over = overBudgetLine(coach, slot, budget);
-  const nums = slot.collecting
-    ? slot.collecting_label
-    : [
-        `${slot.avg_booked} of ${slot.capacity} booked`,
-        slot.attended_rate != null ? `${Math.round(slot.attended_rate * 100)}% attended` : null,
-        `${slot.weeks} wk`,
-      ].filter(Boolean).join(" · ");
-  return (
-    <li className="flex items-start gap-2 border-b border-line py-2">
-      <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-2">
-          <span className="num text-[12.5px] text-ink-2">{slot.time}</span>
-          <span className="truncate text-[13px] font-medium text-ink">{slot.class_name}</span>
-          {tierChip(slot.current_tier)}
-          {slot.wanted && (
-            <span className="inline-flex items-center rounded-sm border border-line-2 bg-amber-tint px-1.5 py-px text-[11px] leading-4 text-ink">
-              in demand
-            </span>
-          )}
-        </div>
-        <div className="mt-0.5 text-[12px] text-ink-3">{nums}</div>
-        {over && <div className="mt-0.5 text-[12px] text-ink-2">{over}</div>}
-      </div>
-      <div className="flex shrink-0 flex-col items-end gap-1">
-        {slot.action ? (
-          <>
-            <ApplyForm occId={slot.occurrence_id} tier={slot.proposed_tier!} scope="week"
-                       label={slot.action === "make_core" ? "Make core" : "Make flex"} />
-            {over && (
-              <ApplyForm occId={slot.occurrence_id} tier="core" scope="series" raise
-                         label="Make core and raise budget" />
-            )}
-            <ApplyForm occId={slot.occurrence_id} tier={slot.proposed_tier!} scope="series"
-                       label="every week" />
-          </>
-        ) : slot.collecting ? null : (
-          <span className="text-[11px] text-ink-3">keeps {slot.current_tier}</span>
-        )}
-      </div>
-    </li>
-  );
-}
-
-export function CoachProposals({ coaches }: { coaches: GrowthCoach[] }) {
-  if (coaches.length === 0) {
-    return <p className="text-[13px] text-ink-2">No recurring classes to review this week.</p>;
-  }
-  return (
-    <div className="space-y-5">
-      {coaches.map((c) => (
-        <div key={c.instructor_id}>
-          <div className="mb-1 flex flex-wrap items-center gap-x-2 gap-y-0.5">
-            <h3 className="text-[13px] font-semibold text-ink">{c.name}</h3>
-            <span className="text-[12px] text-ink-3">{c.budget} core/week</span>
-          </div>
-          {c.raise_to && <RaiseForm instructorId={c.instructor_id} to={c.raise_to} coach={c.name} />}
-          {c.days.map((d) => (
-            <div key={d.dow} className="mt-2">
-              <div className="flex items-center gap-2">
-                <span className="text-[12px] font-medium text-ink-2">{d.day_name}</span>
-              </div>
-              <ul>{d.slots.map((s) => <SlotRow key={s.series_id} slot={s} coach={c.name} budget={c.budget} />)}</ul>
-            </div>
-          ))}
-        </div>
-      ))}
-    </div>
-  );
-}
-
-export default function GrowthCard({
-  payload, summary, error,
-}: {
-  payload: GrowthPayload | null;
+/** The week in words and the moves worth the most; they are applied on Growth. */
+export default function GrowthCard({ plan, summary, timeFormat, error }: {
+  plan: ClassPlan | null;
   summary: string | null;
+  timeFormat: "12h" | "24h";
   error: string | null;
 }) {
+  const money = (c: number) => formatMoney(Math.round(c / 100) * 100, plan?.currency ?? "PHP");
   return (
-    <Block title="Grow your week" error={error}
-           hint="Which classes have earned core, which stay flex. Reviewed every Monday.">
-      {!payload || payload.coaches.length === 0 ? (
-        <BlockEmpty cta={{ href: "/retention#growth", label: "Open Retention" }}>
-          The weekly growth review runs on Monday mornings. It will rank each
-          coach&rsquo;s classes and propose which earn core.
+    <Block title="Which classes earn" error={error}
+           hint="Profit by class, and the changes worth the most. Nothing changes until you tap.">
+      {!plan || plan.totals.weeks < 4 ? (
+        <BlockEmpty cta={{ href: "/retention#growth", label: "Open Growth" }}>
+          Suggestions start after 4 full weeks of classes.
         </BlockEmpty>
       ) : (
         <>
           {summary && <Narrative text={summary} />}
-          <CoachProposals coaches={payload.coaches} />
+          {plan.moves.length === 0 ? (
+            <p className="text-[13px] text-ink-2">No change would clearly earn more this week.</p>
+          ) : (
+            <ul>
+              {plan.moves.slice(0, 3).map((m) => (
+                <li key={m.key} className="flex items-baseline justify-between gap-3 border-b border-line py-2 last:border-0">
+                  <span className="min-w-0 text-[13px] leading-[19px] text-ink">{moveTitle(m, timeFormat)}</span>
+                  <span className="shrink-0 text-[12px] text-ink-2">about <span className="num">{money(m.gain_cents)}</span> a month</span>
+                </li>
+              ))}
+            </ul>
+          )}
+          <Link href="/retention#growth" className="mt-2 inline-block text-[13px] text-lime-text underline-offset-4 hover:underline">Open Growth</Link>
         </>
       )}
     </Block>

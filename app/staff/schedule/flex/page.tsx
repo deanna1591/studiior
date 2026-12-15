@@ -9,6 +9,8 @@ import Guarantee from "./panel";
 import RunAnyway from "@/components/staff/run-anyway";
 import ToastHost from "@/components/staff/toast-host";
 import { fmtTime } from "@/lib/time";
+import { coreCostNote } from "@/lib/class-plan";
+import { formatMoney } from "@/lib/format-money";
 
 export const dynamic = "force-dynamic";
 
@@ -63,7 +65,7 @@ export default async function FlexDecisions() {
   const [{ data: settings }, { data: pendingData, error }, { data: reportData }, { data: freeData }] =
     await Promise.all([
       supabase.from("studio_settings")
-        .select("flex_enabled, flex_deadline_mode, flex_deadline_time, flex_deadline_hours")
+        .select("guarantees_enabled, core_unmet_pay_cents, flex_enabled, flex_deadline_mode, flex_deadline_time, flex_deadline_hours")
         .eq("studio_id", ctx.studioId).maybeSingle(),
       supabase.rpc("flex_pending", { p_studio_id: ctx.studioId }),
       supabase.rpc("flex_report", {
@@ -162,7 +164,8 @@ export default async function FlexDecisions() {
                     {freeSeats.has(p.occ_id) && <> · {freeSeatsLine(freeSeats.get(p.occ_id)!)}</>}
                   </div>
                 </div>
-                <Guarantee occurrenceId={p.occ_id} />
+                <Guarantee occurrenceId={p.occ_id}
+                           coreCost={settings?.guarantees_enabled ? coreCostNote((c) => formatMoney(c, ctx.currency), settings.core_unmet_pay_cents ?? 0) : null} />
               </li>
             ))}
           </ul>

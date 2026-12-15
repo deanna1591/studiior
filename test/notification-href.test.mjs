@@ -29,7 +29,7 @@ test("monthly roster → /instructor/month?m= from month_ym or period_start", ()
 });
 
 test("single-class notices → roster/{occurrence_id}", () => {
-  for (const k of ["instructor_assigned", "instructor_class_cancelled", "instructor_substituted",
+  for (const k of ["instructor_assigned", "instructor_class_cancelled", "instructor_class_tier", "instructor_substituted",
     "class_reassigned_off", "instructor_booking_alert", "booking_for_instructor", "shift_taken_off"]) {
     assert.equal(notificationHref(k, { occurrence_id: OCC }), `/instructor/roster/${OCC}`, k);
   }

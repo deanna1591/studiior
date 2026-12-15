@@ -142,7 +142,7 @@ type WallEvent = CalEvent & { start: Date; end: Date };
 
 export default function ScheduleCalendar({
   events: initial, resources, classTypes, rooms, timeZone, deadlineHours,
-  quietPct, quietWindowDays, fullPct, showTier, coreEnabled, flexEnabled,
+  quietPct, quietWindowDays, fullPct, showTier, coreEnabled, flexEnabled, coreCost,
   assignmentConfirmations, freeFirstEnabled = false,
   anchor, today, view, minHour, maxHour, weekStartsOn,
   instructorNames, instructorAvatars, canManage, instructorParam, timeFormat = "24h",
@@ -168,6 +168,8 @@ export default function ScheduleCalendar({
   timeFormat?: "24h" | "12h";
   /** The two guarantee switches, for the create form's tier control. */
   coreEnabled: boolean;
+  /** Decision 147 part 4: what setting a class to core costs, in words. */
+  coreCost: string | null;
   flexEnabled: boolean;
   /** Decision 38 amendment: show the "already confirmed" bypass tick on create. */
   assignmentConfirmations: boolean;
@@ -904,6 +906,7 @@ export default function ScheduleCalendar({
             committed: selected.flexCommitted ?? false,
             startsAtMs: new Date(selected.startsAt).getTime(),
             showTier: coreEnabled || flexEnabled,
+            coreCost: coreEnabled ? coreCost : null,
           }}
           onClose={() => setSelected(null)}
           onAssigned={(instructorId) => {

@@ -14,7 +14,7 @@ function Go() {
   );
 }
 
-export default function Guarantee({ occurrenceId }: { occurrenceId: string }) {
+export default function Guarantee({ occurrenceId, coreCost }: { occurrenceId: string; coreCost?: string | null }) {
   const [state, action] = useFormState<FlexState, FormData>(guarantee, null);
   return (
     <div>
@@ -26,7 +26,7 @@ export default function Guarantee({ occurrenceId }: { occurrenceId: string }) {
       {/* Decision 21(b): the Flex pending row offers both directions — Core today
           (runs regardless) or Flex today — via set_occurrence_day_tier. These
           rows are flex-pending, so the card starts on Flex. */}
-      <DayTierCard occurrenceId={occurrenceId} isCore={false} />
+      <DayTierCard occurrenceId={occurrenceId} isCore={false} coreCost={coreCost} />
     </div>
   );
 }

@@ -54,6 +54,8 @@ export type BlockFacts = {
   /** Decision 21 amendment: the studio runs guarantees or flex, so the tier and
    *  the "Runs regardless" switch are relevant. */
   showTier?: boolean;
+  /** Decision 147 part 4: "As core it costs ₱400 even if nobody comes." */
+  coreCost?: string | null;
 };
 
 /**
@@ -373,6 +375,7 @@ export default function BlockPanel({
           && (facts.tier === "flex" || facts.tier === "always") && (
           <AlwaysRunsCard occurrenceId={facts.id} onTierChange={onTierChange}
                           on={facts.tier === "always"}
+                          coreCost={facts.coreCost}
                           locked={!!facts.committed || (facts.startsAtMs != null && facts.startsAtMs <= Date.now())} />
         )}
 
@@ -380,7 +383,7 @@ export default function BlockPanel({
             any schedulable class when the studio runs flex or guarantees. */}
         {canManage && !facts.cancelled && facts.showTier && !isCreator
           && !(facts.committed || (facts.startsAtMs != null && facts.startsAtMs <= Date.now())) && (
-          <DayTierCard occurrenceId={facts.id} isCore={!!facts.isCore} onTierChange={onTierChange} />
+          <DayTierCard occurrenceId={facts.id} isCore={!!facts.isCore} coreCost={facts.coreCost} onTierChange={onTierChange} />
         )}
 
         {/* Decision 91: take this class off the member side without cancelling. */}
@@ -439,8 +442,8 @@ function causeLabel(cause?: string | null): string {
  * flex flag and minimum are never touched. Locked once the class is decided or
  * has started; the card then reads "Decided at the cut-off".
  */
-function AlwaysRunsCard({ occurrenceId, on, locked, onTierChange }: {
-  occurrenceId: string; on: boolean; locked: boolean;
+function AlwaysRunsCard({ occurrenceId, on, locked, coreCost, onTierChange }: {
+  occurrenceId: string; on: boolean; locked: boolean; coreCost?: string | null;
   onTierChange?: (tier: string | null) => void;
 }) {
   // Decision 126 (c): ticks at once; a refusal unticks it and says why.
@@ -459,7 +462,7 @@ function AlwaysRunsCard({ occurrenceId, on, locked, onTierChange }: {
     <div className="mt-3 border-t border-line pt-3">
       <p className="text-[13px] font-medium text-ink">Runs regardless of bookings</p>
       <p className="mt-0.5 text-[12px] leading-[18px] text-ink-3">
-        The class runs and the instructor is paid even if nobody books.
+        The class runs and the instructor is paid even if nobody books.{!on && coreCost ? ` ${coreCost.replace(/^As core it/, "It")}` : ""}
       </p>
       {locked ? (
         <p className="mt-2 text-[12px] text-ink-2">Decided at the cut-off.</p>
@@ -486,8 +489,8 @@ function AlwaysRunsCard({ occurrenceId, on, locked, onTierChange }: {
  * (flex today). The DB saves the original and a flip back restores it, so the
  * buttons are symmetric and the SQL decides flip-vs-restore.
  */
-export function DayTierCard({ occurrenceId, isCore, onTierChange }: {
-  occurrenceId: string; isCore: boolean;
+export function DayTierCard({ occurrenceId, isCore, coreCost, onTierChange }: {
+  occurrenceId: string; isCore: boolean; coreCost?: string | null;
   onTierChange?: (tier: string | null) => void;
 }) {
   // Decision 126 (c): the button ticks at once. A refusal, or the database
@@ -513,6 +516,10 @@ export function DayTierCard({ occurrenceId, isCore, onTierChange }: {
       <p className="mt-0.5 text-[12px] leading-[18px] text-ink-3">
         Core runs regardless of bookings. Flex runs only if it reaches its minimum.
       </p>
+      {/* Decision 147 part 4: said before the press, not after. */}
+      {!core && coreCost && (
+        <p className="mt-1 text-[12px] font-medium leading-[18px] text-ink" data-testid="core-cost">{coreCost}</p>
+      )}
       <div className="mt-2 flex gap-2">
         <button type="button" disabled={pending || core} onClick={() => set("core")}
           className="rounded-full border border-line px-3 py-1 text-[12px] font-medium disabled:opacity-50"

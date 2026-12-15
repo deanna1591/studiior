@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { hideCoreNote, coreCostNote } from "@/lib/class-plan";
 import { formatMoney } from "@/lib/format-money";
 import {
   DOW, RULE_LABEL, TINT_LABEL, ACTION_LABEL, hourLabel, slotLabel, tintLevel, ruleSentence, stripItems,
@@ -34,10 +35,12 @@ function weekLabel(d: string) {
     .format(new Date(`${d}T00:00:00Z`));
 }
 
-export default function DemandBoard({ layer, currency, timeFormat, initialSlot, guaranteesOn = false }: {
+export default function DemandBoard({ layer, currency, timeFormat, initialSlot, guaranteesOn = false, holdingFee = 0 }: {
   layer: DemandLayer; currency: string; timeFormat: "12h" | "24h";
   /** Audit wording fixes, 7 Dec (7): the studio's guarantees switch. */
   guaranteesOn?: boolean;
+  /** Decision 147: what an empty core class pays the coach. */
+  holdingFee?: number;
   /** 137 (b) 10: the Growth list opens the board on a slot's sheet ("dow-hr-type_key"). */
   initialSlot?: string | null;
 }) {
@@ -91,9 +94,9 @@ export default function DemandBoard({ layer, currency, timeFormat, initialSlot, 
         </div>
         <aside className="w-full shrink-0 space-y-4 xl:w-96" data-testid="demand-actions">
           <div>
-            <h2 className="text-[13px] font-semibold text-ink">This week&rsquo;s actions</h2>
+            <h2 className="text-[13px] font-semibold text-ink">Classes to promote</h2>
             {layer.actions.length === 0 ? (
-              <p className="mt-1 text-[13px] text-ink-2">Nothing to change this week.</p>
+              <p className="mt-1 text-[13px] text-ink-2">No class to promote this week. Core, flex, move and type suggestions are on the Growth page.</p>
             ) : (
               <ul className="mt-2 space-y-1.5">
                 {layer.actions.map((a) => {
@@ -213,7 +216,7 @@ export default function DemandBoard({ layer, currency, timeFormat, initialSlot, 
       </div>
 
       {open && (
-        <SlotSheet key={openKey ?? ""} slot={open} tz={tz} money={money} timeFormat={timeFormat} guaranteesOn={guaranteesOn} onClose={() => setOpen(null)} />
+        <SlotSheet key={openKey ?? ""} slot={open} tz={tz} money={money} timeFormat={timeFormat} guaranteesOn={guaranteesOn} holdingFee={holdingFee} onClose={() => setOpen(null)} />
       )}
     </section>
   );
@@ -221,8 +224,8 @@ export default function DemandBoard({ layer, currency, timeFormat, initialSlot, 
 
 type TierAction = "make_core" | "switch_flex" | "hide" | "unhide";
 
-function SlotSheet({ slot, tz, money, timeFormat, guaranteesOn, onClose }: {
-  slot: DemandSlot; tz: string; money: (c: number) => string; timeFormat: "12h" | "24h"; guaranteesOn: boolean; onClose: () => void;
+function SlotSheet({ slot, tz, money, timeFormat, guaranteesOn, holdingFee, onClose }: {
+  slot: DemandSlot; tz: string; money: (c: number) => string; timeFormat: "12h" | "24h"; guaranteesOn: boolean; holdingFee: number; onClose: () => void;
 }) {
   const router = useRouter();
   const [pending, start] = useTransition();
@@ -430,6 +433,16 @@ function SlotSheet({ slot, tz, money, timeFormat, guaranteesOn, onClose }: {
                   : holding > 0
                     ? `Core: if it does not run, the coach is paid the ${money(holding)} holding fee.`
                     : "Core: if it does not run, the coach is paid the holding fee."}
+              </p>
+            )}
+            {chosen === "hide" && (next.tier === "core" || next.tier === "always") && (
+              <p className="mt-2 border-l-[3px] bg-amber-tint px-2.5 py-1.5 text-[13px] text-ink" style={{ borderLeftColor: "var(--amber)" }} data-testid="demand-hide-note">
+                {hideCoreNote(money, holdingFee)}
+              </p>
+            )}
+            {chosen === "make_core" && (
+              <p className="mt-2 border-l-[3px] bg-amber-tint px-2.5 py-1.5 text-[13px] text-ink" style={{ borderLeftColor: "var(--amber)" }} data-testid="demand-core-note">
+                {coreCostNote(money, holdingFee)}
               </p>
             )}
             {overBudget && chosen === "make_core" && (

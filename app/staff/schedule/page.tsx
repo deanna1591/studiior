@@ -13,6 +13,8 @@ import FillPanel from "./fill/panel";
 import PublishForm from "@/app/staff/publish/publish-form";
 import { Segmented } from "@/components/ui";
 import DemandView from "./demand-view";
+import { coreCostNote } from "@/lib/class-plan";
+import { formatMoney } from "@/lib/format-money";
 
 export const dynamic = "force-dynamic";
 
@@ -234,8 +236,9 @@ export default async function Schedule({
     minimum: o.occ_minimum ?? null,
     // Decision 91: off the member app, still on the staff calendar.
     hidden: o.occ_hidden ?? false,
-    // Decision 106(a): the weekly growth review's live proposal for this class.
-    growth: o.has_growth_suggestion ? o.growth_suggestion : null,
+    // Decision 147: the Decision 106 core and flex proposals gave way to the
+    // class plan on the Growth page, whose moves keep the week the same size.
+    growth: null,
     isPrivate: o.occ_is_private ?? false,
     // A flex slot with nothing else of that instructor's beside it: the one
     // that costs a trip for a class that may not run, and the one a studio
@@ -643,6 +646,7 @@ export default async function Schedule({
           showTier={(settings?.guarantees_enabled ?? false) || (settings?.flex_enabled ?? false)}
           coreEnabled={settings?.guarantees_enabled ?? false}
           flexEnabled={settings?.flex_enabled ?? false}
+          coreCost={coreCostNote((c) => formatMoney(c, ctx.currency), settings?.core_unmet_pay_cents ?? 0)}
           assignmentConfirmations={settings?.assignment_confirmations ?? false}
           freeFirstEnabled={settings?.free_first_class_enabled ?? false}
           anchor={anchor} today={today} view={view} weekStartsOn={weekStartsOn}

@@ -54,6 +54,7 @@ export type DemandLayer = {
   outcomes: DemandOutcome[];
 };
 
+export function promoteOnly(layer: DemandLayer): DemandLayer;
 export const DOW: string[];
 export const DOW_LONG: string[];
 export const RULES: DemandRule[];

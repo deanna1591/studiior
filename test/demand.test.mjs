@@ -43,7 +43,7 @@ test("137: each live rule in plain words", () => {
   assert.equal(ruleSentence("flex_it", { core_empty_paid: 2, n_weeks: 4, holding_week_cents: 40000 }, { money: peso }),
     "Paid the ₱400 holding fee with nobody booked in 2 of the last 4 weeks. Switch it to flex, so it runs only when it fills.");
   assert.equal(ruleSentence("consolidate", { n_weeks: 4, merge_into: { hr: 8, type_name: "Reformer", avg_booked: 4 }, holding_week_cents: 40000 }, { money: peso }),
-    "Nobody booked in the last 4 weeks. 8 AM next door averages 4; fold it into that hour, or hide this slot. Saves the ₱400 holding fee a week.");
+    "Nobody booked in the last 4 weeks. 8 AM next door averages 4; fold it into that hour, or hide this slot. Hiding does not save the ₱400 holding fee; switching it to flex does.");
   assert.equal(ruleSentence("consolidate", { n_weeks: 4 }), "Nobody booked in the last 4 weeks. Hide this slot.");
   assert.equal(ruleSentence(null, null), "");
   for (const s of [ruleSentence("make_core", { flex3: 3, n_weeks: 4 }), ruleSentence("consolidate", { n_weeks: 4 })]) {
@@ -120,7 +120,7 @@ test("137: wiring", () => {
   assert.match(page, /label: "Demand"/);
   assert.match(page, /searchParams\.layer === "demand"/);
   const board = readFileSync("app/staff/schedule/demand-board.tsx", "utf8");
-  for (const s of ['data-testid="demand-strip"', 'data-testid="demand-sheet"', "This week&rsquo;s actions",
+  for (const s of ['data-testid="demand-strip"', 'data-testid="demand-sheet"', "Classes to promote",
                    "actionButtonLabel(chosen, n)", "Switch to flex", "Send a push", "demand-budget", "demand-holding"]) {
     assert.ok(board.includes(s), s);
   }
@@ -130,7 +130,7 @@ test("137: wiring", () => {
   const push = readFileSync("app/staff/campaigns/push/page.tsx", "utf8");
   assert.match(push, /prefill=/);
   const list = readFileSync("app/staff/retention/demand-list.tsx", "utf8");
-  assert.match(list, /Timetable actions this week/);
+  assert.match(list, /Classes to promote this week/);
   const mig = readFileSync("supabase/migrations/20260834120000_decision137_demand_insights.sql", "utf8");
   for (const s of ["create table demand_signals", "no foreign key", "interval '90 days'", "anon surface is %, expected 16",
                    "studiior-demand-weekly", "Raise the budget on their profile first"]) {
