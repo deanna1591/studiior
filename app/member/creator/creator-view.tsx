@@ -4,7 +4,7 @@ import { BookSession, CancelSession, Followers } from "./parts";
 import { CANCEL_CLOSED, creatorSessionState, sessionCancel } from "@/lib/creator";
 import { statusLine, type Progress } from "@/lib/creator-status";
 import { upsellLine, type Upsell } from "@/lib/creator-shell";
-import { InsightsSection, PostSection } from "./deliverables";
+import { PostSection } from "./deliverables";
 import { PrizeSection, ReelsSection } from "./prize";
 import OpenAt from "./open-at";
 import { openBlock } from "@/lib/creator-open";
@@ -33,11 +33,7 @@ export default function CreatorView({ home, thumbs, studioId, fallbackTz, fallba
   // Decision 134 (l) part 6: the form or list to open at, from ?open.
   open?: string | null;
 }) {
-  const fixOf = (d: { fix_note?: string | null } | null | undefined) => !!d?.fix_note;
-  const at = openBlock(open, {
-    postFix: home.campaigns.some((c) => fixOf(c.progress?.post)),
-    insightsFix: home.campaigns.some((c) => c.progress?.insights_step !== false && fixOf(c.progress?.insights)),
-  });
+  const at = openBlock(open);
   const tz = home.timezone ?? fallbackTz;
   const h12 = (home.time_format ?? fallbackFormat) === "12h";
   const when = (iso: string) => new Intl.DateTimeFormat("en-GB", {
@@ -118,10 +114,6 @@ export default function CreatorView({ home, thumbs, studioId, fallbackTz, fallba
             {attended && p && (
               <PostSection startOpen={at === "post"} applicantId={c.applicant_id} studioId={studioId} campaignId={c.campaign_id}
                            progress={p} thumbs={thumbs} timeZone={tz} />
-            )}
-            {attended && p && postIn && p.insights_step !== false && (
-              <InsightsSection startOpen={at === "insights"} applicantId={c.applicant_id} studioId={studioId} campaignId={c.campaign_id}
-                               progress={p} thumbs={thumbs} timeZone={tz} />
             )}
 
             {!winner && <section className="m-card p-5" data-testid="creator-steps">

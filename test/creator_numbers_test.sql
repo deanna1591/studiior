@@ -109,8 +109,8 @@ select n, (t134p_as(:OWN, format('select creator_campaign_save(%L, null, %L)', :
   from (values ('Main'), ('Past'), ('Links')) v(n);
 grant select on t134p_c to authenticated;
 create or replace function t134p_c(p text) returns uuid language sql as $$ select id from t134p_c where n = p $$;
-select expect_text('0 a new campaign is links only from January 2027',
-  (select links_only_from::text from creator_campaigns where id = t134p_c('Main')), '2027-01-01');
+select expect_text('0 a new campaign is links only in every round',
+  (select links_only_from::text from creator_campaigns where id = t134p_c('Main')), '2020-01-01');
 select expect_true('0 the default terms say the numbers are read',
   (select rights_text like '%We read your post''s public numbers (views, likes, comments, shares and reposts) and rank the round automatically by them.'
      from creator_campaigns where id = t134p_c('Main')));

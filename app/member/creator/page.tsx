@@ -18,7 +18,7 @@ export const dynamic = "force-dynamic";
  * Decision 134 (f): the body is CreatorView, shared with the staff preview.
  */
 export default async function CreatorPage({ searchParams }: { searchParams?: { open?: string | string[] } }) {
-  // Decision 134 (l) parts 6 and 7: /creator?open=post, insights, fix or sessions
+  // Decision 134 (l) parts 6 and 7: /creator?open=post, fix or sessions
   // opens at that form or list; a signed-out visitor goes to the login with the
   // full return address and lands back on the same form.
   const open = openValue(searchParams?.open);
@@ -41,8 +41,7 @@ export default async function CreatorPage({ searchParams }: { searchParams?: { o
   }
   // Decision 134 (b): signed links for the creator's own screenshots (storage
   // RLS lets a creator read only their own folder).
-  const paths = home.campaigns.flatMap((c) => [
-    ...(c.progress?.post?.uploads ?? []), ...(c.progress?.insights?.uploads ?? [])].map((u) => u.path));
+  const paths = home.campaigns.flatMap((c) => (c.progress?.post?.uploads ?? []).map((u) => u.path));
   const thumbs: Record<string, string> = {};
   if (paths.length) {
     const { data: signed } = await supabase.storage.from("creator-uploads").createSignedUrls(paths, 3600);

@@ -76,7 +76,7 @@ export default function Outreach({ campaignId, studioName, timeZone, picked, owi
   const vals = useMemo(() => ({
     first_name: count?.sample_first_name ?? "there", campaign_name: context.campaign_name ?? "",
     month: chosen?.month ?? "", seats_left: chosen?.seats_left ?? "", creator_link: context.creator_link,
-    post_link: context.post_link, insights_link: context.insights_link, fix_link: context.fix_link,
+    post_link: context.post_link, fix_link: context.fix_link,
   }), [count, context, chosen]);
   const noMonth = !chosen;
   const limit = context.sends_today >= 3;
@@ -95,7 +95,7 @@ export default function Outreach({ campaignId, studioName, timeZone, picked, owi
           {open ? "Close the email" : "Email creators"}
         </button>
         <span className="text-[12px] text-ink-3">
-          {owing === 0 ? "Nobody owes a post, insights or a fix right now." : `${owing} owe a post, insights or a fix.`}
+          {owing === 0 ? "Nobody owes a post or a fix right now." : `${owing} owe a post or a fix.`}
         </span>
         {note && <span className={`text-[12.5px] ${note.ok ? "text-ink-2" : "text-coral"}`} data-testid="outreach-note">{note.text}</span>}
       </div>

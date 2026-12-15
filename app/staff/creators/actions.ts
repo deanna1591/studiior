@@ -40,7 +40,7 @@ export async function createCampaign(_prev: CreatorState, fd: FormData): Promise
   return { ok: true, message: "Campaign created.", id: (data as { id?: string })?.id };
 }
 
-const NUM = ["free_classes", "monthly_cap", "creator_min_bookings", "selection_day", "posting_days", "insights_days",
+const NUM = ["free_classes", "monthly_cap", "creator_min_bookings", "selection_day", "posting_days",
              "winners_per_round", "prize_classes", "prize_validity_days"] as const;
 
 export async function saveSettings(_prev: CreatorState, fd: FormData): Promise<CreatorState> {
@@ -173,7 +173,7 @@ export async function updateApplicant(_prev: CreatorState, fd: FormData): Promis
   return { ok: true, message: "Saved." };
 }
 
-/** Decision 134 (b): "Needs a fix" on a submitted post or insights, with a note the creator is emailed. */
+/** Decision 134 (b): "Needs a fix" on a submitted post, with a note the creator is emailed. */
 export async function requestFix(_prev: CreatorState, fd: FormData): Promise<CreatorState> {
   const id = String(fd.get("campaign_id") ?? "");
   const note = String(fd.get("note") ?? "").trim();
@@ -350,7 +350,7 @@ export type MonthContext = { month: string; month_start: string; seats_left: num
 export type MessageContext = {
   campaign_name: string | null; month: string | null; month_start: string | null; seats_left: number; sessions: string[];
   months: MonthContext[];
-  creator_link: string; post_link: string; insights_link: string; fix_link: string; sends_today: number;
+  creator_link: string; post_link: string; fix_link: string; sends_today: number;
 };
 export type MessageDraft = { id: string | null; subject: string; body: string; audience: string;
                              applicantIds: string[]; pushLine: string; month: string | null };
@@ -416,8 +416,8 @@ export async function sendCreatorMessage(campaignId: string, d: MessageDraft): P
 }
 
 /**
- * Decision 134 (o): owner, manager or front desk add (or edit) a creator's post
- * or insights. Screenshots are already in the bucket. The function checks the role.
+ * Decision 134 (o): owner, manager or front desk add (or edit) a creator's
+ * post. Screenshots are already in the bucket. The function checks the role.
  */
 export async function staffAddDeliverables(applicantId: string, fields: StaffAddFields): Promise<CreatorState> {
   const supabase = createClient();

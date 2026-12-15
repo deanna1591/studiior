@@ -82,7 +82,7 @@ export function railGroups(
               // Decision 134. Creator Collab campaigns and applicants.
               { href: "/creators", label: "Creators" },
             ]
-          // Decision 134 (o): front desk adds a creator's post or insights for
+          // Decision 134 (o): front desk adds a creator's post for
           // them, and sees nothing else of Creator Collab.
           : desk ? [{ href: "/creators", label: "Creators" }] : []),
       ],

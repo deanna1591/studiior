@@ -13,7 +13,7 @@ const state = { rows: [
   { id: "a", owes: "post", label: "Post overdue", due_date: "2026-12-13", last_reminded_at: null, reminded_today: false },
   { id: "b", owes: null, label: null, due_date: null, last_reminded_at: "2026-12-10T02:00:00Z", reminded_today: false },
   { id: "c", owes: "fix", label: "Fix requested", due_date: null, last_reminded_at: "2026-12-14T01:00:00Z", reminded_today: true },
-  { id: "x", owes: "insights", label: "Insights due", due_date: "2026-12-20", last_reminded_at: null, reminded_today: false },
+  { id: "x", owes: "post", label: "Post due", due_date: "2026-12-20", last_reminded_at: null, reminded_today: false },
 ] };
 
 test("each row: only creators in this round who owe something, with what they owe", () => {
@@ -42,8 +42,8 @@ test("the labels", () => {
 const preview = { send: 2, already_today: 1, rows: [
   { id: "a", first_name: "Ana", owes: "post", label: "Post overdue", due_date: "2026-12-13", template_key: "creator_post_reminder",
     skip: null, subject: "Ana, your creator post was due on Sunday 13 December", text: "…", html: "<p>Ana</p>" },
-  { id: "e", first_name: "Eve", owes: "insights", label: "Insights due", due_date: "2026-12-20", template_key: "creator_insights_reminder",
-    skip: null, subject: "Eve, your post insights are due on Sunday 20 December", text: "…", html: "<p>Eve</p>" },
+  { id: "e", first_name: "Eve", owes: "fix", label: "Fix requested", due_date: "2026-12-20", template_key: "creator_fix_requested",
+    skip: null, subject: "Eve, a small fix for your post", text: "…", html: "<p>Eve</p>" },
   { id: "c", first_name: "Cy", owes: "fix", label: "Fix requested", due_date: null, template_key: "creator_fix_requested",
     skip: "already_today", subject: null, text: null, html: null },
   { id: "b", first_name: "Bea", owes: null, label: null, due_date: null, template_key: null,
@@ -53,11 +53,11 @@ const preview = { send: 2, already_today: 1, rows: [
 test("the preview: one email per creator who gets one, with who gets which and who is skipped", () => {
   const s = previewSummary(preview);
   assert.deepEqual(s.send.map((r) => r.subject), [
-    "Ana, your creator post was due on Sunday 13 December", "Eve, your post insights are due on Sunday 20 December"]);
+    "Ana, your creator post was due on Sunday 13 December", "Eve, a small fix for your post"]);
   assert.deepEqual(s.sendIds, ["a", "e"]);
   assert.deepEqual(s.byTemplate, [
     { key: "creator_post_reminder", label: TEMPLATE_LABEL.creator_post_reminder, names: ["Ana"] },
-    { key: "creator_insights_reminder", label: TEMPLATE_LABEL.creator_insights_reminder, names: ["Eve"] }]);
+    { key: "creator_fix_requested", label: TEMPLATE_LABEL.creator_fix_requested, names: ["Eve"] }]);
   assert.deepEqual(s.skipped.map((r) => [r.first_name, r.why]), [["Cy", "Already reminded today"], ["Bea", "Owes nothing"]]);
   assert.deepEqual(previewSummary(null).sendIds, []);
   // Previous and next stay inside the list.

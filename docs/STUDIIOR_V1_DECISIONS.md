@@ -1643,6 +1643,29 @@ Creators were asked for screenshots of their insights, and staff scored each cre
 
 **Status:** recorded 15 Dec 2026, Go given 15 Dec 2026. **Amends:** Decisions 134 (b) (the insights step and the story), 134 (c) (scoring, who can win, and who hears they are still in the running) and 134 (o) part 2. Built in Step 77, migration 431 (`20260834430000`), commit `f54ac64`, live 15 Dec 2026. First real reading: 16 Dec 2026, 1:37 AM Manila. Deanna, 15 Dec 2026.
 
+### 134 (p) amended — No insights in any round (recorded 15 Dec 2026)
+
+Insights are no longer asked for in any round, including December 2026. Rounds are ranked only by the public numbers read by the system. Creators are done once their post (Reel link and feed post link) is in. Insights already submitted are kept on record but not shown as required anywhere.
+
+- **0. Today (STEP 0, read-only).**
+  - One creator owes insights, Justin, due 23 December. Franchesca and Juliana owe their post. Nobody has ever submitted insights.
+  - No insights reminder is queued and none has ever been sent. The first would have been queued on 21 December.
+  - Every insights status, due date, reminder, count and form already follows one date on the campaign, the first links-only round (part 1 above, 1 January 2027).
+  - Insights also stood in the creator page, "Add for them", the applicant table and its status filter, the funnel, the campaign settings, the CSV, the email audiences and link, the Templates page and the notification prompt. The Morning summary never mentioned them.
+- **1. The rule.** The first links-only date moves back before every round, for the open campaign and for new ones. December then works as January was going to: links only, the story screenshot optional, done once the post is in. The ranking, the reads and the final read do not look at this date, so they do not change.
+- **2. Status.** A creator whose post is in shows "Done" on the staff side. "Insights due", "Insights in" and "Insights overdue" leave the labels, filters and counts.
+- **3. Reminders.** Any insights reminder still waiting is cancelled, with an audit row for each, and the sweep creates no more. Post reminders stay as they are.
+- **4. Emails.** The insights reminder, "insights received" and the older "post received", which asks for insights, stay in the database and are no longer used or listed on the Templates page. Every creator gets "post received (links only)".
+- **5. Add for them.** Only the links, the optional story screenshot and Posted on.
+- **6. On record.** Submitted insights stay untouched. Staff see them on the creator's row only if there are any, marked "on record".
+- **Old links.** A link that opened the insights form opens the post instead.
+
+**Left as it is:** one sentence in the studio's rights text and one in the "still in the running" email still say the word insights. Deanna was asked on 15 Dec 2026 and said not now.
+
+**Unchanged:** the ranking, reads and scoring, confirming winners, post reminders, booking, sessions, Needs a fix on the post, Decision 18, and everything outside Creator Collab.
+
+**Status:** recorded 15 Dec 2026, Go given 15 Dec 2026. **Amends:** parts 1 and 2 of 134 (p) above, its "Unchanged" line on December, and 134 (b), 134 (l), 134 (m) and 134 (o) where they ask for insights. Deanna, 15 Dec 2026.
+
 ---
 
 ## 112 (a) — New email button and one-off emails on Campaigns (recorded 15 Dec 2026)

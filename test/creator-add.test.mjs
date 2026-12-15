@@ -69,9 +69,9 @@ test("What's next: a carried-over creator gets the new round's selection date", 
   // to the December round, whose selection is 5 January.
   const c = { booking: { status: "attended", starts_at: "2026-11-20T01:00:00Z" }, posting_days: 7, selection_day: 5,
               progress: { round: "2026-12-01", selection_date: "2027-01-05" } };
-  assert.equal(creatorSteps(c, tz)[4].when, "On 5 January");
+  assert.equal(creatorSteps(c, tz)[3].when, "On 5 January");
   // Without progress it still falls back to the session's month.
-  assert.equal(creatorSteps({ ...c, progress: undefined }, tz)[4].when, "On 5 December");
+  assert.equal(creatorSteps({ ...c, progress: undefined }, tz)[3].when, "On 5 December");
   // Progress without a selection date still uses its round.
-  assert.equal(creatorSteps({ ...c, progress: { round: "2026-12-01" } }, tz)[4].when, "On 5 January");
+  assert.equal(creatorSteps({ ...c, progress: { round: "2026-12-01" } }, tz)[3].when, "On 5 January");
 });

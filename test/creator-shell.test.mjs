@@ -54,8 +54,8 @@ test("the Home card: the next session or the next due item, whichever is sooner"
   const postDue = { booking: { status: "attended", starts_at: "2026-12-01T02:00:00Z" },
                     progress: { status: "post_due", today: "2026-12-05", post_due: "2026-12-08" } };
   assert.equal(creatorHomeLine(postDue, tz, now), "Your post is due Tue 8 Dec");
-  const ins = { booking: null, progress: { status: "insights_due", today: "2026-12-05", insights_due: "2026-12-09" } };
-  assert.equal(creatorHomeLine(ins, tz, now), "Your insights are due Wed 9 Dec");
+  const ins = { booking: null, progress: { status: "posted", today: "2026-12-05", selection_date: "2027-01-05" } };
+  assert.equal(creatorHomeLine(ins, tz, now), "Post in. Winners are chosen on 5 Jan.");
   assert.equal(creatorHomeLine(null, tz, now), null);
 });
 

@@ -32,7 +32,7 @@ test("4: the deliverables from the campaign's list, in its order", () => {
 
 test("4: the step label is built from the list", () => {
   const steps = creatorSteps({ deliverables: ["reel", "feed_post", "story"] }, "Asia/Manila");
-  assert.ok(JSON.stringify(steps).includes("Post your Reel, feed post and story"));
+  assert.ok(JSON.stringify(steps).includes("Post your Reel and feed post"), "the story is optional");
 });
 
 test("4: the plural follows the count", () => {

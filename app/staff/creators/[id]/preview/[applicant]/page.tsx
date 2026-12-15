@@ -29,8 +29,7 @@ export default async function PreviewAsCreator({ params }: { params: { id: strin
   ]);
   if (error || !data) notFound();
   const home = data as unknown as Preview;
-  const paths = home.campaigns.flatMap((c) => [
-    ...(c.progress?.post?.uploads ?? []), ...(c.progress?.insights?.uploads ?? [])].map((u) => u.path));
+  const paths = home.campaigns.flatMap((c) => (c.progress?.post?.uploads ?? []).map((u) => u.path));
   const thumbs: Record<string, string> = {};
   if (paths.length) {
     const { data: signed } = await supabase.storage.from("creator-uploads").createSignedUrls(paths, 3600);

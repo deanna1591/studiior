@@ -27,7 +27,7 @@ export default function RoundRemind({ campaignId, roundRows, state, timeZone }: 
     <section className="mb-5" data-testid="round-remind">
       <h2 className="mb-2 text-[12px] font-semibold uppercase tracking-wide text-ink-3">Owes something</h2>
       {rows.length === 0 ? (
-        <p className="text-[13px] text-ink-3">Nobody in this round owes a post, insights or a fix right now.</p>
+        <p className="text-[13px] text-ink-3">Nobody in this round owes a post or a fix right now.</p>
       ) : (
         <>
           <div className="mb-2 flex flex-wrap items-center gap-3 text-[13px]">

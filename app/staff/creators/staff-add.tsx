@@ -7,14 +7,12 @@ import { ProfileHint, SHOT_ACCEPT, SHOT_UNREADABLE, Thumb, uploadShot } from "@/
 import { LINK_PLACEHOLDER } from "@/lib/creator";
 import { DELIVERABLE_LABEL, shortDay } from "@/lib/creator-status";
 import {
-  staffAddCheck, staffAddLine, staffAddParts, staffAddStart, staffOwes,
-  type NumberKey, type StaffAddFields, type StaffAddRow,
+  staffAddCheck, staffAddLine, staffAddOpen, staffAddStart, staffOwes,
+  type StaffAddFields, type StaffAddRow,
 } from "@/lib/creator-staff-add";
 import { staffAddDeliverables } from "./actions";
 
-const NUMBERS: [NumberKey, string][] = [["views", "Views"], ["reach", "Reach"], ["likes", "Likes"], ["saves", "Saves"], ["shares", "Shares"]];
-
-/** Decision 134 (o): "Add for them" beside each creator who owes a post or insights. */
+/** Decision 134 (o): "Add for them" beside each creator who owes their post. */
 export default function StaffAdd({ rows, today, studioId, thumbs }: {
   rows: StaffAddRow[]; today: string; studioId: string; thumbs: Record<string, string>;
 }) {
@@ -22,7 +20,7 @@ export default function StaffAdd({ rows, today, studioId, thumbs }: {
   const [note, setNote] = useState<string | null>(null);
   return (
     <section className="mb-5" data-testid="staff-add">
-      <h2 className="mb-2 text-[12px] font-semibold uppercase tracking-wide text-ink-3">Add a post or insights for a creator</h2>
+      <h2 className="mb-2 text-[12px] font-semibold uppercase tracking-wide text-ink-3">Add a post for a creator</h2>
       {note && <p className="mb-2 text-[13px] text-ink-2" role="status">{note}</p>}
       {rows.length === 0 ? (
         <p className="text-[13px] text-ink-3">Nobody who attended owes anything right now.</p>
@@ -55,42 +53,30 @@ export default function StaffAdd({ rows, today, studioId, thumbs }: {
   );
 }
 
-type Shot = { key: string; path: string | null; file: File | null };
-
 function AddForm({ row, today, studioId, thumbs, onSaved }: {
   row: StaffAddRow; today: string; studioId: string; thumbs: Record<string, string>; onSaved: () => void;
 }) {
   const router = useRouter();
-  const parts = staffAddParts(row);
   const list = row.deliverables ?? ["reel", "feed_post"];
   const start = staffAddStart(row, today);
-  const saved = (row.insights?.uploads ?? []).map((u) => ({ key: u.path, path: u.path, file: null }) as Shot);
   const story = row.post?.uploads.find((u) => u.kind === "story") ?? null;
   const [reel, setReel] = useState(start.reel);
   const [feed, setFeed] = useState(start.feed);
   const [postedOn, setPostedOn] = useState(start.postedOn);
   const [file, setFile] = useState<File | null>(null);
-  const [nums, setNums] = useState(start.nums);
-  const [shots, setShots] = useState<Shot[]>(saved);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
     setErr(null);
-    const shotsChanged = shots.map((s) => s.key).join("|") !== saved.map((s) => s.key).join("|");
-    const c = staffAddCheck(row, { reel, feed, postedOn, storyPicked: !!file, nums, shots: shots.length, shotsChanged }, today);
+    const c = staffAddCheck(row, { reel, feed, postedOn, storyPicked: !!file }, today);
     if (!c.ok) return setErr(c.message);
     setBusy(true);
     try {
       const where = { studioId, campaignId: row.campaign_id, applicantId: row.id };
       const fields: StaffAddFields = {};
       if (c.post) fields.post = { ...c.post, story_path: file && list.includes("story") ? await uploadShot(file, where, "story") : null };
-      if (c.insights) {
-        const paths: string[] = [];
-        for (const s of shots) paths.push(s.path ?? await uploadShot(s.file as File, where, "insight"));
-        fields.insights = { ...c.insights, paths };
-      }
       const res = await staffAddDeliverables(row.id, fields);
       if (!res?.ok) return setErr(res?.message ?? "That could not be saved. Try again.");
       onSaved();
@@ -112,7 +98,7 @@ function AddForm({ row, today, studioId, thumbs, onSaved }: {
 
   return (
     <form onSubmit={save} className="mt-3 grid gap-5 border-t border-line pt-3 sm:grid-cols-2" data-testid="staff-add-form">
-      {parts.post ? (
+      {staffAddOpen(row) ? (
         <div className="space-y-3">
           <p className="text-[12px] font-semibold uppercase tracking-wide text-ink-3">Post</p>
           {list.includes("reel") && link(DELIVERABLE_LABEL.reel, reel, setReel)}
@@ -133,48 +119,13 @@ function AddForm({ row, today, studioId, thumbs, onSaved }: {
               </div>
             </div>
           )}
-          <Field label="Posted on" hint={row.insights_step === false ? "The day the post went up." : "The day the post went up. Their insights are due from this day."}>
+          <Field label="Posted on" hint="The day the post went up.">
             <input type="date" value={postedOn} min={row.session_day ?? undefined} max={today} required
                    onChange={(e) => setPostedOn(e.target.value)} className={inputClass} />
           </Field>
         </div>
       ) : (
         <p className="text-[13px] text-ink-3">They sent their post themselves. Use Needs a fix to ask for a change.</p>
-      )}
-      {parts.insights ? (
-        <div className="space-y-3">
-          <p className="text-[12px] font-semibold uppercase tracking-wide text-ink-3">
-            Insights{!row.post?.first_submitted_at ? " (if you have them)" : ""}
-          </p>
-          <div className="flex flex-wrap items-center gap-3">
-            {shots.map((s, i) => (
-              <Thumb key={s.key} file={s.file} url={s.path ? thumbs[s.path] : undefined} label={`Insights screenshot ${i + 1}`}
-                     onUnreadable={() => { setShots((all) => all.filter((x) => x.key !== s.key)); setErr(SHOT_UNREADABLE); }}
-                     onRemove={() => setShots((all) => all.filter((x) => x.key !== s.key))} />
-            ))}
-            {shots.length < 4 && (
-              <label className="cursor-pointer text-[13px] text-ink underline underline-offset-4">
-                {shots.length ? "Add another" : "Choose screenshots"}
-                <input type="file" multiple accept={SHOT_ACCEPT} className="sr-only"
-                       onChange={(e) => {
-                         const picked = Array.from(e.target.files ?? []).map((f, i) => ({ path: null, file: f, key: `${Date.now()}-${i}-${f.name}` }));
-                         e.target.value = "";
-                         setErr(null);
-                         setShots((s) => [...s, ...picked].slice(0, 4));
-                       }} />
-              </label>
-            )}
-          </div>
-          <div className="grid grid-cols-3 gap-2">
-            {NUMBERS.map(([k, label]) => (
-              <Field key={k} label={label}>
-                <input value={nums[k]} onChange={(e) => setNums((n) => ({ ...n, [k]: e.target.value }))} inputMode="numeric" className={inputClass} />
-              </Field>
-            ))}
-          </div>
-        </div>
-      ) : row.insights_step === false ? null : (
-        <p className="text-[13px] text-ink-3">They sent their insights themselves. Use Needs a fix to ask for a change.</p>
       )}
       <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
         <button type="submit" disabled={busy} className={buttonClass}>{busy ? "Saving…" : "Save"}</button>

@@ -3,7 +3,7 @@ import type { StaffAddRow } from "@/lib/creator-staff-add";
 import StaffAdd from "./staff-add";
 
 /**
- * Decision 134 (o): the creators staff can add a post or insights for. The
+ * Decision 134 (o): the creators staff can add a post for. The
  * function is desk-up and carries no email, score or note. With a campaign and
  * a month it shows that round only.
  */
@@ -15,7 +15,7 @@ export default async function StaffAddSection({ studioId, campaignId, month }: {
   if (error || !data) return <p className="text-[13px] text-coral">The creators list could not be loaded. Refresh to try again.</p>;
   const b = data as unknown as { today: string; rows: StaffAddRow[] };
   const rows = b.rows.filter((r) => (!campaignId || r.campaign_id === campaignId) && (!month || r.round?.slice(0, 7) === month));
-  const paths = rows.flatMap((r) => [...(r.post?.uploads ?? []), ...(r.insights?.uploads ?? [])].map((u) => u.path));
+  const paths = rows.flatMap((r) => (r.post?.uploads ?? []).map((u) => u.path));
   const thumbs: Record<string, string> = {};
   if (paths.length) {
     const { data: signed } = await supabase.storage.from("creator-uploads").createSignedUrls(paths, 3600);

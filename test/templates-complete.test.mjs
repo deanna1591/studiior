@@ -32,7 +32,10 @@ function migrationTemplateKeys() {
 
 test("every notification template has a Templates page entry", () => {
   const listed = new Set(TEMPLATE_GROUPS.flatMap((g) => g.keys.map((k) => k.key)));
-  const missing = [...migrationTemplateKeys()].filter((k) => !listed.has(k)).sort();
+  // Decision 134 (p) amended: kept in the database, never sent, so not listed.
+  const retired = ["creator_insights_reminder", "creator_insights_received", "creator_post_received"];
+  for (const k of retired) assert.ok(!listed.has(k), k);
+  const missing = [...migrationTemplateKeys()].filter((k) => !listed.has(k) && !retired.includes(k)).sort();
   assert.deepEqual(missing, [], `templates with no page entry: ${missing.join(", ")}`);
 });
 

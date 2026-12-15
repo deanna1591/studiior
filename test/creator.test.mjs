@@ -126,16 +126,15 @@ test("the steps: booked, then attended with the posting date and the selection d
     ["book", true, "Booked for 12 December"],
     ["attend", false, "On 12 December"],
     ["post", false, "Within 7 days of your class"],
-    ["insights", false, "Within 7 days of posting"],
     ["winners", false, "On 5 January"],
   ]);
   const came = creatorSteps({ booking: { status: "attended", starts_at: "2026-12-30T17:00:00Z" }, posting_days: 7, selection_day: 5 }, tz);
   // 1:00 AM 31 Dec in Manila: posting by 7 January, winners 5 January.
   assert.equal(came[2].when, "By 7 January");
-  assert.equal(came[4].when, "On 5 January");
+  assert.equal(came[3].when, "On 5 January");
   const none = creatorSteps({ booking: null, selection_day: 5 }, tz);
   assert.equal(none[0].done, false);
-  assert.equal(none[4].when, "On the 5th of the following month");
+  assert.equal(none[3].when, "On the 5th of the following month");
 });
 
 test("the member app knows the creator refusals", () => {

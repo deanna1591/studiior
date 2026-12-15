@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 
 const TEST_ID: Record<string, string> = {
-  post: "creator-post", insights: "creator-insights", sessions: "creator-sessions",
+  post: "creator-post", sessions: "creator-sessions",
 };
 
 /**

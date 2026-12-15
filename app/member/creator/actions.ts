@@ -41,21 +41,6 @@ export async function submitPost(applicantId: string, reelUrl: string | null, po
   return { ok: true, message: "Thank you, your post is in." };
 }
 
-/** The insights: 1 to 4 screenshots (already uploaded) and the optional numbers. */
-export async function submitInsights(applicantId: string, paths: string[],
-                                     n: { views: number | null; reach: number | null; likes: number | null;
-                                          saves: number | null; shares: number | null }): Promise<SubmitState> {
-  const supabase = createClient();
-  const { error } = await supabase.rpc("creator_submit_insights", {
-    p_applicant_id: applicantId, p_paths: paths,
-    p_views: n.views ?? undefined, p_reach: n.reach ?? undefined, p_likes: n.likes ?? undefined,
-    p_saves: n.saves ?? undefined, p_shares: n.shares ?? undefined,
-  });
-  if (error) return { ok: false, message: refusal(error) };
-  revalidatePath("/creator");
-  return { ok: true, message: "Thank you, your insights are in." };
-}
-
 /** Decision 134 (c): a winner's Reel link for one prize visit (own entry only). */
 export async function submitVisitReel(visitId: string, reelUrl: string): Promise<SubmitState> {
   const supabase = createClient();

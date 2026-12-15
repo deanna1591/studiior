@@ -17,12 +17,12 @@ export default async function Creators() {
   const screen = await staffScreen("/creators");
   if (screen.gate) return screen.gate;
   const { ctx, supabase, shell } = screen;
-  // Decision 134 (o): front desk adds a creator's post or insights, nothing else here.
+  // Decision 134 (o): front desk adds a creator's post, nothing else here.
   if (ctx.role === "front_desk") {
     return (
       <AppShell {...shell} title="Creators">
         <h1 className="text-head mb-1">Creators</h1>
-        <p className="text-sub mb-5 text-ink-2">Creators who attended and owe a post or insights. Add it here when they send it to the studio.</p>
+        <p className="text-sub mb-5 text-ink-2">Creators who attended and owe a post. Add it here when they send it to the studio.</p>
         <StaffAddSection studioId={ctx.studioId} />
       </AppShell>
     );

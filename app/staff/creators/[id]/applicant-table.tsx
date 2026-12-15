@@ -305,13 +305,9 @@ function EditRow({ campaignId, r, timeZone }: { campaignId: string; r: Applicant
   );
 }
 
-/** "Post, insights" / "Post" / null: what is in. */
+/** "Post" / null: what is in. */
 function deliverablesText(r: ApplicantRow): string | null {
-  const post = !!r.deliverables?.post?.first_submitted_at;
-  const ins = !!r.deliverables?.insights?.first_submitted_at;
-  if (post && ins) return "Post, insights";
-  if (post) return "Post";
-  return null;
+  return r.deliverables?.post?.first_submitted_at ? "Post" : null;
 }
 
 function StatusChip({ status }: { status: string }) {
@@ -335,9 +331,10 @@ function downloadCsv(rows: ApplicantRow[], timeZone: string) {
 }
 
 /**
- * Decision 134 (b): the applicant's post and insights. Links open in a new tab,
+ * Decision 134 (b): the applicant's post. Links open in a new tab,
  * screenshots as thumbnails (full size on tap, signed links), the numbers, the
- * submitted and updated times, any fix note, and "Needs a fix".
+ * submitted and updated times, any fix note, and "Needs a fix". Insights sent
+ * before Decision 134 (p) was amended show as a record, only when there are any.
  */
 function DeliverablesPanel({ campaignId, r, thumbs, fmtTime }: {
   campaignId: string; r: ApplicantRow; thumbs: Record<string, string>; fmtTime: (iso: string) => string;
@@ -369,13 +366,12 @@ function DeliverablesPanel({ campaignId, r, thumbs, fmtTime }: {
             <div className="flex gap-2">{post.uploads.map((u) => shot(u.path, "Story"))}</div>
             {times(post)}
             {post.fix_note && <p className="text-[12px] text-coral">Fix asked {post.fix_requested_at ? fmtTime(post.fix_requested_at) : ""}: {post.fix_note}</p>}
-            <FixForm campaignId={campaignId} applicantId={r.id} kind="post" />
+            <FixForm campaignId={campaignId} applicantId={r.id} />
           </div>
         ) : <p className="mt-1 text-[13px] text-ink-3">Nothing yet.</p>}
       </div>
-      {(r.insights_step !== false || ins?.first_submitted_at) && <div>
-        <p className="text-[12px] font-semibold uppercase tracking-wide text-ink-3">Insights{r.insights_due ? ` · due ${dayMonth(r.insights_due)}` : ""}</p>
-        {ins?.first_submitted_at ? (
+      {ins?.first_submitted_at && <div data-testid="insights-on-record">
+        <p className="text-[12px] font-semibold uppercase tracking-wide text-ink-3">Insights, on record</p>
           <div className="mt-1 space-y-1 text-[13px]">
             <div className="flex flex-wrap gap-2">{ins.uploads.map((u, i) => shot(u.path, `Insights ${i + 1}`))}</div>
             <p className="num text-ink-2">
@@ -383,10 +379,7 @@ function DeliverablesPanel({ campaignId, r, thumbs, fmtTime }: {
                 .map(([k, label]) => `${label} ${ins[k] != null ? Number(ins[k]).toLocaleString("en-US") : "–"}`).join(" · ")}
             </p>
             {times(ins)}
-            {ins.fix_note && <p className="text-[12px] text-coral">Fix asked {ins.fix_requested_at ? fmtTime(ins.fix_requested_at) : ""}: {ins.fix_note}</p>}
-            {r.insights_step !== false && <FixForm campaignId={campaignId} applicantId={r.id} kind="insights" />}
           </div>
-        ) : <p className="mt-1 text-[13px] text-ink-3">Nothing yet.</p>}
       </div>}
       {r.selection_date && (
         <p className="text-[12px] text-ink-3 sm:col-span-2">
@@ -397,7 +390,7 @@ function DeliverablesPanel({ campaignId, r, thumbs, fmtTime }: {
   );
 }
 
-function FixForm({ campaignId, applicantId, kind }: { campaignId: string; applicantId: string; kind: "post" | "insights" }) {
+function FixForm({ campaignId, applicantId }: { campaignId: string; applicantId: string }) {
   const [open, setOpen] = useState(false);
   const [res, action] = useFormState(requestFix, null);
   if (!open) {
@@ -407,7 +400,7 @@ function FixForm({ campaignId, applicantId, kind }: { campaignId: string; applic
     <form action={action} className="space-y-1.5">
       <input type="hidden" name="campaign_id" value={campaignId} />
       <input type="hidden" name="applicant_id" value={applicantId} />
-      <input type="hidden" name="kind" value={kind} />
+      <input type="hidden" name="kind" value="post" />
       <textarea name="note" required maxLength={1000} rows={2} placeholder="What needs fixing? The creator gets this by email."
                 className={inputClass} />
       <div className="flex items-center gap-2">

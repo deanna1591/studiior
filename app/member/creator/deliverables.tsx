@@ -6,16 +6,11 @@ import { accentSolid } from "@/lib/accent-pair";
 import { LINK_PLACEHOLDER } from "@/lib/creator";
 import { ProfileHint, SHOT_ACCEPT, SHOT_UNREADABLE, Thumb, uploadShot } from "@/components/creator-parts";
 import {
-  DELIVERABLE_LABEL, closedLine, shortDay, studioDay,
+  DELIVERABLE_LABEL, closedLine, shortDay,
   type Deliverable, type Progress,
 } from "@/lib/creator-status";
 import { badLinkLine, creatorLinkClean } from "@/lib/creator-link";
-import { submitInsights, submitPost } from "./actions";
-
-const NUMBERS = [
-  ["views", "Views"], ["reach", "Reach"], ["likes", "Likes"], ["saves", "Saves"], ["shares", "Shares"],
-] as const;
-type NumKey = (typeof NUMBERS)[number][0];
+import { submitPost } from "./actions";
 
 type Common = {
   applicantId: string; studioId: string; campaignId: string; progress: Progress;
@@ -73,9 +68,6 @@ export function PostSection(props: Common & { startOpen?: boolean }) {
       if (!list.includes(k)) continue;
       if (!v.trim()) return setMsg({ ok: false, text: "Add every link before you submit." });
       if (!creatorLinkClean(v)) return setMsg({ ok: false, text: badLinkLine(k) });
-    }
-    if (list.includes("story") && p.insights_step !== false && !file && !story) {
-      return setMsg({ ok: false, text: "Add a screenshot of your story before you submit." });
     }
     setBusy(true);
     try {
@@ -136,7 +128,7 @@ export function PostSection(props: Common & { startOpen?: boolean }) {
           )}
           {list.includes("story") && (
             <div>
-              <span className="m-sub mb-1.5 block font-medium text-ink">{DELIVERABLE_LABEL.story}{p.insights_step === false ? " (optional)" : ""}</span>
+              <span className="m-sub mb-1.5 block font-medium text-ink">{DELIVERABLE_LABEL.story} (optional)</span>
               <div className="flex items-center gap-3">
                 {(file || story) && <Thumb file={file} url={story ? thumbs[story.path] : undefined} label="Story screenshot"
                                           onUnreadable={() => { setFile(null); setMsg({ ok: false, text: SHOT_UNREADABLE }); }} />}
@@ -148,123 +140,6 @@ export function PostSection(props: Common & { startOpen?: boolean }) {
               </div>
             </div>
           )}
-          <div className="flex items-center gap-3">
-            <Button busy={busy}>{sent ? "Save" : "Submit"}</Button>
-            {sent && <button type="button" onClick={() => setEditing(false)} className="m-sub text-ink-2 underline underline-offset-4">Cancel</button>}
-          </div>
-        </form>
-      ) : null}
-      {msg && <p className={`m-sub mt-2 ${msg.ok ? "text-ink-2" : "text-coral"}`} role="status">{msg.text}</p>}
-    </section>
-  );
-}
-
-type Shot = { path: string | null; file: File | null; key: string };
-
-/** Decision 134 (b): "Your insights", open once the post is in. */
-export function InsightsSection(props: Common & { startOpen?: boolean }) {
-  const { progress: p, thumbs } = props;
-  const router = useRouter();
-  const ins = p.insights ?? null;
-  const sent = !!ins?.first_submitted_at;
-  const locked = p.locked;
-  // Decision 134 (l) part 6: a link that opens at this form opens it for editing.
-  const [editing, setEditing] = useState(!sent || (!!props.startOpen && !p.locked));
-  const [shots, setShots] = useState<Shot[]>(
-    (ins?.uploads ?? []).map((u) => ({ path: u.path, file: null, key: u.path })));
-  const [nums, setNums] = useState<Record<NumKey, string>>({
-    views: ins?.views?.toString() ?? "", reach: ins?.reach?.toString() ?? "", likes: ins?.likes?.toString() ?? "",
-    saves: ins?.saves?.toString() ?? "", shares: ins?.shares?.toString() ?? "",
-  });
-  const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
-
-  function add(files: FileList | null) {
-    if (!files) return;
-    setMsg(null);
-    // Copy now: the caller clears the input right after, which empties this live FileList
-    // before React runs the updater below.
-    const picked = Array.from(files).map((f, i) => ({ path: null, file: f, key: `${Date.now()}-${i}-${f.name}` }));
-    setShots((s) => [...s, ...picked].slice(0, 4));
-  }
-
-  async function onSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    setMsg(null);
-    if (shots.length < 1) return setMsg({ ok: false, text: "Add at least one screenshot of your insights." });
-    const parsed: Record<NumKey, number | null> = { views: null, reach: null, likes: null, saves: null, shares: null };
-    for (const [k] of NUMBERS) {
-      const raw = nums[k].replace(/[,\s]/g, "");
-      if (!raw) continue;
-      const n = Number(raw);
-      if (!Number.isInteger(n) || n < 0) return setMsg({ ok: false, text: "Numbers are whole numbers, 0 or more." });
-      parsed[k] = n;
-    }
-    setBusy(true);
-    try {
-      const paths: string[] = [];
-      for (const s of shots) paths.push(s.path ?? await uploadShot(s.file as File, props, "insight"));
-      const res = await submitInsights(props.applicantId, paths, parsed);
-      setMsg(res ? { ok: res.ok, text: res.message } : null);
-      if (res?.ok) { setEditing(false); router.refresh(); }
-    } catch (err) {
-      setMsg({ ok: false, text: err instanceof Error ? err.message : "That could not be saved. Try again." });
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  const due = sent ? `Sent ${shortDay(ins?.first_submitted_at ? studioDay(ins.first_submitted_at, props.timeZone) : p.today)}`
-    : p.insights_due ? (p.status === "overdue_insights" ? `Overdue since ${shortDay(p.insights_due)}` : `Due ${shortDay(p.insights_due)}`) : null;
-
-  return (
-    <section className="m-card p-5" data-testid="creator-insights">
-      <p className="m-micro uppercase tracking-wide text-ink-3">Your insights</p>
-      {due && <p className="m-body mt-1 font-semibold text-ink">{due}</p>}
-      {!sent && !locked && (
-        <p className="m-sub mt-1 text-ink-2">Give your post a few days, then add screenshots of its insights (up to 4) and the numbers if you have them.</p>
-      )}
-      {locked && <p className="m-sub mt-1 text-ink-2">{closedLine(p)}</p>}
-      {ins?.added_by_studio && <AddedByStudio />}
-      <FixNote d={ins} />
-      {sent && (!editing || locked) ? (
-        <div className="mt-3 space-y-3">
-          <div className="flex flex-wrap gap-3">
-            {(ins?.uploads ?? []).map((u, i) => <Thumb key={u.id} url={thumbs[u.path]} label={`Insights screenshot ${i + 1}`} />)}
-          </div>
-          <dl className="grid grid-cols-3 gap-2">
-            {NUMBERS.map(([k, label]) => (
-              <div key={k}><dt className="m-micro text-ink-3">{label}</dt>
-                <dd className="m-body text-ink">{ins?.[k] != null ? Number(ins[k]).toLocaleString("en-US") : "–"}</dd></div>
-            ))}
-          </dl>
-          {!locked && <button type="button" onClick={() => setEditing(true)} className="m-sub text-ink underline underline-offset-4">Edit</button>}
-        </div>
-      ) : !locked ? (
-        <form onSubmit={onSubmit} className="mt-3 space-y-3">
-          <div className="flex flex-wrap items-center gap-3">
-            {shots.map((s, i) => (
-              <Thumb key={s.key} file={s.file} url={s.path ? thumbs[s.path] : undefined} label={`Insights screenshot ${i + 1}`}
-                     onUnreadable={() => { setShots((all) => all.filter((x) => x.key !== s.key)); setMsg({ ok: false, text: SHOT_UNREADABLE }); }}
-                     onRemove={() => setShots((all) => all.filter((x) => x.key !== s.key))} />
-            ))}
-            {shots.length < 4 && (
-              <label className="m-sub cursor-pointer text-ink underline underline-offset-4">
-                {shots.length ? "Add another" : "Choose screenshots"}
-                <input type="file" multiple accept={SHOT_ACCEPT} className="sr-only"
-                       onChange={(e) => { add(e.target.files); e.target.value = ""; }} />
-              </label>
-            )}
-          </div>
-          <div className="grid grid-cols-3 gap-2">
-            {NUMBERS.map(([k, label]) => (
-              <label key={k} className="block">
-                <span className="m-micro mb-1 block text-ink-2">{label}</span>
-                <input value={nums[k]} onChange={(e) => setNums((n) => ({ ...n, [k]: e.target.value }))} inputMode="numeric"
-                       className="m-tap w-full rounded-lg border border-line-2 bg-surface px-2 text-[15px] text-ink" />
-              </label>
-            ))}
-          </div>
           <div className="flex items-center gap-3">
             <Button busy={busy}>{sent ? "Save" : "Submit"}</Button>
             {sent && <button type="button" onClick={() => setEditing(false)} className="m-sub text-ink-2 underline underline-offset-4">Cancel</button>}

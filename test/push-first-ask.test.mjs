@@ -26,7 +26,7 @@ const base = { pathname: "/", coach: false, perm: "prompt", notNow: null, coachN
 test("the lines, as recorded", () => {
   assert.equal(FIRST_LINES.member, "Get a ping when your class is confirmed, when a spot opens, and when your plan is about to run out");
   assert.equal(FIRST_LINES.coach, "Get a ping when a class is confirmed or your schedule changes");
-  assert.equal(FIRST_LINES.creator, "Get a ping when your session is confirmed and when your post or insights are due");
+  assert.equal(FIRST_LINES.creator, "Get a ping when your session is confirmed and when your post is due");
   assert.equal(DENIED_LINE, "Notifications are off for this app. Turn them on in your phone's Settings");
   assert.equal(IOS_SETTINGS_URL, "app-settings:");
 });

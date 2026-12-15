@@ -37,9 +37,8 @@ test("the personal link keeps the place to open through the sign-in email", () =
   assert.equal(new URL(cb).searchParams.get("next"), `/creator/${t}?open=sessions`);
 });
 
-test("fix opens the post unless only the insights have a fix", () => {
-  assert.equal(openBlock("fix", { postFix: true, insightsFix: true }), "post");
-  assert.equal(openBlock("fix", { postFix: false, insightsFix: true }), "insights");
+test("fix and an old insights link open the post", () => {
+  assert.equal(openBlock("insights"), "post");
   assert.equal(openBlock("fix"), "post");
   assert.equal(openBlock("sessions"), "sessions");
   assert.equal(openBlock("x"), null);

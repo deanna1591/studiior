@@ -84,8 +84,8 @@ test("screenshots: the chosen picture is shown, and an unreadable one says what 
   for (const t of ["image/jpeg", "image/png", "image/webp", "image/heic", "image/heif"]) assert.match(PARTS, new RegExp(`SHOT_ACCEPT = ".*${t}`), t);
   const STAFF = src("app/staff/creators/staff-add.tsx");
   for (const f of [FORM, STAFF]) {
-    assert.equal(f.split("accept={SHOT_ACCEPT}").length - 1, 2);
-    assert.equal(f.split("onUnreadable={").length - 1, 2, "both pickers say so and stay usable");
+    assert.equal(f.split("accept={SHOT_ACCEPT}").length - 1, 1);
+    assert.equal(f.split("onUnreadable={").length - 1, 1, "the picker says so and stays usable");
     assert.ok(!f.includes(">New<"));
   }
   assert.ok(PARTS.includes("That picture could not be read. Please take a screenshot (PNG or JPEG) and try again."));

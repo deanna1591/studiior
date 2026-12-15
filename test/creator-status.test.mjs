@@ -26,7 +26,9 @@ const at = (local) => new Date(`${local.replace(" ", "T")}:00+08:00`).toISOStrin
 
 // The SQL suite's creator two: session 28 Jan 2026 10:00, post in 3 Feb 15:00,
 // insights in 11 Feb 10:00, posting and insights 7 days, selection day 5.
-const BASE = { posting_days: 7, insights_days: 7, selection_day: 5, invited: true, signed_in: true };
+// That suite keeps the insights step switched on (links_only_from far ahead) to
+// cover what an older round recorded; no live round has it (Decision 134 (p) amended).
+const BASE = { links_only_from: "2099-01-01", posting_days: 7, insights_days: 7, selection_day: 5, invited: true, signed_in: true };
 const SESSION = at("2026-01-28 10:00");
 const POST = at("2026-02-03 15:00");
 const INS = at("2026-02-11 10:00");
@@ -86,9 +88,11 @@ test("before the session: the stored decisions first, then booked, no-show, sign
   assert.equal(s({ decision: "winner", attended_at: SESSION, post_submitted_at: POST, insights_submitted_at: INS }), "winner");
 });
 
-test("twenty statuses, each labelled, the table uses the same labels", () => {
-  // Decision 134 (b)'s fourteen, Decision 134 (c)'s five winner statuses and 134 (j)'s late cancel.
-  assert.equal(STATUSES.length, 20);
+test("seventeen statuses, each labelled, the table uses the same labels", () => {
+  // Decision 134 (p) amended took the three insights statuses away.
+  assert.equal(STATUSES.length, 17);
+  assert.ok(![...STATUSES, ...Object.values(STATUS_LABEL)].some((x) => /insight/i.test(x)));
+  assert.equal(STATUS_LABEL.posted, "Done");
   for (const k of STATUSES) assert.ok(STATUS_LABEL[k], k);
   assert.equal(TABLE_LABEL, STATUS_LABEL);
   // The migration's derived set is exactly these.
@@ -96,13 +100,12 @@ test("twenty statuses, each labelled, the table uses the same labels", () => {
 });
 
 test("the status line and the closed line", () => {
-  const base = { post_due: "2026-12-19", insights_due: "2026-12-26", selection_date: "2027-01-05" };
+  const base = { post_due: "2026-12-19", selection_date: "2027-01-05" };
   assert.equal(statusLine({ ...base, status: "invited" }), "Book your session");
   assert.equal(statusLine({ ...base, status: "post_due" }), "Post due Sat 19 Dec");
   assert.equal(statusLine({ ...base, status: "attended" }), "Post due Sat 19 Dec");
   assert.equal(statusLine({ ...base, status: "overdue_post" }), "Post overdue since Sat 19 Dec");
-  assert.equal(statusLine({ ...base, status: "insights_due" }), "Insights due Sat 26 Dec");
-  assert.equal(statusLine({ ...base, status: "insights_in" }), "Insights in. Winners are chosen on 5 Jan.");
+  assert.equal(statusLine({ ...base, status: "posted" }), "Post in. Winners are chosen on 5 Jan.");
   assert.equal(statusLine(null), "Book your session");
   assert.equal(shortDay("2026-12-19"), "Sat 19 Dec");
   assert.equal(closedLine({ locked: true, session_day: "2026-12-12", selection_date: "2027-01-05" }),
@@ -114,7 +117,7 @@ test("the status line and the closed line", () => {
 
 test("the CSV: the agreed columns, the table as filtered, quoted where needed", () => {
   const rows = [{
-    name: "One, Creator", email: "one@example.com", instagram_handle: "@one", follower_count: 4200, status: "insights_in",
+    name: "One, Creator", email: "one@example.com", instagram_handle: "@one", follower_count: 4200, status: "posted",
     session_starts_at: "2026-12-12T01:00:00Z",
     deliverables: {
       post: { id: "p", reel_url: "https://www.instagram.com/reel/a/", post_url: "https://www.instagram.com/p/b/",
@@ -128,9 +131,9 @@ test("the CSV: the agreed columns, the table as filtered, quoted where needed", 
   const lines = creatorCsv(rows, TZ).trimEnd().split("\r\n");
   assert.equal(lines[0], CSV_HEADERS.join(","));
   assert.deepEqual(CSV_HEADERS, ["Name", "Email", "Instagram", "Followers", "Status", "Session date", "Reel link", "Feed post link",
-    "Story", "Insights screenshots", "Views", "Reach", "Likes", "Saves", "Shares", "Post submitted", "Insights submitted"]);
-  assert.equal(lines[1], '"One, Creator",one@example.com,@one,4200,Insights in,2026-12-12,https://www.instagram.com/reel/a/,https://www.instagram.com/p/b/,yes,2,1200,900,80,12,5,2026-12-14,2026-12-21');
-  assert.equal(lines[2], "Two,,,,Invited,,,,no,0,,,,,,,");
+    "Story", "Post submitted"]);
+  assert.equal(lines[1], '"One, Creator",one@example.com,@one,4200,Done,2026-12-12,https://www.instagram.com/reel/a/,https://www.instagram.com/p/b/,yes,2026-12-14');
+  assert.equal(lines[2], "Two,,,,Invited,,,,no,");
 });
 
 // A JPEG's size grows with its pixels and its quality. These bits-per-pixel
@@ -170,7 +173,7 @@ test("the quality step-down lands a large image under 1 MB", async () => {
 });
 
 test("no em dashes in the new copy", () => {
-  const texts = [...Object.values(STATUS_LABEL), statusLine({ status: "insights_in", selection_date: "2027-01-05" }),
+  const texts = [...Object.values(STATUS_LABEL), statusLine({ status: "posted", selection_date: "2027-01-05" }),
                  closedLine({ locked: true, session_day: "2026-12-12", selection_date: "2027-01-05" })];
   for (const t of texts) assert.doesNotMatch(t, /—/);
   for (const f of ["app/member/creator/deliverables.tsx", "lib/creator-status.mjs"]) {

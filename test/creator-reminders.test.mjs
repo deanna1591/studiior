@@ -105,9 +105,9 @@ test("134 (j) note: after a missed session What's next is the one step", async (
   }
   for (const status of ["booked", "attended", "waitlisted"]) {
     const steps = creatorSteps({ ...base, booking: { status, starts_at: "2026-12-08T02:00:00Z" } }, "Asia/Manila");
-    assert.deepEqual(steps.map((s) => s.key), ["book", "attend", "post", "insights", "winners"], status);
+    assert.deepEqual(steps.map((s) => s.key), ["book", "attend", "post", "winners"], status);
   }
-  assert.equal(creatorSteps({ ...base, booking: null }, "Asia/Manila").length, 5, "no booking yet keeps every step");
+  assert.equal(creatorSteps({ ...base, booking: null }, "Asia/Manila").length, 4, "no booking yet keeps every step");
 });
 
 test("128 (c): one trigger, every path, and the rebook reminder", () => {

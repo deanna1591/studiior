@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import { useFormState, useFormStatus } from "react-dom";
 import { Notice, buttonClass, inputClass } from "@/components/ui";
-import { monthName } from "@/lib/creator";
 import { saveSettings } from "../actions";
 
 export type Campaign = {
@@ -22,7 +21,6 @@ const NUMS: [keyof Campaign, string, string][] = [
   ["creator_min_bookings", "Creator session minimum", "A creator session runs when this many creators have booked by the flex cut-off."],
   ["selection_day", "Selection day", "Day of the following month winners are picked (1 to 28)"],
   ["posting_days", "Posting deadline (days)", "After attending"],
-  ["insights_days", "Insights deadline (days)", "After posting; December 2026 and earlier rounds only"],
   ["winners_per_round", "Winners per round", ""],
   ["prize_classes", "Prize pack: classes", ""],
   ["prize_validity_days", "Prize pack: valid for (days)", ""],
@@ -68,8 +66,8 @@ export default function SettingsForm({ campaign: c, promos }: {
         ))}
       </fieldset>
       <p className="text-[12.5px] text-ink-3">
-        The round ranks itself by the posts&apos; public numbers, so there is nothing to set for judging. From the {monthName(c.links_only_from)} round
-        creators send links only: the story is optional and there is no insights step.
+        The round ranks itself by the posts&apos; public numbers, so there is nothing to set for judging.
+        The story is always optional for creators.
       </p>
       <label className="block text-[13px] font-medium">Rights and disclosure
         <textarea name="rights_text" rows={3} defaultValue={c.rights_text ?? ""} className={inputClass} />

@@ -177,21 +177,23 @@ test("the round page's words", () => {
   assert.equal(typedNumbers({ likes: "-1" }).ok, false);
 });
 
-test("a links-only round has no insights step; December keeps it", () => {
+test("no round has an insights step, December included", () => {
   const base = { attended_at: "2026-12-12T02:00:00Z", post_submitted_at: "2026-12-15T09:00:00Z" };
   const dec = creatorProgress(base, "2026-12-16T01:00:00Z", TZ);
-  assert.equal(dec.insights_step, true);
-  assert.equal(dec.status, "insights_due");
+  assert.equal(dec.insights_step, false);
+  assert.equal(dec.status, "posted");
+  assert.equal(dec.insights_due, null);
+  assert.equal(statusLine(dec), "Post in. Winners are chosen on 5 Jan.");
   const jan = creatorProgress({ attended_at: "2027-01-09T02:00:00Z", post_submitted_at: "2027-01-12T09:00:00Z" }, "2027-01-13T01:00:00Z", TZ);
   assert.equal(jan.insights_step, false);
   assert.equal(jan.status, "posted");
   assert.equal(jan.insights_due, null);
   assert.equal(statusLine(jan), "Post in. Winners are chosen on 5 Feb.");
-  const c = { deliverables: ["reel", "feed_post", "story"], posting_days: 7, insights_days: 7, selection_day: 5, links_only_from: "2027-01-01" };
+  const c = { deliverables: ["reel", "feed_post", "story"], posting_days: 7, insights_days: 7, selection_day: 5, links_only_from: "2020-01-01" };
   const labels = (starts_at, progress) => creatorSteps({ ...c, booking: { status: "booked", starts_at }, progress }, TZ).map((s) => s.label);
-  assert.deepEqual(labels("2026-12-19T02:00:00Z").slice(2, 4), ["Post your Reel, feed post and story", "Send your insights"]);
-  const links = labels("2027-01-09T02:00:00Z", { insights_step: true });
-  assert.equal(links[2], "Post your Reel and feed post", "booked in December for a January session");
+  assert.deepEqual(labels("2026-12-19T02:00:00Z").slice(2, 4), ["Post your Reel and feed post", "Winners are picked"]);
+  const links = labels("2027-01-09T02:00:00Z", { insights_step: false });
+  assert.equal(links[2], "Post your Reel and feed post", "and in January");
   assert.ok(!links.includes("Send your insights"));
 });
 

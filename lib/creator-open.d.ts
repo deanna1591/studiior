@@ -3,7 +3,7 @@ export function openValue(v: unknown): "post" | "insights" | "fix" | "sessions" 
 export function creatorPath(open?: unknown): string;
 export function creatorLoginPath(open?: unknown): string;
 export function creatorTokenPath(token: string, open?: unknown): string;
-export function openBlock(open: unknown, fix?: { postFix?: boolean; insightsFix?: boolean }): "post" | "insights" | "sessions" | null;
+export function openBlock(open: unknown): "post" | "sessions" | null;
 export const REMIND_LABEL: string;
 export const REMIND_ALL_LABEL: string;
 export const OWES_LABEL: Record<string, string>;

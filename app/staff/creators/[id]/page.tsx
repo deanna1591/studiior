@@ -17,7 +17,7 @@ export const dynamic = "force-dynamic";
 
 type Round = { month: string; cap: number; taken: number; selection_date: string };
 /** Decision 134 (c): a round to judge, or one already judged. */
-type Judging = { month: string; selection_date: string; closed_at: string | null; in_round: number; insights_in: number; reels_in: number; winners: number };
+type Judging = { month: string; selection_date: string; closed_at: string | null; in_round: number; reels_in: number; winners: number };
 type Overview = {
   campaign: Campaign; timezone: string; today: string;
   round: Round; next_round: Round; judging: Judging[];
@@ -27,7 +27,7 @@ type Overview = {
 
 const FUNNEL: [string, string][] = [
   ["applied", "Applied"], ["invited", "Invited"], ["booked_this_round", "Booked this round"],
-  ["attended", "Attended"], ["submitted", "Post in"], ["insights_in", "Insights in"],
+  ["attended", "Attended"], ["submitted", "Post in"],
   ["winners_this_round", "Winners this round"],
 ];
 
@@ -67,7 +67,7 @@ export default async function CreatorCampaign({ params, searchParams }: {
   ]);
   const remind = (remindQ.data ?? { rows: [], owing: 0, already_today: 0 }) as unknown as RemindState;
   const context = (contextQ.data ?? { campaign_name: c.name, month: null, month_start: null, months: [], seats_left: 0, sessions: [],
-    creator_link: "", post_link: "", insights_link: "", fix_link: "", sends_today: 0 }) as unknown as MessageContext;
+    creator_link: "", post_link: "", fix_link: "", sends_today: 0 }) as unknown as MessageContext;
   const history = (historyQ.data ?? { drafts: [], sent: [] }) as unknown as History;
 
   const { data: promos } = await supabase
@@ -127,7 +127,7 @@ export default async function CreatorCampaign({ params, searchParams }: {
       </ul>
 
       <SectionLabel>Funnel</SectionLabel>
-      <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
+      <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-6">
         {FUNNEL.map(([k, label]) => (
           <div key={k} className="rounded border border-line px-3 py-2">
             <dt className="text-[11.5px] text-ink-3">{label}</dt>
@@ -136,7 +136,7 @@ export default async function CreatorCampaign({ params, searchParams }: {
         ))}
       </dl>
       <p className="mt-1 text-[12px] text-ink-3">
-        Attendance comes from the roster check-in. Post in and insights in count submissions.
+        Attendance comes from the roster check-in. Post in counts submissions.
       </p>
 
       <SectionLabel>Import applicants</SectionLabel>

@@ -53,7 +53,7 @@ test("the lock and the selection date follow the carried-over round", () => {
   assert.equal(p.selection_date, "2027-01-01");
   assert.equal(p.locked, false);
   assert.equal(p.carried_from, "2026-10-01");
-  assert.equal(p.status, "insights_in");
+  assert.equal(p.status, "posted");
   assert.ok(SQL.includes("'3 the lock and the selection date follow the new round'"));
   assert.equal(runningLine(p), "You're in the running for December. Winners are chosen on 1 January.");
   assert.equal(statusLine(p), "You're in the running for December. Winners are chosen on 1 January.");
@@ -100,7 +100,7 @@ test("the creator page's lines for a winner", () => {
   assert.equal(statusLine({ status: "winner_reel_in" }), "Your Reels are in. Thank you!");
   assert.match(statusLine({ status: "prize_ended" }), /^Your prize has ended/);
   assert.equal(closedLine({ status: "winner", locked: true, session_day: "2026-10-10", selection_date: "2026-11-01" }), null);
-  assert.equal(closedLine({ status: "insights_in", locked: true, session_day: "2026-10-10", round: "2026-12-01", selection_date: "2027-01-01" }),
+  assert.equal(closedLine({ status: "posted", locked: true, session_day: "2026-10-10", round: "2026-12-01", selection_date: "2027-01-01" }),
     "Submissions for December closed on 1 January.");
 });
 
@@ -134,7 +134,7 @@ test("the leaderboard CSV: the rank, the numbers, the reading used, never 0 for 
   const lines = csv.trimEnd().split("\r\n");
   assert.equal(lines[0], LEADERBOARD_HEADERS.join(","));
   assert.match(lines[1], /^Winner,,Cy,,Winner,/);
-  assert.equal(lines[2], "Eligible,2,Bea,@bea,Posted,120.7,3169,51,5,4,not available,Day 7,2026-12-24,2026-12-15,https://www.instagram.com/reel/B/,,2026-10-13");
+  assert.equal(lines[2], "Eligible,2,Bea,@bea,Done,120.7,3169,51,5,4,not available,Day 7,2026-12-24,2026-12-15,https://www.instagram.com/reel/B/,,2026-10-13");
 });
 
 test("the three new emails push and open the creator page", () => {
