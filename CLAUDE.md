@@ -11,6 +11,7 @@ Read with: `docs/STUDIIOR_V1_DECISIONS.md` (settled decisions, canonical), `docs
 - Every build ends with scripts/live-check.sh reformcollective: cache cleared by slug, HTTP 200 twice, server cold build under 1.0 s, wall under 2.5 s.
 - Member email voice: warm, no em dashes, a blank line between paragraphs and between the two sign-off lines ("See you at the reformer!🎀" then "RPC Studio"; coaches get "Thank you!" then "RPC Studio"). Prices come from tokens, never typed.
 - The instructor term sheet (claude/RPC_INSTRUCTOR_TERM_SHEET_2026.md in the project; the pay ladder is 1 to 2 pax ₱900, 3 ₱975, 4 ₱1,050, 5 ₱1,125, 6 ₱1,400 total, holding fee ₱400, privates ₱1,000 / ₱1,400 / ₱1,600) is the truth for instructor pay. Check every pay change against it.
+- Every list of dated items is ordered in SQL by its start time then id, and on the client only through lib/schedule-order.mjs. Never sort or group by a formatted string or by UTC dates. An order fix changes order only.
 - "Pays at the studio" is staff only (owner, manager, front desk), never members or guests. Any reservation fee paid online or at the studio returns as credit on attendance. A no-show always consumes the credit and keeps the reservation fee. A valid plan books any open class up to its start.
 - The repo lives at ~/Code/studiior-dev. The session handoff lives in the Cowork project as claude/HANDOFF_2026-10-28.md, not on disk.
 
@@ -148,6 +149,14 @@ every push:
 
 
 Migrations need timestamp filenames (`YYYYMMDDHHMMSS_name.sql`) or the CLI skips them silently, which looks exactly like a push that worked.
+
+**The list-order check is part of every gate (Decision 143).** Run it with the other static gates, after `supabase db reset` (it reads the local database's definitions):
+
+```bash
+./scripts/check-list-order.sh          # add --list to see every named exception
+```
+
+It fails on a function returning dated rows whose ORDER BY does not end in a unique key, on a screen sorting by a formatted time, and on a screen taking a UTC day from a start time. Exceptions live in `scripts/list-order-allow.txt`, one per line with a reason, each pinned to its exact ORDER BY.
 
 **The live check is part of every gate (Decision 123).** After `supabase db push` and the app push, run it; it clears the public_schedule cache for the studio BY SLUG and calls the embed endpoint cold as anon, twice, and fails unless both are HTTP 200 in under 1.5 s:
 

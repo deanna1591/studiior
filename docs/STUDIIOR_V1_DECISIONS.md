@@ -1598,7 +1598,7 @@ A manager can write to campaign applicants from the Creators page, in the studio
 
 **Where.** One migration (425) re-issues the faulted reader functions; `lib/schedule-order.mjs`; the faulted screens; the gate script, the suite and the node tests. No new function, grant or cron. Decision 18 unchanged.
 
-**Status:** approved by Deanna 15 Dec 2026, to build. **Amends:** Decision 55 (times are for reading, never for sorting).
+**Status:** approved by Deanna 15 Dec 2026, built in Step 72 (commit `124d6f6`). **Amends:** Decision 55 (times are for reading, never for sorting).
 
 ## 142 — Come back offer after a first class (recorded 14 Dec 2026)
 
