@@ -72,6 +72,7 @@ export const REASONS: Record<string, string> = {
   membership_frozen: "Their membership is paused.",
   // Decision 30 free-first eligibility refusals (staff "free first class" path).
   already_had_free: "Their free first class has already been used.",
+  covered_by_plan: "Their plan covers this class, so book it on the plan.",
   already_member: "They are already a member, so the free class does not apply.",
   not_first: "The free class is for first-timers only.",
   missed: "They missed their free class, so it counts as used.",
@@ -106,6 +107,7 @@ export const RESERVE_REASONS: Record<string, string> = {
   class_full: "That class is full.",
   not_first: "Your free first class has already been used.",
   already_had_free: "Your free first class has already been used.",
+  covered_by_plan: "Your plan covers this class. Book it on your plan.",
   already_member: "This looks like an existing account.",
   missed: "Your free class was used when you missed it.",
   late_cancel: "Your free class was used.",

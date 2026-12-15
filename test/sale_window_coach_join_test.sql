@@ -404,12 +404,16 @@ select expect_true('8 and it is a join booking',
   (select is_join from bookings where id = t133_bk('c1330000-0000-0000-0000-0000000000f2', 'c1330000-0000-0000-0000-00000000ad02')));
 select expect_num('8 that never counts',
   occurrence_paid_count_run('c1330000-0000-0000-0000-0000000000f2'), 1);
--- The reservation path refuses her the same way (a fee is on for this check).
+-- The same with a reservation fee on.
 update studio_settings set free_first_reservation_fee_cents = 50000,
        free_first_reservation_from = (now() at time zone 'Asia/Manila')::date where studio_id = :S;
 update bookings set status = 'cancelled' where id = t133_bk('c1330000-0000-0000-0000-0000000000f2', 'c1330000-0000-0000-0000-00000000ad02');
-select expect_text('8 the reservation path refuses a coach on an empty class',
-  t133_as('c1330000-0000-0000-0000-0000000000c2', $q$ select reserve_free_first('c1330000-0000-0000-0000-0000000000f1') $q$) ->> 'reason', 'coach_join_first');
+-- Decision 145 (1): a coach never pays the fee, so she never reaches the reservation;
+-- the free path she takes instead still holds the join rule.
+select expect_text('8 a coach never reaches the reservation path',
+  t133_as('c1330000-0000-0000-0000-0000000000c2', $q$ select reserve_free_first('c1330000-0000-0000-0000-0000000000f1') $q$) ->> 'reason', 'fee_waived');
+select expect_text('8 and with the fee on, the free path refuses her on an empty class',
+  t133_as('c1330000-0000-0000-0000-0000000000c2', $q$ select book_first_free('c1330000-0000-0000-0000-0000000000f1') $q$) ->> 'reason', 'coach_join_first');
 update studio_settings set free_first_reservation_fee_cents = 0 where studio_id = :S;
 
 -- =============================================================================

@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { accentSolid } from "@/lib/accent-pair";
 import { useFormState, useFormStatus } from "react-dom";
+import { waiverReturnWords } from "@/lib/waiver-banner";
+import { rememberSigning } from "@/lib/waiver-return";
 import { signWaiver, type SignResult } from "@/app/member/waiver/actions";
 
 /**
@@ -104,12 +106,12 @@ export default function WaiverSign({
       <div className="m-card p-4" role="status">
         <p className="m-name text-ink">Signed. Thank you.</p>
         <p className="m-sub mt-1 text-ink-2">
-          {nextPath ? "Your signed waiver is on file. Taking you back to check in…"
+          {nextPath ? `Your signed waiver is on file. ${waiverReturnWords(nextPath).going}`
                     : "Your place is confirmed and your signed waiver is on file."}
         </p>
         {nextPath && (
           <a href={nextPath} className="m-press mt-2 inline-block text-[13px] text-ink underline underline-offset-4">
-            Back to check in
+            {waiverReturnWords(nextPath).link}
           </a>
         )}
       </div>
@@ -117,7 +119,7 @@ export default function WaiverSign({
   }
 
   return (
-    <form action={action}>
+    <form action={action} onSubmit={() => rememberSigning(nextPath)}>
       <input type="hidden" name="version_id" value={versionId} />
       <input type="hidden" name="signature" value={sig} />
 

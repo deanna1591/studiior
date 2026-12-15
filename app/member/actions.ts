@@ -160,6 +160,8 @@ export async function bookClass(_prev: BookResult, formData: FormData): Promise<
 const FREE_FIRST_REASONS: Record<string, string> = {
   not_enabled: "This studio isn't offering a free first class right now.",
   already_had_free: "You've already had your free class here.",
+  // Decision 145 (2): the plan covers it, so Book uses the plan.
+  covered_by_plan: "Your plan covers this class. Book it on your plan.",
   not_first: "This isn't your first class. It's a drop-in or covered by your plan.",
   missed: "Your free class was used when you missed it. Here are the plans.",
   // Decision 98: one free class per person (a same-person twin already had free).

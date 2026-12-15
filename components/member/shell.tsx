@@ -3,10 +3,12 @@ import MemberHeader from "./header";
 import PullToRefresh from "./pull-to-refresh";
 import UpdatePrompt from "./update-prompt";
 import RememberShell from "./remember-shell";
+import WaiverStrip from "./waiver-strip";
 import { getMemberContext } from "@/lib/auth";
 import { themeVars, neutralAccent, type PresetKey } from "@/lib/theme";
 import { tabsFor } from "@/lib/creator-shell";
 import { currentSide } from "@/lib/app-area-server";
+import { showWaiverBanner } from "@/lib/waiver-banner";
 
 /**
  * The member frame. Branded as the studio: its name and, when it has one, its
@@ -21,7 +23,7 @@ import { currentSide } from "@/lib/app-area-server";
 export default async function MemberShell({
   studioName, logoUrl, title, children, bare = false,
   preset = "warm", accent, openOffers = 0,
-  memberName = "", avatarUrl = null,
+  memberName = "", avatarUrl = null, onWaiverPage = false,
 }: {
   studioName: string;
   logoUrl: string | null;
@@ -34,6 +36,8 @@ export default async function MemberShell({
   accent?: string | null;
   /** Live waitlist offers awaiting an answer — the Home tab's badge. */
   openOffers?: number;
+  /** The waiver page itself: no banner pointing at the page they are on. */
+  onWaiverPage?: boolean;
 }) {
   // Scoped to this subtree, not :root — the staff app shares the same stylesheet
   // and must keep Studiior's lime. A studio brands what its members see.
@@ -45,6 +49,8 @@ export default async function MemberShell({
   // Decision 134 (g): the creator side draws the creator tabs; a shared page
   // (Check in, Account, ...) draws the side this device is on.
   const side = mctx ? currentSide(mctx.bootstrap?.has_creator ?? false) : "member";
+  // Decision 144: until they sign, on every screen this frame draws.
+  const waiverNeeded = mctx?.bootstrap?.waiver_needed ?? false;
   return (
     <div className="m-page" style={vars}>
       {!bare && (
@@ -58,6 +64,7 @@ export default async function MemberShell({
         />
       )}
       {!bare && <UpdatePrompt />}
+      {showWaiverBanner({ waiverNeeded, bare, onWaiverPage }) && <WaiverStrip />}
       <main className={`m-scroll mx-auto max-w-lg px-4 pb-24 ${bare ? "pt-4" : "pt-1"}`}>
         {title && <h1 className="m-head text-[24px] leading-8 mb-5 text-ink">{title}</h1>}
         {bare ? children : <PullToRefresh>{children}</PullToRefresh>}
@@ -69,7 +76,7 @@ export default async function MemberShell({
           studioName={studioName} logoUrl={logoUrl} memberName={memberName} avatarUrl={avatarUrl}
           messagesEnabled={mctx.bootstrap?.messages_enabled ?? false}
           hasUnreadMessage={mctx.bootstrap?.has_unread_studio_message ?? false}
-          openOffers={openOffers} preset={preset} accent={accent ?? null} creatorShell="member" />
+          openOffers={openOffers} preset={preset} accent={accent ?? null} creatorShell="member" waiverNeeded={waiverNeeded} />
       )}
     </div>
   );

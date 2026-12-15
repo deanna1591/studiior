@@ -1585,6 +1585,53 @@ A manager can write to campaign applicants from the Creators page, in the studio
 
 ---
 
+## 145 — No reservation fee for staff and complimentary members (recorded 15 Dec 2026)
+
+**Context.** A Complimentary Team member with no bookings yet was treated as a new member: the app offered their free first class and sent them to the ₱500 reservation checkout, although their plan covers every class. Coaches and managers with a member account met the same checkout.
+
+**STEP 0 (read-only, 15 Dec 2026).**
+- **How it is decided today.** `free_first_eligibility` says whether the member still has a free first class. It ignores plans, so an active plan does not matter. If they have one, the class page and Book choose the free path before they look at plans (`bookRoute`), and the fee is asked unless a manager has waived it by hand for that member (Decision 103 (a)).
+- **Who.** 5 Reform members hold an active complimentary plan that is not a creator plan, and 9 member accounts belong to active staff or coaches (one person is both). None has ever been charged a reservation fee and none has one due.
+- **Creator Collab.** 77 tryout plans are also marked complimentary.
+
+**Decision.**
+- **1. No fee.** A member with an active complimentary plan, or with an active staff or coach record at the studio, is never asked for the free first class reservation fee and never reaches the reservation checkout. This holds for a booking they make and for one staff make for them.
+- **2. The plan is used.** When their complimentary plan covers the class, the booking uses the plan. It is not their free first class, and their free first class is kept.
+- **3. Not covered.** When the plan does not cover the class, the normal rules apply, still with no reservation fee.
+- **4. Creator plans do not count.** A Creator Collab tryout or prize is not a complimentary plan here, as in Decision 134 (g). Creators pay the reservation fee as today.
+- **5. Everyone else.** Unchanged: the ₱500 reservation for new members, the credit back on attendance, and every other fee rule.
+
+**Said out loud.**
+- A member who books for themselves on the Complimentary Team plan still makes a join booking (Decision 133): a member must already be in the class, and it does not count for pay. A booking staff make still counts.
+- When a member holds a complimentary plan and another plan, Decision 1 still picks which one pays.
+- The "book your first class" emails do not change. They read the eligibility rule underneath, which is untouched.
+
+**Where.** Two new internal functions, `reservation_fee_exempt_run` and `comp_plan_covers_run`, and the readers of the fee and the free class re-issued with only those lines added. No new anon surface. Decision 18 unchanged.
+
+**Status:** approved by Deanna 15 Dec 2026. **Amends:** Decisions 30 and 103.
+
+---
+
+## 144 — The waiver banner stays until the waiver is signed (recorded 15 Dec 2026)
+
+**Context.** A member who had never signed could not find the waiver. The card that links to it was on Home only.
+
+**STEP 0 (read-only, 15 Dec 2026).** The signing page is `/waiver` and needs no booking. Of 404 Reform members, 183 have no current signature; 155 of those have a login and will see the banner; 1 has an upcoming booking. Nobody has signed only an older version.
+
+**Decision.**
+- **1. Every tab.** A signed-in member of a studio that requires a waiver, who has not signed the current one, sees a banner at the top of every screen of the member app: "Please sign our studio waiver before your first class." with a "Sign now" button. It cannot be dismissed.
+- **2. Sign now.** It opens `/waiver`, with no booking needed. Once signed, the member goes back to the screen they came from and the banner is gone.
+- **3. Who.** New sign-ups straight away, existing members who never signed, and members on any plan, complimentary included. Never the staff app or the coach app.
+- **4. Same rule as check-in.** The banner asks the question the check-in door asks (`member_waiver_current`), so the two never disagree.
+- **5. Home.** The banner replaces the Home card. The card stays only where the banner does not apply: a studio that has not published its waiver yet, and a brought guest at a studio that does not require one.
+- **6. Unchanged.** The waiver text, the check-in rule and booking.
+
+**Where.** `member_bootstrap` gains `waiver_needed`; the member frame draws the banner. The waiver page itself does not show it, nor do signed-out pages.
+
+**Status:** approved by Deanna 15 Dec 2026. **Amends:** Decision 34.
+
+---
+
 ## 143 — Dated lists are ordered by start time, then id (recorded 15 Dec 2026)
 
 **Context.** Coaches reported My schedule in a shuffled order: 1:00 PM, 10:00 AM, 11:00 AM under Today. The screen sorted each day by the time as written. That worked while times read 13:00; since Decision 55 (3 Oct 2026, the 12-hour clock) "1:00 PM" sorts before "10:00 AM" and "8:00 PM" before "9:00 AM". Coach Home picks its Next class with the same sort. Separately, several lists order by start time alone, so two classes with the same start (a cancelled class and the one that replaced it) have no fixed order and can swap between loads.
@@ -1613,6 +1660,14 @@ A manager can write to campaign applicants from the Creators page, in the studio
 **Where.** `lib/schedule-order.mjs` gains `nextClass`; coach Home and the cover requests page use the helper. The Sales page gives its studio-time formatter the full start time instead of a cut-off UTC date. The two exceptions these pages had in `scripts/list-order-allow.txt` are removed, so the gate now holds them to the rule. No migration. Decision 18 unchanged.
 
 **Status:** approved by Deanna 15 Dec 2026, built in Step 72b (commit `02a2af0`). **Amends:** Decision 143.
+
+### 143 (b) — The group sale purchase date in studio time (recorded 15 Dec 2026)
+
+**Context.** The purchase date beside a group sale on Sales was cut from the UTC time, so a sale before 8:00 AM in Manila showed the day before.
+
+**Decision.** The purchase date is the day in the studio's time zone, as the class date beside it already is (143 (a)). Only that date changes.
+
+**Status:** approved by Deanna 15 Dec 2026. **Amends:** Decision 143 (a).
 
 ## 142 — Come back offer after a first class (recorded 14 Dec 2026)
 

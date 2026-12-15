@@ -332,7 +332,12 @@ export default async function MemberHome() {
         : <AppBanner slug={storeRow?.slug ?? ""} studioName={studioName} bannerName={storeRow?.app_banner_name ?? null}
                      appStoreUrl={storeRow?.app_store_url ?? null} googlePlayUrl={storeRow?.google_play_url ?? null}
                      iconSrc={appIconSrc(storeRow?.slug ?? "")} />}
-      {needsWaiver && <WaiverBanner published={waiverPublished} resign={staleResign} />}
+      {/* Decision 144: the banner in the frame replaces this card; it stays for a
+          studio with no waiver published yet and for a brought guest. */}
+      {needsWaiver && (ctx.bootstrap?.waiver_needed
+        // The notifications sheet still waits on Home until the waiver is done (128 (b)).
+        ? <span hidden data-push-hold />
+        : <WaiverBanner published={waiverPublished} resign={staleResign} />)}
       {/* Decision 128 (b): the phone refused notifications (store app only). */}
       <PushDeniedCard appName={studioName} />
       {/* Decision 103: a free booking that now needs the reservation fee. */}

@@ -2,7 +2,9 @@ import Link from "next/link";
 import { memberScreen } from "@/lib/member";
 import MemberShell from "@/components/member/shell";
 import WaiverSign from "@/components/member/waiver-sign";
+import WaiverReturn from "@/components/member/waiver-return";
 import { safeNext } from "@/lib/auth-redirect";
+import { waiverReturnWords } from "@/lib/waiver-banner";
 
 export const dynamic = "force-dynamic";
 
@@ -29,7 +31,7 @@ export default async function WaiverPage({ searchParams }: { searchParams: { nex
   return (
     <MemberShell openOffers={openOffers} memberName={memberName} avatarUrl={avatarUrl}
                  studioName={studioName} logoUrl={logoUrl} preset={preset} accent={accent}
-                 title="Studio waiver">
+                 title="Studio waiver" onWaiverPage>
       {!w?.exists ? (
         <div className="m-card p-5 text-center">
           <p className="m-body text-ink">{studioName} hasn&rsquo;t provided a waiver yet.</p>
@@ -43,8 +45,9 @@ export default async function WaiverPage({ searchParams }: { searchParams: { nex
         <div className="m-card p-5 text-center">
           <p className="m-body text-ink">You&rsquo;ve signed the current waiver.</p>
           <p className="m-sub mt-1 text-ink-2">It&rsquo;s on file with {studioName}.</p>
+          {nextPath && <WaiverReturn nextPath={nextPath} />}
           <Link href={nextPath ?? "/"} className="m-sub mt-3 inline-block text-ink-2 underline">
-            {nextPath ? "Back to check in" : "Back to home"}
+            {nextPath ? waiverReturnWords(nextPath).link : "Back to home"}
           </Link>
         </div>
       ) : (

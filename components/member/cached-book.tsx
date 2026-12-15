@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import MemberHeader from "./header";
 import TabBar from "./tab-bar";
+import WaiverStrip from "./waiver-strip";
 import AnnounceStrip, { type StripItem } from "./announce-strip";
 import BookWeek, { type DayBundle } from "./book-week";
 import BookHorizon, { type HorizonText } from "./book-horizon";
@@ -111,6 +112,7 @@ export default function CachedBook() {
     <div className="m-page" style={vars}>
       <MemberHeader studioName={shell.studioName} logoUrl={shell.logoUrl} memberName={shell.memberName}
         avatarUrl={shell.avatarUrl} messagesEnabled={shell.messagesEnabled} hasUnreadMessage={shell.hasUnreadMessage} />
+      {shell.waiverNeeded && <WaiverStrip />}
       <main className="m-scroll mx-auto max-w-lg px-4 pb-24 pt-1">{body}</main>
       <TabBar badges={{ "/": shell.openOffers }} />
     </div>

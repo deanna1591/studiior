@@ -360,7 +360,7 @@ export default async function Sales({
               <tbody>
                 {groups.map((g) => (
                   <tr key={g.id} className="border-b border-line text-[13px] text-ink last:border-0">
-                    <td className="px-3 py-2">{d(g.created_at.slice(0, 10))}</td>
+                    <td className="px-3 py-2">{d(g.created_at)}</td>
                     <td className="px-3 py-2">
                       {g.membership_plans?.name ?? "Group"} · <span className="num">{g.group_size}</span> people
                     </td>

@@ -220,6 +220,8 @@ export type MemberBootstrap = {
   creator_open?: boolean | null;
   /** Decision 114 (a) (3): the news and offers question is still to be asked. */
   ask_marketing?: boolean | null;
+  /** Decision 144: the studio requires a waiver and this member has not signed the current one. */
+  waiver_needed?: boolean | null;
 };
 
 /** Who is making this request, on the member PWA. */

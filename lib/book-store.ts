@@ -24,6 +24,8 @@ export type ShellMemory = {
   openOffers: number; preset: PresetKey; accent: string | null;
   /** Decision 134 (f): the shell's tab set (member, creator or prize). */
   creatorShell?: string;
+  /** Decision 144: the waiver banner, so the cached Book paint has it too. */
+  waiverNeeded?: boolean;
 };
 
 let shell: ShellMemory | null = null;

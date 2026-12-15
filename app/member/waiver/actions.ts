@@ -157,5 +157,7 @@ export async function signWaiver(
   if (!r?.ok) return { ok: false, message: "That didn't work. Please try again." };
 
   for (const p of ["/", "/book", "/account", "/waiver"]) revalidatePath(p);
+  // Decision 144: the banner is in the frame of every member screen.
+  revalidatePath("/", "layout");
   return { ok: true };
 }

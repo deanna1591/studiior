@@ -14294,6 +14294,7 @@ export type Database = {
           time_format: string
           trial_used: boolean
           waitlist_enabled: boolean
+          waiver_needed: boolean
           xendit_enabled: boolean
         }[]
       }
