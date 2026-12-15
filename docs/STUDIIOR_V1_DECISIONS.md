@@ -1588,7 +1588,7 @@ A manager can write to campaign applicants from the Creators page, in the studio
 - **P10. Where staff see it.** Recommend: one "First class offer" line on Sales (sent, used, revenue, discount given), and the Journey line "First class offer sent" and "used".
 - **P11. Amends.** This amends Decision 78 (h) (no discounts in the convert sequence) and Decision 117's "Not in V1" (per-member offers and fixed-amount discounts) for this offer only.
 
-**Status:** settled, Go given by Deanna 14 Dec 2026, to build. **Amends:** Decision 78 (h) and Decision 117 "Not in V1", for this offer only.
+**Status:** settled, Go given by Deanna 14 Dec 2026, built in Step 70 (migration 424, commit `e0c9034`). **Amends:** Decision 78 (h) and Decision 117 "Not in V1", for this offer only.
 
 ---
 
