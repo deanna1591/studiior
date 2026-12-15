@@ -1664,7 +1664,7 @@ Insights are no longer asked for in any round, including December 2026. Rounds a
 
 **Unchanged:** the ranking, reads and scoring, confirming winners, post reminders, booking, sessions, Needs a fix on the post, Decision 18, and everything outside Creator Collab.
 
-**Status:** recorded 15 Dec 2026, Go given 15 Dec 2026. **Amends:** parts 1 and 2 of 134 (p) above, its "Unchanged" line on December, and 134 (b), 134 (l), 134 (m) and 134 (o) where they ask for insights. Deanna, 15 Dec 2026.
+**Status:** recorded 15 Dec 2026, Go given 15 Dec 2026. **Amends:** parts 1 and 2 of 134 (p) above, its "Unchanged" line on December, and 134 (b), 134 (l), 134 (m) and 134 (o) where they ask for insights. Built in Step 78, migration 432 (`20260834440000`), commit `cd1b911`, live 15 Dec 2026. Deanna, 15 Dec 2026.
 
 ---
 

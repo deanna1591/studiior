@@ -4,6 +4,16 @@ Every build note and the history behind it, moved byte for byte from CLAUDE.md o
 
 ## Current state
 
+**Step 78 (Decision 134 (p) amended, no insights in any round), 15 Dec 2026.** Migration 432 (`20260834440000`). Commit `cd1b911`.
+- **Why:** rounds rank on the public numbers, so December's insights step asked creators for something nobody uses.
+- **How:** every insights status, due date, reminder, count and form already followed `creator_campaigns.links_only_from` (Step 77). It moved from 1 January 2027 to 1 January 2020, for the open campaign (audited) and as the default. The ranking, the reads and the winner steps never look at it.
+- **Re-issued:** `template_sample_context` only, from hosted's definition, two lines, so the Templates preview of "post added by the studio" no longer shows an insights line.
+- **Reminders:** the migration cancels any waiting `creator_insights_reminder` with an audit row each. On hosted there were none, and none had ever been sent.
+- **Kept unused:** the templates `creator_insights_reminder`, `creator_insights_received` and `creator_post_received`, off the Templates page; `creator_submit_insights`, which refuses in words. Insights already sent would show on the creator's row as "on record"; nobody has sent any.
+- **App:** the insights form, action and Add for them fields are gone. `posted` reads "Done" to staff. Old `?open=insights` links open the post.
+- **Left on purpose:** the rights text and the "still in the running" email each keep one sentence with the word insights (Deanna, "Not now").
+- **Tests:** `test/creator_no_insights_test.sql` (38). The older creator suites still set the date far ahead, so they cover what the database does for a round with insights. Node 1,212 pass. Full gate 223 clean, 0 failed (3m05s). Hosted: migrations 435 matched, drift IN STEP, anon EXACTLY SIXTEEN plus `resend_webhook_inbox` insert, live check OK. Creator statuses and the December rank read before and after: one creator went from owing insights to done, the rank and points did not move. No email, no push. Embed re-paste: no. Store build: no.
+
 **Step 77 (Decision 134 (p), Creator Collab public numbers and automatic ranking), 15 Dec 2026.** Migration 431 (`20260834430000`). Commit `f54ac64`.
 - **Why:** creators sent screenshots of their insights and staff scored by hand. The public numbers of a Reel can be read for us, so the round now ranks itself.
 - **The read:** `sweep_creator_reads` joins the existing group `studiior-every-2-min`, so there is no new start. When a read is due it signs a request with the studio's dispatch key (Decision 128) to `/api/creators/read` (`lib/creator-reader.mjs`), which starts one Apify run and answers its id; later calls collect the numbers. `APIFY_TOKEN` is read from the app's environment only, sent in a header, never logged or stored.
