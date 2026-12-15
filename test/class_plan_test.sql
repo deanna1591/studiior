@@ -293,6 +293,16 @@ select expect_num('no slot is in two moves', (select count(distinct x) from json
 \echo '== 5. a type change and a move'
 -- =============================================================================
 create temp table plan2 as select null::jsonb j; grant all on plan2 to public;
+-- Friday 5 PM and 6 PM taken every week, and one 10 PM class left in one week: no move to 9 PM.
+begin;
+do $$ declare k int; h int; begin
+  for k in 2..7 loop for h in 17..18 loop perform t47_occ(2, t47_w0() + 7 * k, 5, h, 2, 'flex'); end loop; end loop;
+  perform t47_occ(2, t47_w0() + 14, 6, 22, 2, 'flex');
+  perform set_config('request.jwt.claims', '', true); perform demand_rollup_run(t47('s', 2), null);
+end $$;
+select expect_true('the plan is read with suggestions in it', exists (select 1 from class_plan_moves_run(t47('s', 2))));
+select expect_num('an hour only one coming week uses is not moved into', (select count(*) from class_plan_moves_run(t47('s', 2)) m where m.kind = 'move' and (m.slot_b ->> 'hr')::int > 20), 0);
+rollback;
 begin; select t47_as(1); set local role authenticated; update plan2 set j = class_plan(t47('s', 2)); commit;
 -- POWER on Friday evening makes 2,550 a class; half of that, a month, 5 of 5 weeks from the first empty one
 select expect_text('the type change comes first', j #>> '{moves,0,kind}' || ' ' || (j #>> '{moves,0,a,hr}') || ' ' || (j #>> '{moves,0,b,type_name}'), 'type 20 POWER') from plan2;
@@ -322,7 +332,7 @@ select expect_refusal('reasoning with no answer is refused', 'P0001', 'no answer
 select expect_refusal('chat with no figure is not an answer', 'P0001', 'not the JSON%', $q$select narrative_answer_run('{"content":[{"type":"text","text":"Here you go."}]}', 'plan')$q$);
 select expect_text('JSON with words round it', narrative_answer_run('{"content":[{"type":"text","text":"Sure: {\"text\": \"Up.\"} Done."}]}', 'plan') ->> 'text', 'Up.');
 select expect_refusal('the lead needs its id, so prose is refused', 'P0001', 'not the JSON%', $q$select narrative_answer_run('{"content":[{"type":"text","text":"Look at Ann."}]}', 'lead')$q$);
-select expect_true('room for the reasoning and the answer', dashboard_ai_setting('max_tokens')::int >= 1500);
+select expect_true('room for the reasoning and the answer', dashboard_ai_setting('max_tokens')::int >= 4000 and dashboard_ai_setting('timeout_ms')::int >= 60000);
 
 select set_config('request.jwt.claims', '', false);
 select expect_num('one summary is written for each studio a week', (select count(*) from (select run_due_dashboard_narratives()) x), 1);
