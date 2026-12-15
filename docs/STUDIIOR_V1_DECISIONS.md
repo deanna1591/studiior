@@ -1564,7 +1564,7 @@ A manager can write to campaign applicants from the Creators page, in the studio
 
 **Where:** app only. Managers already read `campaigns`, `campaign_recipients`, `notifications`, `bookings` and `payments` under RLS; Delete removes a draft row and checks one row was removed. No migration, no new function, no anon change.
 
-**Status:** approved by Deanna 15 Dec 2026, to build.
+**Status:** approved by Deanna 15 Dec 2026, built in Step 71 (commit `2859236`).
 
 ---
 
@@ -1581,7 +1581,7 @@ A manager can write to campaign applicants from the Creators page, in the studio
 
 **Where:** `lib/email-body.mjs` and the composer only. The templates editor, the one-off preview, the test send and the send all call the same renderer, so they change together. No migration.
 
-**Status:** approved by Deanna 15 Dec 2026, to build.
+**Status:** approved by Deanna 15 Dec 2026, built in Step 71 (commit `2859236`).
 
 ---
 
