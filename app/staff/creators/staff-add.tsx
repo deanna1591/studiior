@@ -25,7 +25,7 @@ export default function StaffAdd({ rows, today, studioId, thumbs }: {
       <h2 className="mb-2 text-[12px] font-semibold uppercase tracking-wide text-ink-3">Add a post or insights for a creator</h2>
       {note && <p className="mb-2 text-[13px] text-ink-2" role="status">{note}</p>}
       {rows.length === 0 ? (
-        <p className="text-[13px] text-ink-3">Nobody who attended owes a post or insights right now.</p>
+        <p className="text-[13px] text-ink-3">Nobody who attended owes anything right now.</p>
       ) : (
         <ul className="divide-y divide-line rounded border border-line">
           {rows.map((r) => (
@@ -133,7 +133,7 @@ function AddForm({ row, today, studioId, thumbs, onSaved }: {
               </div>
             </div>
           )}
-          <Field label="Posted on" hint="The day the post went up. Their insights are due from this day.">
+          <Field label="Posted on" hint={row.insights_step === false ? "The day the post went up." : "The day the post went up. Their insights are due from this day."}>
             <input type="date" value={postedOn} min={row.session_day ?? undefined} max={today} required
                    onChange={(e) => setPostedOn(e.target.value)} className={inputClass} />
           </Field>
@@ -173,7 +173,7 @@ function AddForm({ row, today, studioId, thumbs, onSaved }: {
             ))}
           </div>
         </div>
-      ) : (
+      ) : row.insights_step === false ? null : (
         <p className="text-[13px] text-ink-3">They sent their insights themselves. Use Needs a fix to ask for a change.</p>
       )}
       <div className="flex flex-wrap items-center gap-3 sm:col-span-2">

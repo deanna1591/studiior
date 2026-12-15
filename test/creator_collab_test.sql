@@ -21,6 +21,9 @@
 -- =============================================================================
 \set ON_ERROR_STOP on
 set client_min_messages to notice;
+-- Decision 134 (p): this suite covers the rounds with an insights step, whatever
+-- today is. The links-only rounds are in test/creator_numbers_test.sql.
+alter table creator_campaigns alter column links_only_from set default date '2099-01-01';
 
 create or replace function expect_num(label text, actual bigint, want bigint)
 returns void language plpgsql as $$
@@ -189,7 +192,7 @@ select expect_true('1 the campaign is created with the defaults',
 select expect_true('1 the owner is the judge by default',
   (select judge_user_ids = array['c1340000-0000-0000-0000-0000000000a1'::uuid] from creator_campaigns where id = (select id from t134_c)));
 select expect_true('1 the rights paragraph has its default text',
-  (select rights_text like 'Your posts carry Instagram''s paid partnership or collab label.%never published.'
+  (select rights_text like 'Your posts carry Instagram''s paid partnership or collab label.%rank the round automatically by them.'
      from creator_campaigns where id = (select id from t134_c)));
 select expect_true('1 the tryout plan: hidden, free, one credit, no expiry, restricted to the campaign',
   (select mp.name = 'Creator Collab 2026 tryout' and mp.visibility = 'hidden' and mp.price_cents = 0

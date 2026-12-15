@@ -1,5 +1,6 @@
 "use server";
 
+import { typedNumbers } from "@/lib/creator-points";
 import type { Preview } from "@/lib/creator-remind";
 
 import { revalidatePath } from "next/cache";
@@ -52,15 +53,9 @@ export async function saveSettings(_prev: CreatorState, fd: FormData): Promise<C
     fields[k] = v === "" ? null : Number(v);
   }
   fields.deliverables = fd.getAll("deliverables").map(String);
-  fields.judge_user_ids = fd.getAll("judge_user_ids").map(String);
   fields.rights_text = String(fd.get("rights_text") ?? "");
   fields.not_selected_promo_id = String(fd.get("not_selected_promo_id") ?? "");
-  const labels = fd.getAll("rubric_label").map(String);
-  const weights = fd.getAll("rubric_weight").map(String);
-  fields.rubric = labels
-    .map((label, i) => ({ key: label.trim().toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, ""),
-                          label: label.trim(), weight: Number(weights[i]) }))
-    .filter((r) => r.label !== "");
+  // Decision 134 (p): the judges and the rubric are no longer used; what is saved stays.
   const supabase = createClient();
   const { error } = await supabase.rpc("creator_campaign_save", {
     p_studio_id: ctx.studioId, p_id: id, p_fields: fields as never,
@@ -235,24 +230,41 @@ export async function setCreatorSession(occurrenceId: string, campaignId: string
 const monthWord = (ymd: string) =>
   new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", month: "long" }).format(new Date(`${ymd.slice(0, 10)}T00:00:00Z`));
 
-/** One score from 1 to 5 and a private note for a creator in a round. */
-export async function scoreCreator(campaignId: string, applicantId: string, round: string,
-                                   score: number, note: string): Promise<CreatorState> {
-  if (!Number.isInteger(score) || score < 1 || score > 5) return { ok: false, message: "A score is a whole number from 1 to 5." };
+const roundPath = (campaignId: string, round: string) => `/creators/${campaignId}/round/${round.slice(0, 7)}`;
+
+/** Decision 134 (p): read the posts' public numbers now, once a day. The answer arrives in a few minutes. */
+export async function readNumbersNow(campaignId: string, round: string): Promise<CreatorState> {
   const supabase = createClient();
-  const { error } = await supabase.rpc("creator_score", {
-    p_applicant_id: applicantId, p_round: round, p_score: score, p_note: note,
-  });
+  const { data, error } = await supabase.rpc("creator_read_now", { p_campaign_id: campaignId });
   if (error) return { ok: false, message: sentence(error) };
-  revalidatePath(`/creators/${campaignId}/round/${round.slice(0, 7)}`);
-  return { ok: true, message: "Saved." };
+  revalidatePath(roundPath(campaignId, round));
+  const r = data as { status: string; note: string | null };
+  return r.status === "failed"
+    ? { ok: false, message: `The read did not work (${r.note ?? "no answer"}).` }
+    : { ok: true, message: "Reading the numbers now. They arrive in a few minutes." };
 }
 
-/** Confirm winners: the prize for each, everyone else to the next open round, the round closed. */
-export async function confirmWinners(campaignId: string, round: string, applicantIds: string[]): Promise<CreatorState> {
+/** Decision 134 (p) part 7: a Reel's numbers typed in by hand. */
+export async function enterNumbers(campaignId: string, round: string, applicantId: string,
+                                   raw: Record<string, string>): Promise<CreatorState> {
+  const v = typedNumbers(raw);
+  if (!v.ok) return { ok: false, message: v.message };
+  const supabase = createClient();
+  const { error } = await supabase.rpc("creator_numbers_enter", { p_applicant_id: applicantId, p_numbers: v.numbers });
+  if (error) return { ok: false, message: sentence(error) };
+  revalidatePath(roundPath(campaignId, round));
+  return { ok: true, message: "Saved, marked Entered by the studio." };
+}
+
+/**
+ * Confirm winners: the prize for each, everyone else to the next open round, the
+ * round closed. A choice other than the suggested one needs a reason (134 (p)).
+ */
+export async function confirmWinners(campaignId: string, round: string, applicantIds: string[], reason = ""): Promise<CreatorState> {
   const supabase = createClient();
   const { data, error } = await supabase.rpc("creator_confirm_winners", {
     p_campaign_id: campaignId, p_round: round, p_applicant_ids: applicantIds,
+    ...(reason.trim() ? { p_reason: reason.trim() } : {}),
   });
   if (error) return { ok: false, message: sentence(error) };
   const r = data as { winners: number; moved: number; emailed: number; next_round: string };

@@ -22,6 +22,7 @@ export type ApplicantRow = {
   eligibility_override: boolean | null; eligibility_reason: string | null; eligible: boolean;
   booking_status: string | null; session_starts_at: string | null; session_name: string | null;
   round: string | null; posting_due: string | null; average_score: number | null;
+  insights_step?: boolean;  // Decision 134 (p)
   // Decision 134 (b): due days, the lock and what is in.
   insights_due: string | null; selection_date: string | null; locked: boolean;
   deliverables: { post: Deliverable | null; insights: Deliverable | null } | null;
@@ -34,7 +35,7 @@ type Col = { key: string; label: string; value: (r: ApplicantRow) => string | nu
  * Decision 134: every applicant, filterable and sortable by any column, with
  * bulk invite, re-send, not selected and withdraw. Status, round, session and
  * deadlines are derived (booked, attended and no-show come from the roster);
- * deliverables come from the creator page (Build B); the score is set on the round page (Build C).
+ * deliverables come from the creator page (Build B); the rank is on the round page (134 (p)).
  */
 export default function ApplicantTable({ campaignId, rows, timeZone, thumbs = {}, highlight = null,
                                          remind, context, history, studioName }: {
@@ -73,7 +74,6 @@ export default function ApplicantTable({ campaignId, rows, timeZone, thumbs = {}
     { key: "session", label: "Session", value: (r) => r.session_starts_at },
     { key: "deadline", label: "Post by", value: (r) => r.posting_due },
     { key: "deliverables", label: "Deliverables", value: (r) => deliverablesText(r) },
-    { key: "score", label: "Score", value: (r) => r.average_score },
     { key: "review", label: "Review", value: (r) => (r.needs_review ? 1 : 0) },
     { key: "applied", label: "Applied", value: (r) => r.applied_at },
   ];
@@ -373,7 +373,7 @@ function DeliverablesPanel({ campaignId, r, thumbs, fmtTime }: {
           </div>
         ) : <p className="mt-1 text-[13px] text-ink-3">Nothing yet.</p>}
       </div>
-      <div>
+      {(r.insights_step !== false || ins?.first_submitted_at) && <div>
         <p className="text-[12px] font-semibold uppercase tracking-wide text-ink-3">Insights{r.insights_due ? ` · due ${dayMonth(r.insights_due)}` : ""}</p>
         {ins?.first_submitted_at ? (
           <div className="mt-1 space-y-1 text-[13px]">
@@ -384,10 +384,10 @@ function DeliverablesPanel({ campaignId, r, thumbs, fmtTime }: {
             </p>
             {times(ins)}
             {ins.fix_note && <p className="text-[12px] text-coral">Fix asked {ins.fix_requested_at ? fmtTime(ins.fix_requested_at) : ""}: {ins.fix_note}</p>}
-            <FixForm campaignId={campaignId} applicantId={r.id} kind="insights" />
+            {r.insights_step !== false && <FixForm campaignId={campaignId} applicantId={r.id} kind="insights" />}
           </div>
         ) : <p className="mt-1 text-[13px] text-ink-3">Nothing yet.</p>}
-      </div>
+      </div>}
       {r.selection_date && (
         <p className="text-[12px] text-ink-3 sm:col-span-2">
           {r.locked ? `Locked since ${dayMonth(r.selection_date)}.` : `The creator can edit until ${dayMonth(r.selection_date)}.`}

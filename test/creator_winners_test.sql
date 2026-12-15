@@ -35,6 +35,9 @@
 -- =============================================================================
 \set ON_ERROR_STOP on
 set client_min_messages to notice;
+-- Decision 134 (p): this suite covers the rounds with an insights step, whatever
+-- today is. The links-only rounds are in test/creator_numbers_test.sql.
+alter table creator_campaigns alter column links_only_from set default date '2099-01-01';
 
 create or replace function expect_num(label text, actual bigint, want bigint)
 returns void language plpgsql as $$
@@ -197,6 +200,14 @@ select t134c_ins(:EVE, 950, 999, ((select r from t134c_r) + 11 + time '09:00') a
 insert into creator_deliverables (studio_id, campaign_id, applicant_id, kind, reel_url, first_submitted_at)
 values (:S, (select id from t134c_c), :DEE, 'post', 'https://www.instagram.com/reel/DEE/', now() - interval '20 days');
 update creator_applicants set eligibility_override = false, eligibility_reason = 'Not a fit' where id = :EVE;
+-- Decision 134 (p): the readings behind the rank. Bea and Cy tie on 120 points and
+-- Cy posted first; Ana 50; Una 10; Dee has none.
+insert into creator_post_readings (studio_id, campaign_id, applicant_id, post_key, url, status, source, views, likes, comments, shares, reposts, read_at)
+select d.studio_id, d.campaign_id, d.applicant_id, creator_post_key(d.reel_url), d.reel_url, 'ok', 'reader', v.views, v.likes, 0, 0, 0,
+       d.first_submitted_at + interval '8 days'
+  from creator_deliverables d
+  join (values (:ANA::uuid, 0, 50), (:BEA::uuid, 2000, 100), (:CY::uuid, 0, 120), (:UNA::uuid, 0, 10)) v(id, views, likes) on v.id = d.applicant_id
+ where d.kind = 'post';
 -- R1 is closed already (an earlier confirm), so Gus rolls into R2.
 insert into creator_rounds (campaign_id, studio_id, month, closed_at)
 values ((select id from t134c_c), :S, (select r1 from t134c_r), now() - interval '10 days');
@@ -237,13 +248,16 @@ select expect_text('2 a desk cannot read the leaderboard',
   t134c_as(:DESK, format('select creator_leaderboard(%L, %L)', (select id from t134c_c), (select r from t134c_r))) ->> 'err', 'PT403');
 create temp table t134c_lb as
 select t134c_as(:OWN, format('select creator_leaderboard(%L, %L)', (select id from t134c_c), (select r from t134c_r))) as j;
-select expect_text('2 eligible, in order: not scored first, then score, reach, views, the earliest post',
+select expect_text('2 eligible, in order: engagement points, a tie to the earlier post, then who has no reading (134 (p)); the scores change nothing',
   (select string_agg(x ->> 'name', ',' order by o) from t134c_lb, jsonb_array_elements(j -> 'rows') with ordinality t(x, o)
-    where x ->> 'list' = 'eligible'), 'Una,Bea,Cy,Ana');
-select expect_text('2 not eligible yet: Dee (no insights) and Eve (marked), with reasons',
+    where x ->> 'list' = 'eligible'), 'Cy,Bea,Ana,Una,Dee');
+select expect_text('2 the top two are suggested once the round has locked',
+  (select string_agg(x ->> 'name', ',' order by o) from t134c_lb, jsonb_array_elements(j -> 'rows') with ordinality t(x, o)
+    where (x ->> 'suggested')::boolean), 'Cy,Bea');
+select expect_text('2 not eligible yet: Eve (marked), with the reason; the Reel from Dee is in',
   (select string_agg((x ->> 'name') || ':' || coalesce(x ->> 'ineligible_reason', x ->> 'status'), ',' order by x ->> 'name')
      from t134c_lb, jsonb_array_elements(j -> 'rows') x where x ->> 'list' = 'not_eligible'),
-  'Dee:overdue_insights,Eve:Marked not eligible');
+  'Eve:Marked not eligible');
 select expect_true('2 Fay and Gus are not in R',
   (select not exists (select 1 from t134c_lb, jsonb_array_elements(j -> 'rows') x where x ->> 'name' in ('Fay', 'Gus'))));
 select expect_true('2 the round: confirmable, next open round R2, the rubric headings as text, the promo line null',
@@ -260,8 +274,10 @@ select expect_text('3 not before the round''s selection day (R2 is chosen next m
   t134c_as(:OWN, format('select creator_confirm_winners(%L, %L, %L::uuid[])', (select id from t134c_c), (select r2 from t134c_r), array[:FAY]::uuid[])) ->> 'err', 'PT409');
 select expect_text('3 up to winners_per_round',
   t134c_as(:OWN, format('select creator_confirm_winners(%L, %L, %L::uuid[])', (select id from t134c_c), (select r from t134c_r), array[:BEA, :CY, :ANA]::uuid[])) ->> 'err', 'PT400');
-select expect_text('3 not without insights',
-  t134c_as(:OWN, format('select creator_confirm_winners(%L, %L, %L::uuid[])', (select id from t134c_c), (select r from t134c_r), array[:DEE]::uuid[])) ->> 'msg', 'Dee has not sent their insights yet.');
+update creator_deliverables set reel_url = null where applicant_id = :DEE and kind = 'post';
+select expect_text('3 not without a Reel link',
+  t134c_as(:OWN, format('select creator_confirm_winners(%L, %L, %L::uuid[])', (select id from t134c_c), (select r from t134c_r), array[:DEE]::uuid[])) ->> 'msg', 'Dee has not sent their Reel link yet.');
+update creator_deliverables set reel_url = 'https://www.instagram.com/reel/DEE/' where applicant_id = :DEE and kind = 'post';
 select expect_text('3 not someone marked not eligible',
   t134c_as(:OWN, format('select creator_confirm_winners(%L, %L, %L::uuid[])', (select id from t134c_c), (select r from t134c_r), array[:EVE]::uuid[])) ->> 'msg', 'Eve is not eligible.');
 select expect_text('3 not someone in another round',
@@ -275,8 +291,8 @@ select expect_true('3 nothing changed by the refusals',
 update creator_campaigns set not_selected_promo_id = 'c134c000-0000-0000-0000-00000000d001' where id = (select id from t134c_c);
 create temp table t134c_cf as
 select t134c_as(:OWN, format('select creator_confirm_winners(%L, %L, %L::uuid[])', (select id from t134c_c), (select r from t134c_r), array[:BEA, :CY]::uuid[])) as j;
-select expect_true('3 confirmed: 2 winners, 4 moved on (Ana, Dee, Eve, Una), 2 emailed',
-  (select (j ->> 'winners')::int = 2 and (j ->> 'moved')::int = 4 and (j ->> 'emailed')::int = 2
+select expect_true('3 confirmed as suggested, no reason asked: 2 winners, 4 moved on (Ana, Dee, Eve, Una), 3 emailed',
+  (select (j ->> 'winners')::int = 2 and (j ->> 'moved')::int = 4 and (j ->> 'emailed')::int = 3
           and (j ->> 'next_round')::date = (select r2 from t134c_r) from t134c_cf));
 select expect_true('3 Bea and Cy are winners of R with a prize membership',
   (select count(*) = 2 from creator_applicants
@@ -307,7 +323,7 @@ select expect_text('3 creator_winner to each winner',
     where n.studio_id = :S and n.template_key = 'creator_winner'), 'Bea,Cy');
 select expect_text('3 creator_not_selected only to the eligible creators not picked (the Go amendment)',
   (select string_agg(a.name, ',' order by a.name) from notifications n join creator_applicants a on a.member_id = n.member_id
-    where n.studio_id = :S and n.template_key = 'creator_not_selected'), 'Ana,Una');
+    where n.studio_id = :S and n.template_key = 'creator_not_selected'), 'Ana,Dee,Una');
 select expect_true('3 the not-selected line: the code and what it gives',
   (select payload ->> 'not_selected_line' = E'As a thank you, here''s a code for you: THANKS20, for 20% off.\n\n'
           and payload ->> 'next_month' = to_char((select r2 from t134c_r), 'FMMonth')
@@ -336,17 +352,17 @@ select expect_text('4 Ana is scored again in R2',
 select expect_num('4 R''s score stays with R', (select count(*) from creator_scores where applicant_id = :ANA), 2);
 create temp table t134c_lb2 as
 select t134c_as(:OWN, format('select creator_leaderboard(%L, %L)', (select id from t134c_c), (select r2 from t134c_r))) as j;
-select expect_text('4 R2: eligible Ana (scored) and Una (not scored yet, first)',
+select expect_text('4 R2: eligible Ana, Una and Dee, still ranked on their Reels; a score changes nothing',
   (select string_agg(x ->> 'name', ',' order by o) from t134c_lb2, jsonb_array_elements(j -> 'rows') with ordinality t(x, o)
-    where x ->> 'list' = 'eligible'), 'Una,Ana');
-select expect_text('4 R2 not eligible yet: Dee, Eve, Fay, Gus',
+    where x ->> 'list' = 'eligible'), 'Ana,Una,Dee');
+select expect_text('4 R2 not eligible yet: Eve, Fay, Gus',
   (select string_agg(x ->> 'name', ',' order by x ->> 'name') from t134c_lb2, jsonb_array_elements(j -> 'rows') x
-    where x ->> 'list' = 'not_eligible'), 'Dee,Eve,Fay,Gus');
+    where x ->> 'list' = 'not_eligible'), 'Eve,Fay,Gus');
 select expect_text('4 R (closed) lists the winners and who moved on',
   (select string_agg((x ->> 'list') || ':' || (x ->> 'name'), ',' order by o)
      from (select t134c_as(:OWN, format('select creator_leaderboard(%L, %L)', (select id from t134c_c), (select r from t134c_r))) as j) y,
           jsonb_array_elements(j -> 'rows') with ordinality t(x, o)),
-  'winner:Bea,winner:Cy,moved_on:Eve,moved_on:Una,moved_on:Dee,moved_on:Ana');
+  'winner:Bea,winner:Cy,moved_on:Ana,moved_on:Dee,moved_on:Eve,moved_on:Una');
 select expect_true('4 the overview lists the rounds and counts the scored',
   (select jsonb_array_length(o -> 'judging') >= 3
           and exists (select 1 from jsonb_array_elements(o -> 'judging') j

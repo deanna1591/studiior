@@ -12,10 +12,10 @@ import type { RemindStateRow } from "@/lib/creator-remind";
 export const dynamic = "force-dynamic";
 
 /**
- * Decision 134 (c): one round of a campaign. The leaderboard (creators with
- * insights in, sorted with the not-scored first), "Not eligible yet" below the
- * line, the winners once confirmed with their prize and Reels, and who moved
- * on. Owner or manager only; scores and notes never reach a creator.
+ * Decision 134 (c) and (p): one round of a campaign. The leaderboard ranks
+ * itself by the Reels' public numbers; "Not eligible yet" is below the line, then
+ * the winners once confirmed with their prize and Reels, and who moved on.
+ * Owner or manager only.
  */
 export default async function CreatorRound({ params }: { params: { id: string; month: string } }) {
   const screen = await staffScreen("/creators");

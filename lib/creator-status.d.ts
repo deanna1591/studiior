@@ -1,3 +1,4 @@
+import type { ReelScore } from "./creator-points";
 export type CreatorStatus =
   | "imported" | "invited" | "signed_in" | "booked" | "attended" | "late_cancelled" | "no_show"
   | "post_due" | "posted" | "insights_due" | "insights_in"
@@ -25,6 +26,7 @@ export type Deliverable = {
 export type Progress = {
   status: CreatorStatus; today: string; session_day: string | null; post_due: string | null;
   post_day: string | null; insights_due: string | null; selection_date: string | null; locked: boolean;
+  insights_step?: boolean;  // Decision 134 (p): false in a links-only round
   deliverables?: string[]; post?: Deliverable | null; insights?: Deliverable | null;
   round?: string | null; carried_from?: string | null; prize?: Prize | null; visits?: Visit[];
 };
@@ -69,6 +71,8 @@ export type LeaderboardRow = {
   round_override: string | null; round_override_from: string | null;
   prize_withdrawn_at: string | null; prize_withdrawn_note: string | null;
   prize: Prize | null; visits: Visit[];
+  // Decision 134 (p): the automatic rank.
+  place: number | null; points: number | null; reel: ReelScore | null; suggested: boolean;
 };
 export function compareLeaderboard(a: Partial<LeaderboardRow>, b: Partial<LeaderboardRow>): number;
 export function sortLeaderboard<T extends Partial<LeaderboardRow>>(rows: T[]): T[];

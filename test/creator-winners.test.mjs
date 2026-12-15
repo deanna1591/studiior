@@ -105,40 +105,36 @@ test("the creator page's lines for a winner", () => {
 });
 
 test("the leaderboard order matches creator_leaderboard", () => {
-  // The SQL suite's round R: Una not scored; Bea and Cy 5 with reach 900 (Bea 200
-  // views, Cy 100); Ana 3. Not scored first, then score, reach, views, earliest post.
+  // Decision 134 (p): the rank the database gave, then by name where there is none.
   const rows = [
-    { list: "eligible", name: "Ana", score: 3, reach: 500, views: 300, first_submitted_at: "2026-10-12T01:00:00Z" },
-    { list: "eligible", name: "Cy", score: 5, reach: 900, views: 100, first_submitted_at: "2026-10-12T01:00:00Z" },
-    { list: "not_eligible", name: "Dee", score: null, reach: null, views: null, first_submitted_at: "2026-11-15T01:00:00Z" },
-    { list: "eligible", name: "Una", score: null, reach: 100, views: 50, first_submitted_at: "2026-10-14T01:00:00Z" },
-    { list: "eligible", name: "Bea", score: 5, reach: 900, views: 200, first_submitted_at: "2026-10-13T01:00:00Z" },
+    { list: "eligible", id: "1", name: "Ana", place: 3, points: 50 },
+    { list: "eligible", id: "5", name: "Dee", place: null, points: null },
+    { list: "not_eligible", id: "6", name: "Eve", place: null, points: 900 },
+    { list: "eligible", id: "4", name: "Una", place: 4, points: 10 },
+    { list: "eligible", id: "2", name: "Bea", place: 2, points: 120 },
+    { list: "eligible", id: "3", name: "Cy", place: 1, points: 120 },
   ];
   const order = sortLeaderboard(rows).filter((r) => r.list === "eligible").map((r) => r.name).join(",");
-  assert.equal(order, "Una,Bea,Cy,Ana");
-  assert.ok(SQL.includes("'Una,Bea,Cy,Ana'"), "the SQL suite asserts the same order");
-  // A tie on score, reach and views goes to the earliest post.
-  const tie = sortLeaderboard([
-    { list: "eligible", name: "Late", score: 4, reach: 1, views: 1, first_submitted_at: "2026-10-20T00:00:00Z" },
-    { list: "eligible", name: "Early", score: 4, reach: 1, views: 1, first_submitted_at: "2026-10-02T00:00:00Z" },
-  ]).map((r) => r.name).join(",");
-  assert.equal(tie, "Early,Late");
+  assert.equal(order, "Cy,Bea,Ana,Una,Dee");
+  assert.ok(SQL.includes("'Cy,Bea,Ana,Una,Dee'"), "the SQL suite asserts the same order");
   // Lists in order: winners, eligible, not eligible, moved on.
   const lists = sortLeaderboard([{ list: "moved_on", name: "M" }, { list: "winner", name: "W" },
     { list: "not_eligible", name: "N" }, { list: "eligible", name: "E" }]).map((r) => r.name).join("");
   assert.equal(lists, "WENM");
 });
 
-test("the leaderboard CSV: the columns, the order, quoted notes", () => {
+test("the leaderboard CSV: the rank, the numbers, the reading used, never 0 for a missing number", () => {
   const csv = leaderboardCsv([
-    { list: "eligible", name: "Bea", instagram_handle: "@bea", status: "insights_in", score: 5, note: "Great light, \"warm\"",
-      reach: 900, views: 200, reel_url: "https://www.instagram.com/reel/B/", first_submitted_at: "2026-10-12T17:00:00Z" },
-    { list: "winner", name: "Cy", status: "winner", score: 5 },
+    { list: "eligible", place: 2, name: "Bea", instagram_handle: "@bea", status: "posted", points: 120.7,
+      reel: { basis: "day7", posted_known: true, posted_at: "2026-12-15T08:20:05Z",
+        used: { views: 3169, likes: 51, comments: 5, shares: 4, reposts: null, source: "reader", read_at: "2026-12-23T21:00:00Z" } },
+      reel_url: "https://www.instagram.com/reel/B/", first_submitted_at: "2026-10-12T17:00:00Z" },
+    { list: "winner", name: "Cy", status: "winner" },
   ], TZ);
   const lines = csv.trimEnd().split("\r\n");
   assert.equal(lines[0], LEADERBOARD_HEADERS.join(","));
-  assert.match(lines[1], /^Winner,Cy,,Winner,5,/);
-  assert.equal(lines[2], 'Eligible,Bea,@bea,Insights in,5,"Great light, ""warm""",900,200,,,,https://www.instagram.com/reel/B/,,2026-10-13');
+  assert.match(lines[1], /^Winner,,Cy,,Winner,/);
+  assert.equal(lines[2], "Eligible,2,Bea,@bea,Posted,120.7,3169,51,5,4,not available,Day 7,2026-12-24,2026-12-15,https://www.instagram.com/reel/B/,,2026-10-13");
 });
 
 test("the three new emails push and open the creator page", () => {

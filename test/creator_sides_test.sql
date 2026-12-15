@@ -25,6 +25,9 @@
 -- =============================================================================
 \set ON_ERROR_STOP on
 set client_min_messages to notice;
+-- Decision 134 (p): this suite covers the rounds with an insights step, whatever
+-- today is. The links-only rounds are in test/creator_numbers_test.sql.
+alter table creator_campaigns alter column links_only_from set default date '2099-01-01';
 
 create or replace function expect_num(label text, actual bigint, want bigint)
 returns void language plpgsql as $$

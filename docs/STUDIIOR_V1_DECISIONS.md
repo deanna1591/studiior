@@ -1608,6 +1608,39 @@ Some creators send their post or insights to the studio by message. Staff can no
 
 ---
 
+## 134 (p) — Creator Collab public numbers and automatic ranking (recorded 15 Dec 2026)
+
+Creators were asked for screenshots of their insights, and staff scored each creator by hand. A test on 15 Dec 2026 showed that the public numbers of a Reel can be read for us. The round is now ranked by them.
+
+- **0. Today (STEP 0, read-only).**
+  - One campaign is open, with 1 winner a round and winners picked on the 5th of the following month. A round locks on that day: submissions close and Confirm winners opens. The date is worked out from `creator_campaigns.selection_day`, and `creator_rounds.closed_at` is set when winners are confirmed.
+  - The leaderboard lists creators whose insights are in, sorted by a 1 to 5 score typed by staff, then reach, views and the earliest post. Confirm winners refuses anyone without insights. The rubric is a reminder on screen and is never calculated. No score has been given yet.
+  - Insights drive three statuses (insights due, overdue, in), the insights reminder two days before and on the day, Remind now, "Add for them" and Needs a fix.
+  - Emails that mention insights: insights reminder, insights received, post received, post added by the studio and not selected. The post reminder does not.
+  - Jobs that need a secret held only in Vercel are started by the database: it signs a request with the studio's dispatch key (Decision 128), the app route checks the signature and calls the outside service, and the database reads the answer. Push and automatic renewal work this way.
+- **1. Links only from January 2027.** From the January 2027 round, creators submit links only: the Reel link and the feed post link. The story screenshot is optional. The insights step is removed for new rounds. December 2026 keeps its insights step for submission, but is ranked by the same automatic score below.
+- **2. The Reel is the scored post.** The feed post link is proof of posting.
+- **3. When the numbers are read.** Every 2 days, early morning Manila, the system reads each submitted post's public numbers (views or plays, likes, comments, shares, reposts; Instagram plus Facebook totals as Instagram shows them, parts stored separately) using the Apify actor data-slayer/instagram-post-details, retrying failures with the official Apify Instagram scraper (likes, comments, plays only). TikTok links use clockworks/tiktok-video-scraper (plays, likes, comments, shares). A final read runs on the day before the round's winner-pick date (the round lock date minus one day; for December 2026 that is 4 Jan 2027). It reads every submitted post in any open round, including December, until the round locks. Staff also have a "Read now" button on the round page (at most once a day).
+- **4. Storage.** One row per post per read. A missing number is stored as not available, never 0. The last good reading is kept. Saves and reach are not used.
+- **5. Automatic ranking.** Engagement points = likes + 2 x comments + 4 x shares + 4 x reposts + views / 100, rounded to one decimal. Each creator's Reel is scored on the first reading taken 7 or more days after its posted time; if none exists by the final read, the final read is used. Ranking is by engagement points only, highest first; ties go to the earlier posted time. Only creators who attended their session and submitted a Reel link before the round locks are ranked. Manual quality scoring and the insights-based judging guide are no longer used for ranking. Any existing manual scores are kept in the record but do not affect the rank.
+- **6. Winners.** After the final read the round page marks the top-ranked eligible creator "Suggested winner" (respecting the existing 1 winner per round rule and the other eligibility rules). Staff confirm with one tap, or pick another eligible creator with a short reason (audited). Nothing is announced or sent until staff confirm.
+- **7. Staff view.** The round page and leaderboard show rank, engagement points, the numbers behind them, which reading was used, the latest numbers and "Read {date, time}". A link that cannot be read on two reads in a row is flagged "Can't read this link" so staff can use Needs a fix. Staff can type numbers in by hand, marked "Entered by the studio".
+- **8. What creators are told.** The creator terms and the creator page gain: "We read your post's public numbers (views, likes, comments, shares and reposts) and rank the round automatically by them." The points formula shows on the creator page and the round page.
+- **9. Safety.** A spending cap per run (Apify maxTotalChargeUsd), at most 0.50 USD per run. The Morning summary gets a line when a read failed or was skipped. The Apify token lives only in the environment (APIFY_TOKEN), never in the database or the code. Nothing is sent to a creator by a read.
+
+**How the parts above are read in the build:**
+- **A missing number.** It shows as "Not available". The Reel's last earlier reading that has it fills it, and the page says so. If there has never been one, the points add up the numbers there are, and the page names what they leave out, so staff can type it in. A reading with every number is used ahead of one with a gap. TikTok does not give reposts, so a TikTok Reel is not waiting for them.
+- **Before day 7.** The page ranks on the latest reading and marks the points "So far".
+- **Typed numbers.** They are a reading like any other, under the same day 7 rule.
+- **A new link.** Readings belong to the link. A creator who replaces their Reel link is scored on the new Reel only.
+- **The last day.** A post submitted after the final read that morning is read within the hour, until the round locks at midnight.
+
+**Unchanged:** December's submission rules and reminders, booking, sessions, "Add for them", Needs a fix, the prize, the winner email, the not selected email, Decision 18, and everything outside Creator Collab.
+
+**Status:** recorded 15 Dec 2026, Go given 15 Dec 2026. **Amends:** Decisions 134 (b) (the insights step and the story), 134 (c) (scoring, who can win, and who hears they are still in the running) and 134 (o) part 2. Deanna, 15 Dec 2026.
+
+---
+
 ## 112 (a) — New email button and one-off emails on Campaigns (recorded 15 Dec 2026)
 
 **Context:** since Decision 112 the Campaigns page lists only the automatic campaigns. The one-off composer of Decision 50 (with the Decision 142 situations) is reached only by typing /campaigns/new, and a saved draft is listed nowhere.

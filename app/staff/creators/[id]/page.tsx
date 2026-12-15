@@ -17,7 +17,7 @@ export const dynamic = "force-dynamic";
 
 type Round = { month: string; cap: number; taken: number; selection_date: string };
 /** Decision 134 (c): a round to judge, or one already judged. */
-type Judging = { month: string; selection_date: string; closed_at: string | null; in_round: number; insights_in: number; winners: number };
+type Judging = { month: string; selection_date: string; closed_at: string | null; in_round: number; insights_in: number; reels_in: number; winners: number };
 type Overview = {
   campaign: Campaign; timezone: string; today: string;
   round: Round; next_round: Round; judging: Judging[];
@@ -27,7 +27,7 @@ type Overview = {
 
 const FUNNEL: [string, string][] = [
   ["applied", "Applied"], ["invited", "Invited"], ["booked_this_round", "Booked this round"],
-  ["attended", "Attended"], ["submitted", "Post in"], ["insights_in", "Insights in"], ["scored", "Scored"],
+  ["attended", "Attended"], ["submitted", "Post in"], ["insights_in", "Insights in"],
   ["winners_this_round", "Winners this round"],
 ];
 
@@ -70,9 +70,6 @@ export default async function CreatorCampaign({ params, searchParams }: {
     creator_link: "", post_link: "", insights_link: "", fix_link: "", sends_today: 0 }) as unknown as MessageContext;
   const history = (historyQ.data ?? { drafts: [], sent: [] }) as unknown as History;
 
-  const { data: staff } = await supabase
-    .from("studio_staff").select("user_id, email, role, status")
-    .eq("studio_id", ctx.studioId).eq("status", "active").not("user_id", "is", null);
   const { data: promos } = await supabase
     .from("promo_codes").select("id, code, status").eq("studio_id", ctx.studioId).order("code");
 
@@ -122,7 +119,7 @@ export default async function CreatorCampaign({ params, searchParams }: {
                 {monthName(j.month)} round
               </Link>
               <span className="text-[12.5px] text-ink-2">
-                {j.in_round} in the round · {j.insights_in} with insights · <span className={!j.closed_at && o.today >= j.selection_date ? "font-semibold text-ink" : ""}>{state}</span>
+                {j.in_round} in the round · {j.reels_in} with a Reel in · <span className={!j.closed_at && o.today >= j.selection_date ? "font-semibold text-ink" : ""}>{state}</span>
               </span>
             </li>
           );
@@ -130,7 +127,7 @@ export default async function CreatorCampaign({ params, searchParams }: {
       </ul>
 
       <SectionLabel>Funnel</SectionLabel>
-      <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-8">
+      <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
         {FUNNEL.map(([k, label]) => (
           <div key={k} className="rounded border border-line px-3 py-2">
             <dt className="text-[11.5px] text-ink-3">{label}</dt>
@@ -139,7 +136,7 @@ export default async function CreatorCampaign({ params, searchParams }: {
         ))}
       </dl>
       <p className="mt-1 text-[12px] text-ink-3">
-        Attendance comes from the roster check-in. Post in and insights in count submissions; scored counts creators scored in their current round.
+        Attendance comes from the roster check-in. Post in and insights in count submissions.
       </p>
 
       <SectionLabel>Import applicants</SectionLabel>
@@ -155,7 +152,6 @@ export default async function CreatorCampaign({ params, searchParams }: {
 
       <SectionLabel>Settings</SectionLabel>
       <SettingsForm campaign={c}
-        staff={(staff ?? []).map((s) => ({ user_id: s.user_id as string, email: s.email, role: s.role }))}
         promos={(promos ?? []).map((p) => ({ id: p.id, code: p.code, status: p.status }))} />
       <ToastHost />
     </AppShell>

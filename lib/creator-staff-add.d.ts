@@ -3,6 +3,7 @@ export type StaffAddRow = {
   id: string; campaign_id: string; campaign_name: string; name: string; instagram_handle: string | null;
   status: string; round: string | null; session_day: string | null; post_due: string | null; insights_due: string | null;
   post_day: string | null; selection_date: string | null; deliverables?: string[] | null;
+  insights_step?: boolean;
   post?: Deliverable | null; insights?: Deliverable | null;
 };
 export type NumberKey = "views" | "reach" | "likes" | "saves" | "shares";

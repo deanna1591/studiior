@@ -26,9 +26,9 @@ export function roundView(rounds: Round[], today: string): { months: string[]; l
 export type CreatorStep = { key: string; label: string; done: boolean; when: string | null };
 export function creatorSteps(c: {
   booking: { status: string; starts_at: string } | null;
-  posting_days?: number; insights_days?: number; selection_day?: number;
+  posting_days?: number; insights_days?: number; selection_day?: number; links_only_from?: string | null;
   deliverables?: string[] | null;
-  progress?: { post_day?: string | null; insights_due?: string | null;
+  progress?: { post_day?: string | null; insights_due?: string | null; insights_step?: boolean;
                round?: string | null; selection_date?: string | null;
                post?: { first_submitted_at: string | null } | null;
                insights?: { first_submitted_at: string | null } | null } | null;

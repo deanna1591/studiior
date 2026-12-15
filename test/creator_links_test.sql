@@ -6,6 +6,9 @@
 -- =============================================================================
 \set ON_ERROR_STOP on
 set client_min_messages to notice;
+-- Decision 134 (p): this suite covers the rounds with an insights step, whatever
+-- today is. The links-only rounds are in test/creator_numbers_test.sql.
+alter table creator_campaigns alter column links_only_from set default date '2099-01-01';
 
 create temp table t134n (pasted text, want text);
 -- LINKS START (pasted, what is kept; null is refused)

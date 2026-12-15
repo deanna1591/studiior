@@ -74,7 +74,7 @@ export function PostSection(props: Common & { startOpen?: boolean }) {
       if (!v.trim()) return setMsg({ ok: false, text: "Add every link before you submit." });
       if (!creatorLinkClean(v)) return setMsg({ ok: false, text: badLinkLine(k) });
     }
-    if (list.includes("story") && !file && !story) {
+    if (list.includes("story") && p.insights_step !== false && !file && !story) {
       return setMsg({ ok: false, text: "Add a screenshot of your story before you submit." });
     }
     setBusy(true);
@@ -136,7 +136,7 @@ export function PostSection(props: Common & { startOpen?: boolean }) {
           )}
           {list.includes("story") && (
             <div>
-              <span className="m-sub mb-1.5 block font-medium text-ink">{DELIVERABLE_LABEL.story}</span>
+              <span className="m-sub mb-1.5 block font-medium text-ink">{DELIVERABLE_LABEL.story}{p.insights_step === false ? " (optional)" : ""}</span>
               <div className="flex items-center gap-3">
                 {(file || story) && <Thumb file={file} url={story ? thumbs[story.path] : undefined} label="Story screenshot"
                                           onUnreadable={() => { setFile(null); setMsg({ ok: false, text: SHOT_UNREADABLE }); }} />}

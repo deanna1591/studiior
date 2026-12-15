@@ -8,11 +8,13 @@ import { InsightsSection, PostSection } from "./deliverables";
 import { PrizeSection, ReelsSection } from "./prize";
 import OpenAt from "./open-at";
 import { openBlock } from "@/lib/creator-open";
+import { FORMULA_LINE, NUMBERS_LINE } from "@/lib/creator-points";
 
 export type Session = { id: string; starts_at: string; ends_at: string; name: string; instructor: string | null; seats_left: number; month: string };
 export type Campaign = {
   applicant_id: string; campaign_id: string; campaign_name: string; status: string; rights: string | null;
   follower_count: number | null; posting_days: number; insights_days: number; selection_day: number; deliverables?: string[] | null;
+  links_only_from?: string | null;
   credits_left: number; decision: string | null; rounds: Round[]; sessions: Session[];
   booking: { id: string; occurrence_id: string; status: string; starts_at: string; ends_at: string; name: string;
              confirmed?: boolean; waiting_for?: number | null; cancel_by?: string | null } | null;
@@ -34,7 +36,7 @@ export default function CreatorView({ home, thumbs, studioId, fallbackTz, fallba
   const fixOf = (d: { fix_note?: string | null } | null | undefined) => !!d?.fix_note;
   const at = openBlock(open, {
     postFix: home.campaigns.some((c) => fixOf(c.progress?.post)),
-    insightsFix: home.campaigns.some((c) => fixOf(c.progress?.insights)),
+    insightsFix: home.campaigns.some((c) => c.progress?.insights_step !== false && fixOf(c.progress?.insights)),
   });
   const tz = home.timezone ?? fallbackTz;
   const h12 = (home.time_format ?? fallbackFormat) === "12h";
@@ -64,7 +66,7 @@ export default function CreatorView({ home, thumbs, studioId, fallbackTz, fallba
         const missed = c.progress?.status === "late_cancelled" || c.progress?.status === "no_show";
         const steps = creatorSteps({ booking: c.booking, posting_days: c.posting_days,
                                      insights_days: c.insights_days, selection_day: c.selection_day,
-                                     deliverables: c.deliverables,
+                                     deliverables: c.deliverables, links_only_from: c.links_only_from,
                                      progress: c.progress }, tz);
         const p = c.progress;
         // Decision 134 (c): a winner sees their prize and Reels instead of the round's steps.
@@ -117,7 +119,7 @@ export default function CreatorView({ home, thumbs, studioId, fallbackTz, fallba
               <PostSection startOpen={at === "post"} applicantId={c.applicant_id} studioId={studioId} campaignId={c.campaign_id}
                            progress={p} thumbs={thumbs} timeZone={tz} />
             )}
-            {attended && p && postIn && (
+            {attended && p && postIn && p.insights_step !== false && (
               <InsightsSection startOpen={at === "insights"} applicantId={c.applicant_id} studioId={studioId} campaignId={c.campaign_id}
                                progress={p} thumbs={thumbs} timeZone={tz} />
             )}
@@ -179,6 +181,14 @@ export default function CreatorView({ home, thumbs, studioId, fallbackTz, fallba
             {c.status === "paused" && !live && (
               <p className="m-sub text-ink-2">Creator Collab is paused for now. We will email you when it reopens.</p>
             )}
+
+            {/* Decision 134 (p) part 8: how the round is ranked, in the creator's words. */}
+            <section className="m-card p-5" data-testid="creator-ranking">
+              <p className="m-micro uppercase tracking-wide text-ink-3">How the round is ranked</p>
+              <p className="m-sub mt-1 text-ink-2">{NUMBERS_LINE}</p>
+              <p className="m-sub mt-2 text-ink">{FORMULA_LINE}</p>
+              <p className="m-sub mt-2 text-ink-2">Your Reel is the post we score, on its numbers about a week after you posted it. Please keep your account public so we can read them.</p>
+            </section>
 
             <section className="m-card p-5">
               <Followers applicantId={c.applicant_id} value={c.follower_count} />
