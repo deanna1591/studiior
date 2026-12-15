@@ -1608,7 +1608,7 @@ A manager can write to campaign applicants from the Creators page, in the studio
 
 **Where.** Two new internal functions, `reservation_fee_exempt_run` and `comp_plan_covers_run`, and the readers of the fee and the free class re-issued with only those lines added. No new anon surface. Decision 18 unchanged.
 
-**Status:** approved by Deanna 15 Dec 2026. **Amends:** Decisions 30 and 103.
+**Status:** approved by Deanna 15 Dec 2026, built in Step 73 (commit `49a309f`). **Amends:** Decisions 30 and 103.
 
 ---
 
@@ -1628,7 +1628,7 @@ A manager can write to campaign applicants from the Creators page, in the studio
 
 **Where.** `member_bootstrap` gains `waiver_needed`; the member frame draws the banner. The waiver page itself does not show it, nor do signed-out pages.
 
-**Status:** approved by Deanna 15 Dec 2026. **Amends:** Decision 34.
+**Status:** approved by Deanna 15 Dec 2026, built in Step 73 (commit `49a309f`). **Amends:** Decision 34.
 
 ---
 
@@ -1667,7 +1667,7 @@ A manager can write to campaign applicants from the Creators page, in the studio
 
 **Decision.** The purchase date is the day in the studio's time zone, as the class date beside it already is (143 (a)). Only that date changes.
 
-**Status:** approved by Deanna 15 Dec 2026. **Amends:** Decision 143 (a).
+**Status:** approved by Deanna 15 Dec 2026, built in Step 73 (commit `49a309f`). **Amends:** Decision 143 (a).
 
 ## 142 — Come back offer after a first class (recorded 14 Dec 2026)
 
