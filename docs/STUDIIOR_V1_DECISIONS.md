@@ -1578,6 +1578,36 @@ A creator with a post due today reported that the form would not send it. The fo
 
 ---
 
+## 134 (n) — Any web link is accepted (amendment, recorded 15 Dec 2026)
+
+A creator pasted a link to their profile in the feed post field and could not send their post. The studio would rather have the link and ask for a better one than have nothing.
+
+- **1. Any web link.** Every creator link field (the post Reel, the feed post, a fix and the prize Reel) accepts any http or https web link, trimmed. It refuses only an empty field or text that is not a web link, with the message that names the field. A link pasted without https:// still works, as before. When there is text around a link, or more than one link, the first link is kept.
+- **2. A gentle hint.** When the link looks like an Instagram or TikTok profile rather than a post, a line shows under the field: "This looks like your profile. A link to the post helps us find it faster." Submitting is still allowed. Staff can ask for the right link with Needs a fix, as today.
+- **3. One rule.** The form and the database still share one definition.
+- **4. The chosen screenshot shows.** STEP 0: the box that said "New" is what the form drew for every picture just chosen, on every phone. It did not mean the picture had not loaded. The box now shows the picture itself. If it cannot be read, the form says so at once and another can be chosen.
+
+**Status:** recorded 15 Dec 2026, Go given 15 Dec 2026. **Amends:** Decision 134 (n) parts 1 and 5. Deanna, 15 Dec 2026.
+
+---
+
+## 134 (o) — Staff can add a creator's deliverables (recorded 15 Dec 2026)
+
+Some creators send their post or insights to the studio by message. Staff can now record them, so the creator is not chased for something the studio already has.
+
+- **1. Who and where.** On the monthly round page and the Creators page, owner, manager and front desk see "Add for them" on any creator who attended and owes a post or insights.
+- **2. The form.** The same fields as the creator's: the Reel link, the feed post link and the story screenshot (optional for staff); the insights numbers and screenshots (at least one, as for the creator). Plus "Posted on": a date, today by default, not in the future and not before their session. The link rule is 134 (n).
+- **3. It counts the same.** Saving goes through the creator's own submission: status, due checks, reminders stop, judging and the leaderboard. Lateness is judged on "Posted on", so the insights are due the usual number of days after it. It is recorded with who added it and when (audit creator.deliverable_recorded_by_staff). The creator's page and the staff panel show "Added by the studio".
+- **4. The creator is told.** By email, and by push where they have a device: template creator_deliverable_added, "{first_name}, we've added your post for you". It thanks them, says nothing else is needed for the post and, if insights are still owed, says when they are due with a "Submit my insights" button to /creator?open=insights. It has its own on and off switch like the other creator emails. It is sent once, when staff add the post, and replaces "we have your post". When staff add only the insights, the creator gets the existing "we have your insights" email.
+- **5. Edits.** Staff can edit what they added. They cannot edit what the creator sent: Needs a fix works as today. The creator can still replace what staff added from their own form until the round locks, and it is then theirs.
+- **6. Front desk.** Creators was owner and manager only. Front desk now has a Creators page that lists only the creators they can add for: name, handle, what is owed and when. No emails, scores, notes, winners, settings or invitations.
+
+**Unchanged:** due dates, scoring rules, the reminder rules, what creators and members may do, and every other email.
+
+**Status:** recorded 15 Dec 2026, Go given 15 Dec 2026. **Amends:** Decisions 134 (b) and 134 (c). Deanna, 15 Dec 2026.
+
+---
+
 ## 112 (a) — New email button and one-off emails on Campaigns (recorded 15 Dec 2026)
 
 **Context:** since Decision 112 the Campaigns page lists only the automatic campaigns. The one-off composer of Decision 50 (with the Decision 142 situations) is reached only by typing /campaigns/new, and a saved draft is listed nowhere.

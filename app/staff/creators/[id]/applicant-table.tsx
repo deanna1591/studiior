@@ -348,6 +348,7 @@ function DeliverablesPanel({ campaignId, r, thumbs, fmtTime }: {
     <p className="text-[11.5px] text-ink-3">
       Sent {d.first_submitted_at ? fmtTime(d.first_submitted_at) : "–"}
       {d.first_submitted_at && d.updated_at && d.updated_at !== d.first_submitted_at && <> · updated {fmtTime(d.updated_at)}</>}
+      {d.added_by_studio && <> · <span className="text-ink-2" data-testid="added-by-studio">Added by the studio</span></>}
     </p>
   );
   const shot = (path: string, label: string) => (

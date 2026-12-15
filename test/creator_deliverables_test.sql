@@ -227,13 +227,13 @@ select expect_text('2 a creator cannot submit for someone else',
 select expect_text('2 nor can a stranger',
   t134b_as(:OUT, format('select creator_submit_post(%L, %L, %L, null)', :A1,
     'https://www.instagram.com/reel/abc/', 'https://www.instagram.com/p/def/')) ->> 'err', 'PT403');
-select expect_text('2 a link that is neither Instagram nor TikTok is refused (Decision 134 (i))',
+select expect_text('2 text that is not a web link is refused (Decision 134 (n) as amended)',
   t134b_as(:U1, format('select creator_submit_post(%L, %L, %L, null)', :A1,
-    'https://www.youtube.com/watch?v=abc', 'https://www.instagram.com/p/def/')) ->> 'msg',
+    'my reel', 'https://www.instagram.com/p/def/')) ->> 'msg',
   'Your Reel link doesn''t look right. Paste the link from Share > Copy link, for example instagram.com/reel/ABC123.');
-select expect_text('2 a TikTok profile is not a video and is refused',
+select expect_text('2 a link with no address is refused (creator_bad_link)',
   t134b_as(:U1, format('select creator_submit_post(%L, %L, %L, null)', :A1,
-    'https://www.tiktok.com/@one', 'https://www.instagram.com/p/def/')) ->> 'reason', 'creator_bad_link');
+    'https://', 'https://www.instagram.com/p/def/')) ->> 'reason', 'creator_bad_link');
 -- Decision 134 (i): the link rule, each accepted shape and each refused one.
 select expect_true('2 134i an Instagram reel link is accepted', creator_link_ok('https://www.instagram.com/reel/DdsSgqeyHcT/?evlk=x'));
 select expect_true('2 134i an Instagram post link is accepted', creator_link_ok('instagram.com/p/Abc_1/'));
@@ -241,13 +241,12 @@ select expect_true('2 134i a TikTok video link is accepted', creator_link_ok('ht
 select expect_true('2 134i an m.tiktok.com video link is accepted', creator_link_ok('m.tiktok.com/@kai/video/1'));
 select expect_true('2 134i a vt.tiktok.com share link is accepted', creator_link_ok('https://vt.tiktok.com/ZSp78UXcC/'));
 select expect_true('2 134i a tiktok.com/t share link is accepted', creator_link_ok('tiktok.com/t/ZT8abc'));
-select expect_true('2 134i other links are refused',
-  not creator_link_ok('https://linktr.ee/kai') and not creator_link_ok('https://www.tiktok.com/@kai')
-  and not creator_link_ok('https://evil.com/vt.tiktok.com/x') and not creator_link_ok('https://vt.tiktok.com.evil.com/x')
-  and not creator_link_ok('https://instagram.com/kai') and not creator_link_ok(null));
-select expect_text('2 an Instagram profile link is refused (creator_bad_link)',
+select expect_true('2 134n any other web link is accepted too, a profile included',
+  creator_link_ok('https://linktr.ee/kai') and creator_link_ok('https://www.tiktok.com/@kai')
+  and creator_link_ok('https://instagram.com/kai') and not creator_link_ok('kai') and not creator_link_ok(null));
+select expect_text('2 an address in the feed post field is refused (creator_bad_link)',
   t134b_as(:U1, format('select creator_submit_post(%L, %L, %L, null)', :A1,
-    'https://www.instagram.com/reel/abc/', 'https://instagram.com/one')) ->> 'reason', 'creator_bad_link');
+    'https://www.instagram.com/reel/abc/', 'one@example.com')) ->> 'reason', 'creator_bad_link');
 select expect_text('2 every link is needed (creator_incomplete)',
   t134b_as(:U1, format('select creator_submit_post(%L, %L, null, null)', :A1,
     'https://www.instagram.com/reel/abc/')) ->> 'reason', 'creator_incomplete');
@@ -317,7 +316,7 @@ select expect_text('2 134n stored as pasted, trimmed',
   'https://www.instagram.com/one.moves/reel/DSabc123/?igsh=MWxy== https://instagram.com/share/p/BAP9x2kQmZ');
 select expect_text('2 134n a refused feed post link is named',
   t134b_as(:U1, format('select creator_submit_post(%L, %L, %L, null)', :A1,
-    'https://www.instagram.com/reel/abc/', 'https://www.instagram.com/p/a/ https://www.instagram.com/p/b/')) ->> 'msg',
+    'https://www.instagram.com/reel/abc/', 'see my page')) ->> 'msg',
   'Your feed post link doesn''t look right. Paste the link from Share > Copy link, for example instagram.com/reel/ABC123.');
 -- Back to the links the later sections expect.
 select t134b_as(:U1, format('select creator_submit_post(%L, %L, %L, null)', :A1,

@@ -10,6 +10,7 @@ import { creatorSwitchOutcome } from "@/lib/creator-switch-off";
 import { renderBody } from "@/lib/email-body";
 import { fillOpenSessions, remindToast, sentToast, type AudienceCount, type RemindResult } from "@/lib/creator-open";
 import type { Json } from "@/lib/database.types";
+import type { StaffAddFields } from "@/lib/creator-staff-add";
 
 /**
  * Decision 134 (Creator Collab, Build A): the staff actions. Every one calls a
@@ -400,4 +401,20 @@ export async function sendCreatorMessage(campaignId: string, d: MessageDraft): P
   if (error) return { error: sentence(error) };
   revalidatePath(`/creators/${campaignId}`);
   return { ok: true, sentence: sentToast(data as { sent?: number; skipped?: number }) };
+}
+
+/**
+ * Decision 134 (o): owner, manager or front desk add (or edit) a creator's post
+ * or insights. Screenshots are already in the bucket. The function checks the role.
+ */
+export async function staffAddDeliverables(applicantId: string, fields: StaffAddFields): Promise<CreatorState> {
+  const supabase = createClient();
+  const { error } = await supabase.rpc("creator_staff_submit", {
+    p_applicant_id: applicantId, p_fields: fields as unknown as Json,
+  });
+  if (error) {
+    return { ok: false, message: error.code === "PT403" ? "Adding a creator's post is for the front desk, a manager or the owner." : sentence(error) };
+  }
+  revalidatePath("/creators", "layout");
+  return { ok: true, message: "Saved." };
 }

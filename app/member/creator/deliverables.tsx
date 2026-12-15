@@ -4,8 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { accentSolid } from "@/lib/accent-pair";
 import { LINK_PLACEHOLDER } from "@/lib/creator";
-import { createClient } from "@/lib/supabase/client";
-import { prepareCreatorShot } from "@/lib/browser-image";
+import { ProfileHint, SHOT_ACCEPT, SHOT_UNREADABLE, Thumb, uploadShot } from "@/components/creator-parts";
 import {
   DELIVERABLE_LABEL, closedLine, shortDay, studioDay,
   type Deliverable, type Progress,
@@ -13,7 +12,6 @@ import {
 import { badLinkLine, creatorLinkClean } from "@/lib/creator-link";
 import { submitInsights, submitPost } from "./actions";
 
-const BUCKET = "creator-uploads";
 const NUMBERS = [
   ["views", "Views"], ["reach", "Reach"], ["likes", "Likes"], ["saves", "Saves"], ["shares", "Shares"],
 ] as const;
@@ -23,20 +21,6 @@ type Common = {
   applicantId: string; studioId: string; campaignId: string; progress: Progress;
   thumbs: Record<string, string>; timeZone: string;
 };
-
-/** Upload one screenshot into the creator's own folder; returns its path. */
-async function uploadShot(file: File, { studioId, campaignId, applicantId }: Common, kind: string): Promise<string> {
-  let prepared: File;
-  try {
-    prepared = await prepareCreatorShot(file);
-  } catch {
-    throw new Error("That picture could not be read. Please take a screenshot (PNG or JPEG) and try again.");
-  }
-  const path = `${studioId}/${campaignId}/${applicantId}/${kind}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
-  const up = await createClient().storage.from(BUCKET).upload(path, prepared, { upsert: false, contentType: "image/jpeg" });
-  if (up.error) throw new Error("That screenshot did not upload. Try again.");
-  return path;
-}
 
 function Button({ busy, children }: { busy: boolean; children: React.ReactNode }) {
   return (
@@ -48,23 +32,9 @@ function Button({ busy, children }: { busy: boolean; children: React.ReactNode }
   );
 }
 
-function Thumb({ url, label, onRemove }: { url?: string; label: string; onRemove?: () => void }) {
-  return (
-    <span className="relative inline-block">
-      {url ? (
-        <a href={url} target="_blank" rel="noopener noreferrer">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={url} alt={label} className="h-24 w-16 rounded-md border border-line object-cover" />
-        </a>
-      ) : (
-        <span className="m-micro flex h-24 w-16 items-center justify-center rounded-md border border-line text-ink-3">New</span>
-      )}
-      {onRemove && (
-        <button type="button" onClick={onRemove} aria-label={`Remove ${label}`}
-          className="absolute -right-2 -top-2 h-6 w-6 rounded-full border border-line-2 bg-surface text-[13px] leading-none text-ink">×</button>
-      )}
-    </span>
-  );
+/** Decision 134 (o): the studio added this for them; they can still replace it. */
+function AddedByStudio() {
+  return <p className="m-sub mt-1 text-ink-3" data-testid="added-by-studio">Added by the studio</p>;
 }
 
 function FixNote({ d }: { d: Deliverable | null | undefined }) {
@@ -129,6 +99,7 @@ export function PostSection(props: Common & { startOpen?: boolean }) {
       <p className="m-micro uppercase tracking-wide text-ink-3">Your post</p>
       {due && <p className="m-body mt-1 font-semibold text-ink">{due}</p>}
       {locked && <p className="m-sub mt-1 text-ink-2" data-testid="creator-closed">{closedLine(p)}</p>}
+      {post?.added_by_studio && <AddedByStudio />}
       <FixNote d={post} />
       {sent && (!editing || locked) ? (
         <div className="mt-3 space-y-2">
@@ -152,6 +123,7 @@ export function PostSection(props: Common & { startOpen?: boolean }) {
               <span className="m-sub mb-1.5 block font-medium text-ink">{DELIVERABLE_LABEL.reel}</span>
               <input value={reel} onChange={(e) => setReel(e.target.value)} inputMode="url" autoComplete="off"
                      placeholder={LINK_PLACEHOLDER} className={fieldClass} />
+              <ProfileHint value={reel} />
             </label>
           )}
           {list.includes("feed_post") && (
@@ -159,17 +131,19 @@ export function PostSection(props: Common & { startOpen?: boolean }) {
               <span className="m-sub mb-1.5 block font-medium text-ink">{DELIVERABLE_LABEL.feed_post}</span>
               <input value={feed} onChange={(e) => setFeed(e.target.value)} inputMode="url" autoComplete="off"
                      placeholder={LINK_PLACEHOLDER} className={fieldClass} />
+              <ProfileHint value={feed} />
             </label>
           )}
           {list.includes("story") && (
             <div>
               <span className="m-sub mb-1.5 block font-medium text-ink">{DELIVERABLE_LABEL.story}</span>
               <div className="flex items-center gap-3">
-                {(file || story) && <Thumb url={file ? undefined : story ? thumbs[story.path] : undefined} label="Story screenshot" />}
+                {(file || story) && <Thumb file={file} url={story ? thumbs[story.path] : undefined} label="Story screenshot"
+                                          onUnreadable={() => { setFile(null); setMsg({ ok: false, text: SHOT_UNREADABLE }); }} />}
                 <label className="m-sub cursor-pointer text-ink underline underline-offset-4">
                   {file || story ? "Choose another" : "Choose a screenshot"}
-                  <input type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" className="sr-only"
-                         onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+                  <input type="file" accept={SHOT_ACCEPT} className="sr-only"
+                         onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) { setMsg(null); setFile(f); } }} />
                 </label>
               </div>
             </div>
@@ -207,6 +181,7 @@ export function InsightsSection(props: Common & { startOpen?: boolean }) {
 
   function add(files: FileList | null) {
     if (!files) return;
+    setMsg(null);
     // Copy now: the caller clears the input right after, which empties this live FileList
     // before React runs the updater below.
     const picked = Array.from(files).map((f, i) => ({ path: null, file: f, key: `${Date.now()}-${i}-${f.name}` }));
@@ -250,6 +225,7 @@ export function InsightsSection(props: Common & { startOpen?: boolean }) {
         <p className="m-sub mt-1 text-ink-2">Give your post a few days, then add screenshots of its insights (up to 4) and the numbers if you have them.</p>
       )}
       {locked && <p className="m-sub mt-1 text-ink-2">{closedLine(p)}</p>}
+      {ins?.added_by_studio && <AddedByStudio />}
       <FixNote d={ins} />
       {sent && (!editing || locked) ? (
         <div className="mt-3 space-y-3">
@@ -268,13 +244,14 @@ export function InsightsSection(props: Common & { startOpen?: boolean }) {
         <form onSubmit={onSubmit} className="mt-3 space-y-3">
           <div className="flex flex-wrap items-center gap-3">
             {shots.map((s, i) => (
-              <Thumb key={s.key} url={s.path ? thumbs[s.path] : undefined} label={`Insights screenshot ${i + 1}`}
+              <Thumb key={s.key} file={s.file} url={s.path ? thumbs[s.path] : undefined} label={`Insights screenshot ${i + 1}`}
+                     onUnreadable={() => { setShots((all) => all.filter((x) => x.key !== s.key)); setMsg({ ok: false, text: SHOT_UNREADABLE }); }}
                      onRemove={() => setShots((all) => all.filter((x) => x.key !== s.key))} />
             ))}
             {shots.length < 4 && (
               <label className="m-sub cursor-pointer text-ink underline underline-offset-4">
                 {shots.length ? "Add another" : "Choose screenshots"}
-                <input type="file" multiple accept="image/jpeg,image/png,image/webp,image/heic,image/heif" className="sr-only"
+                <input type="file" multiple accept={SHOT_ACCEPT} className="sr-only"
                        onChange={(e) => { add(e.target.files); e.target.value = ""; }} />
               </label>
             )}

@@ -20,7 +20,7 @@ export type Deliverable = {
   id: string; reel_url?: string | null; post_url?: string | null;
   views?: number | null; reach?: number | null; likes?: number | null; saves?: number | null; shares?: number | null;
   first_submitted_at: string | null; updated_at: string; fix_note: string | null; fix_requested_at: string | null;
-  uploads: Upload[];
+  uploads: Upload[]; added_by_studio?: boolean;
 };
 export type Progress = {
   status: CreatorStatus; today: string; session_day: string | null; post_due: string | null;

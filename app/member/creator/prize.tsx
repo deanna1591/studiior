@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { accentSolid } from "@/lib/accent-pair";
 import { LINK_PLACEHOLDER } from "@/lib/creator";
+import { ProfileHint } from "@/components/creator-parts";
 import { badLinkLine, creatorLinkClean } from "@/lib/creator-link";
 import { shortDay, type Progress, type Visit } from "@/lib/creator-status";
 import { submitVisitReel } from "./actions";
@@ -99,6 +100,7 @@ function VisitRow({ v, ended }: { v: Visit; ended: boolean }) {
           <label className="m-sub block text-ink-2" htmlFor={`reel-${v.id}`}>Reel link</label>
           <input id={`reel-${v.id}`} value={url} onChange={(e) => setUrl(e.target.value)} inputMode="url"
                  placeholder={LINK_PLACEHOLDER} className={fieldClass} />
+          <ProfileHint value={url} />
           <button type="submit" disabled={busy}
             className="m-tap m-press inline-flex items-center justify-center rounded-full px-5 text-[14px] font-bold disabled:opacity-60"
             style={accentSolid()}>

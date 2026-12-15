@@ -1,10 +1,12 @@
 export const LINK_INVISIBLE: string;
-export const LINK_LIKE: string;
+export const LINK_WEB: string;
+export const LINK_BARE: string;
 export const LINK_LEAD: string;
 export const LINK_TAIL: string;
-export const LINK_TWO: string;
-export const CREATOR_LINK_PARTS: string[];
-export const CREATOR_LINK: string;
+export const LINK_TAIL_BRACKET: string;
 export function creatorLinkClean(text: string | null | undefined): string | null;
 export function creatorLinkOk(text: string | null | undefined): boolean;
 export function badLinkLine(kind: "reel" | "feed_post"): string;
+export function looksLikeProfile(text: string | null | undefined): boolean;
+export const PROFILE_HINT: string;
+export const STAFF_PROFILE_HINT: string;

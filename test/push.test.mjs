@@ -248,6 +248,7 @@ const MEMBER_LINKS = {
   creator_insights_reminder: [{ push_body: "Your insights are due on Saturday 19 December." }, "app/member/creator/page.tsx"],
   creator_post_received: [{ push_body: "Thank you, we have your post." }, "app/member/creator/page.tsx"],
   creator_insights_received: [{ push_body: "Thank you, we have your insights." }, "app/member/creator/page.tsx"],
+  creator_deliverable_added: [{ push_body: "We've added your post for you. Thank you!" }, "app/member/creator/page.tsx"],
   creator_fix_requested: [{ push_body: "The studio asked for a small fix to your post." }, "app/member/creator/page.tsx"],
   // Decision 134 (m): the optional push of a staff-written creator email.
   creator_message: [{ push_body: "January sessions are open" }, "app/member/creator/page.tsx"],

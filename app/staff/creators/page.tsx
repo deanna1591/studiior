@@ -2,6 +2,7 @@ import Link from "next/link";
 import { isManagerUp } from "@/lib/auth";
 import { staffScreen } from "@/lib/screen";
 import { AppShell, Denied, Empty } from "@/components/ui";
+import StaffAddSection from "./staff-add-section";
 import NewCampaignForm from "./new-campaign";
 
 export const dynamic = "force-dynamic";
@@ -16,6 +17,16 @@ export default async function Creators() {
   const screen = await staffScreen("/creators");
   if (screen.gate) return screen.gate;
   const { ctx, supabase, shell } = screen;
+  // Decision 134 (o): front desk adds a creator's post or insights, nothing else here.
+  if (ctx.role === "front_desk") {
+    return (
+      <AppShell {...shell} title="Creators">
+        <h1 className="text-head mb-1">Creators</h1>
+        <p className="text-sub mb-5 text-ink-2">Creators who attended and owe a post or insights. Add it here when they send it to the studio.</p>
+        <StaffAddSection studioId={ctx.studioId} />
+      </AppShell>
+    );
+  }
   if (!isManagerUp(ctx.role)) {
     return <AppShell {...shell} title="Creators"><Denied what="Creator Collab" role={ctx.role} /></AppShell>;
   }
@@ -58,6 +69,7 @@ export default async function Creators() {
           ))}
         </ul>
       )}
+      <div className="mt-6"><StaffAddSection studioId={ctx.studioId} /></div>
     </AppShell>
   );
 }

@@ -164,7 +164,7 @@ test("the quality step-down lands a large image under 1 MB", async () => {
   const img = src("lib/image-shrink.mjs");
   assert.match(img, /const \{ blob \} = await stepDownToBytes\(encode, \{ maxBytes \}\);/);
   assert.match(src("lib/browser-image.ts"), /shrinkUnderBytes\(file, \{ maxPx: CREATOR_SHOT_MAX_PX \}\)/);
-  assert.match(src("app/member/creator/deliverables.tsx"), /prepared = await prepareCreatorShot\(file\);/);
+  assert.match(src("components/creator-parts.tsx"), /prepared = await prepareCreatorShot\(file\);/);
   // And the bucket refuses anything bigger regardless.
   assert.ok(MIG.includes("values ('creator-uploads', 'creator-uploads', false, 1048576,"));
 });

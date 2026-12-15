@@ -2547,6 +2547,8 @@ export type Database = {
       }
       creator_deliverables: {
         Row: {
+          added_at: string | null
+          added_by: string | null
           applicant_id: string
           campaign_id: string
           created_at: string
@@ -2567,6 +2569,8 @@ export type Database = {
           views: number | null
         }
         Insert: {
+          added_at?: string | null
+          added_by?: string | null
           applicant_id: string
           campaign_id: string
           created_at?: string
@@ -2587,6 +2591,8 @@ export type Database = {
           views?: number | null
         }
         Update: {
+          added_at?: string | null
+          added_by?: string | null
           applicant_id?: string
           campaign_id?: string
           created_at?: string
@@ -12595,6 +12601,10 @@ export type Database = {
           weeks_under: number
         }[]
       }
+      comp_plan_covers_run: {
+        Args: { p_member_id: string; p_occurrence_id: string }
+        Returns: boolean
+      }
       complete_stripe_connect: {
         Args: { p_account_id: string; p_state: string }
         Returns: string
@@ -12815,6 +12825,7 @@ export type Database = {
         Args: { p_campaign_id: string; p_round: string }
         Returns: Json
       }
+      creator_link_clean: { Args: { p_text: string }; Returns: string }
       creator_link_ok: { Args: { p_url: string }; Returns: boolean }
       creator_message_audience: {
         Args: { p_audience: string; p_campaign_id: string; p_ids?: string[] }
@@ -12947,6 +12958,11 @@ export type Database = {
       }
       creator_set_followers: {
         Args: { p_applicant_id: string; p_count: number }
+        Returns: Json
+      }
+      creator_staff_add_board: { Args: { p_studio_id: string }; Returns: Json }
+      creator_staff_submit: {
+        Args: { p_applicant_id: string; p_fields: Json }
         Returns: Json
       }
       creator_status_run: {
@@ -15850,6 +15866,10 @@ export type Database = {
       reservation_credit_available: {
         Args: { p_member_id: string; p_studio_id: string }
         Returns: number
+      }
+      reservation_fee_exempt_run: {
+        Args: { p_member_id: string }
+        Returns: boolean
       }
       reservation_fee_terms: {
         Args: { p_member_id: string; p_occurrence_id: string }

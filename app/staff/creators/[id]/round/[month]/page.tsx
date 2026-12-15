@@ -6,6 +6,7 @@ import { dayMonth, monthName } from "@/lib/creator";
 import type { LeaderboardRow } from "@/lib/creator-status";
 import RoundBoard, { type Board } from "./round-board";
 import RoundRemind from "./round-remind";
+import StaffAddSection from "../../../staff-add-section";
 import type { RemindStateRow } from "@/lib/creator-remind";
 
 export const dynamic = "force-dynamic";
@@ -20,10 +21,21 @@ export default async function CreatorRound({ params }: { params: { id: string; m
   const screen = await staffScreen("/creators");
   if (screen.gate) return screen.gate;
   const { ctx, supabase, shell } = screen;
-  if (!isManagerUp(ctx.role)) {
+  if (ctx.role !== "front_desk" && !isManagerUp(ctx.role)) {
     return <AppShell {...shell} title="Creators"><Denied what="Creator Collab" role={ctx.role} /></AppShell>;
   }
   if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(params.month)) notFound();
+  const add = <StaffAddSection studioId={ctx.studioId} campaignId={params.id} month={params.month} />;
+  // Decision 134 (o): front desk sees who they can add for in this round, and no board.
+  if (ctx.role === "front_desk") {
+    const title = `${monthName(`${params.month}-01`)} round`;
+    return (
+      <AppShell {...shell} title={title} actions={<NavLink href="/creators">Creators</NavLink>}>
+        <h1 className="text-head mb-4">{title}</h1>
+        {add}
+      </AppShell>
+    );
+  }
   const [{ data, error }, remindQ] = await Promise.all([
     supabase.rpc("creator_leaderboard", { p_campaign_id: params.id, p_round: `${params.month}-01` }),
     // Step 69b: who in this round owes something, and when they were last reminded.
@@ -50,6 +62,7 @@ export default async function CreatorRound({ params }: { params: { id: string; m
       </div>
       <RoundRemind campaignId={params.id} roundRows={b.rows} timeZone={b.timezone}
         state={(remindQ.data as unknown as { rows: RemindStateRow[] } | null) ?? null} />
+      {add}
       <RoundBoard board={b} rows={b.rows} campaignId={params.id} />
     </AppShell>
   );

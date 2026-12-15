@@ -395,12 +395,12 @@ update bookings set status = 'attended' where id = (select (j ->> 'booking_id'):
 select expect_text('5 another creator cannot add Bea''s Reel',
   t134c_as(:U1, format('select creator_submit_visit_reel(%L, %L)', (select id from creator_visit_reels where applicant_id = :BEA),
      'https://www.instagram.com/reel/XYZ/')) ->> 'err', 'PT403');
-select expect_text('5 the link rule (Decision 134 (i)): a TikTok profile is not a video',
+select expect_text('5 the link rule (Decision 134 (n) as amended): an address is not a web link',
   t134c_as(:U2, format('select creator_submit_visit_reel(%L, %L)', (select id from creator_visit_reels where applicant_id = :BEA),
-     'https://tiktok.com/@bea/1')) ->> 'reason', 'creator_bad_link');
+     'bea@example.com')) ->> 'reason', 'creator_bad_link');
 select expect_text('5 134i the prize reel refuses with the post step''s sentence',
   t134c_as(:U2, format('select creator_submit_visit_reel(%L, %L)', (select id from creator_visit_reels where applicant_id = :BEA),
-     'https://linktr.ee/bea')) ->> 'msg', 'Your Reel link doesn''t look right. Paste the link from Share > Copy link, for example instagram.com/reel/ABC123.');
+     'my reel')) ->> 'msg', 'Your Reel link doesn''t look right. Paste the link from Share > Copy link, for example instagram.com/reel/ABC123.');
 select expect_text('5 Bea adds her Reel: winner_reel_in',
   t134c_as(:U2, format('select creator_submit_visit_reel(%L, %L)', (select id from creator_visit_reels where applicant_id = :BEA),
      'instagram.com/reel/BEA1/')) ->> 'status', 'winner_reel_in');
