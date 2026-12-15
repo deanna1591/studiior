@@ -1703,6 +1703,109 @@ Insights are no longer asked for in any round, including December 2026. Rounds a
 
 ---
 
+## 147 — Profit-driven class planning (recorded 16 Dec 2026)
+
+The Demand suggestions (Decision 137) count bookings and say nothing about money. The list is long, most of it changes no cost, and nothing tells the owner which classes earn. This decision puts profit on every slot, keeps the timetable the same size, and cuts the list to the five moves worth the most.
+
+- **0. Today (STEP 0, read-only, 16 Dec 2026).**
+  - **What the buttons do.**
+    - Flex it: opens the sheet with the slot's classes ticked; the press makes the ticked ones flex and emails the members booked on them. Coaches are not told.
+    - Make core: the ticked classes become core. Refused when the coach is over their core budget. Nobody is told.
+    - Promote: opens the push composer filled in. Nothing is sent until the owner presses Send.
+    - Consolidate: has no action of its own. It offers Hide, and Switch to flex only when the next class is core. It never merges two hours, although the text sometimes suggests it.
+  - **Why the list is long.** This week it holds 40 lines, 36 of them Consolidate. The rule asks only for four weeks with nobody booked, and this was the first week with four weeks of data. 34 of the 36 are flex already, so tapping Hide saves ₱0. One is core and one is set to always run. Only one names an hour to merge into.
+  - **Hide does not save a holding fee.** A hidden class is still decided at its cut-off. An empty core class that is hidden still pays the coach ₱400, so "Saves the holding fee" is wrong when the press is Hide.
+  - **Flex pay.** A class that was flex when it was decided has never paid a coach above ₱0 when it did not run or was empty: 496 such lines since opening, all ₱0. Two things look like exceptions:
+    - Four flex classes were set by hand to run as core that day, ran with nobody, and paid ₱400 each, ₱1,600 in all: Migs 30 Nov and 8 Dec, Alla 5 Dec, Illiana 12 Dec.
+    - Eight classes paid ₱400 as core, ₱3,200 in all, and their slots became flex afterwards, so they read as flex today.
+  - **The ₱900 in November.** Alla, Sunday 15 November, 4 PM, a core class with one person booked. It was confirmed at its cut-off, then the studio cancelled it at 1:34 PM because the client did not confirm. The term sheet pays a core class the studio cancels its base, ₱900. It was not flex.
+  - **Four weeks of money (16 Nov to 13 Dec).** Class sessions only, creators and privates left out, bookings valued as in part 1:
+
+| | 4 weeks |
+|---|---|
+| Classes scheduled | 447, in 116 slots |
+| Classes that ran | 58 |
+| Seats used | 112, of them 60 free or complimentary |
+| Income | ₱28,687 |
+| Coach pay | ₱61,200, of it ₱12,400 holding fees |
+| Result | ₱32,513 loss |
+
+  - 65 of the 116 slots never ran and cost nothing. Of the other 51, 7 earned, 1 came out at zero and 43 lost.
+
+| Slot | Ran | Seats (free) | Income | Coach pay | Result |
+|---|---|---|---|---|---|
+| Fri 7 PM Flow | 1 | 3 (0) | ₱1,639 | ₱975 | +₱664 |
+| Thu 5 PM Sculpt | 1 | 3 (0) | ₱1,439 | ₱975 | +₱464 |
+| Wed 12 PM Sculpt | 1 | 2 (0) | ₱1,341 | ₱900 | +₱441 |
+| Wed 9 AM Flow | 1 | 3 (1) | ₱1,341 | ₱975 | +₱366 |
+| Wed 8 AM Sculpt | 2 | 4 (1) | ₱1,941 | ₱1,800 | +₱141 |
+| Sat 10 AM Flow | 3 | 11 (7) | ₱2,701 | ₱3,075 | -₱374 |
+| Mon 6 PM Power | 0 | 0 | ₱0 | ₱1,200 | -₱1,200 |
+| Sat 2 PM Flow | 3 | 11 (8) | ₱1,639 | ₱3,075 | -₱1,436 |
+| Sat 7 AM Flow | 2 | 4 (4) | ₱0 | ₱1,800 | -₱1,800 |
+| Mon 11 AM Flow | 3 | 8 (8) | ₱0 | ₱3,600 | -₱3,600 |
+
+| Time of week | Scheduled | Ran | Seats | Income | Coach pay |
+|---|---|---|---|---|---|
+| Weekday morning | 105 | 18 | 36 | ₱11,417 | ₱20,825 |
+| Weekday afternoon | 84 | 4 | 4 | ₱1,941 | ₱3,100 |
+| Weekday evening | 122 | 10 | 19 | ₱4,158 | ₱12,750 |
+| Weekend morning | 43 | 16 | 31 | ₱7,441 | ₱13,825 |
+| Weekend afternoon | 42 | 8 | 21 | ₱3,584 | ₱8,200 |
+| Weekend evening | 51 | 2 | 1 | ₱146 | ₱2,500 |
+
+  - **What this says.** The fullest classes lose the most because they are full of free first classes. Those are not wasted: of 116 people who came free since opening, 18 have bought, ₱62,627 together, about ₱540 a head.
+  - **The limit of rebalancing.** Moving core status around can save at most the holding fees, ₱12,400 in four weeks. The loss was ₱32,513. The rest needs more paying people in the classes that run: a pack or intro seat brings ₱600 to ₱850, so one does not cover a ₱900 class and two do.
+  - **Class and core counts.** About 110 classes a week in January, 11 of them core. This week has 5 core and 4 set to always run. The counts come from 80 active series (12 core, 68 flex), then changes to single dates. Each coach has a core budget of 2 or 3 a week, 23 together; it stops only the Make core button on the Demand sheet.
+  - **The AI path exists and is failing.** The dashboard already sends numbers to Claude every morning with a stored key, checks that every number in the answer is one it was given, and falls back to a written sentence. The calls succeed, but the model now sends its reasoning first and our reader looks only at the first part of the answer. All 97 revenue summaries so far fell back. Three places in the app also call Claude, with a key read from Vercel; whether that key is set cannot be seen from here, and the summary does not need it.
+- **1. Profit on every slot.** Each weekday, hour and class type shows profit per class and per month: income from its bookings, minus coach pay and holding fees, labelled Earning, Breaking even or Losing.
+  - Income per seat used (attended, no-show or late cancel that used a credit):
+    - Drop-in: what was paid.
+    - Pack and intro offer: what was paid, reservation credit included, divided by its classes.
+    - Membership with a class allowance: the period's price divided by the allowance.
+    - Unlimited membership: the period's price divided by the expected classes (Open point 1).
+    - Free first class, complimentary, creator and team: ₱0.
+    - Reservation fee: ₱0 when it goes back as credit, because the plan it helps buy carries it; ₱500 when the studio keeps it. Nothing is counted twice.
+  - Coach pay is the pay line itself, never worked out again.
+  - Breaking even is within ₱100 a class either way.
+  - Free seats are counted beside the money, so a slot that loses because it brings new people in is not read as a bad slot.
+- **2. Suggestions keep the week the same size.** The number of classes and the number of core classes a week stay as they are. Three kinds of move:
+  - swap core status between a weak core slot and a stronger flex slot;
+  - move a weak slot to a stronger window, same coach and class type, where the coach is available and the room is free;
+  - change the class type of a weak slot to one that does better in that window.
+  - Each shows the reason, the weeks behind it and an estimated gain in pesos a month. At most the top 5 by gain each week. These replace the Consolidate, Flex it and Make core lines; Promote stays apart, since it changes no class.
+- **3. Consolidate, when tapped.** A core slot becomes flex from a date the owner picks. Existing bookings stay. Members and coaches are told only if their own class changes. Nothing happens without the tap. A slot that is flex already never shows Consolidate, and Hide leaves this list.
+- **4. Flex costs nothing when it is empty.** A flex class that does not run, or has nobody booked, pays the coach ₱0. This is already true everywhere for a class that is flex when it is decided. The one way round it is a person setting a flex class to run as core that day; the screen will say first that it costs ₱400 even if nobody comes.
+- **5. A weekly summary in plain words.** Written by AI from these numbers and shown on the Growth page: what works, what does not, and the three moves that matter. The suggestions are computed from data and never invented by the AI. A sentence with a number it was not given is thrown away and the written version is shown. Nothing is applied automatically.
+- **6. Owner and manager only,** refused in the database for everyone else.
+
+**Unchanged:** every pay rule and amount, the term sheet, bookings and prices, the member app and the embed until a move is tapped, Decision 18.
+
+**Open points (with a recommendation each).**
+1. **Unlimited memberships.** Recommend the price divided by 12 classes a month (₱742 for Founding Unlimited, used in the tables above), then the member's real count once a full month has ended, never above the drop-in price.
+2. **Consolidate and the fixed core count.** Making one core slot flex lowers the core count by one, which part 2 rules out. Recommend Consolidate always comes with the flex slot that becomes core in its place, both in one tap. With no good partner it is not suggested; the owner can still switch the slot by hand.
+3. **Free first classes.** Recommend ₱0 in the profit, with "brings new people" beside it and the ₱540 a head shown as information. Adding it to the profit would count the packs those people buy twice.
+4. **How many weeks before suggesting.** Recommend 4 weeks in which the slot had a class, launch week left out, and at least 3 classes that ran in the slot or window being moved to. Today few windows pass that, so expect fewer than 5 suggestions at first. Under that the slot says "Not enough weeks yet".
+5. **What the gain can promise.** Recommend calling it an estimate, built only from holding fees saved and from paid seats the stronger window already shows, halved for a moved class because people do not all follow.
+6. **Seasonality.** Recommend the last 4 weeks only for now, with the weeks of 21 and 28 December and closures left out of the rules. Compare with last year once there is one.
+7. **Creator sessions and privates.** Recommend leaving both out of slot profit, as Decision 137 does.
+8. **What counts as a core class.** Recommend that a class set to always run counts as core, because an empty one costs the same ₱400.
+9. **Moving a class people have booked.** Recommend that a move starts from the first week with nobody booked, so no member's class changes time.
+10. **The other growth cards.** Decision 106 also suggests making slots core or flex, with no fixed count. Recommend these five replace its core and flex cards, so the page never gives two answers.
+11. **The AI reader.** Recommend fixing it in this build, for the dashboard sentences too, since the weekly summary uses the same path.
+12. **Cost of the summary.** One call a week, about 2,000 words in and 300 out. Recommend going ahead, at well under one US dollar a month, and sending class numbers only, with no member names.
+13. **A core class with one person.** It runs today and loses money unless that person paid a full drop-in (₱1,050), because a pack or intro seat brings less than ₱900. Recommend leaving the core minimum at 1, since core is the promise that the class runs, and showing the cost on the slot.
+14. **The "Saves the holding fee" line under Hide.** Recommend correcting it in this build: Hide stays on the Schedule sheet, and for a core class it says the ₱400 is still paid.
+
+**Answers (Deanna, 16 Dec 2026).** All 14 open points as recommended, with three confirmed in her words:
+- (a) Consolidate always swaps in one tap: a weak core slot becomes flex and a stronger flex slot becomes core, same dates, so the weekly class and core counts stay fixed.
+- (b) The Hide wording is corrected everywhere, so it never claims to save a holding fee it does not save.
+- (c) The AI reader is fixed in this build, with the numbers-only fallback kept.
+
+**Status:** recorded 16 Dec 2026, Go given 16 Dec 2026. Deanna, 16 Dec 2026.
+
+---
+
 ## 146 — Pay totals and owner pay dashboard (recorded 15 Dec 2026)
 
 The Pay page lists periods and nothing else, so the owner cannot see what coaches cost in a month, what it went on, or how it compares with what classes brought in.
