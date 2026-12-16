@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import type { ScheduleGrowth } from "@/components/schedule/growth-suggestion";
 import { AppShell, Empty, NavLink } from "@/components/ui";
@@ -13,6 +14,8 @@ import FillPanel from "./fill/panel";
 import PublishForm from "@/app/staff/publish/publish-form";
 import { Segmented } from "@/components/ui";
 import DemandView from "./demand-view";
+import ClassOverviewSection from "./class-overview";
+import { OverviewWait } from "@/app/staff/retention/owner-overview";
 import { coreCostNote } from "@/lib/class-plan";
 import { formatMoney } from "@/lib/format-money";
 
@@ -32,7 +35,7 @@ export const dynamic = "force-dynamic";
  */
 export default async function Schedule({
   searchParams,
-}: { searchParams: { d?: string; view?: string; all?: string; instructor?: string; layer?: string; slot?: string } }) {
+}: { searchParams: { d?: string; view?: string; all?: string; instructor?: string; layer?: string; slot?: string; history?: string } }) {
   const screen = await staffScreen("/schedule");
   if (screen.gate) return screen.gate;
   const { ctx, supabase, shell } = screen;
@@ -63,6 +66,10 @@ export default async function Schedule({
     return (
       <AppShell {...shell} title="Schedule"
                 actions={<>{layerToggle(true)}<NavLink href="/retention">Growth</NavLink></>}>
+        <Suspense fallback={<OverviewWait title="Class overview" />}>
+          <ClassOverviewSection supabase={supabase} studioId={ctx.studioId} all={searchParams.history === "all"}
+                                timeFormat={ctx.timeFormat === "12h" ? "12h" : "24h"} />
+        </Suspense>
         <DemandView supabase={supabase} studioId={ctx.studioId} currency={ctx.currency}
                     timeFormat={ctx.timeFormat === "12h" ? "12h" : "24h"}
                     slot={typeof searchParams.slot === "string" ? searchParams.slot : null} />

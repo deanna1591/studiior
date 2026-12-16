@@ -47,7 +47,7 @@ export default async function SeriesList({
     supabase.from("class_types").select("id, name").eq("status", "active").order("name"),
     supabase.from("rooms").select("id, name").eq("status", "active").order("name"),
     supabase.from("instructors").select("id, display_name").eq("status", "active").order("display_name"),
-    // Decision 56 — the same tier suggestions the dashboard shows, as a strip
+    // Decision 56 — the tier suggestions, as a strip
     // at the top of the list a studio actually changes a tier from.
     supabase.rpc("tier_suggestions", { p_studio_id: ctx.studioId }),
   ]);

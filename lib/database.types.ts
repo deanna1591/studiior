@@ -12681,6 +12681,17 @@ export type Database = {
         Returns: Json
       }
       claiming_enabled: { Args: { p_studio_id: string }; Returns: boolean }
+      class_money_run: {
+        Args: { p_from: string; p_studio_id: string }
+        Returns: {
+          day: string
+          free_seats: number
+          income_cents: number
+          occurrence_id: string
+          seats: number
+          starts_at: string
+        }[]
+      }
       class_open_without_coach: {
         Args: {
           p_booked_count: number
@@ -12688,6 +12699,14 @@ export type Database = {
           p_studio_id: string
         }
         Returns: boolean
+      }
+      class_overview: {
+        Args: { p_all?: boolean; p_studio_id: string }
+        Returns: Json
+      }
+      class_overview_run: {
+        Args: { p_all?: boolean; p_now: string; p_studio_id: string }
+        Returns: Json
       }
       class_plan: { Args: { p_studio_id: string }; Returns: Json }
       class_plan_apply: {
@@ -15238,6 +15257,14 @@ export type Database = {
       }
       owner_deciding_block_run: {
         Args: { p_now: string; p_studio: string }
+        Returns: Json
+      }
+      owner_overview: {
+        Args: { p_all?: boolean; p_studio_id: string }
+        Returns: Json
+      }
+      owner_overview_run: {
+        Args: { p_all?: boolean; p_now: string; p_studio_id: string }
         Returns: Json
       }
       owner_today_block_run: {

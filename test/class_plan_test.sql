@@ -365,5 +365,31 @@ select expect_text('and the written version is shown', dashboard_narrative(t47('
 rollback;
 select expect_num('the summary told nobody', (select count(*) from notifications where studio_id = t47('s', 2) and recipient_type = 'member'), 0);
 
+-- Decision 148: the overview charts read the same classes and come to the same totals.
+do $$ declare st int; j jsonb; a record; b record; lo date; hi date; begin
+  for st in 1..2 loop
+    perform demand_rollup_run(t47('s', st), null);
+    select min(wk), max(wk) + 7 into lo, hi from (select t47_wk(i) as wk from generate_series(1, 4) i) x;
+    select sum(seats) as seats, sum(free_seats) as free, sum(income_cents) as inc, sum(pay_cents) as pay into a from class_plan_slots_run(t47('s', st));
+    select sum(seats) as seats, sum(free_seats) as free, round(sum(income_cents)) as inc into b from class_money_run(t47('s', st), lo) where day < hi;
+    perform expect_num('148: seats used agree, studio ' || st, b.seats, a.seats);
+    perform expect_num('148: free seats agree, studio ' || st, b.free, a.free);
+    perform expect_num('148: class income agrees, studio ' || st, b.inc::bigint, a.inc);
+    j := class_overview_run(t47('s', st), now());
+    perform expect_num('148: the heat map adds up to the slots, studio ' || st, (select sum((h ->> 'income_cents')::bigint - (h ->> 'pay_cents')::bigint)::bigint from jsonb_array_elements(j -> 'hours') h), a.inc - a.pay);
+    perform expect_num('148: bookings by week are the Demand view''s, studio ' || st, (select sum((w ->> 'booked')::bigint)::bigint from jsonb_array_elements(j -> 'weeks') w),
+      (select sum(booked) from demand_slot_weeks where studio_id = t47('s', st) and week >= date_trunc('week', (j ->> 'opened_on')::date)));
+    perform expect_num('148: classes by week are the Demand view''s, studio ' || st, (select sum((w ->> 'sched')::bigint)::bigint from jsonb_array_elements(j -> 'weeks') w),
+      (select sum(n_classes) from demand_slot_weeks where studio_id = t47('s', st)));
+    perform expect_num('148: and what ran, studio ' || st, (select sum((w ->> 'ran')::bigint)::bigint from jsonb_array_elements(j -> 'weeks') w),
+      (select sum(ran) from demand_slot_weeks where studio_id = t47('s', st)));
+  end loop;
+  j := class_overview_run(t47('s', 2), now());
+  perform expect_text('148: Friday 7 PM is the best slot and earns', (j #>> '{best,0,dow}') || ' ' || (j #>> '{best,0,hr}') || ' ' ||
+    (select h ->> 'label' from jsonb_array_elements(j -> 'hours') h where h ->> 'dow' = '5' and h ->> 'hr' = '19'), '5 19 earning');
+  perform expect_true('148: the empty flex hour cost and earned nothing', exists (select 1 from jsonb_array_elements(class_overview_run(t47('s', 1), now()) -> 'hours') h
+    where h ->> 'dow' = '1' and h ->> 'hr' = '6' and h ->> 'label' = 'idle' and (h ->> 'capacity')::int = 24));
+end $$;
+
 select expect_num('anon stays sixteen', (select count(*) from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname !~ '^(t47|expect_)' and has_function_privilege('anon', p.oid, 'execute')), 16);
 \echo '== class plan: all clean'

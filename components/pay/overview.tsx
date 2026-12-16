@@ -1,5 +1,6 @@
 import { money } from "@/lib/dashboard";
 import { Block } from "@/components/dashboard/block";
+import { StackedBars } from "@/components/charts";
 import { chartBars, changeFrom, monthName, projectionNotes, type PayOverview, type OverviewMonth } from "@/lib/pay-overview";
 
 /**
@@ -122,55 +123,16 @@ function Card({ label, value, projected, children }: { label: string; value: str
   );
 }
 
-const PLOT = 180;
-
+/** The shared stacked bars (Decision 148), one bar a month. */
 function Chart({ o }: { o: PayOverview }) {
   const { bars, legend, max } = chartBars(o.months, o.rows);
-  const m = (cents: number) => money(cents, o.currency);
   if (max <= 0) return <p className="text-[13px] text-ink-2">No coach pay in the last 6 months.</p>;
   return (
-    <>
-      <div className="grid grid-cols-6 gap-2 border-b border-line-2" role="list">
-        {bars.map((b) => (
-          <div key={b.month} role="listitem" tabIndex={0}
-            aria-label={`${monthName(b.month)}: ${m(b.total)}${b.parts.length ? `. ${b.parts.map((p) => `${p.name} ${m(p.cents)}`).join(", ")}` : ""}`}
-            className="group relative flex flex-col items-center justify-end outline-offset-2" style={{ height: PLOT + 24 }}>
-            {/* On a phone the column is too narrow for the currency as well. */}
-            <span className="num mb-1 text-[11px] leading-4 text-ink">
-              <span className="sm:hidden">{Math.round(b.total / 100).toLocaleString("en-GB")}</span>
-              <span className="hidden sm:inline">{m(b.total)}</span>
-            </span>
-            <div className="flex w-full max-w-[44px] flex-col-reverse gap-[2px] overflow-hidden rounded-t">
-              {b.parts.filter((p) => p.cents > 0).map((p) => (
-                <div key={p.id} style={{ background: p.colour, height: Math.max(2, (p.cents / max) * PLOT - 2) }} />
-              ))}
-            </div>
-            {b.parts.length > 0 && (
-              <div className="pointer-events-none absolute top-0 z-10 hidden w-44 rounded-lg border border-line-2 bg-surface p-2.5 shadow-md group-hover:block group-focus:block group-first:left-0 group-last:right-0">
-                <p className="mb-1 text-[11px] font-medium leading-4 text-ink">{monthName(b.month)}</p>
-                {[...b.parts].reverse().map((p) => (
-                  <p key={p.id} className="flex items-center gap-1.5 text-[11px] leading-[17px] text-ink-2">
-                    <span className="h-2 w-2 shrink-0 rounded-sm" style={{ background: p.colour }} />
-                    <span className="min-w-0 flex-1 truncate">{p.name}</span>
-                    <span className="num text-ink">{m(p.cents)}</span>
-                  </p>
-                ))}
-              </div>
-            )}
-          </div>
-        ))}
-      </div>
-      <div className="mt-1 grid grid-cols-6 gap-2 text-center text-[11px] leading-4 text-ink-3" aria-hidden="true">
-        {bars.map((b, i) => <span key={b.month}>{monthName(b.month, true)}{i === bars.length - 1 ? " so far" : ""}</span>)}
-      </div>
-      <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1">
-        {legend.map((c) => (
-          <li key={c.id} className="flex items-center gap-1.5 text-[12px] leading-4 text-ink-2">
-            <span className="h-2.5 w-2.5 rounded-sm" style={{ background: c.colour }} />{c.name}
-          </li>
-        ))}
-      </ul>
-    </>
+    <StackedBars legend={legend} format={(c) => money(c, o.currency)} short={(c) => Math.round(c / 100).toLocaleString("en-GB")}
+      bars={bars.map((b, i) => ({
+        key: b.month, label: `${monthName(b.month, true)}${i === bars.length - 1 ? " so far" : ""}`, title: monthName(b.month), total: b.total,
+        parts: b.parts.map((p) => ({ id: p.id, name: p.name, colour: p.colour, value: p.cents })),
+      }))} />
   );
 }
 

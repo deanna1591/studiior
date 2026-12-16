@@ -13,7 +13,6 @@ import Heatmap from "@/components/dashboard/heatmap";
 import HealthWidget from "@/components/dashboard/health-widget";
 import ActivityFeed from "@/components/dashboard/activity-feed";
 import RecentBookings from "@/components/dashboard/recent-bookings";
-import TierSuggestions from "@/components/dashboard/tier-suggestions";
 import GrowthCard from "@/components/dashboard/growth-card";
 import type { ClassPlan } from "@/lib/class-plan";
 import Tasks from "@/components/dashboard/tasks";
@@ -85,8 +84,8 @@ export default async function Dashboard({
       .gte("starts_at", dayStart(new Date(), ctx.timeZone).toISOString())
       .lt("starts_at", addDays(dayStart(new Date(), ctx.timeZone), 1).toISOString())
       .order("starts_at").order("id"),
-    // Whether the studio uses tiers at all — the suggestions block is hidden
-    // entirely when neither guarantees nor flex is on (Decision 56).
+    // Whether the studio uses tiers at all: the class plan card is hidden
+    // when neither guarantees nor flex is on.
     manager
       ? supabase.from("studio_settings")
           .select("guarantees_enabled, flex_enabled")
@@ -241,11 +240,10 @@ export default async function Dashboard({
             <ActivityFeed a={data.activity} timeZone={ctx.timeZone} timeFormat={ctx.timeFormat} error={data.activityError} />
           </div>
 
-          {/* Decision 56 — the bookings beside the activity feed, and the tier
-              suggestions below them (shown only where the studio uses tiers). */}
-          <div className="mb-6 grid grid-cols-1 gap-4 xl:grid-cols-2">
+          {/* Decision 56: the newest bookings. Decision 148 took the tier
+              suggestions card away; the Decision 147 moves keep the core count. */}
+          <div className="mb-6">
             <RecentBookings rows={data.recent} error={data.recentError} />
-            {showTierBlock && <TierSuggestions rows={data.tiers} error={data.tiersError} />}
           </div>
 
           {/* Decision 147 — which classes earn (shown where the studio uses tiers). */}

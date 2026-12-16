@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { isManagerUp } from "@/lib/auth";
 import { staffScreen } from "@/lib/screen";
 import { dayMonthParts } from "@/lib/time";
@@ -8,6 +9,7 @@ import GrowthSection from "./growth";
 import DemandActionsList from "./demand-list";
 import { promoteOnly, type DemandLayer } from "@/lib/demand";
 import ClassPlanSection from "./class-plan";
+import OwnerOverviewSection, { OverviewWait } from "./owner-overview";
 import type { ClassPlan } from "@/lib/class-plan";
 import Link from "next/link";
 import { shortDate } from "@/lib/auto-renew";
@@ -21,7 +23,7 @@ export const dynamic = "force-dynamic";
  * Manager-up, or a front desk the studio routes tasks to. The RPC enforces the
  * same gate, so a stale page cannot act around it.
  */
-export default async function RetentionScreen() {
+export default async function RetentionScreen({ searchParams }: { searchParams: { history?: string } }) {
   const screen = await staffScreen("/retention");
   if (screen.gate) return screen.gate;
   const { ctx, supabase, shell } = screen;
@@ -95,6 +97,12 @@ export default async function RetentionScreen() {
 
   return (
     <AppShell {...shell} title="Retention">
+      {/* Decision 148: the studio at a glance. Owners and managers, and after the page itself. */}
+      {manager && (
+        <Suspense fallback={<OverviewWait title="Studio overview" />}>
+          <OwnerOverviewSection supabase={supabase} studioId={ctx.studioId} all={searchParams.history === "all"} />
+        </Suspense>
+      )}
       <p className="mb-4 max-w-2xl text-[13px] leading-[20px] text-ink-2">
         Who needs a nudge. Click a member to see them and reach out — email, Viber, a call —
         then watch whether they come back.

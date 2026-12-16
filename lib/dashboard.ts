@@ -128,7 +128,7 @@ export async function dashboardData(
 
   const [
     kpis, revenue, heatmap, health, activity, tasks, month, absent,
-    nRevenue, nAttendance, nLead, challengeKpi, freeFirstKpi, recent, tiers, retention,
+    nRevenue, nAttendance, nLead, challengeKpi, freeFirstKpi, recent, retention,
     retentionCounts, retentionSetting,
   ] = await Promise.all([
     supabase.rpc("dashboard_kpis", { p_studio_id: studioId }),
@@ -151,9 +151,8 @@ export async function dashboardData(
     // its number survives only as one line on the free-class members list.
     supabase.rpc("dashboard_free_first_kpi", { p_studio_id: studioId }),
     // Decision 56. The newest bookings/cancellations (30, sliced to 10 on the
-    // client) and the tier suggestions — zero rows when neither tier is on.
+    // client).
     supabase.rpc("dashboard_recent_bookings", { p_studio_id: studioId, p_limit: 30 }),
-    supabase.rpc("tier_suggestions", { p_studio_id: studioId }),
     // Decision 78: how many free-class members have not converted — the count is
     // read through retention_board, so it can never disagree with that list. 0
     // (and so nothing to show) for a studio not running the convert sequence.
@@ -204,8 +203,6 @@ export async function dashboardData(
     },
     recent: (recent.data ?? []) as RecentBookingItem[],
     recentError: err(recent),
-    tiers: (tiers.data ?? []) as TierSuggestion[],
-    tiersError: err(tiers),
     unconverted: (retention.data as number | null) ?? 0,
     retention: (() => {
       const on = (retentionSetting.data as { retention_tasks_enabled: boolean } | null)?.retention_tasks_enabled ?? false;
@@ -245,9 +242,9 @@ export type RecentBookingItem = {
 };
 
 /**
- * Decision 56. Decision 22's core minimum read backwards — a suggestion the
- * owner acts on by opening the series, never applied automatically. Computed
- * on read; nothing is stored.
+ * Decision 56. Decision 22's core minimum read backwards: a hint at the top of
+ * the Series list, never applied automatically. Computed on read; nothing is
+ * stored. Its dashboard card left with Decision 148.
  */
 export type TierSuggestion = {
   series_id: string;
