@@ -63,3 +63,4 @@ studios_due_for_brief | NO ORDER BY  # a cron job's studios
 # --- Screens.
 app/staff/series/[id]/page.tsx | reads classes by start time with no id after it  # one series cannot hold two classes at one start (unique index)
 creator_read_items_run | x.applicant_id, x.post_key, x.n  # Decision 134 (p): the links to read, no date in it; n is the Reel or the feed post, so the three are unique
+class_extra_run | NO ORDER BY  # Decision 106 (b): rows come from a loop the check cannot read, ordered by evidence, weekday, time, class type id (unique together); one row per weekly slot, not per dated class

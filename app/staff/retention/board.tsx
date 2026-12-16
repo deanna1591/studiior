@@ -1,12 +1,16 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
+import Link from "next/link";
 import { accentSolid } from "@/lib/accent-pair";
 import { StateChip } from "@/components/state-chip";
 import EmailComposer from "@/components/staff/email-composer";
 import { CAP_MESSAGE as AI_CAP_MESSAGE } from "@/lib/ai-usage";
 import { outcomeLine } from "@/lib/retention";
 import RetentionPanel, { type PanelRow } from "@/components/staff/retention-panel";
+import type { GrowthNudge } from "@/lib/dashboard";
+import { GROUPS, type GroupKey } from "@/lib/retention-groups";
+import GroupEmail from "./group-email";
 import { prefillBulk, sendBulk, sendTest, draftRetentionBulk } from "./actions";
 
 export type RetentionRow = {
@@ -51,8 +55,23 @@ function secondary(r: RetentionRow): string {
   }
 }
 
-function Row({ r, selecting, checked, onCheck, onOpen }: {
-  r: RetentionRow; selecting: boolean; checked: boolean;
+function Copy({ value, children }: { value: string; children: React.ReactNode }) {
+  const [done, setDone] = useState(false);
+  return (
+    <button type="button"
+      onClick={async () => { try { await navigator.clipboard.writeText(value); setDone(true); setTimeout(() => setDone(false), 1500); } catch {} }}
+      className="rounded border border-line-2 px-2 py-0.5 text-[12px] text-ink-2 hover:text-ink">
+      {done ? "Copied" : children}
+    </button>
+  );
+}
+
+const Tick = ({ name, checked, onCheck }: { name: string; checked: boolean; onCheck: (v: boolean) => void }) => (
+  <input type="checkbox" checked={checked} aria-label={`Select ${name}`} onChange={(e) => onCheck(e.target.checked)} className="mt-1" />
+);
+
+function Row({ r, checked, onCheck, onOpen }: {
+  r: RetentionRow; checked: boolean;
   onCheck: (v: boolean) => void; onOpen: () => void;
 }) {
   const out = outcomeLine({
@@ -60,11 +79,8 @@ function Row({ r, selecting, checked, onCheck, onOpen }: {
     outcome: r.outcome, outcomeDays: r.outcome_days,
   });
   return (
-    <li className="flex items-start gap-2 border-b border-line py-2.5">
-      {selecting && (
-        <input type="checkbox" checked={checked} aria-label={`Select ${r.member_name}`}
-          onChange={(e) => onCheck(e.target.checked)} className="mt-1" />
-      )}
+    <>
+      <Tick name={r.member_name} checked={checked} onCheck={onCheck} />
       <button onClick={onOpen} className="min-w-0 flex-1 text-left">
         <div className="flex items-center gap-2">
           <span className="font-medium text-ink">{r.member_name}</span>
@@ -74,7 +90,7 @@ function Row({ r, selecting, checked, onCheck, onOpen }: {
         <div className="mt-0.5 truncate text-[12.5px] text-ink-2">{secondary(r)}</div>
         {out && <div className="mt-0.5 text-[12px] text-ink-3">{out}</div>}
       </button>
-    </li>
+    </>
   );
 }
 
@@ -158,90 +174,133 @@ function BulkComposer({
   );
 }
 
-function Section({
-  title, count, rows, studioId, studioName, aiDrafts, onOpen, onBulkDone,
-}: {
-  title: string; count: string | null; rows: RetentionRow[];
-  studioId: string; studioName: string; aiDrafts: boolean;
-  onOpen: (r: RetentionRow) => void; onBulkDone: (s: string) => void;
+/** One person's line in a group, whichever list they come from. */
+type Line = { id: string; row: (checked: boolean, onCheck: (v: boolean) => void) => React.ReactNode };
+
+/**
+ * Decision 106 (b): one group, closed until it is opened. Owners and managers
+ * send the group's email from here. A front desk with retention tasks keeps its
+ * own email, 50 people at a time.
+ */
+function Group({ group, lines, manager, studioId, studioName, aiDrafts, onDone }: {
+  group: GroupKey; lines: Line[]; manager: boolean; studioId: string; studioName: string; aiDrafts: boolean;
+  onDone: (sentence: string, listed: boolean) => void;
 }) {
-  const [selecting, setSelecting] = useState(false);
+  const [open, setOpen] = useState(false);
   const [picked, setPicked] = useState<Set<string>>(new Set());
-  const [bulk, setBulk] = useState(false);
-  if (rows.length === 0) return null;
-  const situation = SITUATION[rows[0].section];
+  const [mail, setMail] = useState<string[] | null>(null);
+  const most = manager ? Infinity : 50;
+
+  // Decision 86: the id is the group, so the dashboard's at-risk card lands on
+  // /retention#at_risk, and the group it names opens.
+  useEffect(() => {
+    const named = () => { if (window.location.hash === `#${group}`) { setOpen(true); document.getElementById(group)?.scrollIntoView(); } };
+    named();
+    window.addEventListener("hashchange", named);
+    return () => window.removeEventListener("hashchange", named);
+  }, [group]);
+
+  if (lines.length === 0) return null;
+  const all = lines.slice(0, most === Infinity ? undefined : most).map((l) => l.id);
+  const everyone = all.every((id) => picked.has(id));
+  const tick = (id: string, v: boolean) => setPicked((p) => {
+    const n = new Set(p);
+    if (v) n.add(id); else n.delete(id);
+    return n.size > most ? p : n;
+  });
+  const done = (s: string) => { setMail(null); setPicked(new Set()); onDone(s, manager); };
 
   return (
-    // Decision 86: the id is the section key, so the dashboard's at-risk card
-    // can land on /retention#at_risk. scroll-mt keeps the heading clear of the
-    // sticky top bar.
-    <section id={rows[0].section} className="mb-7 scroll-mt-20">
-      <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1">
-        <h2 className="text-[13px] font-semibold text-ink">{title}</h2>
-        {count && <span className="text-[12px] text-ink-3">{count}</span>}
-        <div className="ml-auto flex items-center gap-2">
-          {selecting && picked.size > 0 && (
-            <button onClick={() => setBulk(true)}
-              className="rounded border border-line-2 px-2 py-0.5 text-[12px] font-medium text-ink hover:bg-paper">
-              Email selected ({picked.size})
-            </button>
-          )}
-          <button onClick={() => { setSelecting((v) => !v); setPicked(new Set()); }}
-            className="rounded border border-line-2 px-2 py-0.5 text-[12px] text-ink-2 hover:text-ink">
-            {selecting ? "Cancel" : "Select"}
-          </button>
+    <section id={group} className="scroll-mt-20 border-b border-line" data-testid={`group-${group}`}>
+      <h3>
+        <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)}
+          className="flex w-full items-center justify-between gap-3 py-3 text-left text-[13px]">
+          <span className="font-semibold text-ink">{GROUPS[group].title}</span>
+          <span className="flex items-center gap-2 text-ink-2">
+            <span className="num" data-testid="group-count">{lines.length}</span>
+            <span aria-hidden className={`inline-block text-[10px] transition-transform ${open ? "rotate-180" : ""}`}>▼</span>
+          </span>
+        </button>
+      </h3>
+      {open && (
+        <div className="pb-4">
+          <div className="flex min-h-[30px] flex-wrap items-center gap-3 text-[12.5px] text-ink-2">
+            <label className="flex items-center gap-2">
+              <input type="checkbox" checked={everyone} onChange={() => setPicked(everyone ? new Set() : new Set(all))} />
+              Select all{lines.length > all.length ? ` (first ${all.length})` : ""}
+            </label>
+            {picked.size > 0 && (
+              <button type="button" onClick={() => setMail([...picked])}
+                className="ml-auto rounded border border-line-2 px-2.5 py-1 text-[12.5px] font-medium text-ink hover:bg-paper">
+                Email selected ({picked.size})
+              </button>
+            )}
+          </div>
+          <ul>{lines.map((l) => <li key={l.id} className="flex items-start gap-2 border-b border-line py-2.5 last:border-b-0">{l.row(picked.has(l.id), (v) => tick(l.id, v))}</li>)}</ul>
         </div>
-      </div>
-      <ul>
-        {rows.map((r) => (
-          <Row key={r.member_id} r={r} selecting={selecting} checked={picked.has(r.member_id)}
-            onOpen={() => onOpen(r)}
-            onCheck={(v) => setPicked((p) => {
-              const n = new Set(p); if (v) n.add(r.member_id); else n.delete(r.member_id);
-              if (n.size > 50) return p;  // cap
-              return n;
-            })} />
-        ))}
-      </ul>
-      {bulk && (
-        <BulkComposer studioId={studioId} studioName={studioName} aiDrafts={aiDrafts} situation={situation}
-          memberIds={[...picked]} onClose={() => setBulk(false)}
-          onDone={(s) => { setBulk(false); setSelecting(false); setPicked(new Set()); onBulkDone(s); }} />
+      )}
+      {mail && manager && <GroupEmail group={group} memberIds={mail} studioName={studioName} onClose={() => setMail(null)} onSent={done} />}
+      {mail && !manager && group !== "often" && (
+        <BulkComposer studioId={studioId} studioName={studioName} aiDrafts={aiDrafts} situation={SITUATION[group]}
+          memberIds={mail} onClose={() => setMail(null)} onDone={done} />
       )}
     </section>
   );
 }
 
 export default function RetentionBoard({
-  rows, studioId, studioName, aiDrafts, outcomes,
+  rows, nudge, manager, studioId, studioName, aiDrafts, outcomes,
 }: {
-  rows: RetentionRow[]; studioId: string; studioName: string; aiDrafts: boolean;
+  rows: RetentionRow[]; nudge: GrowthNudge[]; manager: boolean; studioId: string; studioName: string; aiDrafts: boolean;
   outcomes: { contacted: number; came_back: number };
 }) {
   const [open, setOpen] = useState<RetentionRow | null>(null);
-  const [flash, setFlash] = useState<string | null>(null);
-  const by = (s: string) => rows.filter((r) => r.section === s);
-  if (rows.length === 0) return <p className="text-[13px] text-ink-2">Nothing needs chasing right now.</p>;
+  const [flash, setFlash] = useState<{ text: string; listed: boolean } | null>(null);
+  // One line per person, so the count is people.
+  const by = (s: RetentionRow["section"]): Line[] => {
+    const seen = new Set<string>();
+    return rows.filter((r) => r.section === s && !seen.has(r.member_id) && seen.add(r.member_id)).map((r) => ({
+      id: r.member_id, row: (checked, onCheck) => <Row r={r} checked={checked} onCheck={onCheck} onOpen={() => setOpen(r)} />,
+    }));
+  };
+  const often: Line[] = nudge.map((n) => ({
+    id: n.member_id,
+    row: (checked, onCheck) => (
+      <>
+        <Tick name={n.name} checked={checked} onCheck={onCheck} />
+        <Link href={`/members/${n.member_id}`} className="text-[13px] font-medium text-ink hover:underline">{n.name}</Link>
+        {n.last_visit && <span className="text-[12px] leading-5 text-ink-3">last in {n.last_visit}</span>}
+        <span className="ml-auto flex items-center gap-2">
+          {n.phone && <Copy value={n.phone}>{n.phone}</Copy>}
+          {n.email && <Copy value={n.email}>Copy email</Copy>}
+        </span>
+      </>
+    ),
+  }));
+  const groups: [GroupKey, Line[]][] = [
+    ["often", often], ["unconverted", by("unconverted")], ["drifting", by("drifting")],
+    ["at_risk", by("at_risk")], ["expiring", by("expiring")], ["lapsed", by("lapsed")],
+  ];
+  if (rows.length === 0 && nudge.length === 0) return <p className="text-[13px] text-ink-2">Nothing needs chasing right now.</p>;
 
   const monthCount = outcomes.contacted > 0
     ? `This month: ${outcomes.contacted} contacted → ${outcomes.came_back} came back` : null;
 
   return (
-    <>
+    <section data-testid="members-to-act-on">
+      <h2 className="mb-1 text-[13px] font-semibold text-ink">Members to act on</h2>
       {monthCount && (
-        <p className="mb-4 inline-block rounded-md bg-paper px-3 py-1.5 text-[12.5px] text-ink-2">{monthCount}</p>
+        <p className="mb-2 mt-1 inline-block rounded-md bg-paper px-3 py-1.5 text-[12.5px] text-ink-2">{monthCount}</p>
       )}
-      {flash && <p className="mb-3 rounded-md border border-line px-3 py-2 text-[13px] text-ink-2">{flash}</p>}
-      <Section title="Free class, not yet converted" count={null} rows={by("unconverted")}
-        studioId={studioId} studioName={studioName} aiDrafts={aiDrafts} onOpen={setOpen} onBulkDone={setFlash} />
-      <Section title="Drifting" count={null} rows={by("drifting")}
-        studioId={studioId} studioName={studioName} aiDrafts={aiDrafts} onOpen={setOpen} onBulkDone={setFlash} />
-      <Section title="At risk" count={null} rows={by("at_risk")}
-        studioId={studioId} studioName={studioName} aiDrafts={aiDrafts} onOpen={setOpen} onBulkDone={setFlash} />
-      <Section title="Expiring this week" count={null} rows={by("expiring")}
-        studioId={studioId} studioName={studioName} aiDrafts={aiDrafts} onOpen={setOpen} onBulkDone={setFlash} />
-      <Section title="Lapsed this month" count={null} rows={by("lapsed")}
-        studioId={studioId} studioName={studioName} aiDrafts={aiDrafts} onOpen={setOpen} onBulkDone={setFlash} />
+      {flash && (
+        <p className="mb-2 rounded-md border border-line px-3 py-2 text-[13px] text-ink-2" role="status">
+          {flash.text}{flash.listed && <> It is in <Link href="/campaigns" className="underline underline-offset-4">Campaigns</Link>, under One-off emails.</>}
+        </p>
+      )}
+      {groups.map(([g, lines]) => (
+        <Group key={g} group={g} lines={lines} manager={manager} studioId={studioId} studioName={studioName} aiDrafts={aiDrafts}
+          onDone={(text, listed) => setFlash({ text, listed })} />
+      ))}
       {open && (
         <RetentionPanel studioId={studioId} studioName={studioName} aiDrafts={aiDrafts}
           row={{
@@ -251,6 +310,6 @@ export default function RetentionBoard({
           }}
           onClose={() => setOpen(null)} />
       )}
-    </>
+    </section>
   );
 }

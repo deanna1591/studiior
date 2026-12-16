@@ -1,5 +1,5 @@
 export const SITUATION_LABEL: Record<string, string>;
-export function situationLabel(audience: unknown): string;
+export function situationLabel(audience: unknown, picked?: string | null): string;
 export type OneOffRow = {
   id: string; subject: string; status: string; audience: unknown;
   updated_at: string | null; scheduled_for: string | null; sent_at: string | null; recipient_count: number | null;

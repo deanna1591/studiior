@@ -1237,6 +1237,7 @@ export type Database = {
           draft_fallback: string | null
           drafted_by_ai: boolean
           id: string
+          picked_group: string | null
           recipient_count: number
           scheduled_for: string | null
           sent_at: string | null
@@ -1255,6 +1256,7 @@ export type Database = {
           draft_fallback?: string | null
           drafted_by_ai?: boolean
           id?: string
+          picked_group?: string | null
           recipient_count?: number
           scheduled_for?: string | null
           sent_at?: string | null
@@ -1273,6 +1275,7 @@ export type Database = {
           draft_fallback?: string | null
           drafted_by_ai?: boolean
           id?: string
+          picked_group?: string | null
           recipient_count?: number
           scheduled_for?: string | null
           sent_at?: string | null
@@ -13174,6 +13177,23 @@ export type Database = {
         Returns: Json
       }
       claiming_enabled: { Args: { p_studio_id: string }; Returns: boolean }
+      class_extra_run: {
+        Args: { p_now?: string; p_studio_id: string }
+        Returns: {
+          class_name: string
+          class_type_id: string
+          coach: string
+          dow: number
+          last_full: string
+          next_at: string
+          slot_time: string
+          suggestion: Json
+          waited: number
+          weeks_counted: number
+          weeks_full: number
+        }[]
+      }
+      class_extras: { Args: { p_studio_id: string }; Returns: Json }
       class_money_run: {
         Args: { p_from: string; p_studio_id: string }
         Returns: {
@@ -14589,6 +14609,14 @@ export type Database = {
           p_reason?: string
         }
         Returns: Json
+      }
+      group_email_check_run: {
+        Args: { p_member_ids: string[]; p_studio_id: string }
+        Returns: {
+          member_id: string
+          name: string
+          reason: string
+        }[]
       }
       growth_apply: {
         Args: {
@@ -17017,6 +17045,38 @@ export type Database = {
       retention_counts: { Args: { p_studio_id: string }; Returns: Json }
       retention_email_context: {
         Args: { p_member_id: string; p_situation: string }
+        Returns: Json
+      }
+      retention_group_open: {
+        Args: {
+          p_audience: string
+          p_member_ids: string[]
+          p_studio_id: string
+        }
+        Returns: Json
+      }
+      retention_group_send: {
+        Args: {
+          p_ai?: boolean
+          p_body: string
+          p_body_html: string
+          p_body_text: string
+          p_fallback?: string
+          p_group: string
+          p_id: string
+          p_member_ids: string[]
+          p_studio_id: string
+          p_subject: string
+        }
+        Returns: Json
+      }
+      retention_group_test: {
+        Args: {
+          p_body_html: string
+          p_body_text: string
+          p_studio_id: string
+          p_subject: string
+        }
         Returns: Json
       }
       retention_outcome_sweep: { Args: { p_now?: string }; Returns: number }

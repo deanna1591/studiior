@@ -37,6 +37,8 @@ export type SlotDraft = {
   /** The clicked instructor column on Day; null on Week/Month (no columns). */
   instructorId: string | null;
   instructorName: string | null;
+  /** Decision 106 (b): a suggested class, filled in for the owner to review. */
+  suggested?: { classTypeId: string; instructorId: string; capacity: number; tier: "core" | "flex"; note: string; coreNote: string };
 };
 
 /**
@@ -78,9 +80,9 @@ export default function CreateOnSlot({
     }
   }, [state, onDone]);
 
-  const [classTypeId, setClassTypeId] = useState(classTypes[0]?.id ?? "");
+  const [classTypeId, setClassTypeId] = useState(draft.suggested?.classTypeId ?? classTypes[0]?.id ?? "");
   const [instructor, setInstructor] = useState<string>(
-    draft.view === "day" ? (draft.instructorId ?? "unassigned") : "");
+    draft.suggested?.instructorId ?? (draft.view === "day" ? (draft.instructorId ?? "unassigned") : ""));
   const [dateKey, setDateKey] = useState(draft.dateKey);
   const [time, setTime] = useState(draft.timeHHMM ?? "");
   const [repeats, setRepeats] = useState(false);
@@ -182,6 +184,8 @@ export default function CreateOnSlot({
               : <>choose who teaches it</>}.
         </p>
 
+        {draft.suggested && <p className="mt-2 text-[12.5px] leading-[18px] text-ink-2" data-testid="suggested-note">{draft.suggested.note}</p>}
+
         {state && !state.ok && (
           <div className="mt-3 rounded border px-3 py-2 text-[13px] leading-[19px] text-ink"
                style={{ borderColor: "var(--coral)", background: "var(--coral-tint)" }} role="alert">
@@ -229,7 +233,7 @@ export default function CreateOnSlot({
         <label className="mt-3 block text-[13px] leading-[20px] text-ink-2">
           <span className="mb-1 block">
             Who teaches it
-            {draft.view !== "day" && <span className="text-ink-3"> — no column on {draft.view}, so choose</span>}
+            {draft.view !== "day" && !draft.suggested && <span className="text-ink-3"> — no column on {draft.view}, so choose</span>}
           </span>
           <select required value={instructor}
                   onChange={(e) => setInstructor(e.target.value)} className={fieldCls}>
@@ -271,12 +275,13 @@ export default function CreateOnSlot({
           <span className="mb-1 block">
             Capacity <span className="text-ink-3">— leave blank for the class type&rsquo;s own</span>
           </span>
-          <input name="capacity" type="number" min={1} max={200}
+          <input name="capacity" type="number" min={1} max={200} defaultValue={draft.suggested?.capacity}
                  className="w-28 rounded border border-line-2 bg-surface px-2.5 py-1.5 text-[13px] text-ink" />
         </label>
 
         <div className="mt-4">
-          <TierField coreEnabled={coreEnabled} flexEnabled={flexEnabled} />
+          <TierField coreEnabled={coreEnabled} flexEnabled={flexEnabled} initial={draft.suggested?.tier}
+                     coreNote={instructorId === draft.suggested?.instructorId ? draft.suggested?.coreNote : undefined} />
         </div>
 
         {/* Decision 38 amendment: paper-first studios agree the month off-app, so

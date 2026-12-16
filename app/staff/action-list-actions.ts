@@ -4,10 +4,9 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getStaffContext, isManagerUp } from "@/lib/auth";
-import { aiReady, askAi } from "@/lib/ai-server";
-import { parseApiResponse } from "@/lib/ai-draft";
+import { writeDraft } from "@/lib/draft-writer";
 import {
-  audienceFilter, codeDraft, draftRequest, pageFor, readDraft, writtenDraft,
+  audienceFilter, codeDraft, pageFor,
   type DraftAction, type DraftFor, type DraftKind, type DraftOffer, type Fallback,
 } from "@/lib/action-drafts";
 import type { Json } from "@/lib/database.types";
@@ -23,26 +22,11 @@ type Saved = DraftAction & { id: string; studio_id: string; status: string; draf
 const said = (m: string) => m.replace(/^PT\d+:?\s*/, "") || "That did not work. Try again.";
 const refresh = () => { revalidatePath("/"); revalidatePath("/retention"); };
 
-/** The draft in the studio's voice, with its best offer (149 (a)). The app's own text only when AI is off, capped or broke a rule twice. */
-async function write<K extends DraftKind>(kind: K, action: Saved, studioName: string): Promise<{ draft: DraftFor<K>; ai: boolean; fallback: Fallback | null }> {
+/** The draft in the studio's voice, with its best offer (149 (a)). */
+async function write<K extends DraftKind>(kind: K, action: Saved, studioName: string) {
   const supabase = createClient();
-  const [{ data: s }, { data: ss }, { data: types }, { data: best }] = await Promise.all([
-    supabase.from("studios").select("name, slug").eq("id", action.studio_id).maybeSingle(),
-    supabase.from("studio_settings").select("studio_voice").eq("studio_id", action.studio_id).maybeSingle(),
-    supabase.from("class_types").select("name").eq("studio_id", action.studio_id).order("name").limit(12),
-    supabase.rpc("owner_action_offer", { p_id: action.id }),
-  ]);
-  const offer = best as unknown as DraftOffer | null;
-  const studio = { name: s?.name ?? studioName, slug: s?.slug ?? "", voice: ss?.studio_voice ?? null, classes: (types ?? []).map((t) => t.name) };
-  let fallback: Fallback = "ai_off";
-  for (let go = 0; go < 2 && aiReady(); go++) {
-    const r = await askAi(supabase, action.studio_id, "action_draft", draftRequest(kind, action, studio, offer));
-    if (!r.ok) { fallback = r.error === "ai_cap" ? "ai_cap" : "ai_off"; break; }
-    const draft = readDraft(kind, parseApiResponse(r.message).text, studio, offer, action.do_it?.audience);
-    if (draft) return { draft, ai: true, fallback: null };
-    fallback = "ai_rule";
-  }
-  return { draft: writtenDraft(kind, action, studio, offer), ai: false, fallback };
+  const { data: best } = await supabase.rpc("owner_action_offer", { p_id: action.id });
+  return writeDraft(supabase, action.studio_id, studioName, kind, action, best as unknown as DraftOffer | null);
 }
 
 export async function doItNow(id: string): Promise<ListResult> {

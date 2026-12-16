@@ -26,9 +26,13 @@ const COPY = {
 } as const;
 
 export default function TierField({
-  coreEnabled, flexEnabled,
-}: { coreEnabled: boolean; flexEnabled: boolean }) {
-  const [picked, setPicked] = useState<"core" | "flex" | "always">("core");
+  coreEnabled, flexEnabled, initial = "core", coreNote,
+}: {
+  coreEnabled: boolean; flexEnabled: boolean;
+  /** Decision 106 (b): a suggested class opens on flex and says what core would mean. */
+  initial?: "core" | "flex"; coreNote?: string;
+}) {
+  const [picked, setPicked] = useState<"core" | "flex" | "always">(initial);
   if (!coreEnabled && !flexEnabled) return null;
 
   return (
@@ -46,7 +50,7 @@ export default function TierField({
                    style={on
                      ? { borderColor: "var(--ink)", color: "var(--ink)" }
                      : { borderColor: "var(--line-2)", color: "var(--ink-2)" }}>
-              <input type="radio" name="tier" value={t} defaultChecked={t === "core"} disabled={off}
+              <input type="radio" name="tier" value={t} defaultChecked={t === initial} disabled={off}
                      onChange={() => setPicked(t)} className="sr-only" />
               {t === "core" ? "Core" : t === "flex" ? "Flex" : "Always"}
             </label>
@@ -62,6 +66,7 @@ export default function TierField({
       </div>
       <p className="m-micro mt-2 max-w-[62ch] text-ink-3">
         {COPY[picked]}
+        {picked === "core" && coreNote && <span className="text-ink-2"> {coreNote}</span>}
         {picked === "flex" && (
           <>
             {" "}

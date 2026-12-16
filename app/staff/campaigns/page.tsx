@@ -39,7 +39,7 @@ export default async function CampaignsScreen() {
     supabase.rpc("campaign_preview", { p_studio_id: ctx.studioId }),
     supabase.rpc("campaign_results", { p_studio_id: ctx.studioId }),
     // Decision 112 (a): the one-off emails (Decision 50), newest first.
-    supabase.from("campaigns").select("id, subject, status, audience, updated_at, scheduled_for, sent_at, recipient_count, drafted_by_ai")
+    supabase.from("campaigns").select("id, subject, status, audience, updated_at, scheduled_for, sent_at, recipient_count, drafted_by_ai, picked_group")
       .eq("studio_id", ctx.studioId).neq("status", "cancelled").order("updated_at", { ascending: false }).limit(200),
   ]);
 
@@ -136,10 +136,10 @@ export default async function CampaignsScreen() {
       )}
 
       <OneOffLists
-        drafts={lists.drafts.map((c) => ({ id: c.id, subject: c.subject ?? "", situation: situationLabel(c.audience), edited: when(c.updated_at), ai: c.drafted_by_ai }))}
-        scheduled={lists.scheduled.map((c) => ({ id: c.id, subject: c.subject ?? "", situation: situationLabel(c.audience), sendAt: when(c.scheduled_for) }))}
+        drafts={lists.drafts.map((c) => ({ id: c.id, subject: c.subject ?? "", situation: situationLabel(c.audience, c.picked_group), edited: when(c.updated_at), ai: c.drafted_by_ai }))}
+        scheduled={lists.scheduled.map((c) => ({ id: c.id, subject: c.subject ?? "", situation: situationLabel(c.audience, c.picked_group), sendAt: when(c.scheduled_for) }))}
         sent={sentShown.map((c) => ({
-          id: c.id, subject: c.subject ?? "", situation: situationLabel(c.audience), date: when(c.sent_at ?? c.updated_at),
+          id: c.id, subject: c.subject ?? "", situation: situationLabel(c.audience, c.picked_group), date: when(c.sent_at ?? c.updated_at),
           ...sentStats({ sent_at: c.sent_at ?? c.updated_at }, recips.filter((x) => x.campaign_id === c.id), bks, pays),
         }))}
       />

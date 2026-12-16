@@ -4931,6 +4931,33 @@ Three tokens are available in every email: {flex_min} (the studio's flex minimum
 
 ---
 
+## 106 (b) — Classes members want more of, and Members to act on (amendment, recorded 16 Dec 2026)
+
+Approved by Deanna in chat, 16 Dec 2026. The weekly list showed Monday 19:00 Flow, Saturday 17:00 Burn and Tuesday 10:00 Burn because each ran full once in the last eight weeks. That once was the launch week, none has had a waitlist, and "Add a class here" only opened the Schedule.
+
+**Classes members want more of**
+
+- **(1) Evidence, or no row.** A slot (weekday, start time, class type) shows only when it ran full in at least 2 of the last 4 weeks and is on the current or next published timetable. The launch week, weeks with a full closed day and the weeks of 25 December and 1 January are not counted, as in Decision 147, so the 4 weeks go further back past them. Each row says how many of the weeks it ran full, how many people waited, and when it was last full.
+- **(2) A specific class.** The row suggests one extra class of the same type: the hour after, then the hour before, then the same hour on the nearest other day, then up to three hours away on the same day. It must be inside the hours the studio already teaches on that weekday, at least two days ahead, on a published day that is not closed, with no class at that time that week or in the three weeks after. The coach teaches that class type, has agreed to that day, is available and is not teaching then: the slot's own coach first, then the one with the fewest classes that week. Where flex is off the class would be core, so the coach must also have room in their core budget. The button is "Add this class". With no such time, the row says so and has no button.
+- **(3) Nothing until approved.** The button opens the Schedule's own Add class sheet, filled in: type, date, time, coach, capacity, flex. The owner may change anything, make it one date or repeat it weekly, and approve. If someone takes the time first, the sheet refuses. Choosing Core shows how many core classes the coach would hold against their budget.
+- **(4) The weekly count** changes only by that choice, which Decision 147 allows. The row says from how many classes to how many.
+
+**Members to act on**
+
+- **(5) Groups, closed.** The section holds every group of members on the page: Booked often, not lately; Free class, not yet converted; Drifting; At risk; Expiring this week; Lapsed this month. Each is closed by default with its count in the header. A link to a group opens it.
+- **(6) Tick boxes** per member and "Select all" per group. The limit of 50 goes for owners and managers.
+- **(7) Email selected** opens a draft written by the AI for that group, with the best fitting active offer as in Decision 149 (a). It lists who will get it, with the count, and who will not, with the reason: did not say yes to news, unsubscribed, no email, their email bounces, test account, creator only. "Send me a test" comes first, then "Approve and send". Changing the text asks for a new test.
+- **(8) It is a one-off email.** Nothing is saved or sent before "Approve and send". Then it is in Campaigns under One-off emails, named by its group, with the same counts and unsubscribe link as any other. Consent is checked again at that moment, and a second tap cannot send it twice. Each person is marked as contacted, so "contacted, came back" still counts.
+- **(9) Who.** Owners and managers, as Campaigns. A front desk that the studio gives retention tasks to keeps the email it has today.
+
+Because these are now news emails, only people who said yes to news get them. The earlier "Email selected" went to anyone with an address.
+
+**Unchanged:** how classes, pay, codes and campaigns work, the growth figures, the email to one member, Decision 18.
+
+**Status:** approved by Deanna 16 Dec 2026. To build in Step 85. **Amends:** Decision 106, Decision 79. **Reuses:** Decision 147 (the weeks counted), Decision 19 (who may teach), Decision 149 (a) (offers), Decision 50 (campaign consent).
+
+---
+
 ## 106 (a) — The core budget is per week and informs, it does not block (amendment, recorded 21 Nov 2026)
 
 A coach's core budget is the number of core classes they hold per week, not per day. The weekly growth review proposes every flex slot that qualifies on the data as core, whatever the budget, and every core slot that runs empty as flex. When a proposal would take the coach past their weekly budget, the card says so on that line, 'Hubert would hold 4 core classes this week, budget 3', and the button reads 'Make core and raise budget', which does both in one tap. A series core on two days counts as two. The field on Instructors → coach reads 'Core classes per week'. On the staff Schedule, a class with an open growth suggestion carries a suggestion marker: a soft glowing border in the studio accent with a small sparkle at the top right corner, on week and day views; tapping the class opens its sheet with the suggestion line at the top ('Reached 2 of 2 three weeks running. Make it core?' or 'Empty four weeks running. Make it flex?') and the same buttons as the card. The marker clears when the suggestion is applied or dismissed; 'Dismiss' hides it for four weeks.

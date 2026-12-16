@@ -1,12 +1,15 @@
 import AiUsageLine from "@/components/dashboard/ai-usage-line";
 import { Suspense } from "react";
 import { isManagerUp } from "@/lib/auth";
+import type { createClient } from "@/lib/supabase/server";
 import { staffScreen } from "@/lib/screen";
 import { dayMonthParts } from "@/lib/time";
 import { AppShell, Denied } from "@/components/ui";
 import { growthProposals, growthMonday } from "@/lib/dashboard";
 import RetentionBoard, { type RetentionRow } from "./board";
-import GrowthSection from "./growth";
+import WantedSection from "./wanted";
+import type { ExtraClass } from "@/lib/retention-groups";
+import { staffSettings } from "@/lib/studio-settings";
 import DemandActionsList from "./demand-list";
 import { promoteOnly, type DemandLayer } from "@/lib/demand";
 import ClassPlanSection from "./class-plan";
@@ -17,6 +20,21 @@ import Link from "next/link";
 import { shortDate } from "@/lib/auto-renew";
 
 export const dynamic = "force-dynamic";
+
+/** What the Schedule's Add class sheet needs, read only when a row can open it. */
+async function addClassSheet(supabase: ReturnType<typeof createClient>, studioId: string, timeZone: string) {
+  const [{ data: types }, { data: rooms }, { data: coaches }, settings] = await Promise.all([
+    supabase.from("class_types").select("id, name, duration_minutes, default_capacity").eq("studio_id", studioId).eq("status", "active").order("name"),
+    supabase.from("rooms").select("id, name, capacity").eq("studio_id", studioId).eq("status", "active").order("name"),
+    supabase.from("instructors").select("id, display_name").eq("studio_id", studioId).eq("status", "active").order("display_name"),
+    staffSettings(studioId),
+  ]);
+  return {
+    classTypes: types ?? [], rooms: rooms ?? [], instructors: (coaches ?? []).map((c) => ({ id: c.id, name: c.display_name })),
+    coreEnabled: settings?.guarantees_enabled ?? false, flexEnabled: settings?.flex_enabled ?? false,
+    assignmentConfirmations: settings?.assignment_confirmations ?? false, timeZone,
+  };
+}
 
 /**
  * Decision 78a — "Free class, not yet converted". A member who took their free
@@ -39,7 +57,7 @@ export default async function RetentionScreen({ searchParams }: { searchParams: 
   }
 
   const [{ data }, { data: outcomesData }, { data: studio }, { data: aiSetting },
-         { data: bounced }, { data: failures }, growth, { data: payFailedRaw }, demand, planRes] = await Promise.all([
+         { data: bounced }, { data: failures }, growth, { data: payFailedRaw }, demand, planRes, extrasRes] = await Promise.all([
     supabase.rpc("retention_board", { p_studio_id: ctx.studioId }),
     supabase.rpc("retention_outcomes", { p_studio_id: ctx.studioId }),
     supabase.from("studios").select("name").eq("id", ctx.studioId).maybeSingle(),
@@ -47,7 +65,7 @@ export default async function RetentionScreen({ searchParams }: { searchParams: 
     // Decision 113: the Email bounced chip, and the daily delivery check.
     supabase.from("members").select("id").eq("studio_id", ctx.studioId).neq("email_status", "valid"),
     supabase.rpc("email_delivery_failures", { p_studio_id: ctx.studioId }),
-    // Decision 106: the week's growth proposals (manager-up; applies are manager-up).
+    // Decision 106: the week's growth row, for the members booked often but not lately.
     manager ? growthProposals(supabase, ctx.studioId, growthMonday(ctx.timeZone)) : Promise.resolve(null),
     // Decision 131: automatic renewals whose charge failed.
     supabase.rpc("retention_payment_failed", { p_studio_id: ctx.studioId }),
@@ -56,7 +74,11 @@ export default async function RetentionScreen({ searchParams }: { searchParams: 
     // Decision 147: what each slot earns and the moves. Decision 149: the week in
     // words is the review's, at the top, so there is one text and not two.
     manager ? supabase.rpc("class_plan", { p_studio_id: ctx.studioId }) : Promise.resolve(null),
+    // Decision 106 (b): the slots that keep running full, and a class for each.
+    manager ? supabase.rpc("class_extras", { p_studio_id: ctx.studioId }) : Promise.resolve(null),
   ]);
+  const extras = (extrasRes?.data ?? []) as unknown as ExtraClass[];
+  const sheet = extras.some((e) => e.suggestion) ? await addClassSheet(supabase, ctx.studioId, ctx.timeZone) : null;
   const payFailed = (payFailedRaw ?? []) as { member_id: string; member_name: string | null; plan_name: string;
     attempts: number; blocked: boolean; reason: string | null; next_try: string | null; failed_at: string | null }[];
   const bouncedSet = new Set(((bounced ?? []) as { id: string }[]).map((b) => b.id));
@@ -130,7 +152,7 @@ export default async function RetentionScreen({ searchParams }: { searchParams: 
         <DemandActionsList layer={promoteOnly(demand.data as unknown as DemandLayer)}
                            timeFormat={ctx.timeFormat === "12h" ? "12h" : "24h"} currency={ctx.currency} />
       )}
-      {manager && <GrowthSection payload={growth?.payload ?? null} />}
+      {manager && !extrasRes?.error && <WantedSection rows={extras} sheet={sheet} timeFormat={ctx.timeFormat === "12h" ? "12h" : "24h"} />}
       {/* Decision 131: a failed automatic renewal, with the reason and the next try. */}
       {payFailed.length > 0 && (
         <section className="s-card mb-6 p-5" data-testid="payment-failed">
@@ -155,7 +177,7 @@ export default async function RetentionScreen({ searchParams }: { searchParams: 
           </ul>
         </section>
       )}
-      <RetentionBoard rows={rows} studioId={ctx.studioId}
+      <RetentionBoard rows={rows} nudge={growth?.payload?.nudge ?? []} manager={manager} studioId={ctx.studioId}
         studioName={studio?.name ?? "your studio"} aiDrafts={aiDrafts} outcomes={outcomes} />
     </AppShell>
   );
