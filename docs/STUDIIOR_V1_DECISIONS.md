@@ -1748,7 +1748,7 @@ The owner can ask a plain question and get an answer from the studio's own numbe
 
 **Answers (Deanna, 16 Dec 2026).** All 14 open points as recommended.
 
-**Status:** approved by Deanna 16 Dec 2026. Not built yet: parts 2 to 4 are build 2, part 1 is build 4. **Builds on:** Decisions 79, 146, 147 and 149.
+**Status:** approved by Deanna 16 Dec 2026. Parts 2 to 4 built in Step 82 (migration 438), with one change to open point 2: the timed calls start from the database's own schedule, signed the way push and creator reads are, as Deanna's build prompt asked, instead of a Vercel schedule. Part 1 is build 4, not built yet. **Builds on:** Decisions 79, 146, 147 and 149.
 
 ---
 
