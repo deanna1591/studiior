@@ -1923,7 +1923,7 @@ The figures exist but sit in tables on five pages. The owner cannot see at a gla
 
 **Answers (Deanna, 16 Dec 2026).** All 19 open points as recommended, with one change: the Tier suggestions card is removed in this build.
 
-**Status:** approved by Deanna 16 Dec 2026, build 1 of 4. **Builds on:** Decisions 137, 146 and 147. **Amends:** Decision 56 (its dashboard card is removed).
+**Status:** approved by Deanna 16 Dec 2026, built in Step 81 (migration 437), build 1 of 4. **Builds on:** Decisions 137, 146 and 147. **Amends:** Decision 56 (its dashboard card is removed).
 
 ---
 
