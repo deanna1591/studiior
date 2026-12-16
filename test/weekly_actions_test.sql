@@ -109,6 +109,8 @@ do $$ declare w date; k int := 0; i int; m int := 0; v uuid; buys int[] := array
     for i in 1..3 loop perform t51_occ(w + i, 6, 0, 40000, true); end loop;
   end loop;
 end $$;
+insert into instructor_pay_records (studio_id, period_id, instructor_id, type, source_id, amount_cents, currency, basis, created_at)
+values (t51('s', 1), t51('z', 1), t51('i', 1), 'conversion', t51('x', 1), 50000, 'PHP', '{}', ((owner_weeks_run(t51('s', 1), t51_w0(), -1, 4))[1] + 1)::timestamp at time zone 'Asia/Manila');
 -- The signing key, and an address that goes nowhere.
 do $$ declare n int; begin
   for n in 1..3 loop perform vault.create_secret(repeat('ab', 32), 'push_dispatch:' || t51('s', n)::text); end loop;
@@ -188,9 +190,34 @@ do $$ declare w record; begin
   perform expect_text('a doubled percent sign is tidied', w.words, 'About 15% of ₱1,800.');
   select * into w from owner_words_run('Two people said so. All good.', '{}');
   perform expect_true('a typed small count goes, and the rest stays', w.words = 'All good.' and not w.bad);
+  select * into w from owner_words_run('[n] people came in the last two weeks and have not bought. They have been away for four weeks.', '{"n":"11"}');
+  perform expect_text('the app''s own spans of time stay', w.words, '11 people came in the last two weeks and have not bought. They have been away for four weeks.');
+  select * into w from owner_words_run('Four weeks from now three people will buy.', '{}');
+  perform expect_true('any other small count still goes', w.words is null);
   select * into w from owner_words_run('Earn fifty percent more.', '{}');
   perform expect_true('an invented number in words goes too', w.words is null and w.bad);
 end $$;
+
+-- The totals are the money chart's: a bonus paid outside the classes counts.
+do $$ begin
+  perform expect_text('the review and the projection rest on the same result', fmt_money(abs((t51_as(1, format('select owner_actions_list(%L)', t51('s', 1))) #>> '{projection,base_cents}')::bigint)::int, 'PHP'),
+    (t51_review()).facts #>> '{nums,net_month}');
+end $$;
+begin;
+do $$ declare w date; v uuid; b uuid; i int; f jsonb; o jsonb; begin
+  foreach w in array owner_weeks_run(t51('s', 1), t51_w0(), -1, 4) loop  -- an hour that earns
+    v := t51_occ(w + 4, 18, 8, 90000);
+    for i in 1..8 loop
+      insert into bookings (studio_id, occurrence_id, member_id, status, payment_source, booked_at) values (t51('s', 1), v, t51('m', i), 'attended', 'drop_in', (w::timestamp) at time zone 'Asia/Manila') returning id into b;
+      insert into payments (studio_id, member_id, booking_id, amount_cents, currency, status, paid_at) values (t51('s', 1), t51('m', i), b, 65000, 'PHP', 'succeeded', (w::timestamp) at time zone 'Asia/Manila');
+    end loop;
+  end loop;
+  perform demand_rollup_run(t51('s', 1));
+  f := owner_chart_facts_run(t51('s', 1), now()); o := class_overview_run(t51('s', 1), now());
+  raise notice 'labels %', (select jsonb_object_agg(l, n) from (select v2 ->> 'label' l, count(*) n from jsonb_array_elements(o -> 'hours') v2 group by 1) z);
+  perform expect_text('the hour note counts what the map on the screen shows', (f #>> '{hours,hours_earning}') || ' and ' || (f #>> '{hours,hours_losing}'), '1 and 3');
+end $$;
+rollback;
 
 \echo '== 4. skip, carry over, refresh'
 select expect_text('the owner skips the first-timers: not now', t51_as(1, format('select owner_action_set(%L, ''skip'', ''not_now'')', (select id from owner_actions where studio_id = t51('s', 1) and key = 'convert' and status = 'open'))) ->> 'ok', 'true');
