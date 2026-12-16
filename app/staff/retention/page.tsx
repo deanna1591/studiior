@@ -11,6 +11,7 @@ import DemandActionsList from "./demand-list";
 import { promoteOnly, type DemandLayer } from "@/lib/demand";
 import ClassPlanSection from "./class-plan";
 import OwnerOverviewSection, { OverviewWait } from "./owner-overview";
+import ActionListSection, { ActionListWait } from "@/components/dashboard/action-list-section";
 import type { ClassPlan } from "@/lib/class-plan";
 import Link from "next/link";
 import { shortDate } from "@/lib/auto-renew";
@@ -38,7 +39,7 @@ export default async function RetentionScreen({ searchParams }: { searchParams: 
   }
 
   const [{ data }, { data: outcomesData }, { data: studio }, { data: aiSetting },
-         { data: bounced }, { data: failures }, growth, { data: payFailedRaw }, demand, planRes, planWords] = await Promise.all([
+         { data: bounced }, { data: failures }, growth, { data: payFailedRaw }, demand, planRes] = await Promise.all([
     supabase.rpc("retention_board", { p_studio_id: ctx.studioId }),
     supabase.rpc("retention_outcomes", { p_studio_id: ctx.studioId }),
     supabase.from("studios").select("name").eq("id", ctx.studioId).maybeSingle(),
@@ -52,9 +53,9 @@ export default async function RetentionScreen({ searchParams }: { searchParams: 
     supabase.rpc("retention_payment_failed", { p_studio_id: ctx.studioId }),
     // Decision 137: the timetable actions, the list view of the Demand layer.
     manager ? supabase.rpc("demand_layer", { p_studio_id: ctx.studioId }) : Promise.resolve(null),
-    // Decision 147: what each slot earns, the five moves, and the week in words.
+    // Decision 147: what each slot earns and the moves. Decision 149: the week in
+    // words is the review's, at the top, so there is one text and not two.
     manager ? supabase.rpc("class_plan", { p_studio_id: ctx.studioId }) : Promise.resolve(null),
-    manager ? supabase.rpc("dashboard_narrative", { p_studio_id: ctx.studioId, p_kind: "plan", p_for_date: growthMonday(ctx.timeZone) }) : Promise.resolve(null),
   ]);
   const payFailed = (payFailedRaw ?? []) as { member_id: string; member_name: string | null; plan_name: string;
     attempts: number; blocked: boolean; reason: string | null; next_try: string | null; failed_at: string | null }[];
@@ -98,6 +99,8 @@ export default async function RetentionScreen({ searchParams }: { searchParams: 
 
   return (
     <AppShell {...shell} title="Retention">
+      {/* Decision 149: what is worth doing this week, with the projection and the results. */}
+      {manager && <Suspense fallback={<ActionListWait />}><ActionListSection supabase={supabase} studioId={ctx.studioId} full /></Suspense>}
       {/* Decision 148: the studio at a glance. Owners and managers, and after the page itself. */}
       {manager && (
         <Suspense fallback={<OverviewWait title="Studio overview" />}>
@@ -118,8 +121,7 @@ export default async function RetentionScreen({ searchParams }: { searchParams: 
         </p>
       )}
       {manager && planRes?.data && (
-        <ClassPlanSection plan={planRes.data as unknown as ClassPlan} timeFormat={ctx.timeFormat === "12h" ? "12h" : "24h"}
-                          summary={planWords?.data as unknown as { text: string | null; source: string | null } | null} />
+        <ClassPlanSection plan={planRes.data as unknown as ClassPlan} timeFormat={ctx.timeFormat === "12h" ? "12h" : "24h"} />
       )}
       {manager && planRes?.error && (
         <p className="mb-6 rounded-lg px-3 py-2 text-[13px]" style={{ background: "var(--amber-tint)", color: "var(--ink)" }}>The class plan did not load. Refresh to try again.</p>

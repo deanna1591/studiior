@@ -12,8 +12,8 @@ export const aiReady = () => Boolean(process.env.ANTHROPIC_API_KEY);
 /** One capped, logged call for the signed-in person. The model is the feature's own. */
 export function askAi(
   supabase: SupabaseClient<any, any, any>, studioId: string,
-  feature: "retention_draft" | "brand_kit" | "post_edit",
-  request: { system: string; messages: object[] },
+  feature: "retention_draft" | "brand_kit" | "post_edit" | "action_draft",
+  request: { system: string; messages: object[]; output_config?: object },
 ): Promise<AiResult> {
   if (typeof window !== "undefined") throw new Error("The AI helper runs on the server.");
   return meteredCall({ rpc: (fn, args) => supabase.rpc(fn, args), env: aiEnv(), studioId, feature, request });

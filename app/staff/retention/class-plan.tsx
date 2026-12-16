@@ -11,8 +11,8 @@ import {
 import { applyPlanMove } from "./class-plan-actions";
 
 /**
- * Decision 147: what each slot earns, the five moves worth the most, and the
- * week in words. Every figure comes from class_plan; a move applies only when
+ * Decision 147: what each slot earns and the five moves worth the most. The
+ * week in words moved to the Decision 149 review. Every figure comes from class_plan; a move applies only when
  * tapped, and the database works it out again first.
  */
 type Fmt = "12h" | "24h";
@@ -90,8 +90,8 @@ function Slot({ s, money, format }: { s: PlanSlotRow; money: (c: number) => stri
   );
 }
 
-export default function ClassPlanSection({ plan, summary, timeFormat }: {
-  plan: ClassPlan; summary: { text: string | null; source: string | null } | null; timeFormat: Fmt;
+export default function ClassPlanSection({ plan, timeFormat }: {
+  plan: ClassPlan; timeFormat: Fmt;
 }) {
   // Whole pesos: these are estimates and shares of a pack, not receipts.
   const money = (c: number) => formatMoney(Math.round(c / 100) * 100, plan.currency);
@@ -117,12 +117,6 @@ export default function ClassPlanSection({ plan, summary, timeFormat }: {
         {plan.from && plan.to ? `${planDate(plan.from)} to ${planDate(plan.to)}. ` : ""}
         Launch week, Christmas and New Year weeks, privates and creator sessions are left out. Nothing changes until you tap.
       </p>
-      {summary?.text && (
-        <div className="mb-4 rounded border-l-2 border-line-2 bg-paper px-3 py-2.5" data-testid="plan-summary">
-          <p className="text-[14px] leading-[21px] text-ink">{summary.text}</p>
-          <p className="mt-1 text-[11px] text-ink-3">{summary.source === "ai" ? "Written by AI from the numbers below, once a week." : "Written from the numbers below."}</p>
-        </div>
-      )}
       <dl className="mb-5 grid grid-cols-2 gap-2 lg:grid-cols-4">
         {tiles.map(([l, v, sub]) => (
           <div key={l} className="rounded border border-line bg-surface px-3 py-2.5">

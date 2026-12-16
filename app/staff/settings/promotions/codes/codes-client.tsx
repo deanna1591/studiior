@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useFormState, useFormStatus } from "react-dom";
 import { Notice, buttonClass, inputClass } from "@/components/ui";
 import { createBatch, createShared, type CodeState } from "./actions";
+import type { CodeDraft } from "@/lib/action-drafts";
 
 export type BatchRow = {
   id: string; kind: "batch" | "shared"; name: string; pct: number; starts_on: string; ends_on: string;
@@ -21,28 +22,28 @@ function Submit({ children }: { children: React.ReactNode }) {
   return <button className={buttonClass} disabled={pending}>{pending ? "…" : children}</button>;
 }
 
-function Common({ plans, products = [], privateEnabled, today }: { plans: { id: string; name: string }[]; products?: { id: string; name: string }[]; privateEnabled: boolean; today: string }) {
+function Common({ plans, products = [], privateEnabled, today, prefill }: { prefill?: CodeDraft | null; plans: { id: string; name: string }[]; products?: { id: string; name: string }[]; privateEnabled: boolean; today: string }) {
   return (
     <>
       <div className="flex flex-wrap items-end gap-2">
         <label className="text-[12px] text-ink-2">
           <span className="mb-1 block">Percent off</span>
-          <input name="pct" type="number" min={1} max={100} required defaultValue={10} className={`${inputClass} w-24`} />
+          <input name="pct" type="number" min={1} max={100} required defaultValue={prefill?.pct ?? 10} className={`${inputClass} w-24`} />
         </label>
         <label className="text-[12px] text-ink-2">
           <span className="mb-1 block">Valid from</span>
-          <input name="starts_on" type="date" required defaultValue={today} className={`${inputClass} w-40`} />
+          <input name="starts_on" type="date" required defaultValue={prefill && prefill.starts_on > today ? prefill.starts_on : today} className={`${inputClass} w-40`} />
         </label>
         <label className="text-[12px] text-ink-2">
           <span className="mb-1 block">Valid to</span>
-          <input name="ends_on" type="date" required defaultValue={today} className={`${inputClass} w-40`} />
+          <input name="ends_on" type="date" required defaultValue={prefill && prefill.ends_on > today ? prefill.ends_on : today} className={`${inputClass} w-40`} />
         </label>
       </div>
       <p className="mt-3 text-[12px] text-ink-2">Which plans (00:00 to 23:59, studio time)</p>
       <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1.5">
         {plans.map((p) => (
           <label key={p.id} className="flex items-center gap-1.5 text-[13px] text-ink">
-            <input type="checkbox" name="plan_ids" value={p.id} /> {p.name}
+            <input type="checkbox" name="plan_ids" value={p.id} defaultChecked={prefill?.plan_ids.includes(p.id)} /> {p.name}
           </label>
         ))}
         {privateEnabled && (
@@ -67,10 +68,10 @@ function Common({ plans, products = [], privateEnabled, today }: { plans: { id: 
   );
 }
 
-export default function CodesClient({ rows, plans, products = [], privateEnabled, today }: {
-  rows: BatchRow[]; plans: { id: string; name: string }[]; products?: { id: string; name: string }[]; privateEnabled: boolean; today: string;
+export default function CodesClient({ rows, plans, products = [], privateEnabled, today, prefill = null }: {
+  prefill?: CodeDraft | null; rows: BatchRow[]; plans: { id: string; name: string }[]; products?: { id: string; name: string }[]; privateEnabled: boolean; today: string;
 }) {
-  const [tab, setTab] = useState<"batch" | "shared">("batch");
+  const [tab, setTab] = useState<"batch" | "shared">(prefill ? "shared" : "batch");
   const [bState, bAction] = useFormState<CodeState, FormData>(createBatch, null);
   const [sState, sAction] = useFormState<CodeState, FormData>(createShared, null);
   const state = tab === "batch" ? bState : sState;
@@ -108,21 +109,22 @@ export default function CodesClient({ rows, plans, products = [], privateEnabled
         ) : (
           <form action={sAction} className="space-y-3">
             <p className="text-[13px] text-ink-2">One code anyone can use, once per person, up to the number of uses you set.</p>
+            {prefill && !sState?.ok && <Notice kind="ok">Filled in from this week&rsquo;s actions. Check the percent, dates and plans. The code does not exist until you press Create code.</Notice>}
             <div className="flex flex-wrap items-end gap-2">
               <label className="text-[12px] text-ink-2">
                 <span className="mb-1 block">Code</span>
-                <input name="code" required maxLength={20} placeholder="XMAS10" className={`${inputClass} w-40 font-mono uppercase`} />
+                <input name="code" required maxLength={20} placeholder="XMAS10" defaultValue={prefill?.code} className={`${inputClass} w-40 font-mono uppercase`} />
               </label>
               <label className="text-[12px] text-ink-2">
                 <span className="mb-1 block">Name (optional)</span>
-                <input name="name" maxLength={60} placeholder="Christmas" className={`${inputClass} w-48`} />
+                <input name="name" maxLength={60} placeholder="Christmas" defaultValue={prefill?.name} className={`${inputClass} w-48`} />
               </label>
               <label className="text-[12px] text-ink-2">
                 <span className="mb-1 block">Maximum uses</span>
-                <input name="max_uses" type="number" min={1} required defaultValue={50} className={`${inputClass} w-28`} />
+                <input name="max_uses" type="number" min={1} required defaultValue={prefill?.max_uses ?? 50} className={`${inputClass} w-28`} />
               </label>
             </div>
-            <Common plans={plans} products={products} privateEnabled={privateEnabled} today={today} />
+            <Common plans={plans} products={products} privateEnabled={privateEnabled} today={today} prefill={prefill} />
             <Submit>Create code</Submit>
           </form>
         )}

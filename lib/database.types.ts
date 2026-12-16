@@ -1234,6 +1234,7 @@ export type Database = {
           body_text: string | null
           created_at: string
           created_by: string | null
+          drafted_by_ai: boolean
           id: string
           recipient_count: number
           scheduled_for: string | null
@@ -1250,6 +1251,7 @@ export type Database = {
           body_text?: string | null
           created_at?: string
           created_by?: string | null
+          drafted_by_ai?: boolean
           id?: string
           recipient_count?: number
           scheduled_for?: string | null
@@ -1266,6 +1268,7 @@ export type Database = {
           body_text?: string | null
           created_at?: string
           created_by?: string | null
+          drafted_by_ai?: boolean
           id?: string
           recipient_count?: number
           scheduled_for?: string | null
@@ -8205,6 +8208,271 @@ export type Database = {
           },
           {
             foreignKeyName: "occurrence_events_studio_id_fkey"
+            columns: ["studio_id"]
+            isOneToOne: false
+            referencedRelation: "studios"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      owner_actions: {
+        Row: {
+          basis: string | null
+          campaign_id: string | null
+          closed_at: string | null
+          closed_by: string | null
+          confidence: string | null
+          created_at: string
+          do_it: Json
+          done_how: string | null
+          draft: Json | null
+          drafted_at: string | null
+          due_on: string
+          effort: string
+          gain_high_cents: number | null
+          gain_low_cents: number | null
+          id: string
+          key: string
+          kind: string
+          measure_before: Json | null
+          measured_at: string | null
+          metric: Json | null
+          needs_choice: boolean
+          result: Json | null
+          review_id: string | null
+          skip_cleared_at: string | null
+          skip_reason: string | null
+          skip_until: string | null
+          status: string
+          steps: Json
+          studio_id: string
+          title: string
+          week: string
+          why: string
+          words: string
+        }
+        Insert: {
+          basis?: string | null
+          campaign_id?: string | null
+          closed_at?: string | null
+          closed_by?: string | null
+          confidence?: string | null
+          created_at?: string
+          do_it?: Json
+          done_how?: string | null
+          draft?: Json | null
+          drafted_at?: string | null
+          due_on: string
+          effort: string
+          gain_high_cents?: number | null
+          gain_low_cents?: number | null
+          id?: string
+          key: string
+          kind: string
+          measure_before?: Json | null
+          measured_at?: string | null
+          metric?: Json | null
+          needs_choice?: boolean
+          result?: Json | null
+          review_id?: string | null
+          skip_cleared_at?: string | null
+          skip_reason?: string | null
+          skip_until?: string | null
+          status?: string
+          steps?: Json
+          studio_id: string
+          title: string
+          week: string
+          why: string
+          words: string
+        }
+        Update: {
+          basis?: string | null
+          campaign_id?: string | null
+          closed_at?: string | null
+          closed_by?: string | null
+          confidence?: string | null
+          created_at?: string
+          do_it?: Json
+          done_how?: string | null
+          draft?: Json | null
+          drafted_at?: string | null
+          due_on?: string
+          effort?: string
+          gain_high_cents?: number | null
+          gain_low_cents?: number | null
+          id?: string
+          key?: string
+          kind?: string
+          measure_before?: Json | null
+          measured_at?: string | null
+          metric?: Json | null
+          needs_choice?: boolean
+          result?: Json | null
+          review_id?: string | null
+          skip_cleared_at?: string | null
+          skip_reason?: string | null
+          skip_until?: string | null
+          status?: string
+          steps?: Json
+          studio_id?: string
+          title?: string
+          week?: string
+          why?: string
+          words?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "owner_actions_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: false
+            referencedRelation: "campaigns"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "owner_actions_closed_by_fkey"
+            columns: ["closed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "owner_actions_review_id_fkey"
+            columns: ["review_id"]
+            isOneToOne: false
+            referencedRelation: "owner_reviews"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "owner_actions_studio_id_fkey"
+            columns: ["studio_id"]
+            isOneToOne: false
+            referencedRelation: "studio_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "owner_actions_studio_id_fkey"
+            columns: ["studio_id"]
+            isOneToOne: false
+            referencedRelation: "studios"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      owner_chart_notes: {
+        Row: {
+          chart: string
+          created_at: string
+          note: string
+          studio_id: string
+          week: string
+        }
+        Insert: {
+          chart: string
+          created_at?: string
+          note: string
+          studio_id: string
+          week: string
+        }
+        Update: {
+          chart?: string
+          created_at?: string
+          note?: string
+          studio_id?: string
+          week?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "owner_chart_notes_studio_id_fkey"
+            columns: ["studio_id"]
+            isOneToOne: false
+            referencedRelation: "studio_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "owner_chart_notes_studio_id_fkey"
+            columns: ["studio_id"]
+            isOneToOne: false
+            referencedRelation: "studios"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      owner_reviews: {
+        Row: {
+          asked_by: string | null
+          asked_on: string
+          attempts: number
+          created_at: string
+          error: string | null
+          facts: Json
+          finished_at: string | null
+          id: string
+          net_request_id: number | null
+          notes_request_id: number | null
+          notes_status: string
+          removed: Json
+          source: string
+          status: string
+          studio_id: string
+          summary: string | null
+          week: string
+        }
+        Insert: {
+          asked_by?: string | null
+          asked_on: string
+          attempts?: number
+          created_at?: string
+          error?: string | null
+          facts?: Json
+          finished_at?: string | null
+          id?: string
+          net_request_id?: number | null
+          notes_request_id?: number | null
+          notes_status?: string
+          removed?: Json
+          source: string
+          status?: string
+          studio_id: string
+          summary?: string | null
+          week: string
+        }
+        Update: {
+          asked_by?: string | null
+          asked_on?: string
+          attempts?: number
+          created_at?: string
+          error?: string | null
+          facts?: Json
+          finished_at?: string | null
+          id?: string
+          net_request_id?: number | null
+          notes_request_id?: number | null
+          notes_status?: string
+          removed?: Json
+          source?: string
+          status?: string
+          studio_id?: string
+          summary?: string | null
+          week?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "owner_reviews_asked_by_fkey"
+            columns: ["asked_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "owner_reviews_studio_id_fkey"
+            columns: ["studio_id"]
+            isOneToOne: false
+            referencedRelation: "studio_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "owner_reviews_studio_id_fkey"
             columns: ["studio_id"]
             isOneToOne: false
             referencedRelation: "studios"
@@ -15474,9 +15742,114 @@ export type Database = {
         Args: { p_occurrence_id: string; p_reason: string }
         Returns: Json
       }
+      owner_action_add_run: {
+        Args: {
+          p_choice: Json
+          p_due: string
+          p_effort: string
+          p_idea: boolean
+          p_review: Database["public"]["Tables"]["owner_reviews"]["Row"]
+          p_steps: Json
+          p_title: string
+          p_why: string
+          p_words: string
+        }
+        Returns: string
+      }
+      owner_action_close_run: {
+        Args: { p_by: string; p_how: string; p_id: string; p_now?: string }
+        Returns: undefined
+      }
+      owner_action_drafted: {
+        Args: { p_campaign_id?: string; p_draft: Json; p_id: string }
+        Returns: undefined
+      }
+      owner_action_get: { Args: { p_id: string }; Returns: Json }
+      owner_action_set: {
+        Args: { p_id: string; p_reason?: string; p_to: string }
+        Returns: Json
+      }
+      owner_actions_list: { Args: { p_studio_id: string }; Returns: Json }
+      owner_actions_settle_run: {
+        Args: { p_now?: string; p_studio_id: string }
+        Returns: undefined
+      }
+      owner_alike_run: { Args: { p_a: string; p_b: string }; Returns: boolean }
+      owner_answer_run: { Args: { p_content: string }; Returns: Json }
+      owner_buys_run: {
+        Args: { p_now: string; p_studio_id: string }
+        Returns: {
+          at: string
+          cents: number
+          day: string
+          member_id: string
+        }[]
+      }
+      owner_chart_facts_run: {
+        Args: { p_now: string; p_studio_id: string }
+        Returns: Json
+      }
+      owner_chart_notes_list: { Args: { p_studio_id: string }; Returns: Json }
+      owner_choices_run: {
+        Args: { p_now: string; p_studio_id: string }
+        Returns: Json
+      }
       owner_deciding_block_run: {
         Args: { p_now: string; p_studio: string }
         Returns: Json
+      }
+      owner_fill_run: {
+        Args: {
+          p_review: Database["public"]["Tables"]["owner_reviews"]["Row"]
+          p_upto: number
+        }
+        Returns: number
+      }
+      owner_gain_text: {
+        Args: { p_cur: string; p_high: number; p_low: number }
+        Returns: string
+      }
+      owner_may_offer_run: {
+        Args: {
+          p_key: string
+          p_mid: number
+          p_studio_id: string
+          p_today: string
+        }
+        Returns: boolean
+      }
+      owner_metric_run: {
+        Args: {
+          p_metric: Json
+          p_now: string
+          p_studio_id: string
+          p_weeks: string[]
+        }
+        Returns: Json
+      }
+      owner_monday_block_run: {
+        Args: { p_studio_id: string; p_today: string }
+        Returns: Json
+      }
+      owner_move_weeks_run: {
+        Args: {
+          p_a: Json
+          p_b: Json
+          p_core: boolean
+          p_kind: string
+          p_studio_id: string
+          p_today: string
+        }
+        Returns: number[]
+      }
+      owner_notes_apply_run: {
+        Args: { p_answer: Json; p_id: string }
+        Returns: number
+      }
+      owner_notes_prompt: { Args: never; Returns: string }
+      owner_notes_send_run: {
+        Args: { p_id: string; p_now?: string }
+        Returns: string
       }
       owner_overview: {
         Args: { p_all?: boolean; p_studio_id: string }
@@ -15486,9 +15859,68 @@ export type Database = {
         Args: { p_all?: boolean; p_now: string; p_studio_id: string }
         Returns: Json
       }
+      owner_people_run: {
+        Args: { p_now: string; p_studio_id: string }
+        Returns: {
+          first_buy_cents: number
+          first_buy_on: string
+          first_free: boolean
+          first_on: string
+          has_plan: boolean
+          last_on: string
+          mailable: boolean
+          member_id: string
+        }[]
+      }
+      owner_review_apply_run: {
+        Args: { p_answer: Json; p_id: string }
+        Returns: number
+      }
+      owner_review_input_run: {
+        Args: { p_review: Database["public"]["Tables"]["owner_reviews"]["Row"] }
+        Returns: Json
+      }
+      owner_review_prompt: { Args: never; Returns: string }
+      owner_review_refresh: { Args: { p_studio_id: string }; Returns: Json }
+      owner_review_schema: { Args: never; Returns: Json }
+      owner_review_send_run: { Args: { p_id: string }; Returns: string }
+      owner_review_start_run: {
+        Args: {
+          p_by?: string
+          p_now?: string
+          p_source: string
+          p_studio_id: string
+        }
+        Returns: Json
+      }
+      owner_reviews_collect_run: { Args: never; Returns: number }
+      owner_round_run: { Args: { p_cents: number }; Returns: number }
+      owner_title_run: {
+        Args: { p_nums: Json; p_text: string }
+        Returns: {
+          words: string
+        }[]
+      }
       owner_today_block_run: {
         Args: { p_date: string; p_now?: string; p_studio: string }
         Returns: Json
+      }
+      owner_weeks_run: {
+        Args: {
+          p_dir: number
+          p_from: string
+          p_n: number
+          p_studio_id: string
+        }
+        Returns: string[]
+      }
+      owner_words_run: {
+        Args: { p_nums: Json; p_text: string }
+        Returns: {
+          bad: boolean
+          removed: string[]
+          words: string
+        }[]
       }
       pay_check_items: { Args: { p_period_id: string }; Returns: Json }
       pay_did_not_teach: {
@@ -17509,6 +17941,7 @@ export type Database = {
       sweep_membership_expiring: { Args: never; Returns: Json }
       sweep_membership_periods: { Args: never; Returns: Json }
       sweep_no_shows: { Args: never; Returns: Json }
+      sweep_owner_reviews: { Args: { p_now?: string }; Returns: number }
       sweep_peak_cutoff_reminders: { Args: never; Returns: Json }
       sweep_plan_claim_reminders: { Args: never; Returns: number }
       sweep_platform_billing: { Args: never; Returns: Json }

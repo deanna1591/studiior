@@ -171,7 +171,7 @@ create or replace function t55_payload(p_day date) returns jsonb language sql as
                                  'attention_html', '<p>Nothing needs your attention.</p>',
                                  'dashboard_url', 'https://app.studiior.com/', 'count_label', 'all clear',
                                  'items_text', 'All clear.', 'items_html', '<p>All clear.</p>',
-                                 'deciding_text', '', 'deciding_html', '')
+                                 'deciding_text', '', 'deciding_html', '', 'actions_text', '', 'actions_html', '')
     from (select owner_today_block_run('55a00000-0000-0000-0000-0000000000a1', p_day) b) x $$;
 
 select expect_text('5a plural subject', (select subject from t55_render('owner_daily_check', t55_payload((select d from t55_d)), '55a-sub-many')),
@@ -472,7 +472,7 @@ begin
   values ('55a00000-0000-0000-0000-0000000000a5', 'staff', '55a00000-0000-0000-0000-00000000a0a1', 'owner_daily_check', 'email',
           v_b || v_d || jsonb_build_object('first_name', 'Deanna', 'schedule_table_html', v_b->>'schedule_html',
                  'attention_text', 'Nothing needs your attention.', 'attention_html', '<p>Nothing needs your attention.</p>',
-                 'dashboard_url', 'https://app.studiior.com/'), p_dedupe, now())
+                 'dashboard_url', 'https://app.studiior.com/', 'actions_text', '', 'actions_html', ''), p_dedupe, now())
   returning id into v_id;
   return query select r.subject, r.text_body, r.html_body, r.stripped from render_notification(v_id) r;
 end $$;
@@ -500,7 +500,7 @@ select expect_true('9y owner_deciding_block_run is closed to anon and authentica
       and not has_function_privilege('authenticated', 'owner_deciding_block_run(uuid,timestamptz)'::regprocedure, 'execute')
       and has_function_privilege('service_role', 'owner_deciding_block_run(uuid,timestamptz)'::regprocedure, 'execute')));
 select expect_true('9z the default carries one deciding paragraph',
-  (select text_body like E'%{schedule_text}\n\n{deciding_text}\n\nNeeds your attention%'
-      and html_body like E'%{schedule_html}\n{deciding_html}<p>Needs your attention</p>%' from notification_templates where key = 'owner_daily_check'));
+  (select text_body like E'%{schedule_text}\n\n{deciding_text}\n\n{actions_text}\n\nNeeds your attention%'
+      and html_body like E'%{schedule_html}\n{deciding_html}{actions_html}<p>Needs your attention</p>%' from notification_templates where key = 'owner_daily_check'));
 
 select 'morning_summary_test: all passed' as result;

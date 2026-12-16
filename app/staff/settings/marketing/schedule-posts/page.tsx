@@ -2,6 +2,7 @@ import { staffScreen } from "@/lib/screen";
 import { isDeskUp, isManagerUp } from "@/lib/auth";
 import { AppShell, Denied, SectionLabel } from "@/components/ui";
 import SettingsBack from "../../back";
+import ActionCaption from "./action-caption";
 import SchedulePosts from "@/components/staff/schedule-post";
 import { defaultSpec, type BrandSpec } from "@/lib/brand-kit";
 import type { PostStyle } from "@/lib/schedule-post";
@@ -15,7 +16,7 @@ export const dynamic = "force-dynamic";
  * brand kit + schedule_post_data; Download PNG exports at full size and saves a
  * copy to post-images; Copy caption copies the classes + hashtags.
  */
-export default async function SchedulePostsPage() {
+export default async function SchedulePostsPage({ searchParams }: { searchParams?: { action?: string } }) {
   const screen = await staffScreen("/settings");
   if (screen.gate) return screen.gate;
   const { ctx, supabase, shell } = screen;
@@ -23,7 +24,7 @@ export default async function SchedulePostsPage() {
     return <AppShell {...shell} title="Schedule posts"><Denied what="Schedule posts" role={ctx.role} /></AppShell>;
   }
 
-  const [{ data: cur }, { data: studio }, { data: settings }, { data: instructors }] = await Promise.all([
+  const [{ data: cur }, { data: studio }, { data: settings }, { data: instructors }, { data: act }] = await Promise.all([
     supabase.rpc("brand_kit_current", { p_studio_id: ctx.studioId }),
     supabase.from("studios").select("timezone, accent_color, theme_preset").eq("id", ctx.studioId).maybeSingle(),
     supabase.from("studio_settings")
@@ -31,7 +32,11 @@ export default async function SchedulePostsPage() {
       .eq("studio_id", ctx.studioId).maybeSingle(),
     supabase.from("instructors").select("id, display_name")
       .eq("studio_id", ctx.studioId).eq("status", "active").order("display_name"),
+    // Decision 149: the caption "Do it now" wrote. Owner and manager only; null for anyone else.
+    /^[0-9a-f-]{36}$/.test(searchParams?.action ?? "") ? supabase.rpc("owner_action_get", { p_id: searchParams!.action! }) : Promise.resolve({ data: null }),
   ]);
+  const action = act as unknown as { studio_id: string; draft: { caption?: string; ai?: boolean } | null } | null;
+  const caption = action?.studio_id === ctx.studioId ? action.draft?.caption ?? null : null;
   const row = (cur ?? {}) as { spec?: BrandSpec };
   const spec = row.spec ?? defaultSpec({ accent: studio?.accent_color ?? undefined, themePreset: studio?.theme_preset ?? undefined });
   const tz = studio?.timezone ?? "UTC";
@@ -55,6 +60,7 @@ export default async function SchedulePostsPage() {
         Make a social post of your timetable in your studio&rsquo;s look. Pick a day, week or month,
         download the image and copy the caption. Hidden classes never appear.
       </p>
+      {caption && <ActionCaption caption={caption} ai={action?.draft?.ai ?? false} />}
       <div className="mt-4 max-w-4xl">
         <SchedulePosts
           spec={spec}

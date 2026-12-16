@@ -5,7 +5,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { deleteDraft, cancelCampaign } from "./actions";
 
-export type DraftItem = { id: string; subject: string; situation: string; edited: string };
+export type DraftItem = { id: string; subject: string; situation: string; edited: string; ai?: boolean };
 export type ScheduledItem = { id: string; subject: string; situation: string; sendAt: string };
 export type SentItem = {
   id: string; subject: string; situation: string; date: string;
@@ -47,7 +47,7 @@ export default function OneOffLists({ drafts, scheduled, sent }: {
           <tbody className="divide-y divide-line">
             {drafts.map((d) => (
               <tr key={d.id}>
-                <td className={td}>{subj(d.subject)}</td>
+                <td className={td}>{subj(d.subject)}{d.ai && <span className="ml-2 text-[12px] text-ink-2">Drafted by AI</span>}</td>
                 <td className={td}>{d.situation}</td>
                 <td className={td}>{d.edited}</td>
                 <td className={`${td} whitespace-nowrap text-right`}>

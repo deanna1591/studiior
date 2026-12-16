@@ -4,7 +4,7 @@ import Link from "next/link";
 import { isManagerUp } from "@/lib/auth";
 import { staffScreen } from "@/lib/screen";
 import { todaysBrief } from "@/lib/brief";
-import { dashboardData, narrativeFor, recentBookings, revenueWindow, studioToday, growthMonday } from "@/lib/dashboard";
+import { dashboardData, narrativeFor, recentBookings, revenueWindow, studioToday } from "@/lib/dashboard";
 import { searchStudio } from "@/app/staff/search-actions";
 import MorningBrief from "@/components/morning-brief";
 import InsightsPanel from "@/components/dashboard/insights-panel";
@@ -15,8 +15,7 @@ import Heatmap from "@/components/dashboard/heatmap";
 import HealthWidget from "@/components/dashboard/health-widget";
 import ActivityFeed from "@/components/dashboard/activity-feed";
 import RecentBookings from "@/components/dashboard/recent-bookings";
-import GrowthCard from "@/components/dashboard/growth-card";
-import type { ClassPlan } from "@/lib/class-plan";
+import ActionListSection, { ActionListWait } from "@/components/dashboard/action-list-section";
 import Tasks from "@/components/dashboard/tasks";
 import MonthSnapshot from "@/components/dashboard/month-snapshot";
 import { Block, BlockEmpty } from "@/components/dashboard/block";
@@ -66,7 +65,7 @@ export default async function Dashboard({
 
   // Two hops for the whole screen. staffScreen() is the first; everything
   // below is one batch that waits on nothing else in it.
-  const [brief, data, todays, settings, deskRecent, lowStockRes, planRes, planWords] = await Promise.all([
+  const [brief, data, todays, deskRecent, lowStockRes] = await Promise.all([
     manager ? todaysBrief(supabase, ctx.studioId, ctx.timeZone) : Promise.resolve(null),
     manager
       ? dashboardData(supabase, ctx.studioId, ctx.timeZone, {
@@ -86,28 +85,12 @@ export default async function Dashboard({
       .gte("starts_at", dayStart(new Date(), ctx.timeZone).toISOString())
       .lt("starts_at", addDays(dayStart(new Date(), ctx.timeZone), 1).toISOString())
       .order("starts_at").order("id"),
-    // Whether the studio uses tiers at all: the class plan card is hidden
-    // when neither guarantees nor flex is on.
-    manager
-      ? supabase.from("studio_settings")
-          .select("guarantees_enabled, flex_enabled")
-          .eq("studio_id", ctx.studioId).maybeSingle()
-      : Promise.resolve(null),
     // Front desk's own booking feed (the manager path gets it inside `data`).
     !manager && deskUp ? recentBookings(supabase, ctx.studioId) : Promise.resolve(null),
     // Decision 63: products running low (desk-up; empty when nothing tracked is low).
     deskUp ? supabase.rpc("product_low_stock", { p_studio_id: ctx.studioId }) : Promise.resolve(null),
-    // Decision 147: what each slot earns, and the week in words.
-    manager ? supabase.rpc("class_plan", { p_studio_id: ctx.studioId }) : Promise.resolve(null),
-    manager ? supabase.rpc("dashboard_narrative", { p_studio_id: ctx.studioId, p_kind: "plan", p_for_date: growthMonday(ctx.timeZone) }) : Promise.resolve(null),
   ]);
   const lowStock = ((lowStockRes?.data ?? []) as { product_id: string; name: string; stock: number }[]);
-
-  const showTierBlock = manager
-    && ((settings?.data?.guarantees_enabled ?? false) || (settings?.data?.flex_enabled ?? false));
-
-  // Decision 147: the AI paragraph when one stands, else the written one.
-  const planSummary = (planWords?.data as unknown as { text: string | null } | null)?.text ?? null;
 
   const dayLabel = relativeDayName(`${today}T12:00:00Z`, ctx.timeZone)
     ?? fmtDayLong(`${today}T12:00:00Z`, ctx.timeZone);
@@ -140,6 +123,10 @@ export default async function Dashboard({
   return (
     <AppShell {...shell} title="Dashboard">
       <TopBar quickAdd={quickAdd} search={searchStudio} />
+
+      {/* Decision 149: what is worth doing this week. It replaced the "Which classes
+          earn" card; that list stays on Retention. After the page itself. */}
+      {manager && <Suspense fallback={<ActionListWait />}><ActionListSection supabase={supabase} studioId={ctx.studioId} /></Suspense>}
 
       {/* 4.2 — the narrative first. An owner who reads one sentence and closes
           the tab should still know what today looks like.
@@ -247,14 +234,6 @@ export default async function Dashboard({
           <div className="mb-6">
             <RecentBookings rows={data.recent} error={data.recentError} />
           </div>
-
-          {/* Decision 147 — which classes earn (shown where the studio uses tiers). */}
-          {showTierBlock && (
-            <div className="mb-6">
-              <GrowthCard plan={(planRes?.data ?? null) as unknown as ClassPlan | null} summary={planSummary}
-                          timeFormat={ctx.timeFormat === "12h" ? "12h" : "24h"} error={planRes?.error?.message ?? null} />
-            </div>
-          )}
 
           {/* Decision 63 — merchandise running low. */}
           {lowStock.length > 0 && (

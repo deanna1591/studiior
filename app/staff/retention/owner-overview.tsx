@@ -29,7 +29,12 @@ export function OverviewWait({ title }: { title: string }) {
 }
 
 export default async function OwnerOverviewSection({ supabase, studioId, all }: { supabase: SupabaseClient<Database>; studioId: string; all: boolean }) {
-  const { data, error } = await supabase.rpc("owner_overview", { p_studio_id: studioId, p_all: all });
+  const [{ data, error }, { data: noteData }] = await Promise.all([
+    supabase.rpc("owner_overview", { p_studio_id: studioId, p_all: all }),
+    // Decision 149: the week's notes. Without one, the written sentence stands.
+    supabase.rpc("owner_chart_notes_list", { p_studio_id: studioId }),
+  ]);
+  const notes = (noteData ?? {}) as Record<string, string | undefined>;
   const o = data as unknown as OwnerOverview | null;
   if (error || !o) {
     return <section className="mb-6"><h2 className="s-head mb-3">Studio overview</h2><BlockError what="studio overview" message={error?.message ?? "no answer"} /></section>;
@@ -83,7 +88,7 @@ export default async function OwnerOverviewSection({ supabase, studioId, all }: 
                 <Lines points={points} format={m} axis={(v) => shortMoney(v, m)} gap={{ up: "Profit", down: "Loss" }}
                   series={[{ id: "income", name: "Class income", colour: INCOME, values: o.weeks.map((w) => w.income_cents) },
                            { id: "pay", name: "Coach pay", colour: PAY, values: o.weeks.map((w) => w.pay_cents) }]} />
-                <ChartWords head={["Week of", "Class income", "Coach pay", "Profit or loss"]}
+                <ChartWords ai={notes.money} head={["Week of", "Class income", "Coach pay", "Profit or loss"]}
                   note={`Class income is the value of the seats used that week, free seats as nothing.${holiday}`}
                   rows={o.weeks.map((w, i) => { const net = w.income_cents - w.pay_cents; return [name(i), m(w.income_cents), m(w.pay_cents), `${net < 0 ? "−" : ""}${m(Math.abs(net))}`]; })}>
                   {weeklySentence(o.weeks, m)}
@@ -95,7 +100,7 @@ export default async function OwnerOverviewSection({ supabase, studioId, all }: 
             {o.funnel.signed === 0 ? <BlockEmpty>Fills in as people sign up, book, come and buy.</BlockEmpty> : (
               <>
                 <FunnelBars steps={funnelSteps(o.funnel)} />
-                <ChartWords head={["Step", "People", "Of the step above"]} note="Creators, staff and test accounts are left out. A gift card or a reservation fee is not a purchase."
+                <ChartWords ai={notes.funnel} head={["Step", "People", "Of the step above"]} note="Creators, staff and test accounts are left out. A gift card or a reservation fee is not a purchase."
                   rows={funnelSteps(o.funnel).map((s) => [s.label, n(s.n), s.from == null ? "" : s.rate != null ? `${s.rate}%` : "too few"])}>
                   {funnelSentence(o.funnel)}
                 </ChartWords>
@@ -109,7 +114,7 @@ export default async function OwnerOverviewSection({ supabase, studioId, all }: 
                   series={[{ id: "active", name: "Active: came in the last 4 weeks", colour: INCOME, values: o.weeks.map((w) => w.active) },
                            { id: "lapsed", name: "Lapsed: came before, no plan", colour: PAY, values: o.weeks.map((w) => w.lapsed) },
                            { id: "new", name: "New: first class that week", colour: NEW, values: o.weeks.map((w) => w.new) }]} />
-                <ChartWords head={["Week of", "Active", "Lapsed", "New"]} note={o.more ? undefined : "Nobody can lapse in the first 4 weeks after opening, so that line starts late."}
+                <ChartWords ai={notes.members} head={["Week of", "Active", "Lapsed", "New"]} note={o.more ? undefined : "Nobody can lapse in the first 4 weeks after opening, so that line starts late."}
                   rows={o.weeks.map((w, i) => [name(i), n(w.active), n(w.lapsed), n(w.new)])}>
                   {membersSentence(o.weeks)}
                 </ChartWords>
@@ -121,7 +126,7 @@ export default async function OwnerOverviewSection({ supabase, studioId, all }: 
               <>
                 <StackedBars legend={plans.legend} format={m} short={(v) => Math.round(v / 100).toLocaleString("en-GB")}
                   bars={plans.bars.map((b, i) => ({ ...b, label: monthName(b.key, true), title: `${monthName(b.key)}${i === plans.bars.length - 1 ? " so far" : ""}`, light: i === plans.bars.length - 1 }))} />
-                <ChartWords head={["Month", "Plan", "Bought", "Received"]}
+                <ChartWords ai={notes.plans} head={["Month", "Plan", "Bought", "Received"]}
                   note="On the day it was paid, before refunds. A pack counts in full here, and in class income above only as its classes are taken."
                   rows={o.plans.map((r) => [monthName(r.month), planShort(r.name), n(r.n), m(r.cents)])}>
                   {plansSentence(o.months, o.plans, m)}

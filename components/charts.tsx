@@ -1,4 +1,4 @@
-import { colX, gapShapes, linePieces, shownLabels, ticks, trend, valY } from "@/lib/charts";
+import { colX, gapShapes, linePieces, shownLabels, ticks, ticksBetween, trend, valY } from "@/lib/charts";
 
 /**
  * Decision 148: the studio's own small chart set, grown from the Decision 146
@@ -157,6 +157,56 @@ export function Lines({ points, series, format, axis, gap }: {
   );
 }
 
+/**
+ * Decision 149 (6): one line that stays where it is, and a shaded range that
+ * opens from it. The first point is today, where both are the same. The scale
+ * may go below 0, and 0 is drawn darker.
+ */
+export function RangeLine({ points, titles, base, range, format, axis }: {
+  points: string[]; titles: string[]; base: { name: string; value: number }; range: { name: string; low: number; high: number } | null; format: Fmt; axis: Fmt;
+}) {
+  const n = points.length, b = base.value;
+  const grid = ticksBetween(Math.min(b, range?.low ?? b), Math.max(b, range?.high ?? b));
+  const lo = grid[0], span = grid[grid.length - 1] - lo;
+  const y = (v: number) => valY(v - lo, span);
+  const at = (v: number) => points.map((_, i) => [colX(i, n), y(i === 0 ? b : v)]);
+  const pts = (p: number[][]) => p.map((q) => q.join(",")).join(" ");
+  const sign = (v: number) => (v < 0 ? `−${format(-v)}` : format(v));
+  return (
+    <>
+      <div className="flex">
+        <div className="relative w-14 shrink-0" style={{ height: PLOT }} aria-hidden="true">
+          {grid.map((t) => <span key={t} className="num absolute right-1.5 -translate-y-1/2 text-[11px] leading-4 text-ink-3" style={{ top: `${y(t)}%` }}>{axis(t)}</span>)}
+        </div>
+        <div className="relative min-w-0 flex-1" style={{ height: PLOT }}>
+          <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 h-full w-full overflow-visible" aria-hidden="true">
+            {grid.map((t) => <line key={t} x1="0" x2="100" y1={y(t)} y2={y(t)} stroke={t === 0 ? "var(--ink-3)" : "var(--line-2)"} strokeWidth="1" vectorEffect="non-scaling-stroke" />)}
+            {range && <polygon points={pts([...at(range.high), ...at(range.low).reverse()])} fill="#257de0" fillOpacity="0.28" />}
+            {range && [range.low, range.high].map((v, i) => <polyline key={i} points={pts(at(v))} fill="none" stroke="#257de0" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />)}
+            <polyline points={pts(at(b))} fill="none" stroke="var(--ink-2)" strokeWidth="2" strokeDasharray="5 4" vectorEffect="non-scaling-stroke" />
+          </svg>
+          <div className="absolute inset-0 grid" style={{ gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))` }} role="list">
+            {points.map((p, i) => {
+              const rows = [{ id: "base", name: base.name, colour: "var(--ink-2)", text: sign(b) },
+                ...(range && i > 0 ? [{ id: "high", name: "With the actions, high", colour: "#257de0", text: sign(range.high) }, { id: "low", name: "With the actions, low", colour: "#257de0", text: sign(range.low) }] : [])];
+              return (
+                <div key={p} role="listitem" tabIndex={0} className="group relative outline-offset-[-2px]" aria-label={`${titles[i]}, estimate: ${rows.map((r) => `${r.name} ${r.text}`).join(", ")}`}>
+                  <span className="absolute inset-y-0 left-1/2 hidden w-px bg-ink-3 group-hover:block group-focus:block" />
+                  <Tip i={i} n={n} title={`${titles[i]}, estimate`} rows={rows} />
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+      <div className="relative ml-14 mt-1.5 h-5 text-[11px] leading-4 text-ink-3" aria-hidden="true">
+        {points.map((p, i) => <span key={p} className="absolute -translate-x-1/2 whitespace-nowrap" style={{ left: `${colX(i, n)}%` }}>{p}</span>)}
+      </div>
+      <Legend line items={[{ id: "base", name: base.name, colour: "var(--ink-2)" }, ...(range ? [{ id: "range", name: range.name, colour: "#257de0" }] : [])]} />
+    </>
+  );
+}
+
 /** The steps people take, as bars of the first step, with the rate between. */
 export function FunnelBars({ steps }: { steps: { key: string; label: string; n: number; share: number; from: number | null; rate: number | null }[] }) {
   return (
@@ -193,10 +243,11 @@ export function Trend({ values, label }: { values: (number | null)[]; label: str
 }
 
 /** What the chart shows now, and the same numbers as a table. */
-export function ChartWords({ children, note, head, rows }: { children: string; note?: string; head: string[]; rows: (string | number)[][] }) {
+export function ChartWords({ children, ai, note, head, rows }: { children: string; /** Decision 149: the week's AI note, when one stands. */ ai?: string | null; note?: string; head: string[]; rows: (string | number)[][] }) {
   return (
     <>
-      <p className="mt-3 text-[14px] leading-[21px] text-ink" data-testid="chart-sentence">{children}</p>
+      <p className="mt-3 text-[14px] leading-[21px] text-ink" data-testid="chart-sentence">{ai || children}</p>
+      {ai && <p className="mt-0.5 text-[11px] leading-4 text-ink-3">Written by AI on the figures up to last Sunday.</p>}
       {note && <p className="mt-1 text-[12px] leading-[17px] text-ink-2">{note}</p>}
       {rows.length > 0 && (
         <details className="mt-2">

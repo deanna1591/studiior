@@ -52,6 +52,16 @@ test("a signed timed call answers with the AI's message as it came", async () =>
   assert.deepEqual(calls[0].body, ASK, "the request is passed on unchanged");
 });
 
+test("the weekly review may carry its numbers as a tool result and the answer's shape; nothing else may", async () => {
+  const REVIEW = { ...ASK, model: "claude-opus-5-5", output_config: { effort: "medium", format: { type: "json_schema", schema: {} } },
+    tools: [{ name: "studio_numbers", description: "d", input_schema: { type: "object" } }], tool_choice: { type: "none" } };
+  const one = mock(() => reply(200, MESSAGE)), two = mock(() => reply(200, MESSAGE));
+  assert.equal((await run(signed({ purpose: "review", request: REVIEW }), one.f)).status, 200);
+  assert.deepEqual(one.calls[0].body, REVIEW);
+  await run(signed({ purpose: "narrative", request: REVIEW }), two.f);
+  assert.deepEqual([two.calls[0].body.tools, two.calls[0].body.output_config], [undefined, { effort: "medium" }]);
+});
+
 test("unsigned, wrongly signed, stale or of another purpose: 401 and no call", async () => {
   const { f, calls } = mock(() => reply(200, MESSAGE));
   for (const req of [

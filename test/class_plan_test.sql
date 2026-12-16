@@ -336,9 +336,26 @@ select expect_true('the summary is told its numbers cover several weeks', narrat
 select expect_true('room for the reasoning and the answer', (select max_tokens >= 4000 and timeout_ms >= 50000 from ai_features where feature = 'weekly_summary'));
 
 select set_config('request.jwt.claims', '', false);
-select expect_num('one summary is written for each studio a week', (select count(*) from (select run_due_dashboard_narratives()) x), 1);
+-- Decision 149 (point 20): the weekly review writes these words now, so the job queues none.
 select run_due_dashboard_narratives();
-select expect_num('and not a second one', (select count(*) from dashboard_narratives where studio_id = t47('s', 1) and kind = 'plan'), 1);
+select expect_num('the weekly summary is no longer queued', (select count(*) from dashboard_narratives where studio_id = t47('s', 1) and kind = 'plan'), 0);
+select queue_dashboard_narrative(t47('s', 1), 'plan', null, t47_w0());
+select expect_num('its reader still works for the ones already written', (select count(*) from dashboard_narratives where studio_id = t47('s', 1) and kind = 'plan'), 1);
+
+-- Decision 149: each move is an action, with a range round its own gain.
+do $$ declare st int; m record; c jsonb; n int := 0; begin
+  for st in 1..2 loop
+    c := owner_choices_run(t47('s', st), now());
+    for m in select * from class_plan_moves_run(t47('s', st), null) order by rank limit 4 loop
+      n := n + 1;
+      perform expect_true(format('move %s of studio %s is offered, with its range round %s', m.rank, st, m.gain_cents), exists (
+        select 1 from jsonb_array_elements(c -> 'choices') e where e ->> 'key' = 'plan:' || m.move_key and e ->> 'kind' = 'timetable'
+           and (e ->> 'low')::int between 0 and m.gain_cents + 2500 and (e ->> 'high')::int >= m.gain_cents - 2500
+           and (e ->> 'low')::int % 5000 = 0 and (e ->> 'high')::int % 5000 = 0 and e ->> 'confidence' in ('low', 'medium')));
+    end loop;
+  end loop;
+  perform expect_true('both studios had moves to check', n >= 5);
+end $$;
 select expect_num('for the Monday of this week', (select count(*) from dashboard_narratives where studio_id = t47('s', 1) and kind = 'plan' and for_date = t47_w0()), 1);
 begin; select t47_as(1); set local role authenticated;
 select expect_true('with no AI the written numbers stand', (n ->> 'source') = 'written' and (n ->> 'text') like 'In the last 4 weeks, classes brought in % PHP and coaches cost % PHP, a %')
