@@ -8,7 +8,7 @@ import { aiReady, askAi } from "@/lib/ai-server";
 import { parseApiResponse } from "@/lib/ai-draft";
 import {
   audienceFilter, codeDraft, draftRequest, pageFor, readDraft, writtenDraft,
-  type DraftAction, type DraftFor, type DraftKind,
+  type DraftAction, type DraftFor, type DraftKind, type DraftOffer, type Fallback,
 } from "@/lib/action-drafts";
 import type { Json } from "@/lib/database.types";
 
@@ -23,21 +23,26 @@ type Saved = DraftAction & { id: string; studio_id: string; status: string; draf
 const said = (m: string) => m.replace(/^PT\d+:?\s*/, "") || "That did not work. Try again.";
 const refresh = () => { revalidatePath("/"); revalidatePath("/retention"); };
 
-/** The draft in the studio's voice, or the app's own when AI is off, capped or broke a rule. */
-async function write<K extends DraftKind>(kind: K, action: Saved, studioName: string): Promise<{ draft: DraftFor<K>; ai: boolean }> {
+/** The draft in the studio's voice, with its best offer (149 (a)). The app's own text only when AI is off, capped or broke a rule twice. */
+async function write<K extends DraftKind>(kind: K, action: Saved, studioName: string): Promise<{ draft: DraftFor<K>; ai: boolean; fallback: Fallback | null }> {
   const supabase = createClient();
-  const [{ data: s }, { data: ss }, { data: types }] = await Promise.all([
+  const [{ data: s }, { data: ss }, { data: types }, { data: best }] = await Promise.all([
     supabase.from("studios").select("name, slug").eq("id", action.studio_id).maybeSingle(),
     supabase.from("studio_settings").select("studio_voice").eq("studio_id", action.studio_id).maybeSingle(),
     supabase.from("class_types").select("name").eq("studio_id", action.studio_id).order("name").limit(12),
+    supabase.rpc("owner_action_offer", { p_id: action.id }),
   ]);
+  const offer = best as unknown as DraftOffer | null;
   const studio = { name: s?.name ?? studioName, slug: s?.slug ?? "", voice: ss?.studio_voice ?? null, classes: (types ?? []).map((t) => t.name) };
-  if (aiReady()) {
-    const r = await askAi(supabase, action.studio_id, "action_draft", draftRequest(kind, action, studio));
-    const draft = r.ok ? readDraft(kind, parseApiResponse(r.message).text, studio) : null;
-    if (draft) return { draft, ai: true };
+  let fallback: Fallback = "ai_off";
+  for (let go = 0; go < 2 && aiReady(); go++) {
+    const r = await askAi(supabase, action.studio_id, "action_draft", draftRequest(kind, action, studio, offer));
+    if (!r.ok) { fallback = r.error === "ai_cap" ? "ai_cap" : "ai_off"; break; }
+    const draft = readDraft(kind, parseApiResponse(r.message).text, studio, offer);
+    if (draft) return { draft, ai: true, fallback: null };
+    fallback = "ai_rule";
   }
-  return { draft: writtenDraft(kind, action, studio), ai: false };
+  return { draft: writtenDraft(kind, action, studio, offer), ai: false, fallback };
 }
 
 export async function doItNow(id: string): Promise<ListResult> {
@@ -57,20 +62,20 @@ export async function doItNow(id: string): Promise<ListResult> {
       const { data: c } = await supabase.from("campaigns").select("id").eq("id", a.campaign_id).maybeSingle();
       if (c) redirect(`/campaigns/${c.id}`);
     }
-    const { draft, ai } = await write("email", a, ctx.studioName);
+    const { draft, ai, fallback } = await write("email", a, ctx.studioName);
     const { data: c, error } = await supabase.from("campaigns")
       .insert({ studio_id: ctx.studioId, created_by: ctx.userId, subject: draft.subject, body: draft.body,
-                audience: audienceFilter(a.do_it?.audience) as Json, drafted_by_ai: ai })
+                audience: audienceFilter(a.do_it?.audience) as Json, drafted_by_ai: ai, draft_fallback: fallback })
       .select("id").single();
     if (error || !c) return { ok: false, message: "The draft could not be saved. Try again." };
-    await keep({ ...draft, ai }, c.id);
+    await keep({ ...draft, ai, fallback }, c.id);
     to = `/campaigns/${c.id}`;
   } else if (kind === "push") {
-    let d = a.draft as unknown as DraftFor<"push"> | null;
-    if (!d) { const w = await write("push", a, ctx.studioName); d = w.draft; await keep({ ...w.draft, ai: w.ai }); }
-    to = `/campaigns/push?${new URLSearchParams({ title: d.title, body: d.body, link: d.link })}`;
+    let d = a.draft as unknown as (DraftFor<"push"> & { ai?: boolean; fallback?: Fallback | null }) | null;
+    if (!d) { const w = await write("push", a, ctx.studioName); d = { ...w.draft, ai: w.ai, fallback: w.fallback }; await keep(d); }
+    to = `/campaigns/push?${new URLSearchParams({ title: d.title, body: d.body, link: d.link, by: d.ai ? "ai" : d.fallback ?? "ai_off" })}`;
   } else if (kind === "post") {
-    if (!a.draft) { const { draft, ai } = await write("post", a, ctx.studioName); await keep({ ...draft, ai }); }
+    if (!a.draft) { const { draft, ai, fallback } = await write("post", a, ctx.studioName); await keep({ ...draft, ai, fallback }); }
     to = `/settings/marketing/schedule-posts?action=${id}`;
   } else if (kind === "code") {
     if (!a.draft) {

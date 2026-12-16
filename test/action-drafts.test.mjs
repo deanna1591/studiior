@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
-  EMOJIS, PUSH_BODY_MAX, PUSH_TITLE_MAX, audienceFilter, breakEven, codeDraft, draftRequest, gainText, PAGES, readDraft, resultLine, signOff, tidy, typed, writtenDraft,
+  EMOJIS, FALLBACK_NOTE, PUSH_BODY_MAX, PUSH_TITLE_MAX, audienceFilter, breakEven, codeDraft, dayInWords, draftRequest, gainText, PAGES, plansInWords, readDraft, resultLine, signOff, tidy, typed, writtenDraft,
 } from "../lib/action-drafts.mjs";
 import { aiRunResponse, meteredCall } from "../lib/ai.mjs";
 import { ticksBetween } from "../lib/charts.mjs";
@@ -118,4 +118,84 @@ test("a draft past the cap makes no call; under it the answer's shape is kept", 
   assert.ok((await go({ ok: true, id: "1", model: "claude-sonnet-5-5", max_tokens: 100, effort: "low", timeout_ms: 5000 })).ok);
   assert.equal(body.output_config.effort, "low");
   assert.equal(body.output_config.format.type, "json_schema");
+});
+
+// ---- 149 (a): the studio's active offer in a draft --------------------------------------
+const PLANS = [["Intro Offer", "trial"], ["5-Class Pack", "class_pack"], ["10-Class Pack", "class_pack"], ["8 Classes Monthly", "recurring"], ["Single Drop-in", "drop_in"]];
+const offer = (o = {}) => ({ id: "b", kind: "code", code: "COMEBACK15", pct: 15, ends_on: "2026-12-31", year: 2026, image_url: "https://cdn.example.com/ticket%20%281%29.png",
+  plans: PLANS.map(([name, type]) => ({ name, type, covered: type !== "drop_in" })), ...o });
+const SALE = offer({ kind: "promotion", code: null, pct: 20, image_url: null });
+const WORDS = "the Intro Offer, any class pack or any membership";
+const IMAGE = "[![15% off with code COMEBACK15](https://cdn.example.com/ticket%20%281%29.png)]({book_url})";
+const mail = (paragraphs, more = {}) => j({ subject: "your next class is waiting", paragraphs, button: "plans", button_label: "See the plans", ...more });
+
+test("an email carries the code in bold, the date in words and the ticket above it", () => {
+  const d = readDraft("email", mail(["It was lovely to meet you 🎀", "Use **[code]** for [percent] off [plans] until [until].", "Come as you are."]), RPC, offer());
+  assert.equal(d.body, `Hi {first_name},\n\nIt was lovely to meet you 🎀\n\n${IMAGE}\n\nUse **COMEBACK15** for 15% off ${WORDS} until Thursday, 31 December.\n\nCome as you are.\n\n[See the plans]({plans_url}){button}\n\nSee you at the reformer!🎀\n\nRPC Studio`);
+  const html = renderBody(d.body, { accent: "{accent}" }).html;
+  assert.match(html, /<a href="\{book_url\}"[^>]*><img src="https:\/\/cdn\.example\.com\/ticket%20%281%29\.png"/);
+  assert.ok(html.includes("<strong>COMEBACK15</strong>"));
+  assert.equal(readDraft("email", mail(["Hello again.", "Take [percent]% off with [code] until [until]."], { subject: "[percent] off for you" }), RPC, offer()).subject, "{first_name}, 15% off for you");
+});
+
+test("an offer the AI leaves out, or half out, is put in by the app", () => {
+  const line = `Use the code **COMEBACK15** for 15% off ${WORDS}. It is valid until Thursday, 31 December.`;
+  for (const paras of [["So good to meet you.", "Come again."], ["So good to meet you.", "You get [percent] off."]]) {
+    const b = readDraft("email", mail(paras), RPC, offer()).body;
+    assert.ok(b.includes(`So good to meet you.\n\n${IMAGE}\n\n${line}\n\n`), b);
+    assert.ok(!/\[(code|percent|until|plans)\]/.test(b));
+  }
+});
+
+test("the image line needs a saved https link, and a promotion has no code", () => {
+  for (const image_url of [null, "", "http://cdn.example.com/a.png", "javascript:alert(1)", 'https://a.example/x.png"><b>'])
+    assert.ok(!writtenDraft("email", ACTION, RPC, offer({ image_url })).body.includes("!["), String(image_url));
+  const b = writtenDraft("email", ACTION, RPC, SALE).body;
+  assert.ok(b.includes(`Until Thursday, 31 December you get 20% off ${WORDS}. No code needed.`) && !b.includes("!["));
+  assert.equal(readDraft("email", mail(["Use [code] for [percent] off until [until]."]), RPC, SALE), null, "a code that does not exist");
+});
+
+test("with no fitting offer there is no code and no marker gets through", () => {
+  assert.equal(readDraft("email", mail(["Use [code] now."]), RPC, null), null);
+  assert.ok(!/%|code/i.test(writtenDraft("email", ACTION, RPC, null).body));
+  assert.deepEqual(writtenDraft("email", ACTION, RPC, null), writtenDraft("email", ACTION, RPC));
+  assert.match(draftRequest("email", ACTION, RPC, null).system, /no discount, no gift/);
+});
+
+test("a typed figure is still refused beside an offer", () => {
+  for (const bad of ["Take 15% off with [code] until [until].", "Use COMEBACK15 for [percent] off until [until].", "Until 31 December, [percent] off with [code].", "A free class too with [code].", "[code] [percent] [until] [price]"])
+    assert.equal(readDraft("email", mail([bad]), RPC, offer()), null, bad);
+  assert.ok(readDraft("email", mail(["Your discount code is [code], [percent] off until [until]."]), RPC, offer()));
+  assert.equal(readDraft("email", mail(["Come back."], { button_label: "Get [percent] off" }), RPC, offer()), null);
+});
+
+test("a push and a caption carry it as plain text, inside the limits", () => {
+  const p = readDraft("push", j({ title: "[percent] off this week", body: "Use [code] until [until] and come move with us.", link: "book" }), RPC, offer());
+  assert.deepEqual(p, { title: "15% off this week", body: "Use COMEBACK15 for 15% off until Thursday, 31 December.", link: "book" });
+  const q = readDraft("push", j({ title: "Come back", body: "We saved you a spot.", link: "book" }), RPC, offer());
+  assert.equal(q.body, "We saved you a spot. Use COMEBACK15 for 15% off until Thursday, 31 December.");
+  assert.ok(q.body.length <= PUSH_BODY_MAX);
+  for (const o of [offer({ code: "ABCDEFGHIJKLMNOPQRST", ends_on: "2027-09-30" }), SALE]) {
+    const w = writtenDraft("push", ACTION, RPC, o); assert.ok(w && w.body.length <= PUSH_BODY_MAX && !w.body.includes("[")); }
+  const c = readDraft("post", j({ caption: "New week ✨\nBook through the link in bio.\n#pilates" }), RPC, offer()).caption;
+  assert.equal(c, `New week ✨\nBook through the link in bio.\nUse the code COMEBACK15 for 15% off ${WORDS}. It is valid until Thursday, 31 December.\n#pilates`);
+  assert.ok(!c.includes("**"));
+});
+
+test("the AI is told about the offer without its figures, and the rules stay", () => {
+  for (const k of ["email", "push", "post"]) {
+    const r = draftRequest(k, ACTION, RPC, offer()), ask = r.messages[0].content;
+    assert.ok(/\[code\]/.test(ask) && /\[percent\]/.test(ask) && /\[until\]/.test(ask));
+    assert.ok(!/COMEBACK15|15%|31 December/.test(ask + r.system));
+    assert.match(r.system, /Never write a number, a price/); assert.match(r.system, /no other discount, no gift/);
+    assert.ok(!/\[code\]/.test(draftRequest(k, ACTION, RPC, SALE).messages[0].content));
+  }
+});
+
+test("the date and the plans in words", () => {
+  assert.equal(dayInWords("2026-12-31", 2026), "Thursday, 31 December");
+  assert.equal(dayInWords("2027-01-07", 2026), "Thursday, 7 January 2027");
+  assert.equal(plansInWords(offer().plans), WORDS);
+  assert.equal(plansInWords(PLANS.map(([name, type]) => ({ name, type, covered: name === "5-Class Pack" }))), "the 5-Class Pack");
+  for (const n of Object.values(FALLBACK_NOTE)) { assert.ok(/app's own text/.test(n)); assert.ok(!/[—–]/.test(n)); }
 });

@@ -3,6 +3,7 @@ import { staffScreen } from "@/lib/screen";
 import { AppShell, Denied } from "@/components/ui";
 import PushScreen, { type HistoryRow } from "./push-screen";
 import type { Preview } from "./actions";
+import { FALLBACK_NOTE, type Fallback } from "@/lib/action-drafts";
 
 export const dynamic = "force-dynamic";
 
@@ -14,7 +15,7 @@ export const dynamic = "force-dynamic";
  */
 export default async function PushBroadcastsScreen({
   searchParams = {},
-}: { searchParams?: { title?: string; body?: string; link?: string } }) {
+}: { searchParams?: { title?: string; body?: string; link?: string; by?: string } }) {
   const screen = await staffScreen("/campaigns/push");
   if (screen.gate) return screen.gate;
   const { ctx, supabase, shell } = screen;
@@ -48,6 +49,7 @@ export default async function PushBroadcastsScreen({
           title: String(searchParams.title ?? "").slice(0, 200),
           body: String(searchParams.body ?? "").slice(0, 600),
           link: ["home", "book", "plan", "buy", "shop", "messages"].includes(String(searchParams.link)) ? String(searchParams.link) : "home",
+          note: searchParams.by === "ai" ? "Drafted by AI. Read it through before you send it." : FALLBACK_NOTE[searchParams.by as Fallback] ?? null,
         } : null}
       />
     </AppShell>

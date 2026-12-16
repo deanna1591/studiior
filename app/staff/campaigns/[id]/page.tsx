@@ -8,13 +8,14 @@ import { StateChip } from "@/components/state-chip";
 import Editor from "../editor";
 import CampaignControls from "../campaign-controls";
 import type { AudienceFilter } from "../actions";
+import { FALLBACK_NOTE, type Fallback } from "@/lib/action-drafts";
 
 export const dynamic = "force-dynamic";
 
 type Campaign = {
   id: string; studio_id: string; subject: string; body: string;
   audience: AudienceFilter; status: string;
-  scheduled_for: string | null; sent_at: string | null; recipient_count: number; drafted_by_ai: boolean;
+  scheduled_for: string | null; sent_at: string | null; recipient_count: number; drafted_by_ai: boolean; draft_fallback: Fallback | null;
 };
 
 export default async function CampaignPage({ params }: { params: { id: string } }) {
@@ -28,7 +29,7 @@ export default async function CampaignPage({ params }: { params: { id: string } 
 
   const { data: c } = await supabase
     .from("campaigns")
-    .select("id, studio_id, subject, body, audience, status, scheduled_for, sent_at, recipient_count, drafted_by_ai")
+    .select("id, studio_id, subject, body, audience, status, scheduled_for, sent_at, recipient_count, drafted_by_ai, draft_fallback")
     .eq("id", params.id)
     .maybeSingle();
   if (!c) notFound();
@@ -57,6 +58,7 @@ export default async function CampaignPage({ params }: { params: { id: string } 
       <AppShell {...shell} title="Campaign"
         actions={<Link href="/campaigns" className="text-[13px] text-ink-2 underline underline-offset-4">All campaigns</Link>}>
         {campaign.drafted_by_ai && <p className="mb-3 text-[13px] leading-[19px] text-ink-2" data-testid="ai-mark">Drafted by AI. Read it through before you send it.</p>}
+        {campaign.draft_fallback && <p className="mb-3 text-[13px] leading-[19px] text-ink-2" data-testid="fallback-mark">{FALLBACK_NOTE[campaign.draft_fallback]}</p>}
         <Editor
           id={campaign.id}
           initialSubject={campaign.subject}

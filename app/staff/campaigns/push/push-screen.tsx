@@ -46,7 +46,7 @@ export default function PushScreen({
   initial: Preview | null;
   /** Decision 137: "Send a push" from the Demand layer opens this prefilled.
    *  Nothing sends until the owner presses Send. */
-  prefill?: { title: string; body: string; link: string } | null;
+  prefill?: { title: string; body: string; link: string; note?: string | null } | null;
 }) {
   const router = useRouter();
   const [title, setTitle] = useState(prefill?.title ?? "");
@@ -130,6 +130,7 @@ export default function PushScreen({
 
         <section className="rounded border border-line bg-surface px-4 py-4">
           <h2 className="text-[15px] font-semibold text-ink">Write it</h2>
+          {prefill?.note && <p className="mt-1 text-[12px] leading-[17px] text-ink-2" data-testid="draft-note">{prefill.note}</p>}
           <label className="mt-3 block">
             <span className="mb-1.5 flex justify-between text-[13px] font-medium text-ink">
               Title <span className={`font-normal ${titleLeft < 0 ? "text-coral" : "text-ink-3"}`}>{titleLeft} left</span>

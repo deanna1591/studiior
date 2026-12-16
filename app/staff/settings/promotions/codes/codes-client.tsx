@@ -125,6 +125,11 @@ export default function CodesClient({ rows, plans, products = [], privateEnabled
               </label>
             </div>
             <Common plans={plans} products={products} privateEnabled={privateEnabled} today={today} prefill={prefill} />
+            <label className="block text-[12px] text-ink-2">
+              <span className="mb-1 block">Image link (optional)</span>
+              <input name="image_url" type="url" inputMode="url" maxLength={1000} placeholder="https://" className={`${inputClass} w-full max-w-md`} />
+              <span className="mt-1 block">A picture of the offer. Email drafts from this week&rsquo;s actions use it. It must start with https://.</span>
+            </label>
             <Submit>Create code</Submit>
           </form>
         )}

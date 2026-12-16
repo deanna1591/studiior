@@ -1752,6 +1752,31 @@ The owner can ask a plain question and get an answer from the studio's own numbe
 
 ---
 
+## 149 (a) — Do it now drafts use the studio's active offers (amendment, recorded 16 Dec 2026)
+
+Approved by Deanna in chat, 16 Dec 2026. Today "Do it now" writes the draft with AI, but the AI is told to promise no discount, so a live code such as COMEBACK15 never reaches a draft.
+
+- **(1) Written before it opens.** When staff tap Do it now, the draft (email, push, Instagram caption) is written automatically by the AI and opens ready to edit. Staff never start from a blank form. The built-in text is used only when the AI is unavailable or the cap is reached, with a small note saying so.
+- **(2) The offer goes in by itself.** The AI is given the studio's active discount codes and running promotions that fit the action's audience and plans: code, percent, plans covered, valid until, and its image link if one is saved. It includes the best fitting one in the draft: the code in bold, the valid-until date in words, and the image line as a tappable image to the booking page when an image is saved. If no active offer fits, the draft has no code.
+- **(3) Image link on a code.** Discount codes gain an optional "Image link" field (https only), so a saved ticket image is reused in drafts.
+- **(4) Still a draft.** Drafts follow the studio voice rules and are never sent or created without staff review and a tap.
+
+How the rules are applied:
+
+- **What fits.** Only a shared code can go in a message to many people: a unique code works once and a first class offer belongs to one member. The code is live today, has uses left, and covers a plan on sale that these readers can buy. Readers who have had a plan before are not offered the Intro Offer.
+- **Which is best.** The app decides, not the AI: the percent times the number of those plans it covers, then the later end date. The AI is given that one.
+- **The figures stay the app's.** The AI writes a marker for the code, the percent, the date and the plans, and the app puts them in. A draft in which the AI leaves the offer out gets the app's own sentence about it. A typed price, percent or date is still refused.
+- **Push and Instagram** show no bold and no image link, so they carry the code, the percent and the date as plain text.
+- **A promotion has no code and no image.** The price drops by itself, and the draft says so.
+- **The Image link field** is on shared codes, when one is made and on its own page afterwards, because only those go into drafts.
+- **A draft that breaks a rule** is asked for once more. If the second one breaks a rule too, the built-in text opens and the note says that.
+
+**Unchanged:** how a code works at checkout, who may make one, Decision 18.
+
+**Status:** approved by Deanna 16 Dec 2026, build started. **Amends:** Decision 149 points 2, 3 and 12.
+
+---
+
 ## 149 — AI profit advisor and the owner's weekly action list (recorded 16 Dec 2026)
 
 The Growth page shows what earns and what loses. It does not say what to do about most of it: only swaps, moves and class types are suggested. This decision adds a short weekly list across the whole business, with the next step one tap away and the result checked afterwards.

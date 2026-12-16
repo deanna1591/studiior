@@ -1234,6 +1234,7 @@ export type Database = {
           body_text: string | null
           created_at: string
           created_by: string | null
+          draft_fallback: string | null
           drafted_by_ai: boolean
           id: string
           recipient_count: number
@@ -1251,6 +1252,7 @@ export type Database = {
           body_text?: string | null
           created_at?: string
           created_by?: string | null
+          draft_fallback?: string | null
           drafted_by_ai?: boolean
           id?: string
           recipient_count?: number
@@ -1268,6 +1270,7 @@ export type Database = {
           body_text?: string | null
           created_at?: string
           created_by?: string | null
+          draft_fallback?: string | null
           drafted_by_ai?: boolean
           id?: string
           recipient_count?: number
@@ -3973,6 +3976,7 @@ export type Database = {
           created_by: string | null
           ends_on: string
           id: string
+          image_url: string | null
           kind: string
           max_uses: number | null
           name: string
@@ -3990,6 +3994,7 @@ export type Database = {
           created_by?: string | null
           ends_on: string
           id?: string
+          image_url?: string | null
           kind: string
           max_uses?: number | null
           name: string
@@ -4007,6 +4012,7 @@ export type Database = {
           created_by?: string | null
           ends_on?: string
           id?: string
+          image_url?: string | null
           kind?: string
           max_uses?: number | null
           name?: string
@@ -14152,6 +14158,10 @@ export type Database = {
         }
         Returns: string
       }
+      discount_code_image_set: {
+        Args: { p_batch_id: string; p_url: string }
+        Returns: Json
+      }
       discount_code_prefix: { Args: { p_studio_id: string }; Returns: string }
       discount_code_preview: {
         Args: {
@@ -15765,6 +15775,7 @@ export type Database = {
         Returns: undefined
       }
       owner_action_get: { Args: { p_id: string }; Returns: Json }
+      owner_action_offer: { Args: { p_id: string }; Returns: Json }
       owner_action_set: {
         Args: { p_id: string; p_reason?: string; p_to: string }
         Returns: Json
@@ -15850,6 +15861,10 @@ export type Database = {
       owner_notes_send_run: {
         Args: { p_id: string; p_now?: string }
         Returns: string
+      }
+      owner_offer_run: {
+        Args: { p_audience: string; p_now?: string; p_studio_id: string }
+        Returns: Json
       }
       owner_overview: {
         Args: { p_all?: boolean; p_studio_id: string }
