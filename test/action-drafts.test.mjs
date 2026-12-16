@@ -199,3 +199,14 @@ test("the date and the plans in words", () => {
   assert.equal(plansInWords(PLANS.map(([name, type]) => ({ name, type, covered: name === "5-Class Pack" }))), "the 5-Class Pack");
   for (const n of Object.values(FALLBACK_NOTE)) { assert.ok(/app's own text/.test(n)); assert.ok(!/[—–]/.test(n)); }
 });
+
+test("the first real answer (16 Dec 2026) is a draft: a class they had is not a promise", () => {
+  const raw = mail(["Thanks for coming to your free class with us. Reformer is hard and fun, and we hope it felt that way for you too 💗",
+    "If you'd like to keep going, here's a little something from us. Use code [code] at checkout for [percent] off [plans], until [until].",
+    "No pressure at all. If you're ready, we'll be here. Kita-kits on the reformer!"], { subject: "we'd love to see you back on the reformer" });
+  const d = readDraft("email", raw, RPC, offer({ image_url: null }), "free_only");
+  assert.ok(d.body.includes("Thanks for coming to your free class with us.") && d.body.includes(`Use code **COMEBACK15** at checkout for 15% off ${WORDS}, until Thursday, 31 December.`));
+  assert.equal(readDraft("email", raw, RPC, offer(), "lapsed"), null, "only for people who had one");
+  for (const bad of ["Book your free class today.", "Your free class is waiting.", "Come for another free class.", "Thanks for coming. A free class for you.", "Claim your first free class."])
+    assert.equal(readDraft("email", mail([bad]), RPC, null, "free_only"), null, bad);
+});

@@ -38,7 +38,7 @@ async function write<K extends DraftKind>(kind: K, action: Saved, studioName: st
   for (let go = 0; go < 2 && aiReady(); go++) {
     const r = await askAi(supabase, action.studio_id, "action_draft", draftRequest(kind, action, studio, offer));
     if (!r.ok) { fallback = r.error === "ai_cap" ? "ai_cap" : "ai_off"; break; }
-    const draft = readDraft(kind, parseApiResponse(r.message).text, studio, offer);
+    const draft = readDraft(kind, parseApiResponse(r.message).text, studio, offer, action.do_it?.audience);
     if (draft) return { draft, ai: true, fallback: null };
     fallback = "ai_rule";
   }

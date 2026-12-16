@@ -1769,11 +1769,12 @@ How the rules are applied:
 - **Push and Instagram** show no bold and no image link, so they carry the code, the percent and the date as plain text.
 - **A promotion has no code and no image.** The price drops by itself, and the draft says so.
 - **The Image link field** is on shared codes, when one is made and on its own page afterwards, because only those go into drafts.
+- **Thanking first-timers for the free class they had** is allowed. Offering a free class is not.
 - **A draft that breaks a rule** is asked for once more. If the second one breaks a rule too, the built-in text opens and the note says that.
 
 **Unchanged:** how a code works at checkout, who may make one, Decision 18.
 
-**Status:** approved by Deanna 16 Dec 2026, build started. **Amends:** Decision 149 points 2, 3 and 12.
+**Status:** approved by Deanna 16 Dec 2026. Built in Step 84 (migration 441). **Amends:** Decision 149 points 2, 3 and 12.
 
 ---
 

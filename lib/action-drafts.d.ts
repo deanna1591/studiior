@@ -24,7 +24,7 @@ export function audienceFilter(a: string | undefined): { situation?: string; pla
 export function draftRequest(kind: DraftKind, action: DraftAction, studio: DraftStudio, offer?: DraftOffer | null): { system: string; messages: object[]; output_config: object };
 export function tidy(t: string, max?: number): string;
 export function typed(t: string, offer?: DraftOffer | null): boolean;
-export function readDraft<K extends DraftKind>(kind: K, text: string, studio: DraftStudio, offer?: DraftOffer | null): DraftFor<K> | null;
+export function readDraft<K extends DraftKind>(kind: K, text: string, studio: DraftStudio, offer?: DraftOffer | null, audience?: string | null): DraftFor<K> | null;
 export function writtenDraft<K extends DraftKind>(kind: K, action: DraftAction, studio: DraftStudio, offer?: DraftOffer | null): DraftFor<K>;
 export function codeDraft(today: string, plans: { id: string; type: string; visibility: string; private_pack?: boolean | null }[]): CodeDraft;
 export const PAGES: Record<string, [string, string]>;

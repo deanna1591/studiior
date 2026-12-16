@@ -4,6 +4,17 @@ Every build note and the history behind it, moved byte for byte from CLAUDE.md o
 
 ## Current state
 
+**Step 84 (Decision 149 (a), Do it now drafts use the studio's active offers), 16 Dec 2026.** Migration 441 (`20260834530000`). Commit `4344957`, then the fix and these notes in one commit.
+- **Why:** the AI was told to promise no discount, so a live code such as COMEBACK15 never reached a draft.
+- **The offer:** `owner_offer_run(studio, audience)` picks one: a shared code or a running promotion, live today, with uses left, covering a plan on sale that these readers can buy, best by percent times plans covered. Unique codes and first class offers never go to many people. `owner_action_offer(action)` is the manager-guarded read.
+- **The figures stay the app's:** the AI writes `[code]`, `[percent]`, `[until]` and `[plans]`, and the app fills them in. If the AI leaves the offer out, the app adds its own sentence. An email has the code in bold and the saved picture as a tappable image to the booking page; push and Instagram have plain text.
+- **Image link:** `discount_code_batches.image_url`, https only, on the shared code form and the code's own page (`discount_code_image_set`, audited). How a code works at checkout is untouched; nothing was re-issued.
+- **Built-in text:** only when the AI is off, the cap is reached, or its answer broke a rule twice. `campaigns.draft_fallback` keeps the reason and all three screens show a small note.
+- **The first real draft:** one Sonnet 5.5 call for Reform's Action 1, 1,144 tokens in and 164 out, 0.39 of a US cent. It was not saved as a campaign and nothing was sent. The checker refused it at first: "your free class" read as a promised gift, though these readers had one. Fixed for that audience only, and the exact answer is now a test. Offering a free class is still refused.
+- **Image on COMEBACK15:** none saved yet on hosted, so drafts carry the code without the picture until staff add the link.
+
+**One-off hosted write, 16 Dec 2026, 1:27 PM Manila (authorised by Deanna).** The wrong hour-map AI note on the Demand page was removed. Audit row `one_off.chart_note_removed`. Nothing else was touched.
+
 **Step 83 (Decision 149, AI profit advisor and the owner's weekly action list), 16 Dec 2026.** Migrations 439 (`20260834510000`) and 440 (`20260834520000`). Commits `dd84a84` and `9060189`.
 - **Why:** the app showed what earns and what loses, but not what to do about it, and nobody checked afterwards whether an action worked.
 - **The review:** Mondays from 5:00 studio time, inside the daily sentences' existing job, so no new schedule. The app works out the choices and their gains; Opus 5.5 picks three to five and writes the words with markers, and the app puts the figures in. The numbers travel as a tool result. Totals only: no member or coach name, contact detail or id.
@@ -17,7 +28,7 @@ Every build note and the history behind it, moved byte for byte from CLAUDE.md o
 - **Re-issued from the newest definitions:** `ai_may_call_run`, `run_due_dashboard_narratives`, `reconcile_dashboard_narratives`, `sweep_daily_money_checks`, `template_sample_context`.
 - **The one real review (Reform, 16 Dec 2026):** five actions, two with a figure. 4.9 US cents for the review and 0.1 for the notes. No email, no push.
 - **Found by the real run, fixed in 440:** three true sentences were cut because they said "two weeks" or "four weeks", the app's own words; the note under the hour map looked one week too early and said "0 earn, 0 lose" where the map has 2 and 35; the summary used 61,200 pesos of coach pay where the money chart and the projection use 66,500 for the same four weeks.
-- **Still showing until the next review:** the first action's shorter reason, the 61,200 in the summary, and the wrong hour note. They are stored words, and hosted was read-only after the one review.
+- **Still showing until the next review:** the first action's shorter reason and the 61,200 in the summary. They are stored words, and hosted was read-only after the one review. The wrong hour note is gone: it was removed on 16 Dec 2026 by an authorised one-off write (audit row `one_off.chart_note_removed`).
 - **Not yet seen live:** a Sonnet draft from "Do it now" and the Monday block. Both are tested with mocked answers.
 - **Tests:** `test/weekly_actions_test.sql` (126), `test/action-drafts.test.mjs` (9). Node 1,260 pass. Full gate 228 clean, 0 failed, twice (3m19s, 3m13s). Hosted: drift IN STEP, anon EXACTLY SIXTEEN plus `resend_webhook_inbox` insert, live check OK. Embed re-paste: no. Store build: no.
 
