@@ -1703,6 +1703,230 @@ Insights are no longer asked for in any round, including December 2026. Rounds a
 
 ---
 
+## 150 — Ask your studio, and AI usage controls (recorded 16 Dec 2026)
+
+The owner can ask a plain question and get an answer from the studio's own numbers. Every AI call is logged, priced and held under a monthly cap.
+
+- **0. Today (STEP 0, read-only, 16 Dec 2026).**
+  - **Where the app calls Claude.** Plain HTTPS calls, no SDK in the project:
+
+| Place | Runs on | Model | Key read from | Limit | Logged |
+|---|---|---|---|---|---|
+| Dashboard sentences, lead and weekly class summary | database, on a timer | `claude-sonnet-5` | Supabase Vault | none | whole answer kept, no cost |
+| Retention email drafts, one member and bulk | Vercel | the same setting | Vercel environment | 200 a month | tokens, no cost |
+| Brand kit "Learn my style" | Vercel | `claude-sonnet-5-5` | Vercel environment | 10 a month | a count only |
+| Schedule post edits | Vercel | `claude-sonnet-5-5` | Vercel environment | 60 a month | a count only |
+
+  - **The key is in two places.** The timed calls read it from Supabase Vault, which is encrypted but is inside the database. Part 4 below rules that out (Open point 1).
+  - **Prompt shape.** One instruction and one block of facts, with the JSON shape asked for in words. No tool use, no structured outputs, no caching.
+  - **Errors.** The timed calls fall back to the written sentence. The others show a message. None retries on its own, except the weekly summary after 20 hours.
+  - **Fixed in 147.** The reader took only the first part of an answer, which is the model's reasoning, so 263 answers were thrown away. It now reads the part after it, and the answer allowance went from 1,500 to 4,000 tokens. The daily sentences have not yet run with the fix.
+  - **Cost so far.** 290 timed calls since September, about 800 tokens in and 200 out each. At list price that is about US$1 in all, and well under US$1 a month. This is an estimate: 174 of the 290 kept a readable token count. Retention drafts have never been used. The brand kit and post edit counters stand at 3 and 3 this month, with no tokens kept.
+  - **Which models the key may use.** Not confirmed. The list is one read-only call, but it needs the key, which cannot be used from here without handling it. Proven by answers on file: `claude-sonnet-5`. Anthropic's public list today (US$ per million tokens, in and out): Fable 5.2 at 8 and 40, Opus 5.5 at 4 and 20, Sonnet 5.5 at 2 and 10, Haiku 5.5 at 0.10 and 0.50.
+- **1. Ask your studio.** A box on the Dashboard for owner and manager. A plain question gets a plain answer, from read-only tools the model can call: slot profit, pay, sales by plan, conversion, retention, campaign results, bookings by period. The answer names the numbers it used. Totals only, never a member's name or contact details. It can suggest an action, added to the Decision 149 list with one tap.
+- **2. Model choice.** The strongest suitable model for the weekly review and Ask your studio; a smaller, cheaper one for daily sentences and chart notes. Structured outputs or tool use, caching for the shared studio context, retries, then the numbers-only fallback.
+- **3. Cost control.** A monthly cap per studio, US$20 by default, which the owner can change. A line on the Dashboard shows this month's AI cost and calls. When the cap is reached the screen says so and features show numbers only. Every call is logged: feature, model, tokens, cost, success. Nothing personal is logged.
+- **4. The key** stays only in the environment, never in the database, code or logs.
+
+**Unchanged:** the existing drafting tools and what they write, every price and pay rule, the member app, the embed, Decision 18.
+
+**Open points (with a recommendation each).**
+1. **The key in Supabase Vault.** Recommend moving the timed calls to the app server, so every AI call uses the one Vercel key and the one log. Once they have run there for a week, Deanna removes the Vault copy herself. Until then part 4 is not fully true.
+2. **How a timed call starts.** Recommend a daily Vercel schedule guarded by a secret Deanna sets in Vercel, the way the existing warm-up runs. It sends nothing to a browser and adds no public database function.
+3. **Which models the key may use.** Recommend that the first step of the build is an owner-only check on the server that lists the model names and never shows the key. If the recommended model is missing, the build stops and asks.
+4. **Model per job.** Recommend Opus 5.5 for the weekly review, Ask your studio and the Decision 149 drafts, and Haiku 5.5 for daily sentences and chart notes. Fable 5.2 costs twice as much; try it only if the weekly review proves too shallow. Leave the brand kit and post edits on Sonnet 5.5.
+5. **Expected cost.** Recommend planning for US$3 to US$8 a month: weekly reviews about US$0.30 each, questions about US$0.10 each, drafts about US$0.05 each, short notes a few cents in all. These are worked out from list prices and expected lengths, not measured. Replace them with the log after the first month.
+6. **The cap.** Recommend US$20, changed by the owner only, between US$0 and US$100. Warn at 80%. Before each call the app reserves its highest possible cost, so two calls at once cannot pass the cap. US$0 turns AI off.
+7. **What counts towards the cap.** Recommend every AI call in the app, the brand kit and post edits included. Their own monthly limits stay.
+8. **When the cap is reached.** Recommend keeping the numbers, the charts and the action list, with the app's own wording. Only AI wording, drafts and Ask stop, until the first of the next month in studio time or a higher cap.
+9. **What Ask your studio refuses.** Recommend refusing: anything about a named member or their health; a named coach's pay beyond what the Pay page shows; other studios; legal, tax and medical advice; and anything that would change or send something. It says so in one sentence and names the page to use instead. A question it has no tool for gets "I do not have that number", never a guess.
+10. **Small groups.** "How did the 1 person who bought a 5-pack do" is a person, not a total. Recommend the tools return no breakdown for fewer than 3 members, and say "too few to show".
+11. **Names typed into a question.** The owner may type a member's name. Recommend checking the question against member names, emails and phone numbers before it is sent, and refusing it with a plain message. Questions are not kept in the log.
+12. **Conversation.** Recommend follow-up questions within one visit, up to 10, then a fresh start. The question and its answer are kept 30 days for the person who asked, apart from the cost log. 30 questions a day per studio.
+13. **The SDK.** Recommend adding Anthropic's official package, on the server only, for retries and tool use. It adds nothing to the pages. The older calls move to it when they move to the one log.
+14. **Who sees the usage line.** Recommend owner and manager see it, and only the owner changes the cap.
+
+**Answers (Deanna, 16 Dec 2026).** All 14 open points as recommended.
+
+**Status:** approved by Deanna 16 Dec 2026. Not built yet: parts 2 to 4 are build 2, part 1 is build 4. **Builds on:** Decisions 79, 146, 147 and 149.
+
+---
+
+## 149 — AI profit advisor and the owner's weekly action list (recorded 16 Dec 2026)
+
+The Growth page shows what earns and what loses. It does not say what to do about most of it: only swaps, moves and class types are suggested. This decision adds a short weekly list across the whole business, with the next step one tap away and the result checked afterwards.
+
+- **0. Today (STEP 0, read-only, 16 Dec 2026).**
+  - **What the numbers say.**
+
+| Reform today | |
+|---|---|
+| Income per paid seat used | ₱585 (₱28,686 over 49 paid seats, 16 Nov to 13 Dec) |
+| Coach pay for a class that ran | ₱938 on average |
+| Coach pay per class that ran, holding fees shared out | ₱1,055 |
+| Paid seats a class needs to cover its coach | 2 |
+| Paid seats it has | 0.8 (49 in 58 classes) |
+| Paid seats needed to cover all coach pay in 4 weeks | 105, against 49 |
+| First free class to a purchase | 18 of 117 people so far (15%); of the 70 who came more than 4 weeks ago, 9 bought within 4 weeks (13%) |
+| Time from first class to purchase | 7 days, the middle value |
+| Members on a paid plan | 11: 7 on a membership or pack, 4 on the Intro Offer |
+| Memberships set to renew by themselves | 0 |
+| Came before, not in the last 4 weeks, no plan | 60 |
+| Came in the last 4 weeks | 61 |
+
+  - The 117 include creator visits, so the rate for ordinary guests may differ. The build separates them.
+  - Coach pay is the only cost the app knows. Rent, staff and card fees are in no table, so "profit" here means class income less coach pay.
+  - **What can start in one tap today.**
+
+| Action | Where | Today |
+|---|---|---|
+| Timetable swap, move or class type | `/retention` | works, one tap and a confirm |
+| Push message | `/campaigns/push` | opens filled in (title, text, link); no draft is saved |
+| Email campaign | `/campaigns/new`, then `/campaigns/[id]` | saves real drafts, with an audience; always opens empty |
+| Discount code | `/settings/promotions/codes` | no draft: Create makes a live code; cannot open filled in |
+| Promotion | `/settings/promotions` | saved live with its dates; cannot open filled in |
+| Show or hide a class | `/schedule`, the class sheet or the Demand sheet | works |
+| Chase one person | `/retention` | opens filled in, with an AI draft |
+| Instagram post | `/settings/marketing/schedule-posts` | makes the picture; no caption |
+
+  - **The Monday email does not exist yet.** The owner gets a Morning summary every day at 7:00.
+- **1. The weekly review.** Once a week, and on demand at most once a day, the strongest suitable Claude model reviews the studio's totals and proposes 3 to 5 actions across timetable, promos, pricing, retention, conversion and coach scheduling, ranked by expected peso gain. It never receives a member's name or contact details.
+- **2. Each action shows:**
+  - what to do, in plain words;
+  - why, with the studio's own numbers;
+  - the expected result in pesos a month, as a range, with a confidence of low, medium or high;
+  - the steps, naming the exact staff app pages;
+  - the effort: 5 minutes, 30 minutes, or needs a build;
+  - a suggested due date;
+  - three buttons: "Do it now" (opens the right page or creates the draft), "Done" and "Skip".
+- **3. Drafts.** "Do it now" drafts are written in the studio's voice: campaign email (warm, no em dashes, a blank line between paragraphs and between the two sign-off lines, "See you at the reformer!🎀" then "RPC Studio", subject "{first_name}, ..."), push text, discount code settings, and an Instagram caption (emojis only from 🎀 💪🏻 ✨ 🔥 💗, used sparingly). Staff review and edit before anything is sent.
+- **4. The app does the maths.** Every peso figure is worked out by the app from real data and a stated formula, and given to the model as a tool result. The model chooses, words and explains; it never makes up a figure. Every number shown must match one the app worked out. On a mismatch the number is removed and the action is shown as an idea. An action whose result cannot be worked out is an idea with no number.
+- **5. Where it shows.** "This week's actions" sits at the top of the Dashboard and the Retention page. The Monday Morning summary email lists the top 3 and last week's results. Unfinished actions carry over with their due date. A skipped idea does not return unless the numbers behind it change materially.
+- **6. Projection chart.** Monthly profit if nothing changes, against profit with this week's actions done.
+- **7. Predicted vs actual.** After an action is done the app tracks the numbers it was meant to move, and shows "Predicted vs actual" after 4 weeks. The weekly review receives past results and which ideas worked at this studio.
+- **8. Nothing is applied or sent by itself.** Drafts only, every change needs a staff tap. Owner and manager only. The weekly class and core counts of Decision 147 stay fixed unless the owner chooses otherwise.
+
+**Unchanged:** the Decision 147 swap rules and their confirm step, every pay rule and price, the member app and the embed, Decision 18.
+
+**Open points (with a recommendation each).**
+1. **Formulas per action type.** Recommend these. A type with no formula is always an idea.
+
+| Action | Expected gain a month |
+|---|---|
+| Timetable swap, move or type | the Decision 147 figure, unchanged |
+| Convert first-timers | people who came free in the last 14 days and have not bought × the rate above the usual one this studio has seen × the average first purchase |
+| Win back | lapsed people who may be emailed × the studio's own win-back rate × the average purchase |
+| Promo or code | extra purchases seen in past codes × price after discount, less the discount given to people who would have bought anyway |
+| Renewal | plans ending in the next 30 days × the studio's renewal rate × price |
+| Price change | always an idea, until a price has changed once and can be measured |
+| Coach scheduling | holding fees saved on classes nobody booked |
+
+2. **Reform has little history for most of these.** No campaign has a measured sale beyond 1 in 277 messages, and no renewal has happened. Recommend showing a range only when the app holds at least 20 people or 8 classes behind the rate, and an idea without a number below that. Expect mostly ideas, plus the swaps, for the first weeks. The alternative is industry averages, which would be invented for this studio.
+3. **The range.** Recommend the low end at the weakest of the last 4 weeks and the high end at the strongest, never below ₱0 and never above what the rooms can hold. Shown rounded to ₱50.
+4. **Confidence.** Recommend the app sets it, not the model. High: at least 50 people or 20 classes behind it and the same kind of action worked here before. Medium: the minimum in point 2. Low: the minimum, but the weeks disagree.
+5. **Keeping the numbers honest.** Recommend that the model never types a figure. It writes a marker such as [gain_1] and the app puts the number in. Any digit the model types itself is removed. This is stronger than checking afterwards, and the check is kept as well.
+6. **Ranking.** Recommend sorting by the middle of the range, ideas after numbered actions, and no more than 2 actions of one kind a week, so the list is not five swaps.
+7. **The figures on swaps are small.** The two swaps today are worth ₱511 and ₱361 a month, against a loss of ₱32,514 in 4 weeks. Recommend the list always says how far the actions go towards break-even, so nobody reads it as the whole answer.
+8. **A repeated or skipped idea.** Recommend Skip asks for an optional reason (not now, tried it, does not suit us). It stays away 8 weeks, and returns sooner only if its gain doubles and is at least ₱500 higher. "Does not suit us" never returns until the owner clears it.
+9. **Carrying over.** Recommend an unfinished action stays at most 3 weeks, then leaves the list as expired. The list never holds more than 5; new actions fill the empty places.
+10. **Discount codes have no draft state.** Recommend "Do it now" opens the code form filled in, and the staff member presses Create. Nothing is live before that press. The same for promotions. Both pages need to accept the filled-in values.
+11. **Email drafts.** Recommend a real draft in Campaigns, audience chosen, marked "Drafted by AI". Sending it stays the existing button with its count and confirm. Marketing consent rules are untouched.
+12. **Prices in drafts.** Recommend price tokens only, as the standing rule says, and refusing a draft with a typed price.
+13. **Instagram.** Recommend a caption to copy beside the schedule post picture. The app does not post.
+14. **The Monday email.** Recommend adding the block to the existing Morning summary on Mondays only, not a second email. If the review failed, the block lists the numbered actions without AI wording.
+15. **When the review runs.** Recommend Monday 5:00 studio time, before the 7:00 email, on the week ended Sunday.
+16. **The projection chart.** Recommend the next 3 months, "nothing changes" as the average of the last 4 full weeks, the actions as a shaded range, and the word "estimate" on the chart. Ideas without a number are left out.
+17. **December weeks.** Recommend leaving the weeks of 21 and 28 December and closures out of every rate, as in Decision 147, and extending a 4-week check past them.
+18. **How "Predicted vs actual" is measured.** Recommend fixing the number, the 4 weeks before and the formula when Done is pressed, then comparing the 4 weeks after. The screen says "changed by", not "caused by", because other things change too. Under the point 2 minimum it says "too few to tell".
+19. **"Done" without doing it.** Recommend that swaps, sent campaigns, sent pushes and created codes mark themselves done. Done by hand is for the rest.
+20. **The weekly class summary of Decision 147.** Recommend the review replaces its wording on the Retention page, so there is one AI text and not two. Its numbers and moves stay.
+21. **The older cards.** Recommend that "This week's actions" replaces the "Which classes earn" moves on the Dashboard. The Tier suggestions card (Decision 56) goes earlier, in the Decision 148 build.
+
+**Answers (Deanna, 16 Dec 2026).** All 21 open points as recommended, with one change: the Tier suggestions card is removed in the first build (Decision 148), not in this one.
+
+**Status:** approved by Deanna 16 Dec 2026. Not built yet: build 3. **Amends:** Decision 147 (where its moves and summary show).
+
+---
+
+## 148 — Owner overview charts (recorded 16 Dec 2026)
+
+The figures exist but sit in tables on five pages. The owner cannot see at a glance whether the studio is getting better, where people drop out, or which hours fill.
+
+- **0. Today (STEP 0, read-only, 16 Dec 2026).**
+  - **What exists and what is missing.**
+
+| Figure | Today | Missing |
+|---|---|---|
+| Money received, by month and by what was bought | `dashboard_revenue`, Revenue and Pay pages | by week, by plan name |
+| Income of the seats used | `class_plan_slots_run`, Retention page | any period but the last 4 weeks |
+| Coach pay | `pay_overview`, by month and coach | by week |
+| Profit by weekday, hour and type | Retention page | a heat map |
+| Sign-ups, bookings, attendance | member and booking rows, dashboard counts | by week, as one funnel |
+| First class to a purchase | `dashboard_free_first_kpi` | over time; creators kept apart |
+| Bought again | payment rows | any reader |
+| New, active and lapsed by week | today's state only | the past, which can be rebuilt from bookings and plan dates |
+| Codes and campaigns | code uses, `campaign_results` | not needed for these charts |
+| Classes ran and cancelled by week | `demand_slot_weeks` | a chart |
+
+  - **Two meanings of class income.** They give opposite answers, so this must be settled first (Open point 1):
+
+| | Class income | Coach pay | Result |
+|---|---|---|---|
+| Money received, November | ₱75,529 | ₱67,900 | +₱7,629 |
+| Money received, 1 to 16 December | ₱13,196 | ₱32,975 | -₱19,779 |
+| Seats used, 16 November to 13 December | ₱28,686 | ₱61,200 | -₱32,514 |
+
+  - November counts whole packs on the day they were paid, although most of those classes are still to be taken.
+  - **The chart component from 146.** One stacked bar chart, drawn with plain page elements, made for 6 months of coach pay. It works on phone and desktop, with keyboard and screen reader labels. It does not do lines, shading, a funnel or a heat map. The Revenue page has its own small line. There is no chart library.
+  - **Members.** 399 member records: 98 active, 301 leads. Since October 391 signed up, 243 booked, 117 came, 22 bought a plan, pack or class and 6 bought again. Of 67 who first came more than 4 weeks ago, 9 were still coming 3 weeks after that first visit (13%).
+- **1. Retention page, "Studio overview" at the top.**
+  - Cards: this month's class income, coach pay, profit or loss, active paying members, new sign-ups, first class to paid %, members still coming after 4 weeks %. Each with the change from last month and a small trend line.
+  - A weekly line chart of class income against coach pay since opening, with profit or loss shaded between them.
+  - A funnel: signed up, booked, came, bought, bought again.
+  - Members over time by week: new, active, lapsed.
+  - Income by plan by month.
+- **2. Demand page, "Class overview" at the top.**
+  - A weekday and hour heat map coloured by profit status (Earning, Breaking even, Losing, Not enough data), with the fill on tap.
+  - Bookings per week; classes ran against cancelled per week.
+  - The best and worst slots in pesos.
+- **3. Every chart** has one plain sentence under it saying what it shows now, worked out from the data, and an optional short AI note on what it means for the owner. It has a clear empty state and works on phone and desktop. All numbers come from existing data in the studio time zone. Owner and manager only. Read-only: nothing changes.
+- **4. The Tier suggestions card** (Decision 56) leaves the dashboard in this build. Its core and flex suggestions do not keep the weekly core count fixed, so they could contradict the Decision 147 moves. The Tier control on a series, and its own hints there, stay.
+
+**Unchanged:** every figure on the Pay and Revenue pages, the Decision 147 profit rules, the member app, the embed, Decision 18.
+
+**Open points (with a recommendation each).**
+1. **Which class income.** Recommend the income of the seats used, as in Decision 147, for every profit or loss, because it sets a class's income against the pay for that same class. Money received is shown beside it under its own name, "Money received", and stays on the Pay page as it is. The two words are never mixed on one line.
+2. **How far back.** Recommend weekly charts from the week of 9 November 2026, the launch week, marked as launch week. October holds only the owner's tests. Later, the last 26 weeks, with a link for everything.
+3. **The week still running.** Recommend drawing it lighter and calling it "so far", and leaving it out of every sentence about better or worse.
+4. **The month still running.** Recommend comparing 1 to 16 December with 1 to 16 November, not with all of November.
+5. **Opening partway through November.** The first comparisons will flatter or punish December. Recommend showing no change until the earlier period holds at least 14 open days.
+6. **What "active paying" means.** Recommend a paid plan or pack that is live today, the Intro Offer counted and named beside it, complimentary and creator plans left out. Today 11, of them 4 on the Intro Offer.
+7. **New, active, lapsed.** Recommend: new, first class in that week; active, came in the last 4 weeks; lapsed, came before but not in the last 4 weeks and no live plan.
+8. **The funnel.** Recommend following the people who signed up in the last 90 days, with creators, staff, test and merged records left out, and the rate between each step. Buying a gift card or paying a reservation fee is not a purchase. Later steps are always lower for recent sign-ups, and the sentence says so.
+9. **First class to paid %.** Recommend people whose first class was 4 weeks ago or more and who bought within 4 weeks of it. Today 13%, creators still inside that figure.
+10. **Still coming after 4 weeks.** Recommend people whose first class was 8 weeks ago or more and who came again in weeks 5 to 8. The studio is too young for it: the card says "from 4 January" until then.
+11. **Minimum before a rate is shown.** Recommend 10 people. Under that the card shows the count and "too few for a rate".
+12. **Order on a phone.** Recommend cards two across, then the weekly line, the funnel, members, and income by plan. On Demand: heat map first, then best and worst, bookings, ran against cancelled.
+13. **The Retention page is already long.** Recommend the overview closes to its cards on a phone, with "Show charts", and the page remembers the choice.
+14. **The heat map on a phone.** Recommend seven columns of days with the hours down the side, colour plus a small sign in each square so it never relies on colour alone, and the figures on tap. An hour with two class types takes the result of both together.
+15. **Drawing them.** Recommend extending the 146 chart into a small shared set drawn by the app itself: line with shading, stacked bar, funnel, heat map, trend line. No library. Each chart also has its numbers as a table, for screen readers and for checking.
+16. **Speed.** Recommend one database read per page, under 300 ms on hosted, loaded after the page itself so the member list is never slower.
+17. **The AI notes.** Recommend one short call a day for all notes together, on the small model, from the same numbers. With Decision 150 not yet built, the charts ship with the plain sentences only.
+18. **December holiday weeks.** Recommend shading the weeks of 21 and 28 December on the weekly charts and naming them, and leaving them out of the sentences.
+19. **Order of building all three decisions.** Recommend four builds:
+    1. the charts (148);
+    2. the AI log, cap, models and the key move (150, parts 2 to 4);
+    3. the action list (149);
+    4. Ask your studio (150, part 1).
+
+    The cap comes before the features that spend, and the charts help without any AI.
+
+**Answers (Deanna, 16 Dec 2026).** All 19 open points as recommended, with one change: the Tier suggestions card is removed in this build.
+
+**Status:** approved by Deanna 16 Dec 2026, build 1 of 4. **Builds on:** Decisions 137, 146 and 147. **Amends:** Decision 56 (its dashboard card is removed).
+
+---
+
 ## 147 — Profit-driven class planning (recorded 16 Dec 2026)
 
 The Demand suggestions (Decision 137) count bookings and say nothing about money. The list is long, most of it changes no cost, and nothing tells the owner which classes earn. This decision puts profit on every slot, keeps the timetable the same size, and cuts the list to the five moves worth the most.
