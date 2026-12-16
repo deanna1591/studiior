@@ -4,6 +4,16 @@ Every build note and the history behind it, moved byte for byte from CLAUDE.md o
 
 ## Current state
 
+**Step 86 (Decision 149 (b), every Do it now opens something, drafts with real urgency, Add image on codes), 16 Dec 2026.** Migration 443 (`20260834550000`). Commit `e7bea2a`, then these notes.
+- **Why Do it now looked dead:** the plans-ending action opened Retention, whose top is the same action list, and the jump kept the scroll position. From Retention itself nothing changed at all. Links to a section lost their #hash for the same reason. No route was missing.
+- **Now:** page actions are plain links to a page and section (`doTarget` in `lib/action-drafts.mjs`). An action with no page shows its steps, open, and no button. `components/staff/land-on-hash.tsx` holds the section in place while the slower parts above load.
+- **Plans ending soon:** `/retention/ending`, from `plans_ending`, the same people the action counts. Email selected is the 106 (b) email with the group `ending`. The WhatsApp message is written once, checked, and copied with each name. It is not saved or logged as contact.
+- **Style:** `lib/draft-style.mjs` holds the rules and the checks for every member draft, the older Retention "Draft with AI" too. Facts come from `draft_facts`: places per class when all are the same, next month when published and bookable. Soft phrases, invented urgency and a sign-off inside the text are refused. Sentences in the Studio voice text that ask for those are not passed to the AI.
+- **Add image:** "Add image" or "Change image" on each shared code, opening the field itself.
+- **Re-issued byte-faithfully:** `owner_choices_run`, `owner_review_prompt`, `owner_review_schema`, `owner_review_apply_run`, `retention_group_send`, each only to know the page or group `ending`. No new anon function. The one open plans-ending action was pointed at its list by the migration.
+- **The first real WhatsApp draft:** one Sonnet 5.5 call, 1,273 tokens in and 124 out, 0.38 of a US cent, accepted as written. Not saved, nothing sent.
+- **Tests:** full gate 231 clean, 0 failed (3m14s), node 1,286 pass. Hosted: drift IN STEP, anon EXACTLY SIXTEEN plus `resend_webhook_inbox` insert, live check OK. Embed re-paste: no. Store build: no.
+
 **Step 85 (Decision 106 (b), Retention: a specific extra class, and the email to the members ticked), 16 Dec 2026.** Migration 442 (`20260834540000`). Commit `2488914`, then these notes.
 - **Why:** Monday 19:00 Flow, Saturday 17:00 Burn and Tuesday 10:00 Burn were listed because each ran full once, in the launch week. None has had a waitlist, and "Add a class here" only opened the Schedule.
 - **Classes members want more of:** `class_extra_run` counts the same 4 weeks as Decision 147, live, not from the Monday row. A slot needs 2 full weeks and a published date this month or next. It names one class: time, day, coach, and the week's class count before and after. `class_extras` is the owner and manager read.

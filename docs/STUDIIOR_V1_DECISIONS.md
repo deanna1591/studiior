@@ -1769,7 +1769,7 @@ Approved by Deanna in chat, 16 Dec 2026. Tapping "Do it now" on "Message members
 
 **Unchanged:** checkout, codes, who a campaign may reach, classes, pay, the member app, the embed, Decision 18.
 
-**Status:** approved by Deanna 16 Dec 2026. **Amends:** Decision 149 points 1, 3 and 12, Decision 149 (a) point 4, Decision 79 (drafts) and Decision 106 (b) point 7.
+**Status:** approved by Deanna 16 Dec 2026. Built in Step 86, migration 443. **Amends:** Decision 149 points 1, 3 and 12, Decision 149 (a) point 4, Decision 79 (drafts) and Decision 106 (b) point 7.
 
 ---
 
