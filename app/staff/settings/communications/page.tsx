@@ -6,6 +6,8 @@ import SettingsSection from "@/components/staff/settings-section";
 import SettingsSummaryRow from "@/components/staff/settings-summary";
 import DailyCheckPanel from "../daily-check";
 import WeeklyCampaignsPanel from "../weekly-campaigns";
+import AiCapPanel from "../ai-cap";
+import { usageLine, type AiUsage } from "@/lib/ai-usage";
 
 export const dynamic = "force-dynamic";
 
@@ -19,10 +21,14 @@ export default async function CommunicationsSettings() {
   const { ctx, supabase, shell } = screen;
   if (!isManagerUp(ctx.role)) return <AppShell {...shell} title="Communications"><Denied what="Studio settings" role={ctx.role} /></AppShell>;
 
-  const [{ data: studio }, { data: settings }] = await Promise.all([
+  const [{ data: studio }, { data: settings }, { data: aiData }] = await Promise.all([
     supabase.from("studios").select("theme_preset, logo_url, contact_email").eq("id", ctx.studioId).maybeSingle(),
     supabase.from("studio_settings").select("public_instructor_name, time_format, daily_check_enabled, weekly_campaigns_enabled").eq("studio_id", ctx.studioId).maybeSingle(),
+    supabase.rpc("ai_usage", { p_studio_id: ctx.studioId }),
   ]);
+
+  const ai = aiData as unknown as AiUsage | null;
+  const aiWords = usageLine(ai);
 
   const look = [
     studio?.theme_preset ? `${studio.theme_preset[0].toUpperCase()}${studio.theme_preset.slice(1)} theme` : null,
@@ -44,6 +50,12 @@ export default async function CommunicationsSettings() {
 
       <SettingsSection id="daily-check" title="Notifications">
         <DailyCheckPanel enabled={settings?.daily_check_enabled ?? true} />
+      </SettingsSection>
+
+      <SettingsSection id="ai-cap" title="AI spending">
+        <AiCapPanel dollars={((ai?.cap_cents ?? 2000) / 100).toFixed(2)}
+          used={aiWords ? [`${aiWords.text}.`, aiWords.note].filter(Boolean).join(" ") : null}
+          canEdit={ai?.can_change ?? false} />
       </SettingsSection>
 
       <SettingsSection id="weekly-campaigns" title="Weekly campaigns">

@@ -3,6 +3,8 @@ import { createClient } from "@/lib/supabase/server";
 import { getStaffContext } from "@/lib/auth";
 import { parseBrandSpec, BRAND_FONTS } from "@/lib/brand-kit";
 import { parseApiResponse } from "@/lib/ai-draft";
+import { CAP_MESSAGE } from "@/lib/ai-usage";
+import { aiReady, askAi } from "@/lib/ai-server";
 import type { Json } from "@/lib/database.types";
 
 export const dynamic = "force-dynamic";
@@ -11,15 +13,14 @@ export const runtime = "nodejs";
 /**
  * Decision 93 slice 1 — "Learn my style". Manager-up, SERVER-SIDE ONLY. Loads
  * the studio's brand references (private bucket, read as the signed-in manager
- * under RLS) plus the logo and name, calls the Claude API through the existing
- * x-api-key path (the key is process.env.ANTHROPIC_API_KEY, never the browser),
+ * under RLS) plus the logo and name, calls Claude through askAi (Decision
+ * 150: the key stays on the server, the month's cap holds, the call is logged),
  * asks for the brand spec as strict JSON, validates it (parseBrandSpec rejects
  * anything off-shape), and saves it via brand_kit_save with source 'learned'.
  * The run gate (brand_kit_run_allowed) caps at ten a month BEFORE the call.
  * Claude only fills the spec; our renderer draws the posts.
  */
 
-const MODEL = "claude-sonnet-5-5";
 const MIME: Record<string, string> = {
   png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", pdf: "application/pdf",
 };
@@ -51,8 +52,7 @@ export async function POST(): Promise<NextResponse> {
     return NextResponse.json({ error: "Only owners and managers can learn the brand kit." }, { status: 403 });
   }
 
-  const key = process.env.ANTHROPIC_API_KEY;
-  if (!key) return NextResponse.json({ error: "AI isn't set up on this platform yet." }, { status: 503 });
+  if (!aiReady()) return NextResponse.json({ error: "AI isn't set up on this platform yet." }, { status: 503 });
 
   const supabase = createClient();
 
@@ -105,22 +105,15 @@ export async function POST(): Promise<NextResponse> {
   }
   content.push({ type: "text", text: `This studio is called "${ctx.studioName}". Give the brand spec JSON now.` });
 
-  // Call Claude (vision) through the existing x-api-key path.
-  let json: unknown;
-  try {
-    const res = await fetch("https://api.anthropic.com/v1/messages", {
-      method: "POST",
-      headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-      body: JSON.stringify({ model: MODEL, max_tokens: 800, system: sys(ctx.studioName), messages: [{ role: "user", content }] }),
-      signal: AbortSignal.timeout(45_000),
-    });
-    if (!res.ok) return NextResponse.json({ error: "Could not read the references. Try clearer exports." }, { status: 422 });
-    json = await res.json();
-  } catch {
-    return NextResponse.json({ error: "Could not read the references. Try clearer exports." }, { status: 422 });
+  // Decision 150: capped and logged; the model is the feature's own.
+  const r = await askAi(supabase, ctx.studioId, "brand_kit", { system: sys(ctx.studioName), messages: [{ role: "user", content }] });
+  if (!r.ok) {
+    return r.error === "ai_cap"
+      ? NextResponse.json({ error: CAP_MESSAGE, reason: "ai_cap" }, { status: 429 })
+      : NextResponse.json({ error: "Could not read the references. Try clearer exports." }, { status: 422 });
   }
 
-  const { text } = parseApiResponse(json);
+  const { text } = parseApiResponse(r.message);
   const spec = parseBrandSpec(text);
   if (!spec) return NextResponse.json({ error: "Could not read the references. Try clearer exports." }, { status: 422 });
 

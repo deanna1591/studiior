@@ -1,3 +1,4 @@
+import AiUsageLine from "@/components/dashboard/ai-usage-line";
 import Link from "next/link";
 import { isManagerUp } from "@/lib/auth";
 import { staffScreen } from "@/lib/screen";
@@ -55,6 +56,8 @@ export default async function RevenuePage({
         </>
       }
     >
+      {/* Decision 150: only when the cap is reached. */}
+      <AiUsageLine supabase={supabase} studioId={ctx.studioId} pausedOnly />
       <RevenueWidget
         r={rev.data as RevenueBlock | null}
         days={custom ? -1 : days}

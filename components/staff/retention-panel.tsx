@@ -3,6 +3,7 @@
 import { useEffect, useState, useTransition } from "react";
 import { accentSolid } from "@/lib/accent-pair";
 import EmailComposer from "@/components/staff/email-composer";
+import { CAP_MESSAGE as AI_CAP_MESSAGE } from "@/lib/ai-usage";
 import { stateLine, SNOOZE_DAYS, snoozeLabel } from "@/lib/retention";
 import {
   fetchSnapshot, prefillEmail, sendEmail, sendTest, logContact, snooze, dismiss, draftRetentionEmail,
@@ -108,7 +109,8 @@ export default function RetentionPanel({
                           setPrev({ subject, body }); setSubject(r.subject); setBody(r.body);
                         } else {
                           setNote(r.reason === "not_configured" ? "AI drafts aren't configured on this platform yet."
-                                 : r.reason === "cap" ? "This month's AI draft limit is reached."
+                                 : r.reason === "ai_cap" ? AI_CAP_MESSAGE
+                               : r.reason === "cap" ? "This month's AI draft limit is reached."
                                  : r.reason === "off" ? "AI drafts are off for this studio."
                                  : r.reason === "unreadable" ? "The AI reply couldn't be read — try again."
                                  : "The AI draft couldn't be written — try again.");

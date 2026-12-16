@@ -3,6 +3,8 @@ import { createClient } from "@/lib/supabase/server";
 import { getStaffContext, isDeskUp } from "@/lib/auth";
 import { parseBrandSpec, isValidSpec, BRAND_FONTS, type BrandSpec } from "@/lib/brand-kit";
 import { parseApiResponse } from "@/lib/ai-draft";
+import { CAP_MESSAGE } from "@/lib/ai-usage";
+import { aiReady, askAi } from "@/lib/ai-server";
 import { editResult } from "@/lib/post-edit";
 
 export const dynamic = "force-dynamic";
@@ -15,14 +17,13 @@ export const runtime = "nodejs";
  * with the signed-in session, so the request body never carries a file and the
  * Vercel 4.5 MB ceiling is not in play). The route reads the object from the
  * bucket server-side for the vision block. Calls the Claude API through the
- * existing x-api-key path and asks for an updated spec in the SAME shape — Claude
- * fills the spec, never an image. The reply is validated with parseBrandSpec;
+ * askAi helper (Decision 150: capped and logged) and asks for an updated spec in
+ * the SAME shape. Claude fills the spec, never an image. The reply is validated with parseBrandSpec;
  * a photo always applies even when the worded change can't be read. Each failure
- * returns a specific reason and logs the status + first 300 chars of the API body
- * (never the key). The run gate caps at sixty edits a month.
+ * returns a specific reason and logs its short code, never the key or the reply.
+ * The run gate caps at sixty edits a month.
  */
 
-const MODEL = "claude-sonnet-5-5";
 const MAX_PHOTO = 5_242_880;
 const PATH_MIME: Record<string, string> = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp" };
 const TAG = "[schedule-post/edit]";
@@ -58,8 +59,7 @@ export async function POST(req: Request): Promise<NextResponse> {
   if (!ctx) return NextResponse.json({ error: "You are not signed in." }, { status: 401 });
   if (!isDeskUp(ctx.role)) return NextResponse.json({ error: "Only the studio team can edit posts." }, { status: 403 });
 
-  const key = process.env.ANTHROPIC_API_KEY;
-  if (!key) return NextResponse.json({ error: "AI isn't set up on this platform yet." }, { status: 503 });
+  if (!aiReady()) return NextResponse.json({ error: "AI isn't set up on this platform yet." }, { status: 503 });
 
   const form = await req.formData();
   const instruction = String(form.get("instruction") ?? "").trim().slice(0, 500);
@@ -121,46 +121,25 @@ export async function POST(req: Request): Promise<NextResponse> {
     ].join("\n"),
   }];
 
-  let res: Response;
-  let body = "";
-  try {
-    res = await fetch("https://api.anthropic.com/v1/messages", {
-      method: "POST",
-      headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-      body: JSON.stringify({ model: MODEL, max_tokens: 800, system: sys(ctx.studioName), messages: [{ role: "user", content }] }),
-      signal: AbortSignal.timeout(45_000),
-    });
-    body = await res.text();
-  } catch (e) {
-    const err = e as { name?: string };
-    const timeout = err?.name === "TimeoutError" || err?.name === "AbortError";
-    console.error(TAG, "fetch failed", err?.name ?? "unknown");
-    return timeout
-      ? NextResponse.json({ error: "That took too long. Try again." }, { status: 504 })
-      : NextResponse.json({ error: "Couldn't apply that. Try saying it another way." }, { status: 422 });
-  }
-
-  if (!res.ok) {
-    console.error(TAG, "api non-ok", res.status, body.slice(0, 300));
-    if (res.status === 401 || res.status === 403) {
+  // Decision 150: capped and logged; the model is the feature's own.
+  const r = await askAi(supabase, ctx.studioId, "post_edit", { system: sys(ctx.studioName), messages: [{ role: "user", content }] });
+  if (!r.ok) {
+    console.error(TAG, "no answer", r.error);
+    if (r.error === "ai_cap") return NextResponse.json({ error: CAP_MESSAGE, reason: "ai_cap" }, { status: 429 });
+    if (r.error === "timeout") return NextResponse.json({ error: "That took too long. Try again." }, { status: 504 });
+    if (r.status === 401 || r.status === 403) {
       return NextResponse.json({ error: "AI isn't set up on this platform yet." }, { status: 503 });
     }
-    if (res.status === 400 && /image|dimension|pixels|too large|too many/i.test(body)) {
+    if (r.status === 400 && /image|dimension|pixels|too large|too many/i.test(r.detail ?? "")) {
       return NextResponse.json({ error: "That photo is too large for the editor." }, { status: 400 });
     }
     return NextResponse.json({ error: "Couldn't apply that. Try saying it another way." }, { status: 422 });
   }
 
-  let json: unknown;
-  try { json = JSON.parse(body); }
-  catch {
-    console.error(TAG, "unreadable JSON", res.status, body.slice(0, 300));
-    json = null;
-  }
-  const { text } = parseApiResponse(json);
+  const { text } = parseApiResponse(r.message);
   const result = editResult(parseBrandSpec(text), { photoPath, current });
   if (!result.ok) {
-    console.error(TAG, "unreadable reply", res.status, String(text ?? "").slice(0, 300));
+    console.error(TAG, "unreadable reply");
     return NextResponse.json({ error: "Couldn't apply that. Try saying it another way." }, { status: 422 });
   }
   return NextResponse.json({ ok: true, spec: result.spec, note: result.note, used: g.used, cap: g.cap });

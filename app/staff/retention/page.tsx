@@ -1,3 +1,4 @@
+import AiUsageLine from "@/components/dashboard/ai-usage-line";
 import { Suspense } from "react";
 import { isManagerUp } from "@/lib/auth";
 import { staffScreen } from "@/lib/screen";
@@ -103,6 +104,8 @@ export default async function RetentionScreen({ searchParams }: { searchParams: 
           <OwnerOverviewSection supabase={supabase} studioId={ctx.studioId} all={searchParams.history === "all"} />
         </Suspense>
       )}
+      {/* Decision 150: only when the cap is reached. */}
+      {manager && <Suspense fallback={null}><AiUsageLine supabase={supabase} studioId={ctx.studioId} pausedOnly /></Suspense>}
       <p className="mb-4 max-w-2xl text-[13px] leading-[20px] text-ink-2">
         Who needs a nudge. Click a member to see them and reach out — email, Viber, a call —
         then watch whether they come back.

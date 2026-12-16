@@ -321,8 +321,7 @@ reset role;
 -- SECTION 3 — the summary gate (ai_drafts off / key absent -> skipped).
 -- =============================================================================
 reset role;
--- make sure no leftover key, and AI drafts off for GA
-select set_config('app.anthropic_api_key', '', false);
+-- AI drafts off for GA
 update studio_settings set ai_drafts_enabled = false where studio_id = '91060000-0000-0000-0000-0000000000a1';
 select expect_true('sweep (ai drafts off): the numbers are written, the summary is skipped',
   ((sweep_growth_insights('91060000-0000-0000-0000-0000000000a1', g106_week())) ->> 'summary_queued')::boolean = false);
@@ -333,9 +332,8 @@ select expect_false('no growth narrative queued when AI drafts are off',
   exists (select 1 from dashboard_narratives where studio_id='91060000-0000-0000-0000-0000000000a1'
           and kind='growth' and for_date=g106_week()));
 
--- AI drafts ON but the platform key is absent -> still skipped (Decision 106)
+-- AI drafts ON but the studio is not connected to the app server -> still skipped (Decisions 106, 150)
 update studio_settings set ai_drafts_enabled = true where studio_id = '91060000-0000-0000-0000-0000000000a1';
-select set_config('app.anthropic_api_key', '', false);
 select expect_true('sweep (ai drafts on, no key): the summary is skipped without a key',
   ((sweep_growth_insights('91060000-0000-0000-0000-0000000000a1', g106_week())) ->> 'summary_queued')::boolean = false);
 select expect_false('still no growth narrative queued without a key',

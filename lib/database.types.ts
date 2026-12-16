@@ -91,6 +91,42 @@ export type Database = {
           },
         ]
       }
+      ai_caps: {
+        Row: {
+          cap_cents: number
+          capped_at: string | null
+          studio_id: string
+          updated_at: string
+        }
+        Insert: {
+          cap_cents?: number
+          capped_at?: string | null
+          studio_id: string
+          updated_at?: string
+        }
+        Update: {
+          cap_cents?: number
+          capped_at?: string | null
+          studio_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_caps_studio_id_fkey"
+            columns: ["studio_id"]
+            isOneToOne: true
+            referencedRelation: "studio_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ai_caps_studio_id_fkey"
+            columns: ["studio_id"]
+            isOneToOne: true
+            referencedRelation: "studios"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       ai_draft_usage: {
         Row: {
           created_at: string
@@ -160,6 +196,41 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "studios"
             referencedColumns: ["id"]
+          },
+        ]
+      }
+      ai_features: {
+        Row: {
+          effort: string | null
+          feature: string
+          label: string
+          max_tokens: number
+          model: string
+          timeout_ms: number
+        }
+        Insert: {
+          effort?: string | null
+          feature: string
+          label: string
+          max_tokens: number
+          model: string
+          timeout_ms?: number
+        }
+        Update: {
+          effort?: string | null
+          feature?: string
+          label?: string
+          max_tokens?: number
+          model?: string
+          timeout_ms?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_features_model_fkey"
+            columns: ["model"]
+            isOneToOne: false
+            referencedRelation: "ai_models"
+            referencedColumns: ["model"]
           },
         ]
       }
@@ -256,6 +327,94 @@ export type Database = {
           },
           {
             foreignKeyName: "ai_insights_studio_id_fkey"
+            columns: ["studio_id"]
+            isOneToOne: false
+            referencedRelation: "studios"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ai_models: {
+        Row: {
+          input_usd: number
+          model: string
+          output_usd: number
+          priced_on: string
+        }
+        Insert: {
+          input_usd: number
+          model: string
+          output_usd: number
+          priced_on?: string
+        }
+        Update: {
+          input_usd?: number
+          model?: string
+          output_usd?: number
+          priced_on?: string
+        }
+        Relationships: []
+      }
+      ai_usage_log: {
+        Row: {
+          cost_micros: number
+          created_at: string
+          error: string | null
+          feature: string
+          finished_at: string | null
+          id: string
+          input_tokens: number | null
+          model: string
+          net_request_id: number | null
+          output_tokens: number | null
+          status: string
+          studio_id: string
+        }
+        Insert: {
+          cost_micros?: number
+          created_at?: string
+          error?: string | null
+          feature: string
+          finished_at?: string | null
+          id?: string
+          input_tokens?: number | null
+          model: string
+          net_request_id?: number | null
+          output_tokens?: number | null
+          status?: string
+          studio_id: string
+        }
+        Update: {
+          cost_micros?: number
+          created_at?: string
+          error?: string | null
+          feature?: string
+          finished_at?: string | null
+          id?: string
+          input_tokens?: number | null
+          model?: string
+          net_request_id?: number | null
+          output_tokens?: number | null
+          status?: string
+          studio_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_usage_log_feature_fkey"
+            columns: ["feature"]
+            isOneToOne: false
+            referencedRelation: "ai_features"
+            referencedColumns: ["feature"]
+          },
+          {
+            foreignKeyName: "ai_usage_log_studio_id_fkey"
+            columns: ["studio_id"]
+            isOneToOne: false
+            referencedRelation: "studio_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ai_usage_log_studio_id_fkey"
             columns: ["studio_id"]
             isOneToOne: false
             referencedRelation: "studios"
@@ -12155,9 +12314,69 @@ export type Database = {
         Returns: Json
       }
       ago: { Args: { p_ts: string }; Returns: string }
+      ai_call_begin: {
+        Args: { p_feature: string; p_input_tokens: number; p_studio_id: string }
+        Returns: Json
+      }
+      ai_call_begin_run: {
+        Args: {
+          p_feature: string
+          p_input_tokens: number
+          p_now?: string
+          p_studio_id: string
+        }
+        Returns: Json
+      }
+      ai_call_finish: {
+        Args: {
+          p_error: string
+          p_id: string
+          p_input: number
+          p_ok: boolean
+          p_output: number
+        }
+        Returns: undefined
+      }
+      ai_call_finish_run: {
+        Args: {
+          p_error: string
+          p_id: string
+          p_input: number
+          p_ok: boolean
+          p_output: number
+        }
+        Returns: undefined
+      }
+      ai_cap_set: {
+        Args: { p_cap_cents: number; p_studio_id: string }
+        Returns: Json
+      }
+      ai_check_run: { Args: { p_studio_id: string }; Returns: Json }
+      ai_cost_micros_run: {
+        Args: { p_input: number; p_model: string; p_output: number }
+        Returns: number
+      }
       ai_draft_count: { Args: { p_studio_id: string }; Returns: number }
       ai_draft_gate: { Args: { p_studio_id: string }; Returns: Json }
-      anthropic_api_key: { Args: never; Returns: string }
+      ai_may_call_run: {
+        Args: { p_feature: string; p_studio_id: string }
+        Returns: boolean
+      }
+      ai_month_run: {
+        Args: { p_now?: string; p_studio_id: string }
+        Returns: Json
+      }
+      ai_post_run: {
+        Args: {
+          p_log_id: string
+          p_purpose: string
+          p_request: Json
+          p_studio_id: string
+        }
+        Returns: number
+      }
+      ai_usage: { Args: { p_studio_id: string }; Returns: Json }
+      ai_usage_collect_run: { Args: never; Returns: number }
       apply_flex_minimum_to_future: {
         Args: { p_min: number; p_studio_id: string }
         Returns: Json

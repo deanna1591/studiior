@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { accentSolid } from "@/lib/accent-pair";
 import { StateChip } from "@/components/state-chip";
 import EmailComposer from "@/components/staff/email-composer";
+import { CAP_MESSAGE as AI_CAP_MESSAGE } from "@/lib/ai-usage";
 import { outcomeLine } from "@/lib/retention";
 import RetentionPanel, { type PanelRow } from "@/components/staff/retention-panel";
 import { prefillBulk, sendBulk, sendTest, draftRetentionBulk } from "./actions";
@@ -135,6 +136,7 @@ function BulkComposer({
                     setDrafting(false);
                     if (r.ok && r.subject != null && r.body != null) { setSubject(r.subject); setBody(r.body); }
                     else setNote(r.reason === "not_configured" ? "AI drafts aren't configured on this platform yet."
+                               : r.reason === "ai_cap" ? AI_CAP_MESSAGE
                                : r.reason === "cap" ? "This month's AI draft limit is reached."
                                : "The AI draft couldn't be written — try again.");
                   }}

@@ -328,18 +328,21 @@ select expect_true('narratives queue for a studio with a brief',
 select expect_true('and for the heat map',
   (select queue_dashboard_narrative('da58da58-0000-0000-0000-00000000000b','attendance') is not null));
 
--- With no key configured — the ordinary state on a fresh stack — the row keeps
+-- Not connected to the app server, the ordinary state on a fresh stack: the row keeps
 -- its written sentence and says why, rather than raising and taking the cron
 -- down for every other studio with it.
-select expect_text('no API key is an ordinary state, not an error',
+select expect_text('not connected is an ordinary state, not an error',
   (select status from dashboard_narratives
     where studio_id='da58da58-0000-0000-0000-00000000000b' and kind='revenue'), 'failed');
 select expect_true('and the written sentence is already there',
   (select length(fallback) > 20 from dashboard_narratives
     where studio_id='da58da58-0000-0000-0000-00000000000b' and kind='revenue'));
 
--- Pretend a key exists so the request path runs, then answer it by hand.
-select set_config('app.anthropic_api_key','sk-ant-not-a-real-key',false);
+-- Decision 150: connect the studio so the request path runs, at a dead local
+-- address, then answer it by hand.
+insert into notification_config (key, value) values ('ai_run_url', 'http://127.0.0.1:9/never')
+  on conflict (key) do update set value = excluded.value;
+select vault.create_secret(repeat('cd', 32), 'push_dispatch:da58da58-0000-0000-0000-00000000000b', 'suite');
 select set_config('da58.n1', queue_dashboard_narrative('da58da58-0000-0000-0000-00000000000b','revenue')::text, false);
 update dashboard_narratives set net_request_id = 950001
  where id = current_setting('da58.n1')::uuid;
@@ -542,8 +545,8 @@ select expect_num('nor any narrative row',
 
 -- The backend-only surface. These reach the network or return a credential,
 -- and closed to every client role is a stronger statement than a check.
-select expect_raises('a member cannot ask for the API key',
-  $$ select anthropic_api_key() $$, '42501');
+select expect_raises('a member cannot ask for the dispatch key',
+  $$ select push_dispatch_key('da58da58-0000-0000-0000-00000000000b') $$, '42501');
 select expect_raises('nor queue a call to Anthropic',
   $$ select queue_dashboard_narrative('da58da58-0000-0000-0000-00000000000b','revenue') $$, '42501');
 select expect_raises('nor reconcile one',
@@ -562,7 +565,7 @@ select expect_raises('anon cannot reach the dashboard',
 select expect_raises('anon cannot reach the narratives',
   $$ select dashboard_narrative('da58da58-0000-0000-0000-00000000000b','revenue') $$, '42501');
 select expect_raises('anon cannot reach the key',
-  $$ select anthropic_api_key() $$, '42501');
+  $$ select push_dispatch_key('da58da58-0000-0000-0000-00000000000b') $$, '42501');
 reset role;
 
 -- The owner of B can, which is what makes the refusals above mean something

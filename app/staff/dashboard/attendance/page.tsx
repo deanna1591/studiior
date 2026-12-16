@@ -1,3 +1,4 @@
+import AiUsageLine from "@/components/dashboard/ai-usage-line";
 import Link from "next/link";
 import { isManagerUp } from "@/lib/auth";
 import { staffScreen } from "@/lib/screen";
@@ -50,6 +51,8 @@ export default async function AttendancePage({
         />
       }
     >
+      {/* Decision 150: only when the cap is reached. */}
+      <AiUsageLine supabase={supabase} studioId={ctx.studioId} pausedOnly />
       <Heatmap
         h={hm.data as HeatmapBlock | null}
         narrative={narrativeFor(narrative.data as Narrative | null, days)}

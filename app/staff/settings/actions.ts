@@ -1,5 +1,6 @@
 "use server";
 
+import { capCents } from "@/lib/ai-usage";
 import { guestPassesPayload, friendSavedMessage } from "@/lib/guest-settings";
 import { normaliseDeskPayMode } from "@/lib/desk-pay-mode";
 import { revalidatePath } from "next/cache";
@@ -1373,6 +1374,19 @@ export async function saveDailyCheck(_prev: PlainState, fd: FormData): Promise<P
   revalidatePath("/settings");
   // Decision 138: the email is the morning summary.
   return { ok: true, message: on ? "The owner gets the morning summary at 7:00 each morning." : "Morning summary email turned off." };
+}
+
+// Decision 150: the monthly AI cap. ai_cap_set refuses anyone but the owner.
+export async function saveAiCap(_prev: PlainState, fd: FormData): Promise<PlainState> {
+  const ctx = await getStaffContext();
+  if (!ctx) return { ok: false, message: "You are not signed in." };
+  const cents = capCents(fd.get("cap"));
+  if (cents === null) return { ok: false, message: "Type an amount from 0 to 100, like 20 or 12.50." };
+  const { error } = await createClient().rpc("ai_cap_set", { p_studio_id: ctx.studioId, p_cap_cents: cents });
+  if (error) return { ok: false, message: error.message };
+  revalidatePath("/settings");
+  revalidatePath("/");
+  return { ok: true, message: cents === 0 ? "AI is off. The app shows its own wording." : `The AI cap is $${(cents / 100).toFixed(2)} a month.` };
 }
 
 // Decision 110: gift cards — the on/off switch, the suggested amounts (major

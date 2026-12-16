@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import AiUsageLine from "@/components/dashboard/ai-usage-line";
 import Link from "next/link";
 import { isManagerUp } from "@/lib/auth";
 import { staffScreen } from "@/lib/screen";
@@ -297,6 +299,9 @@ export default async function Dashboard({
             <Tasks t={data.tasks} error={data.tasksError} />
             <MonthSnapshot m={data.month} weekStartsOn={data.month?.week_starts_on ?? 1} error={data.monthError} />
           </div>
+
+          {/* Decision 150: what AI has cost this month. */}
+          <Suspense fallback={null}><AiUsageLine supabase={supabase} studioId={ctx.studioId} /></Suspense>
         </>
       )}
 

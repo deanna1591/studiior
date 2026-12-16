@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { renderBody } from "@/lib/email-body";
+import { aiReady, askAi } from "@/lib/ai-server";
 import { buildPrompt, buildBulkPrompt, parseDraft, parseApiResponse } from "@/lib/ai-draft";
 
 // Decision 79a — the retention panel's actions. Every write goes through a
@@ -118,9 +119,8 @@ export async function dismiss(taskId: string) {
 }
 
 // Decision 79b — AI drafts. Opt-in (the toggle), capped per studio per month, and
-// only when the platform key is set. The key is read ONLY from process.env here,
-// on the server, inside this "use server" module — never returned, never logged,
-// never in the client bundle. Refusals come back as reasons; nothing is sent.
+// only when the platform key is set. Decision 150: the call goes through askAi,
+// which holds the month's spending cap and writes the usage log. Refusals come back as reasons; nothing is sent.
 export async function draftRetentionEmail(
   studioId: string, memberId: string, situation: string,
   currentSubject: string, currentBody: string,
@@ -130,8 +130,7 @@ export async function draftRetentionEmail(
   if (error) return { ok: false, reason: "off" };
   const g = gate as { enabled: boolean; voice: string | null; model: string; cap: number; used: number };
   if (!g?.enabled) return { ok: false, reason: "off" };
-  const key = process.env.ANTHROPIC_API_KEY;
-  if (!key) return { ok: false, reason: "not_configured" };
+  if (!aiReady()) return { ok: false, reason: "not_configured" };
   if ((g.used ?? 0) >= (g.cap ?? 200)) return { ok: false, reason: "cap" };
 
   const { data: ctx } = await supabase.rpc("retention_email_context", {
@@ -140,30 +139,16 @@ export async function draftRetentionEmail(
   const { system, user } = buildPrompt(
     (ctx ?? {}) as Record<string, string>, g.voice, currentSubject, currentBody, situation);
 
-  let json: unknown;
-  try {
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 15_000);
-    const res = await fetch("https://api.anthropic.com/v1/messages", {
-      method: "POST",
-      headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-      body: JSON.stringify({ model: g.model, max_tokens: 600, system, messages: [{ role: "user", content: user }] }),
-      signal: ctrl.signal,
-    });
-    clearTimeout(timer);
-    if (!res.ok) return { ok: false, reason: "model_error" };
-    json = await res.json();
-  } catch {
-    return { ok: false, reason: "model_error" };
-  }
+  const r = await askAi(supabase, studioId, "retention_draft", { system, messages: [{ role: "user", content: user }] });
+  if (!r.ok) return { ok: false, reason: r.error === "ai_cap" ? "ai_cap" : "model_error" };
 
-  const { text, inputTokens, outputTokens } = parseApiResponse(json);
+  const { text, inputTokens, outputTokens } = parseApiResponse(r.message);
   const draft = parseDraft(text);
   if (!draft) return { ok: false, reason: "unreadable" };
 
   await supabase.rpc("record_ai_draft", {
     p_studio_id: studioId, p_member_id: memberId, p_situation: situation,
-    p_model: g.model, p_input_tokens: inputTokens as unknown as number, p_output_tokens: outputTokens as unknown as number,
+    p_model: r.model ?? g.model, p_input_tokens: inputTokens as unknown as number, p_output_tokens: outputTokens as unknown as number,
   });
   return { ok: true, subject: draft.subject, body: draft.body };
 }
@@ -178,33 +163,18 @@ export async function draftRetentionBulk(
   if (error) return { ok: false, reason: "off" };
   const g = gate as { enabled: boolean; voice: string | null; model: string; cap: number; used: number };
   if (!g?.enabled) return { ok: false, reason: "off" };
-  const key = process.env.ANTHROPIC_API_KEY;
-  if (!key) return { ok: false, reason: "not_configured" };
+  if (!aiReady()) return { ok: false, reason: "not_configured" };
   if ((g.used ?? 0) >= (g.cap ?? 200)) return { ok: false, reason: "cap" };
 
   const { system, user } = buildBulkPrompt(g.voice, currentSubject, currentBody, situation);
-  let json: unknown;
-  try {
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 15_000);
-    const res = await fetch("https://api.anthropic.com/v1/messages", {
-      method: "POST",
-      headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-      body: JSON.stringify({ model: g.model, max_tokens: 600, system, messages: [{ role: "user", content: user }] }),
-      signal: ctrl.signal,
-    });
-    clearTimeout(timer);
-    if (!res.ok) return { ok: false, reason: "model_error" };
-    json = await res.json();
-  } catch {
-    return { ok: false, reason: "model_error" };
-  }
-  const { text, inputTokens, outputTokens } = parseApiResponse(json);
+  const r = await askAi(supabase, studioId, "retention_draft", { system, messages: [{ role: "user", content: user }] });
+  if (!r.ok) return { ok: false, reason: r.error === "ai_cap" ? "ai_cap" : "model_error" };
+  const { text, inputTokens, outputTokens } = parseApiResponse(r.message);
   const draft = parseDraft(text);
   if (!draft) return { ok: false, reason: "unreadable" };
   await supabase.rpc("record_ai_draft", {
     p_studio_id: studioId, p_member_id: null as unknown as string, p_situation: situation,
-    p_model: g.model, p_input_tokens: inputTokens as unknown as number, p_output_tokens: outputTokens as unknown as number,
+    p_model: r.model ?? g.model, p_input_tokens: inputTokens as unknown as number, p_output_tokens: outputTokens as unknown as number,
   });
   return { ok: true, subject: draft.subject, body: draft.body };
 }
