@@ -1,12 +1,11 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getStaffContext, isManagerUp } from "@/lib/auth";
 import { writeDraft } from "@/lib/draft-writer";
 import {
-  audienceFilter, codeDraft, pageFor,
+  audienceFilter, codeDraft, doTarget,
   type DraftAction, type DraftFor, type DraftKind, type DraftOffer, type Fallback,
 } from "@/lib/action-drafts";
 import type { Json } from "@/lib/database.types";
@@ -16,7 +15,8 @@ import type { Json } from "@/lib/database.types";
  * function refuses everyone else in the database. "Do it now" writes a draft or
  * opens a page. Nothing here sends, publishes, prices or moves anything.
  */
-export type ListResult = { ok: true; message?: string } | { ok: false; message: string };
+/** `to` is where the screen goes next. Pages that need no draft are plain links (149 (b)). */
+export type ListResult = { ok: true; message?: string; to?: string } | { ok: false; message: string };
 type Saved = DraftAction & { id: string; studio_id: string; status: string; draft: Json | null; campaign_id: string | null };
 
 const said = (m: string) => m.replace(/^PT\d+:?\s*/, "") || "That did not work. Try again.";
@@ -36,7 +36,8 @@ export async function doItNow(id: string): Promise<ListResult> {
   const { data } = await supabase.rpc("owner_action_get", { p_id: id });
   const a = data as unknown as Saved | null;
   if (!a || a.studio_id !== ctx.studioId || a.status !== "open") return { ok: false, message: "That action is not here any more. Refresh the page." };
-  const kind = a.do_it?.kind ?? "page";
+  const kind = a.do_it?.kind;
+  if (doTarget(a).does !== "draft") return { ok: false, message: "This one has no draft. Follow the steps above." };
   const keep = (draft: object, campaign?: string) =>
     supabase.rpc("owner_action_drafted", { p_id: id, p_draft: draft as Json, p_campaign_id: campaign });
   let to: string;
@@ -44,7 +45,7 @@ export async function doItNow(id: string): Promise<ListResult> {
   if (kind === "email") {
     if (a.campaign_id) {
       const { data: c } = await supabase.from("campaigns").select("id").eq("id", a.campaign_id).maybeSingle();
-      if (c) redirect(`/campaigns/${c.id}`);
+      if (c) return { ok: true, to: `/campaigns/${c.id}` };
     }
     const { draft, ai, fallback } = await write("email", a, ctx.studioName);
     const { data: c, error } = await supabase.from("campaigns")
@@ -61,18 +62,16 @@ export async function doItNow(id: string): Promise<ListResult> {
   } else if (kind === "post") {
     if (!a.draft) { const { draft, ai, fallback } = await write("post", a, ctx.studioName); await keep({ ...draft, ai, fallback }); }
     to = `/settings/marketing/schedule-posts?action=${id}`;
-  } else if (kind === "code") {
+  } else {
     if (!a.draft) {
       const { data: plans } = await supabase.from("membership_plans").select("id, type, visibility, private_pack").eq("studio_id", ctx.studioId).eq("status", "active").order("sort_order");
       const today = new Intl.DateTimeFormat("en-CA", { timeZone: ctx.timeZone }).format(new Date());
       await keep(codeDraft(today, plans ?? []));
     }
     to = `/settings/promotions/codes?action=${id}`;
-  } else {
-    to = pageFor(a.do_it?.page)[0];
   }
   refresh();
-  redirect(to);
+  return { ok: true, to };
 }
 
 async function set(id: string, to: string, reason?: string): Promise<ListResult> {

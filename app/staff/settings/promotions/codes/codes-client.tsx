@@ -10,7 +10,7 @@ import type { CodeDraft } from "@/lib/action-drafts";
 export type BatchRow = {
   id: string; kind: "batch" | "shared"; name: string; pct: number; starts_on: string; ends_on: string;
   max_uses: number | null; private_sessions: boolean; cancelled: boolean; expired: boolean;
-  code: string | null; codes: number; used: number; plan_names: string[];
+  code: string | null; codes: number; used: number; plan_names: string[]; has_image?: boolean;
 };
 
 function day(d: string) {
@@ -158,6 +158,13 @@ export default function CodesClient({ rows, plans, products = [], privateEnabled
                   </span>
                   <span className="shrink-0 text-[12px] text-ink-2">{r.cancelled ? "Cancelled" : r.expired ? "Expired" : "Live"}</span>
                 </Link>
+                {/* Decision 149 (b): the row opens the code, but nothing on it said so. */}
+                {r.kind === "shared" && (
+                  <Link href={`/settings/promotions/codes/${r.id}#image_url`} data-testid="code-image-link"
+                        className="inline-block px-3.5 pb-3 text-[13px] text-ink underline underline-offset-4">
+                    {r.has_image ? "Change image" : "Add image"}<span className="sr-only"> for {r.code}</span>
+                  </Link>
+                )}
               </li>
             ))}
           </ul>

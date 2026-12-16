@@ -1,12 +1,14 @@
 // Types for lib/action-drafts.mjs (Decision 149).
-export type DraftKind = "email" | "push" | "post";
-export type DraftStudio = { name: string; slug: string; voice?: string | null; classes?: string[] };
+import type { DraftFacts } from "./draft-style";
+export type DraftKind = "email" | "push" | "post" | "whatsapp";
+export type DraftStudio = { name: string; slug: string; voice?: string | null; classes?: string[]; facts?: DraftFacts | null };
 export type DraftAction = { title: string; do_it?: { kind?: string; audience?: string; page?: string } };
 export type EmailDraft = { subject: string; body: string };
 export type PushDraft = { title: string; body: string; link: string };
 export type PostDraft = { caption: string };
+export type WhatsappDraft = { text: string };
 export type CodeDraft = { code: string; name: string; pct: number; max_uses: number; starts_on: string; ends_on: string; plan_ids: string[] };
-export type DraftFor<K extends DraftKind> = K extends "email" ? EmailDraft : K extends "push" ? PushDraft : PostDraft;
+export type DraftFor<K extends DraftKind> = K extends "email" ? EmailDraft : K extends "push" ? PushDraft : K extends "whatsapp" ? WhatsappDraft : PostDraft;
 export type DraftOffer = {
   id: string; kind: "code" | "promotion"; code: string | null; pct: number; ends_on: string; image_url: string | null; year?: number;
   plans: { name: string; type: string; covered: boolean }[];
@@ -14,6 +16,7 @@ export type DraftOffer = {
 export type Fallback = "ai_cap" | "ai_off" | "ai_rule";
 export const FALLBACK_NOTE: Record<Fallback, string>;
 export function dayInWords(d: string, year?: number): string;
+export function dayShort(d: string, year?: number): string;
 export function plansInWords(plans: DraftOffer["plans"]): string;
 export function offerFacts(o: DraftOffer): Record<string, string>;
 export const EMOJIS: string[];
@@ -30,6 +33,8 @@ export function codeDraft(today: string, plans: { id: string; type: string; visi
 export const PAGES: Record<string, [string, string]>;
 export function pageFor(p: string | undefined): [string, string];
 export const BUTTON: Record<string, string>;
+export type DoTarget = { does: "draft"; label: string } | { does: "open"; href: string; label: string } | { does: "steps" };
+export function doTarget(a: { do_it?: { kind?: string; page?: string } | null; effort?: string }): DoTarget;
 export const EFFORT: Record<string, string>;
 export const KIND: Record<string, string>;
 type Money = (cents: number) => string;

@@ -4,7 +4,9 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { renderBody } from "@/lib/email-body";
 import { aiReady, askAi } from "@/lib/ai-server";
-import { buildPrompt, buildBulkPrompt, parseDraft, parseApiResponse } from "@/lib/ai-draft";
+import { buildPrompt, buildBulkPrompt, followsStyle, parseDraft, parseApiResponse } from "@/lib/ai-draft";
+import { signOff } from "@/lib/action-drafts";
+import type { DraftFacts } from "@/lib/draft-style";
 
 // Decision 79a — the retention panel's actions. Every write goes through a
 // role-checked RPC (the page is manager-up or a routed front desk), so a stale
@@ -118,6 +120,24 @@ export async function dismiss(taskId: string) {
   revalidatePath("/");
 }
 
+/** Decision 149 (b): asked for once more when the answer is soft, claims something untrue or signs off twice. */
+async function styledDraft(supabase: ReturnType<typeof createClient>, studioId: string, facts: DraftFacts | null, { system, user }: { system: string; user: string }) {
+  const { data: s } = await supabase.from("studios").select("name, slug").eq("id", studioId).maybeSingle();
+  const lines = signOff({ name: s?.name ?? "", slug: s?.slug ?? "" });
+  let reason = "unreadable";
+  for (let go = 0; go < 2; go++) {
+    const r = await askAi(supabase, studioId, "retention_draft", { system, messages: [{ role: "user", content: user }] });
+    if (!r.ok) return { reason: r.error === "ai_cap" ? "ai_cap" : "model_error" };
+    const { text, inputTokens, outputTokens } = parseApiResponse(r.message);
+    const draft = parseDraft(text.replace(/\s*—\s*/g, ", "));
+    if (draft && followsStyle(draft, lines, facts, user)) return { draft, model: r.model, inputTokens, outputTokens };
+    if (draft) reason = "style";
+  }
+  return { reason };
+}
+const draftFacts = async (supabase: ReturnType<typeof createClient>, studioId: string) =>
+  (await supabase.rpc("draft_facts", { p_studio_id: studioId })).data as DraftFacts | null;
+
 // Decision 79b — AI drafts. Opt-in (the toggle), capped per studio per month, and
 // only when the platform key is set. Decision 150: the call goes through askAi,
 // which holds the month's spending cap and writes the usage log. Refusals come back as reasons; nothing is sent.
@@ -136,15 +156,11 @@ export async function draftRetentionEmail(
   const { data: ctx } = await supabase.rpc("retention_email_context", {
     p_member_id: memberId, p_situation: situation,
   });
-  const { system, user } = buildPrompt(
-    (ctx ?? {}) as Record<string, string>, g.voice, currentSubject, currentBody, situation);
-
-  const r = await askAi(supabase, studioId, "retention_draft", { system, messages: [{ role: "user", content: user }] });
-  if (!r.ok) return { ok: false, reason: r.error === "ai_cap" ? "ai_cap" : "model_error" };
-
-  const { text, inputTokens, outputTokens } = parseApiResponse(r.message);
-  const draft = parseDraft(text);
-  if (!draft) return { ok: false, reason: "unreadable" };
+  const facts = await draftFacts(supabase, studioId);
+  const r = await styledDraft(supabase, studioId, facts, buildPrompt(
+    (ctx ?? {}) as Record<string, string>, g.voice, currentSubject, currentBody, situation, facts));
+  if (!r.draft) return { ok: false, reason: r.reason };
+  const { draft, inputTokens, outputTokens } = r;
 
   await supabase.rpc("record_ai_draft", {
     p_studio_id: studioId, p_member_id: memberId, p_situation: situation,
@@ -166,12 +182,10 @@ export async function draftRetentionBulk(
   if (!aiReady()) return { ok: false, reason: "not_configured" };
   if ((g.used ?? 0) >= (g.cap ?? 200)) return { ok: false, reason: "cap" };
 
-  const { system, user } = buildBulkPrompt(g.voice, currentSubject, currentBody, situation);
-  const r = await askAi(supabase, studioId, "retention_draft", { system, messages: [{ role: "user", content: user }] });
-  if (!r.ok) return { ok: false, reason: r.error === "ai_cap" ? "ai_cap" : "model_error" };
-  const { text, inputTokens, outputTokens } = parseApiResponse(r.message);
-  const draft = parseDraft(text);
-  if (!draft) return { ok: false, reason: "unreadable" };
+  const facts = await draftFacts(supabase, studioId);
+  const r = await styledDraft(supabase, studioId, facts, buildBulkPrompt(g.voice, currentSubject, currentBody, situation, facts));
+  if (!r.draft) return { ok: false, reason: r.reason };
+  const { draft, inputTokens, outputTokens } = r;
   await supabase.rpc("record_ai_draft", {
     p_studio_id: studioId, p_member_id: null as unknown as string, p_situation: situation,
     p_model: r.model ?? g.model, p_input_tokens: inputTokens as unknown as number, p_output_tokens: outputTokens as unknown as number,

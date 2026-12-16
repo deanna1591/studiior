@@ -8,6 +8,7 @@ import { AppShell, Denied } from "@/components/ui";
 import { growthProposals, growthMonday } from "@/lib/dashboard";
 import RetentionBoard, { type RetentionRow } from "./board";
 import WantedSection from "./wanted";
+import LandOnHash from "@/components/staff/land-on-hash";
 import type { ExtraClass } from "@/lib/retention-groups";
 import { staffSettings } from "@/lib/studio-settings";
 import DemandActionsList from "./demand-list";
@@ -121,6 +122,7 @@ export default async function RetentionScreen({ searchParams }: { searchParams: 
 
   return (
     <AppShell {...shell} title="Retention">
+      <LandOnHash />
       {/* Decision 149: what is worth doing this week, with the projection and the results. */}
       {manager && <Suspense fallback={<ActionListWait />}><ActionListSection supabase={supabase} studioId={ctx.studioId} full /></Suspense>}
       {/* Decision 148: the studio at a glance. Owners and managers, and after the page itself. */}

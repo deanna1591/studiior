@@ -14231,6 +14231,7 @@ export type Database = {
       }
       dismiss_task: { Args: { p_task_id: string }; Returns: Json }
       dispatch_push: { Args: never; Returns: Json }
+      draft_facts: { Args: { p_studio_id: string }; Returns: Json }
       earth_distance_m: {
         Args: { lat1: number; lat2: number; lng1: number; lng2: number }
         Returns: number
@@ -16149,6 +16150,7 @@ export type Database = {
           sold_out: boolean
         }[]
       }
+      plans_ending: { Args: { p_studio_id: string }; Returns: Json }
       post_edit_run_allowed: { Args: { p_studio_id: string }; Returns: Json }
       preview_template: {
         Args: {

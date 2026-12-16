@@ -240,7 +240,7 @@ function Group({ group, lines, manager, studioId, studioName, aiDrafts, onDone }
         </div>
       )}
       {mail && manager && <GroupEmail group={group} memberIds={mail} studioName={studioName} onClose={() => setMail(null)} onSent={done} />}
-      {mail && !manager && group !== "often" && (
+      {mail && !manager && group !== "often" && group !== "ending" && (
         <BulkComposer studioId={studioId} studioName={studioName} aiDrafts={aiDrafts} situation={SITUATION[group]}
           memberIds={mail} onClose={() => setMail(null)} onDone={done} />
       )}
@@ -281,13 +281,13 @@ export default function RetentionBoard({
     ["often", often], ["unconverted", by("unconverted")], ["drifting", by("drifting")],
     ["at_risk", by("at_risk")], ["expiring", by("expiring")], ["lapsed", by("lapsed")],
   ];
-  if (rows.length === 0 && nudge.length === 0) return <p className="text-[13px] text-ink-2">Nothing needs chasing right now.</p>;
+  if (rows.length === 0 && nudge.length === 0) return <p id="act-on" className="scroll-mt-20 text-[13px] text-ink-2">Nothing needs chasing right now.</p>;
 
   const monthCount = outcomes.contacted > 0
     ? `This month: ${outcomes.contacted} contacted → ${outcomes.came_back} came back` : null;
 
   return (
-    <section data-testid="members-to-act-on">
+    <section id="act-on" className="scroll-mt-20" data-testid="members-to-act-on">
       <h2 className="mb-1 text-[13px] font-semibold text-ink">Members to act on</h2>
       {monthCount && (
         <p className="mb-2 mt-1 inline-block rounded-md bg-paper px-3 py-1.5 text-[12.5px] text-ink-2">{monthCount}</p>

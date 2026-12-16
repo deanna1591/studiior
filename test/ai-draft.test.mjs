@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildPrompt, buildBulkPrompt, parseDraft, parseApiResponse } from "../lib/ai-draft.mjs";
+import { buildPrompt, buildBulkPrompt, followsStyle, parseDraft, parseApiResponse } from "../lib/ai-draft.mjs";
 
 const CTX = {
   first_name: "Ava", studio_name: "Reform Collective",
@@ -37,6 +37,22 @@ test("buildBulkPrompt keeps the placeholders and the voice", () => {
   assert.match(user, /How this studio speaks:\nBrisk and kind\./);
   assert.match(user, /\{first_name\}/);
   assert.match(user, /\{last_class\}/);
+});
+
+test("149 (b): the style, the true facts and the check reach these drafts too", () => {
+  const facts = { places: "6 reformers", month: "January" };
+  for (const { system, user } of [buildPrompt(CTX, "Bold and kind. We never pressure. A kita-kits is us.", "s", "b", "at_risk", facts), buildBulkPrompt("Bold and kind. We never pressure.", "s", "b", "expiring", facts)]) {
+    assert.match(system, /Open with the benefit/); assert.match(system, /Never write "kita-kits"/);
+    assert.match(user, /Every class has only 6 reformers\./); assert.match(user, /Booking for January is open now\./);
+    assert.match(user, /How this studio speaks:\nBold and kind\.\n/); assert.doesNotMatch(user, /pressure|kita/i);
+  }
+  const bye = ["See you at the reformer!🎀", "RPC Studio"], ok = { subject: "Your next class feels even better", body: "Pick your time today.\n\nSee you at the reformer!🎀\n\nRPC Studio" };
+  assert.ok(followsStyle(ok, bye, facts));
+  assert.ok(!followsStyle({ ...ok, body: `No pressure at all. ${ok.body}` }, bye, facts));
+  assert.ok(!followsStyle({ ...ok, body: `See you on the reformer!\n\n${ok.body}` }, bye, facts), "signs off twice");
+  assert.ok(!followsStyle({ ...ok, body: `Classes are almost full. ${ok.body}` }, bye, facts));
+  assert.ok(!followsStyle({ ...ok, body: `December is open. ${ok.body}` }, bye, facts));
+  assert.ok(followsStyle({ ...ok, body: `Your plan ends on 31 December. ${ok.body}` }, bye, facts, "Plan ends: 31 Dec"), "its own date was given");
 });
 
 test("parseDraft accepts a clean JSON object", () => {

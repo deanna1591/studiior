@@ -1,4 +1,4 @@
-export type GroupKey = "often" | "unconverted" | "drifting" | "at_risk" | "expiring" | "lapsed";
+export type GroupKey = "often" | "unconverted" | "drifting" | "at_risk" | "expiring" | "lapsed" | "ending";
 export const GROUPS: Record<GroupKey, { title: string; who: string; offer: string; ask: string }>;
 export const GROUP_KEYS: GroupKey[];
 export function groupAction(key: GroupKey): { title: string; do_it: { kind: string; audience: string } };

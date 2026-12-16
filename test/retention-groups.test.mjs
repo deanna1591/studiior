@@ -55,5 +55,6 @@ test("people who had a plan are never matched to first-timer offers", () => {
 
 test("Campaigns names it by its group", () => {
   assert.equal(situationLabel({}, "drifting"), "Drifting, chosen by hand");
+  assert.equal(situationLabel({}, "ending"), "Plans ending soon, chosen by hand");
   assert.equal(situationLabel({}, null), "Everyone who said yes to news");
 });

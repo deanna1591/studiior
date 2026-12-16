@@ -1752,6 +1752,27 @@ The owner can ask a plain question and get an answer from the studio's own numbe
 
 ---
 
+## 149 (b) — Every Do it now opens something, drafts with real urgency, and Add image on codes (amendment, recorded 16 Dec 2026)
+
+Approved by Deanna in chat, 16 Dec 2026. Tapping "Do it now" on "Message members whose plan ends this month" looked dead, and the drafts read too soft.
+
+- **(0) Why it looked dead (read-only check).** The button opened Retention. That page starts with the same list of actions and kept the same scroll position, so nothing seemed to change, and tapped on Retention itself nothing did. The group of members whose plan ends was further down, covers 7 days only, and is hidden when empty. Every action that opens a page also lost the section it pointed to, so "Which classes earn" did not open there either. Email, push, caption and code actions did open their drafts.
+- **(1) Every action opens the right place.** An action that opens a page is now a plain link to that page and section. An action the app has no page for shows its steps, open, and no button. A draft that cannot be written says so beside the button.
+- **(2) Plans ending soon.** The "plans ending" action opens a list of the members whose paid plan ends in the next 30 days, the same people the action counts, earliest first: first name, plan, end date, classes left, phone and email links. A member who already has a later plan, or whose plan renews by itself, is marked and is left out of Select all. Owners and managers only.
+- **(3) Email selected** there is the Decision 106 (b) email: the AI draft with the fitting offer, who gets it and who does not, a test, then Approve and send. Campaigns lists it as "Plans ending soon, chosen by hand".
+- **(4) Copy WhatsApp message** gives one AI message to check and change, then copies it with each member's first name in it. The app sends nothing on WhatsApp. The message is not saved, and copying is not recorded as a contact.
+- **(5) Drafts that make people want to come.** Every AI-written member draft (email, push, WhatsApp, caption, and the older "Draft with AI" on Retention) opens with the benefit, sounds excited, and asks for one thing.
+- **(6) Urgency only from true facts.** The app gives the AI the facts it may use: the offer's last day, how many places a class has when every class has the same, and that next month is open when its timetable is published and members can book it. The figures stay the app's. A claim the app did not give, such as "almost full" or "only a few spots left", is refused.
+- **(7) Phrases never used.** "Kita-kits", "no pressure", "no rush", "whenever you are ready", "at your own pace" and the like are refused, and so is a sign-off inside the text. One the AI adds at the very end is taken off, because the app adds the studio's own. These rules win over the Studio voice text. The app's own built-in drafts follow them too.
+- **(8) Subject lines** lead with the benefit and the last day when there is an offer, for example "{first_name}, your 15% off ends 31 Dec ✨". When the AI leaves either out, the app uses that line.
+- **(9) Add image on codes.** Each shared code in Discount codes shows "Add image" or "Change image", which opens the code's page at the Image link field.
+
+**Unchanged:** checkout, codes, who a campaign may reach, classes, pay, the member app, the embed, Decision 18.
+
+**Status:** approved by Deanna 16 Dec 2026. **Amends:** Decision 149 points 1, 3 and 12, Decision 149 (a) point 4, Decision 79 (drafts) and Decision 106 (b) point 7.
+
+---
+
 ## 149 (a) — Do it now drafts use the studio's active offers (amendment, recorded 16 Dec 2026)
 
 Approved by Deanna in chat, 16 Dec 2026. Today "Do it now" writes the draft with AI, but the AI is told to promise no discount, so a live code such as COMEBACK15 never reaches a draft.

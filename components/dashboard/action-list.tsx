@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { buttonClass, buttonQuietClass } from "@/components/ui";
 import { allowAgain, doItNow, markDone, refreshReview, skipAction, type ListResult } from "@/app/staff/action-list-actions";
-import { BUTTON, EFFORT, KIND, gainText, pageFor, type OwnerAction } from "@/lib/action-drafts";
+import { EFFORT, KIND, doTarget, gainText, pageFor, type OwnerAction } from "@/lib/action-drafts";
 import { planDate } from "@/lib/class-plan";
 import { formatMoney } from "@/lib/format-money";
 
@@ -18,11 +18,16 @@ function Action({ a, money }: { a: OwnerAction; money: (c: number) => string }) 
   const [busy, setBusy] = useState<"do" | "done" | "skip" | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [pending, start] = useTransition();
-  const kind = a.do_it?.kind ?? "page";
+  const router = useRouter();
+  const kind = a.do_it?.kind ?? "";
+  const target = doTarget(a);
+  const lower = (s: string) => s.replace(/^./, (c) => c.toLowerCase());
   const gain = gainText(a.low_cents, a.high_cents, money);
   const run = (what: typeof busy, fn: () => Promise<ListResult | undefined>) => start(async () => {
     setBusy(what); setErr(null);
-    const r = await fn();
+    // A failed call says so here: a button that does nothing looks broken.
+    const r = await fn().catch((): ListResult => ({ ok: false, message: "That did not open. Check the connection and try again." }));
+    if (r?.ok && r.to) { router.push(r.to); return; }   // stays on "Opening" until the page is there
     if (r && !r.ok) setErr(r.message);
     setBusy(null);
   });
@@ -39,16 +44,19 @@ function Action({ a, money }: { a: OwnerAction; money: (c: number) => string }) 
         {KIND[a.kind]} · {EFFORT[a.effort]} · <span style={a.late ? { color: "var(--coral)" } : undefined}>{a.late ? "was due" : "by"} {planDate(a.due_on)}</span>
         {a.carried && " · from an earlier week"}{gain && a.basis && ` · based on ${a.basis}`}
       </p>
-      <details className="mt-2">
+      <details className="mt-2" open={target.does === "steps"} data-testid="action-steps">
         <summary className="cursor-pointer text-[13px] leading-[18px] text-lime-text">How to do it</summary>
         <ol className="mt-1.5 list-decimal space-y-1.5 pl-5 text-[13px] leading-[19px] text-ink">
           {a.steps.map((s, i) => <li key={i}>{s.text}{" "}<Link href={pageFor(s.page)[0]} className="whitespace-nowrap text-lime-text underline-offset-4 hover:underline">{pageFor(s.page)[1]}</Link></li>)}
         </ol>
       </details>
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        <button type="button" disabled={pending} className={buttonClass} data-testid="do-it-now" onClick={() => run("do", () => doItNow(a.id))}>
-          {busy === "do" ? WRITING[a.drafted ? "" : kind] ?? "Opening…" : `Do it now: ${(a.drafted && kind !== "page" ? "open the draft" : BUTTON[kind] ?? BUTTON.page).replace(/^./, (c) => c.toLowerCase())}`}
-        </button>
+        {target.does === "open" && <Link href={target.href} className={buttonClass} data-testid="do-it-now">Do it now: {lower(target.label)}</Link>}
+        {target.does === "draft" && (
+          <button type="button" disabled={pending || busy === "do"} className={buttonClass} data-testid="do-it-now" onClick={() => run("do", () => doItNow(a.id))}>
+            {busy === "do" ? WRITING[a.drafted ? "" : kind] ?? "Opening…" : `Do it now: ${a.drafted ? "open the draft" : lower(target.label)}`}
+          </button>
+        )}
         <button type="button" disabled={pending} className={buttonQuietClass} data-testid="action-done" onClick={() => run("done", () => markDone(a.id))}>{busy === "done" ? "Saving…" : "Done"}</button>
         <button type="button" disabled={pending} className={buttonQuietClass} aria-expanded={skip} onClick={() => setSkip((v) => !v)}>{busy === "skip" ? "Saving…" : "Skip"}</button>
       </div>
