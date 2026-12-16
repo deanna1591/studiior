@@ -1844,7 +1844,7 @@ The Growth page shows what earns and what loses. It does not say what to do abou
 
 **Answers (Deanna, 16 Dec 2026).** All 21 open points as recommended, with one change: the Tier suggestions card is removed in the first build (Decision 148), not in this one.
 
-**Status:** approved by Deanna 16 Dec 2026. Not built yet: build 3. **Amends:** Decision 147 (where its moves and summary show).
+**Status:** approved by Deanna 16 Dec 2026. Built in Step 83 (migrations 439 and 440). The profit line, the projection and the review's totals use the money chart's coach pay (Decision 148), which also counts bonuses, creator and hidden classes; the Decision 147 slot figures leave those out. **Amends:** Decision 147 (where its moves and summary show).
 
 ---
 

@@ -4,6 +4,23 @@ Every build note and the history behind it, moved byte for byte from CLAUDE.md o
 
 ## Current state
 
+**Step 83 (Decision 149, AI profit advisor and the owner's weekly action list), 16 Dec 2026.** Migrations 439 (`20260834510000`) and 440 (`20260834520000`). Commits `dd84a84` and `9060189`.
+- **Why:** the app showed what earns and what loses, but not what to do about it, and nobody checked afterwards whether an action worked.
+- **The review:** Mondays from 5:00 studio time, inside the daily sentences' existing job, so no new schedule. The app works out the choices and their gains; Opus 5.5 picks three to five and writes the words with markers, and the app puts the figures in. The numbers travel as a tool result. Totals only: no member or coach name, contact detail or id.
+- **The number check:** a sentence with a figure the AI typed, in digits or words, is cut. If the figure was invented, the action loses its gain and becomes an idea. A gain is always the app's own. What was cut is kept in `owner_reviews.removed`.
+- **The list:** top of the Dashboard and Retention. Five open at most, two of a kind, kept for three weeks, skipped ideas away for 8 weeks unless the gain doubles and is 500 pesos higher, "Does not suit us" until the owner allows it again. "Review again" once a day. With the cap reached, no key or a failed call, the list is the app's own written actions.
+- **Do it now:** email draft in Campaigns, push text, code form, caption, or the page. Sonnet 5.5 writes; a draft with a typed price, percent, date, offer or link is refused and the written one is used. Nothing is sent or created without a tap. The email is marked "Drafted by AI".
+- **Afterwards:** an action is done by hand, or by itself when the campaign or push goes out, the code is made or the move is applied. Four whole weeks later the list says what changed, or "Too few to tell yet". The next review is told.
+- **Charts:** the projection ("estimate") on Retention, and short Haiku 5.5 notes under the Decision 148 charts, with the old sentence as the fallback.
+- **Monday Morning summary:** the top three actions and last week's results, above "Needs your attention".
+- **Moved off the Dashboard:** the growth card and the weekly class summary, which the list replaces. The Retention page keeps its moves and their Apply button.
+- **Re-issued from the newest definitions:** `ai_may_call_run`, `run_due_dashboard_narratives`, `reconcile_dashboard_narratives`, `sweep_daily_money_checks`, `template_sample_context`.
+- **The one real review (Reform, 16 Dec 2026):** five actions, two with a figure. 4.9 US cents for the review and 0.1 for the notes. No email, no push.
+- **Found by the real run, fixed in 440:** three true sentences were cut because they said "two weeks" or "four weeks", the app's own words; the note under the hour map looked one week too early and said "0 earn, 0 lose" where the map has 2 and 35; the summary used 61,200 pesos of coach pay where the money chart and the projection use 66,500 for the same four weeks.
+- **Still showing until the next review:** the first action's shorter reason, the 61,200 in the summary, and the wrong hour note. They are stored words, and hosted was read-only after the one review.
+- **Not yet seen live:** a Sonnet draft from "Do it now" and the Monday block. Both are tested with mocked answers.
+- **Tests:** `test/weekly_actions_test.sql` (126), `test/action-drafts.test.mjs` (9). Node 1,260 pass. Full gate 228 clean, 0 failed, twice (3m19s, 3m13s). Hosted: drift IN STEP, anon EXACTLY SIXTEEN plus `resend_webhook_inbox` insert, live check OK. Embed re-paste: no. Store build: no.
+
 **Step 82 (Decision 150 parts 2 to 4: AI usage log, monthly cap, one AI key on Vercel), 16 Dec 2026.** Migration 438 (`20260834500000`). Commit `013453b`.
 - **Why:** the timed sentences called Claude from the database with a copy of the key in Supabase Vault, nothing recorded what AI cost, and nothing stopped it.
 - **One helper:** `lib/ai.mjs` makes every call, with Anthropic's official package, on the server only. `lib/ai-server.ts` is the only file that reads `ANTHROPIC_API_KEY`. A unit test fails if any other file reads the key, calls the AI, or types a model name.
