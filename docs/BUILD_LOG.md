@@ -4,6 +4,19 @@ Every build note and the history behind it, moved byte for byte from CLAUDE.md o
 
 ## Current state
 
+**Step 80 (Decision 147, profit-driven class planning), 16 Dec 2026.** Migrations 434 (`20260834460000`), 435 (`20260834470000`) and 436 (`20260834480000`). Commits `494baa6` and `6e0d7dc`, then the summary wording with the docs.
+- **Why:** the Demand suggestions counted bookings and said nothing about money. 36 of 40 lines that week were Consolidate, and 34 of those saved ₱0.
+- **Database:** `class_plan_slots_run` (income, coach pay, holding fees, free seats and new people per weekday, hour and type), `class_plan_moves_run` (the five moves), `class_plan` (what the page reads) and `class_plan_apply` (one tap). Only the last two are open to signed-in users, and both refuse anyone below manager. On hosted the slots read takes 66 ms and the moves 200 to 250 ms.
+- **The tap:** works the move out again, matches its key (a stale one is PT409), counts classes and core classes per week before and after, refuses if they differ, and writes one `class_plan.applied` audit row.
+- **New coach email:** `instructor_class_tier`, only on a swap tap and only for published months. No push.
+- **AI reader:** `narrative_answer_run` takes the answer after the reasoning part, accepts plain sentences that carry a figure, and refuses an answer that was cut off. The number check and the written fallback are unchanged. It serves the daily dashboard sentences too.
+- **Weekly summary:** one `plan` row a studio a week, queued by the same job as the daily sentences. A failed one is tried again after 20 hours.
+- **Re-issued in 434:** `dashboard_facts`, `narrative_prompt`, `reconcile_dashboard_narratives`, `run_due_dashboard_narratives`, from hosted's definitions with only the needed lines.
+- **Found on hosted after the push (435, 436):** a move to Friday 9 PM was suggested because two December weeks still hold late classes, so a move now needs an hour half of the coming weeks use. The first summary was cut off, because the model's thinking counts against the same allowance, so the ceiling is 4,000 and the wait 90 seconds. The next one was right but said "this week" for four weeks, so the instruction names the period. 435 and 436 clear the week's `plan` row so it is written again.
+- **App:** `app/staff/retention/class-plan.tsx`, `lib/class-plan.mjs`, the dashboard card, Demand keeps Promote only (`promoteOnly`), the Hide note for a core class, and "As core it costs ₱400 even if nobody comes." on the class sheet and the Flex page.
+- **Reform, 16 Dec:** income ₱28,686, coach pay ₱61,200, loss ₱32,514 over 4 weeks. Two suggestions: Sunday 4 PM with Tuesday 11 AM (about ₱511 a month) and Thursday 5 PM with Sunday 8 AM (about ₱361).
+- **Tests:** `test/class_plan_test.sql`, `test/class-plan.test.mjs` (8). Node 1,227 pass. Two full gates 225 clean, 0 failed. Hosted: drift IN STEP, anon EXACTLY SIXTEEN plus `resend_webhook_inbox` insert, live check OK. No class, booking or pay line changed, no email, no push. Embed re-paste: no. Store build: no.
+
 **Step 79 (Decision 146, pay totals and the owner's pay overview), 15 Dec 2026.** Migration 433 (`20260834450000`). Commit `61cf84c`.
 - **Why:** the Pay page listed periods only. The owner could not see what coaches cost in a month, what it went on, or how it compared with class income.
 - **Database:** four new read-only functions, nothing re-issued. `pay_line_facts_run` is the one place that says what a line is (ran, holding, private, other) and which Manila month it belongs to. `pay_period_totals` and `pay_overview` are guarded for owners and managers; `pay_overview_run` and the facts reader are closed to every client role.

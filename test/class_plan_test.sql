@@ -332,6 +332,7 @@ select expect_refusal('reasoning with no answer is refused', 'P0001', 'no answer
 select expect_refusal('chat with no figure is not an answer', 'P0001', 'not the JSON%', $q$select narrative_answer_run('{"content":[{"type":"text","text":"Here you go."}]}', 'plan')$q$);
 select expect_text('JSON with words round it', narrative_answer_run('{"content":[{"type":"text","text":"Sure: {\"text\": \"Up.\"} Done."}]}', 'plan') ->> 'text', 'Up.');
 select expect_refusal('the lead needs its id, so prose is refused', 'P0001', 'not the JSON%', $q$select narrative_answer_run('{"content":[{"type":"text","text":"Look at Ann."}]}', 'lead')$q$);
+select expect_true('the summary is told its numbers cover several weeks', narrative_prompt('plan') like '%together, never one week%' and narrative_prompt('revenue') not like '%weeks_covered%');
 select expect_true('room for the reasoning and the answer', dashboard_ai_setting('max_tokens')::int >= 4000 and dashboard_ai_setting('timeout_ms')::int >= 60000);
 
 select set_config('request.jwt.claims', '', false);

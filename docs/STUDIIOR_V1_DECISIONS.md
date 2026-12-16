@@ -1802,7 +1802,15 @@ The Demand suggestions (Decision 137) count bookings and say nothing about money
 - (b) The Hide wording is corrected everywhere, so it never claims to save a holding fee it does not save.
 - (c) The AI reader is fixed in this build, with the numbers-only fallback kept.
 
-**Status:** recorded 16 Dec 2026, Go given 16 Dec 2026. Deanna, 16 Dec 2026.
+**How the parts above are read in the build:**
+- **A weak slot.** Four weeks of data and, on average, less than one booking a week. Its partner has four weeks and its part of the day has at least 3 classes that ran.
+- **The gain.** Each of the last weeks is replayed with both slots as core and as flex. A move needs at least 4 coming weeks and ₱100 a month to be shown.
+- **When it starts.** A swap starts next Monday at the earliest, or from the date the owner picks. Both series follow when each runs on one weekday. A week where the coach would go over their core budget is left as it is.
+- **Where a class may move.** Only to an hour that at least half of the coming weeks use, when the room and the coach are free. At Reform the room is booked almost every hour, so swaps are what can be suggested today.
+- **Who is told.** A swap emails each coach once, and members booked on the class that becomes flex. A move or type change touches only classes with nobody booked.
+- **The old growth proposals.** The Decision 106 Make core and Make flex buttons are gone from the dashboard, the Growth page and the class sheet. Decision 56's Tier suggestions card on the dashboard is not part of this decision and stays.
+
+**Status:** approved by Deanna 16 Dec 2026, built in Step 80 (commits `494baa6` and `6e0d7dc`). **Amends:** Decisions 106 and 137.
 
 ---
 
