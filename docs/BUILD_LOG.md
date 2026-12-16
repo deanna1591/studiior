@@ -4,6 +4,18 @@ Every build note and the history behind it, moved byte for byte from CLAUDE.md o
 
 ## Current state
 
+**Step 85 (Decision 106 (b), Retention: a specific extra class, and the email to the members ticked), 16 Dec 2026.** Migration 442 (`20260834540000`). Commit `2488914`, then these notes.
+- **Why:** Monday 19:00 Flow, Saturday 17:00 Burn and Tuesday 10:00 Burn were listed because each ran full once, in the launch week. None has had a waitlist, and "Add a class here" only opened the Schedule.
+- **Classes members want more of:** `class_extra_run` counts the same 4 weeks as Decision 147, live, not from the Monday row. A slot needs 2 full weeks and a published date this month or next. It names one class: time, day, coach, and the week's class count before and after. `class_extras` is the owner and manager read.
+- **Add this class:** opens the Schedule's own Add class sheet, filled in (`SlotDraft.suggested`). The room is still chosen there when a studio has more than one. Nothing is created until it is approved. The coach is then told, as for any class added on the Schedule.
+- **Members to act on:** six groups, closed, with counts. Tick boxes, Select all, Email selected. `lib/draft-writer.ts` is the Do it now writer moved out so both use it. A test of the exact text comes before "Approve and send".
+- **Who gets it:** people who said yes to news, checked again at the send. The old button wrote to anyone with an address, 50 at a time; a front desk with retention tasks keeps that one.
+- **In Campaigns:** `campaigns.picked_group`, shown as "Drifting, chosen by hand".
+- **Re-issued:** nothing. No new anon function. `class_extra_run` is a named exception in `scripts/list-order-allow.txt`: its rows come from a sorted loop the check cannot read.
+- **Reform today:** no class row. No class ran full in the 4 counted weeks (16, 23, 30 Nov, 7 Dec). Groups: 181 free class not converted (151 can get news), 79 drifting (48), 9 lapsed (5), the rest empty.
+- **Not yet seen live:** an AI-written group email. It is tested with mocked answers; locally the AI is off, so the built-in text was seen.
+- **Tests:** full gate 230 clean, 0 failed (3m04s), node 1,275 pass. Hosted: drift IN STEP, anon EXACTLY SIXTEEN plus `resend_webhook_inbox` insert, live check OK. Embed re-paste: no. Store build: no.
+
 **Step 84 (Decision 149 (a), Do it now drafts use the studio's active offers), 16 Dec 2026.** Migration 441 (`20260834530000`). Commit `4344957`, then the fix and these notes in one commit.
 - **Why:** the AI was told to promise no discount, so a live code such as COMEBACK15 never reached a draft.
 - **The offer:** `owner_offer_run(studio, audience)` picks one: a shared code or a running promotion, live today, with uses left, covering a plan on sale that these readers can buy, best by percent times plans covered. Unique codes and first class offers never go to many people. `owner_action_offer(action)` is the manager-guarded read.

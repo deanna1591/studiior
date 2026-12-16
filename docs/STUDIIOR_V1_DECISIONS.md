@@ -4954,7 +4954,7 @@ Because these are now news emails, only people who said yes to news get them. Th
 
 **Unchanged:** how classes, pay, codes and campaigns work, the growth figures, the email to one member, Decision 18.
 
-**Status:** approved by Deanna 16 Dec 2026. To build in Step 85. **Amends:** Decision 106, Decision 79. **Reuses:** Decision 147 (the weeks counted), Decision 19 (who may teach), Decision 149 (a) (offers), Decision 50 (campaign consent).
+**Status:** approved by Deanna 16 Dec 2026. Built in Step 85, migration 442. **Amends:** Decision 106, Decision 79. **Reuses:** Decision 147 (the weeks counted), Decision 19 (who may teach), Decision 149 (a) (offers), Decision 50 (campaign consent).
 
 ---
 
