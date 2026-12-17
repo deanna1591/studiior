@@ -72,7 +72,7 @@ create temp table t as
 select date_trunc('month', (now() at time zone 'Europe/Prague')::date + interval '1 month')::date as p,
        (date_trunc('month', (now() at time zone 'Europe/Prague')::date + interval '2 month'))::date as p2;
 alter table t add column thu date;
-update t set thu = p + ((4 - extract(dow from p)::int + 7) % 7);
+update t set thu = p + ((4 - extract(dow from p)::int + 7) % 7) where true;
 grant select on t to authenticated;
 
 -- The standing weekly pattern (submission null): Mon 07:00 to 21:00.

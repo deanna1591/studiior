@@ -3153,6 +3153,30 @@ A studio enters its street, an optional landmark and its city once, in Settings.
 
 ---
 
+## 135 (a) — Send now works again, and no unscoped delete or update (fix note, recorded 17 Dec 2026)
+
+Deanna pressed "Review and send" on the Push page and saw "DELETE requires a WHERE clause". Nothing was sent. This note records the cause, the fix and the check that stops it coming back. No push rule changes.
+
+- **0. What was found (STEP 0, read-only).**
+  - push_broadcast_fire_run builds a scratch list of who gets the push (_pb_now) and empties it first with "delete from _pb_now", with no WHERE. It came in with Decision 135 (Step 37, migration 393).
+  - The app signs in to the database through a connection that loads a protection called safeupdate, which refuses any DELETE or UPDATE without a WHERE, inside functions too. Send now runs on that connection, so it has never worked in the live app since Step 37.
+  - A scheduled push, and Send now inside quiet hours, goes out later from the database's own timer, which does not load the protection. That is why the push of 16 Dec went out.
+  - The test for Send now passed because the suites connect without the protection. Nothing compared the two.
+  - The failed attempts were refused as a whole, so they left no push, no recipients and no queued messages. Hosted holds one broadcast, the one of 16 Dec, sent to 7 members.
+  - The same pattern sits in three more functions, all run only by the database's own timer, so none of them fails today: notify_open_shifts (_os), sweep_commitments (_decided) and rebuild_dirty_public_schedules (public_schedule_dirty). App code has none.
+- **1. The fix.**
+  - Each scratch list gains the id it belongs to: the broadcast for _pb_now, the studio for _os and _decided. The delete names that id, and every read of the list names it too, so one run never reads or clears another's rows.
+  - rebuild_dirty_public_schedules deletes the studios waiting in its queue by name.
+  - The four functions are re-issued from their newest definitions with only those lines changed. What they send, decide and rebuild is the same.
+- **2. The check.** scripts/check-safe-writes.sh fails on any DELETE or UPDATE without a WHERE in the live database's functions, in the migrations, and in app code (a delete or update call with no filter). Migrations already applied cannot be edited, so their old lines are listed by name with a reason in scripts/safe-writes-allow.txt. It is part of every gate.
+- **3. The suites.** scripts/run-suites.sh loads the same protection as hosted for every suite, so a line the live app would refuse now fails here first. Fixtures that clear or change a whole table say so with "where true".
+- **4. Unchanged.** Quiet hours, 3 pushes a day, one per member in 24 hours, the audiences, the wording and the permissions. Exactly sixteen anon functions plus resend_webhook_inbox. Decision 18 unchanged. Embed re-paste: no. Store build: no.
+- **5. Tests.** With the protection on: Send now, schedule and cancel; two broadcasts going out in one run each reach only their own audience; the open shift alert, the commitments pass and the schedule rebuild; a delete without a WHERE is refused in the suite itself; front desk, coaches, members and outsiders refused; the check fails on a planted line in a function, a migration and app code.
+
+**Status:** approved by Deanna 17 Dec 2026 as an urgent fix. **Amends:** Decision 135 (how a push goes out; no rule changes).
+
+---
+
 ## 135 — Studio push broadcasts (recorded 5 Dec 2026)
 
 An owner or manager can send a short push to a chosen group of members who have push on and have agreed to marketing, now or at a set time. It is push only: no email goes with it. Members can turn these off without turning off their booking pushes.

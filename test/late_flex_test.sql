@@ -172,7 +172,7 @@ select t129_book(9, 11); select t129_book(11, 11); select t129_book(13, 11);
 select t129_book(16, 11); select t129_book(17, 13);
 
 delete from notifications where studio_id in ('c1290000-0000-0000-0000-000000000001','c1290000-0000-0000-0000-000000000002');
-delete from public_schedule_cache;
+delete from public_schedule_cache where true;
 
 -- =============================================================================
 -- 1. The flex cut-off
@@ -235,7 +235,7 @@ select expect_text('2 public_schedule: 12 PM book by 11:00 AM',
 select t129_book(2, 7) as b_first \gset
 select expect_true('2 the first paid booking confirms it at once (latch)',
   (select flex_reached_minimum_at is not null from class_occurrences where id = t129(2)));
-delete from public_schedule_cache;  -- read-through cache; the dirty sweep rebuilds it within 10 s
+delete from public_schedule_cache where true;  -- read-through cache; the dirty sweep rebuilds it within 10 s
 select expect_text('2 the chip pops to ✓ Class confirmed',
   (select c ->> 'chip' from jsonb_array_elements(public_schedule('c129-s') -> 'classes') c where c ->> 'id' = t129(2)::text),
   '✓ Class confirmed');

@@ -84,7 +84,7 @@ select t_occ(2, 'Core last',      'core', null, 5, false);
 select t_occ(3, 'Flex empty',     'flex', 2,    0, false);
 select t_occ(4, 'Flex one',       'flex', 3,    1, false);
 select t_occ(5, 'Flex confirmed', 'flex', 2,    2, true);
-delete from public_schedule_cache;
+delete from public_schedule_cache where true;
 
 do $$
 declare c jsonb; v_app jsonb; n int := 0;

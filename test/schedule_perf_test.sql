@@ -576,13 +576,13 @@ update class_occurrences set creator_campaign_id = null, hidden_from_members = f
 select one_pass_same('a creator session switched back off');
 
 -- Each switch off in turn.
-update studio_settings set flex_enabled = false;
+update studio_settings set flex_enabled = false where true;
 select one_pass_same('flex switched off');
-update studio_settings set flex_enabled = true, guarantees_enabled = false;
+update studio_settings set flex_enabled = true, guarantees_enabled = false where true;
 select one_pass_same('guarantees switched off');
-update studio_settings set guarantees_enabled = true, hide_unstaffed_from_members = false, time_format = '12h';
+update studio_settings set guarantees_enabled = true, hide_unstaffed_from_members = false, time_format = '12h' where true;
 select one_pass_same('unstaffed classes shown, 12-hour clock');
-update studio_settings set hide_unstaffed_from_members = true, publication_enabled = true;
+update studio_settings set hide_unstaffed_from_members = true, publication_enabled = true where true;
 delete from schedule_publications where month >= date_trunc('month', now() at time zone 'Asia/Manila')::date;
 select one_pass_same('no month published');
 insert into schedule_publications (studio_id, month, opened_early)
@@ -595,9 +595,9 @@ select s.id, (date_trunc('month', now() at time zone 'Asia/Manila') + make_inter
 
 -- The clock: every class moved 30 hours 7 minutes earlier (the cut-offs and the
 -- window have moved on), then 61 hours later.
-update class_occurrences set starts_at = starts_at - interval '30 hours 7 minutes', ends_at = ends_at - interval '30 hours 7 minutes';
+update class_occurrences set starts_at = starts_at - interval '30 hours 7 minutes', ends_at = ends_at - interval '30 hours 7 minutes' where true;
 select one_pass_same('the clock 30 hours on');
-update class_occurrences set starts_at = starts_at + interval '61 hours', ends_at = ends_at + interval '61 hours';
+update class_occurrences set starts_at = starts_at + interval '61 hours', ends_at = ends_at + interval '61 hours' where true;
 select one_pass_same('the clock 31 hours back');
 
 -- Randomised states, the same every run (seeded): tiers, minimums, decided and
@@ -609,7 +609,7 @@ begin
   perform setseed(p_seed);
   shift_m := ((random() * 96)::int - 48) * 60 + 7;
   update class_occurrences set starts_at = starts_at + make_interval(mins => shift_m),
-                               ends_at   = ends_at   + make_interval(mins => shift_m);
+                               ends_at   = ends_at   + make_interval(mins => shift_m) where true;
   update class_occurrences o set
     guarantee_tier = (array[null, null, 'core', 'flex', 'always'])[1 + floor(random()*5)::int]::guarantee_tier,
     flex = random() < 0.4,
@@ -622,7 +622,7 @@ begin
     hidden_from_members = random() < 0.1,
     status = case when (select z.status from one_pass_orig z where z.id = o.id) = 'cancelled' then 'cancelled'
                   else (array['scheduled','scheduled','scheduled','scheduled','cancelled','completed'])[1 + floor(random()*6)::int] end::occurrence_status,
-    creator_campaign_id = null;
+    creator_campaign_id = null where true;
   update class_occurrences o set
     instructor_id = z.ins,
     staffing = case when z.ins is not null then 'assigned'
@@ -636,18 +636,18 @@ begin
     guarantee_tier = (array['core', 'flex', 'always'])[1 + floor(random()*3)::int]::guarantee_tier,
     flex = random() < 0.4,
     minimum_bookings = (array[null, 1, 2, 5])[1 + floor(random()*4)::int],
-    core_min_bookings = (array[null, 1, 2, 4])[1 + floor(random()*4)::int];
+    core_min_bookings = (array[null, 1, 2, 4])[1 + floor(random()*4)::int] where true;
   update bookings set
     status = (enum_range(null::booking_status))[1 + floor(random()*7)::int],
     payment_source = case when random() < 0.1 then null else (enum_range(null::payment_source))[1 + floor(random()*7)::int] end,
-    is_join = random() < 0.08;
+    is_join = random() < 0.08 where true;
   delete from payments where description = 'one pass';
   insert into payments (studio_id, booking_id, amount_cents, currency, status, description)
   select b.studio_id, b.id, 1000, 'PHP',
          (enum_range(null::payment_status))[1 + floor(random() * array_length(enum_range(null::payment_status), 1))::int],
          'one pass'
     from bookings b where random() < 0.5;
-  delete from waitlist_offers;
+  delete from waitlist_offers where true;
   insert into waitlist_offers (studio_id, booking_id, occurrence_id, expires_at, outcome)
   select b.studio_id, b.id, b.occurrence_id, now() + make_interval(mins => (random()*120)::int - 40),
          case when random() < 0.3 then 'accepted' end
@@ -658,8 +658,8 @@ begin
     time_format = (array['12h','24h'])[1 + floor(random()*2)::int],
     public_instructor_name = (array['first','full'])[1 + floor(random()*2)::int],
     flex_min_bookings = 1 + floor(random()*4)::int, core_min_bookings = 1 + floor(random()*3)::int,
-    booking_window_days = (array[7, 30, 60, 90])[1 + floor(random()*4)::int];
-  delete from schedule_publications;
+    booking_window_days = (array[7, 30, 60, 90])[1 + floor(random()*4)::int] where true;
+  delete from schedule_publications where true;
   insert into schedule_publications (studio_id, month, opened_early, coaches_told_at)
   select s.id, (date_trunc('month', now()) + make_interval(months => g))::date, random() < 0.5,
          case when random() < 0.5 then now() end

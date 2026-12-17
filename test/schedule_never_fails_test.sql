@@ -81,7 +81,7 @@ select expect_true('the alarm runs at :07, :22, :37 and :52 (123 (a))',
 -- =============================================================================
 -- 2. A change clears the cache, marks the studio, and the rebuild refills it.
 -- =============================================================================
-delete from public_schedule_dirty;
+delete from public_schedule_dirty where true;
 update class_occurrences set capacity = 5 where id = :OCC;
 -- Decision 123 (a): the change no longer empties the cache; the old copy stays
 -- readable until the rebuild swaps it in one step.

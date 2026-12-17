@@ -361,7 +361,7 @@ begin
   perform expect_txt('7 a stranger is refused', t90_as(gen_random_uuid(), format('select member_friend_invites(%L)', h)) ->> 'err', 'PT403');
   perform expect_true('7 a stranger has no card', t90_card(gen_random_uuid()) is null);
   perform expect_num('7 a member reads no invite rows', (t90_as(h, 'select to_jsonb(count(*)) from friend_invites'))::text::int, 0);
-  perform expect_txt('7 nobody signed in writes one', t90_as(o, 'update friend_invites set state = ''returned'' returning to_jsonb(id)') ->> 'err', '42501');
+  perform expect_txt('7 nobody signed in writes one', t90_as(o, 'update friend_invites set state = ''returned'' where true returning to_jsonb(id)') ->> 'err', '42501');
 end $$;
 
 \echo '--- 8. past friends (the backfill) ---'

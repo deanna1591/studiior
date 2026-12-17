@@ -432,7 +432,7 @@ select expect_true('and audited', exists (select 1 from audit_logs where action 
 -- 6. Decision 123 (a): the cache stays readable; cron spread; alarm minutes
 -- =============================================================================
 update class_occurrences set name = 'Reformer Flow' where id = '16000000-0000-0000-0000-00000000c012';
-delete from public_schedule_dirty;
+delete from public_schedule_dirty where true;
 select public_schedule('step16', null) as _;
 update class_occurrences set capacity = 5 where id = '16000000-0000-0000-0000-00000000c012';
 select expect_num('a class change leaves the copy readable', (select count(*) from public_schedule_cache where slug = 'step16'), 1);

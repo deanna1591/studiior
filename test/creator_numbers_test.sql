@@ -200,7 +200,7 @@ select expect_text('1 every 2 days from 16 December, the final read on 4 January
   (select string_agg(to_char(d, 'FMDD/FMMM') || case when kind = 'final' then ' final' else '' end, ' ' order by d, at) from t134p_days),
   '16/12 18/12 20/12 22/12 24/12 26/12 28/12 30/12 1/1 3/1 4/1 final');
 select expect_text('1 all of them early in the morning', (select string_agg(distinct at::text, ',') from t134p_days), '05:01:00');
-delete from creator_post_readings; delete from creator_read_runs;
+delete from creator_post_readings where true; delete from creator_read_runs where true;
 
 select expect_text('1 the 16th is due, and the page names it the day before',
   creator_read_next_run(:S, t134p_at('2026-12-15 20:00'))::text, '2026-12-16');
@@ -215,7 +215,7 @@ select expect_text('1 a skipped read is in the Morning summary',
   creator_read_alert_run(:S, t134p_at('2026-12-18 12:30')),
   'Creator Collab: this morning''s read of the post numbers was skipped. Open the round page and press Read now.');
 select expect_text('1 nothing to say on a day with no read due', creator_read_alert_run(:S, t134p_at('2026-12-17 08:30')), null);
-delete from creator_read_runs;
+delete from creator_read_runs where true;
 
 -- =============================================================================
 -- 2. One read, from start to stored numbers
@@ -300,7 +300,7 @@ select expect_text('2 without the dispatch key it is marked not connected',
   (select status || ':' || note from creator_read_runs where run_date = '2026-12-20'), 'failed:not connected');
 select set_push_dispatch_key(:S, repeat('cd', 32)) from (select set_config('request.jwt.claims', json_build_object('sub', :OWN, 'role', 'authenticated')::text, true)) z;
 select expect_num('2 no read ever emails or pushes anybody', (select count(*) from notifications where studio_id = :S), 0);
-delete from creator_post_readings; delete from creator_read_runs;
+delete from creator_post_readings where true; delete from creator_read_runs where true;
 
 -- A post sent after the final read is read later that same day.
 insert into creator_read_runs (studio_id, kind, run_date, status, started_at) values (:S, 'final', '2027-01-04', 'done', now() - interval '5 hours');
@@ -311,7 +311,7 @@ select expect_true('2 only the posts never read',
   (select r.kind = 'late' and not exists (select 1 from creator_read_jobs j, jsonb_array_elements(j.items) i where j.run_id = r.id and i ->> 'post_key' = 'ig:AAA111')
           and exists (select 1 from creator_read_jobs j, jsonb_array_elements(j.items) i where j.run_id = r.id and i ->> 'post_key' = 'ig:BBB222')
      from creator_read_runs r where r.status = 'running'));
-delete from creator_post_readings; delete from creator_read_runs;
+delete from creator_post_readings where true; delete from creator_read_runs where true;
 
 -- =============================================================================
 -- 3. Can't read this link
@@ -326,7 +326,7 @@ select expect_true('3 two in a row are', (creator_reel_score_run(:MIA, t134p_at(
 select expect_text('3 and the points stay on the last good reading', creator_reel_score_run(:MIA, t134p_at('2026-12-20 09:00')) ->> 'points', '21.0');
 select t134p_read(:MIA, t134p_at('2026-12-22 05:05'), 200, 12, 1, 1, 1);
 select expect_true('3 a good read clears the flag', not (creator_reel_score_run(:MIA, t134p_at('2026-12-22 09:00')) ->> 'cant_read')::boolean);
-delete from creator_post_readings;
+delete from creator_post_readings where true;
 
 -- =============================================================================
 -- 4. Which reading scores
@@ -396,7 +396,7 @@ insert into creator_read_runs (studio_id, kind, run_date, status) values (:S, 'f
 select expect_true('5 then somebody is', creator_suggest_open_run(t134p_c('Main'), '2026-12-01', t134p_at('2027-01-04 06:00')));
 select expect_true('5 and from the lock day whatever the read did',
   creator_suggest_open_run(t134p_c('Main'), '2026-12-01', t134p_at('2027-01-05 00:01')));
-delete from creator_read_runs;
+delete from creator_read_runs where true;
 
 -- Numbers typed in by the studio are a reading like any other.
 select expect_text('5 a desk cannot type numbers', t134p_as(:DESK, format('select creator_numbers_enter(%L, ''{"likes":"5"}'')', :MIA)) ->> 'err', 'PT403');
@@ -416,7 +416,7 @@ select expect_text('5 typing again replaces it and keeps the old one on record',
 -- =============================================================================
 -- 6. Read now
 -- =============================================================================
-delete from creator_post_readings; delete from creator_read_runs;
+delete from creator_post_readings where true; delete from creator_read_runs where true;
 -- A round open today, whatever today is.
 select t134p_creator(5, 'Links', 'Ivy', greatest(date_trunc('month', now() at time zone 'Asia/Manila') at time zone 'Asia/Manila' + interval '1 minute', now() - interval '1 hour'),
                      null, null, null, :U1);
@@ -431,18 +431,18 @@ select expect_text('6 not while one is under way', t134p_as(:OWN, format('select
 select expect_true('6 the round page says it is reading, and Read now is off',
   (select (j -> 'round' ->> 'reading_now')::boolean and not (j -> 'round' ->> 'can_read_now')::boolean
      from (select t134p_as(:OWN, format('select creator_leaderboard(%L, %L)', t134p_c('Links'), date_trunc('month', studio_today(:S))::date)) as j) x));
-update creator_read_jobs set state = 'done'; update creator_read_runs set status = 'done';
+update creator_read_jobs set state = 'done' where true; update creator_read_runs set status = 'done' where true;
 select expect_text('6 once a day', t134p_as(:OWN, format('select creator_read_now(%L)', t134p_c('Links'))) ->> 'msg',
   'Read now works once a day, and it was used today.');
-update creator_read_runs set status = 'failed', note = 'no answer';
+update creator_read_runs set status = 'failed', note = 'no answer' where true;
 select expect_true('6 a Read now that did not work can be pressed again',
   (select (j -> 'round' ->> 'can_read_now')::boolean
      from (select t134p_as(:OWN, format('select creator_leaderboard(%L, %L)', t134p_c('Links'), date_trunc('month', studio_today(:S))::date)) as j) x));
-update creator_read_runs set status = 'done', note = null;
-update creator_read_runs set run_date = run_date - 1;
+update creator_read_runs set status = 'done', note = null where true;
+update creator_read_runs set run_date = run_date - 1 where true;
 select expect_text('6 again the next day', t134p_as(:OWN, format('select creator_read_now(%L)', t134p_c('Links'))) ->> 'status', 'running');
 select expect_num('6 each is audited', (select count(*) from audit_logs where studio_id = :S and action = 'creator.numbers_read_now'), 2);
-delete from creator_post_readings; delete from creator_read_runs;
+delete from creator_post_readings where true; delete from creator_read_runs where true;
 
 -- =============================================================================
 -- 7. The suggestion, the confirm, somebody else with a reason

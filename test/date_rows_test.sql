@@ -56,7 +56,7 @@ create temp table t as select date_trunc('month', current_date + interval '1 mon
   date_trunc('month', current_date)::date as cur;
 alter table t add column m1 date, add column wed date;
 update t set m1 = p + ((1 - extract(dow from p)::int + 7) % 7),
-             wed = cur + ((3 - extract(dow from cur)::int + 7) % 7);
+             wed = cur + ((3 - extract(dow from cur)::int + 7) % 7) where true;
 grant select on t to authenticated;
 
 -- f(instructor, date, from, to): the availability function at that local time.

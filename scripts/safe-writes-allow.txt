@@ -1,0 +1,24 @@
+# Decision 135 (a): DELETE and UPDATE statements without a WHERE, each with its reason.
+# "file or function | the exact statement  # reason". An entry that matches nothing fails.
+# Only migrations already applied belong here: they cannot be edited, they ran as the
+# migration, and the functions they defined have since been replaced. New code gets a WHERE.
+20260830570000_open_shifts_schema.sql | update class_occurrences set staffing = (case when instructor_id is null then 'open' else 'assigned' end)::staffing_state  # applied; ran once to fill the new staffing column on every class
+20260830780000_horizon_in_days.sql | update studio_settings set occurrence_horizon_days = 60  # applied; ran once to set the new horizon for every studio
+20260830910000_cutoff_evaluation.sql | delete from _decided  # applied; the scratch list in an old sweep_commitments, replaced by 444
+20260831190000_open_shift_and_alerts.sql | delete from _os  # applied; the scratch list in an old notify_open_shifts, replaced by 444
+20260831540000_instructor_claiming.sql | delete from _os  # applied; the scratch list in an old notify_open_shifts, replaced by 444
+20260831650000_headcount_greater_of.sql | delete from _decided  # applied; the scratch list in an old sweep_commitments, replaced by 444
+20260832140000_instructor_portal_polish.sql | delete from _os  # applied; the scratch list in an old notify_open_shifts, replaced by 444
+20260832510000_public_schedule_in_window_uncapped.sql | delete from public_schedule_cache  # applied; ran once in the migration to empty the cache, which rebuilds itself
+20260833420000_decision101_instructor_digest.sql | delete from _decided  # applied; the scratch list in an old sweep_commitments, replaced by 444
+20260833580000_decision116_private_sessions_gift_present.sql | delete from public_schedule_cache  # applied; ran once in the migration to empty the cache, which rebuilds itself
+20260833620000_decision116c_18c_18d.sql | delete from public_schedule_cache  # applied; ran once in the migration to empty the cache, which rebuilds itself
+20260833680000_step12b_flex_state_rescue_recurring_promo.sql | delete from public_schedule_cache  # applied; ran once in the migration to empty the cache, which rebuilds itself
+20260833810000_step14e_chips_barkada_email.sql | delete from public_schedule_cache  # applied; ran once in the migration to empty the cache, which rebuilds itself
+20260833820000_public_schedule_flex_state_once.sql | delete from public_schedule_cache  # applied; ran once in the migration to empty the cache, which rebuilds itself
+20260833840000_step15_schedule_plan_change.sql | delete from public_schedule_dirty  # applied; the queue in the first rebuild_dirty_public_schedules, replaced by 444
+20260833840000_step15_schedule_plan_change.sql | delete from public_schedule_cache  # applied; ran once in the migration to empty the cache, which rebuilds itself
+20260833860000_step17_chat_alarm_cutoff.sql | update public_schedule_health set alerted = (failing and last_alert_at is not null), bad_streak = case when failing then 1 else 0 end  # applied; ran once to fill two new columns
+20260833900000_decision129_late_flex.sql | delete from _decided  # applied; the scratch list in an old sweep_commitments, replaced by 444
+20260834050000_decision135_push_broadcasts.sql | delete from _pb_now  # applied; the scratch list in the first push_broadcast_fire_run, replaced by 444
+20260834250000_decision139_open_month_early.sql | delete from _os  # applied; the scratch list in an old notify_open_shifts, replaced by 444

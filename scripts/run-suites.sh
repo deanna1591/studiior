@@ -32,6 +32,12 @@
 # If the template cannot be built, every suite falls back to the old full
 # reset automatically. `--full-reset` forces that old path for every suite.
 #
+# THE SAME PROTECTION AS HOSTED (Decision 135 (a)): the app's connection loads
+# safeupdate, which refuses a DELETE or UPDATE without a WHERE, inside functions
+# too. psql as postgres does not, so "Send now" passed here and failed live.
+# Every database a suite runs on therefore loads it (protect_db), and a suite
+# that cannot get it FAILS rather than running without.
+#
 # DOCKER RESILIENCE: a copy that fails to create (the Docker "error running
 # container" class of failure) is retried once; the progress line says so. A
 # second failure is a FAILED suite, never a skipped one.
@@ -147,6 +153,14 @@ admin_sql() {
   docker exec -i "$CONTAINER" psql -q -X -U supabase_admin -d template1 -v ON_ERROR_STOP=1 "$@"
 }
 
+# Load what hosted's app connection loads, for every new connection to $1.
+protect_db() {
+  admin_sql -c "alter database \"$1\" set session_preload_libraries = supautils, safeupdate" >/dev/null 2>&1
+  local said; said=$(psql "$DB_BASE/$1" -qtAX -c "create temp table p as select 1 as a; delete from p;" 2>&1)
+  case "$said" in *"requires a WHERE clause"*) return 0 ;; esac
+  return 1
+}
+
 # Never leave `postgres` closed, and never leave copies behind.
 cleanup() {
   admin_sql -c "alter database postgres allow_connections true" >/dev/null 2>&1
@@ -171,6 +185,10 @@ run_full_reset() {
   if ! wait_ready; then
     echo "!!! DATABASE NEVER READY within ${READY_TIMEOUT}s before $f"
     fail=$((fail + 1)); failed+=("$f"); progress "FAIL" "$f" "never ready"; return
+  fi
+  if ! protect_db postgres; then
+    echo "!!! SAFE UPDATE PROTECTION NOT LOADED before $f"
+    fail=$((fail + 1)); failed+=("$f"); progress "FAIL" "$f" "no safeupdate"; return
   fi
   psql "$DB" -v ON_ERROR_STOP=1 -f "$f" >"$SUITE_LOG_DIR/$name.log" 2>&1
   if grep -qiE "ERROR:|FAIL " "$SUITE_LOG_DIR/$name.log"; then
@@ -233,6 +251,11 @@ run_on_copy() {
       echo "COPY|copy failed twice" > "$SUITE_LOG_DIR/$name.result"
       return
     fi
+  fi
+  if ! protect_db "$db"; then
+    psql "$DB" -qtAc "drop database if exists \"$db\" with (force)" >/dev/null 2>&1
+    echo "FAIL|safeupdate protection not loaded" > "$SUITE_LOG_DIR/$name.result"
+    return
   fi
   psql "$DB_BASE/$db" -v ON_ERROR_STOP=1 -f "$f" >"$SUITE_LOG_DIR/$name.log" 2>&1
   if grep -qiE "ERROR:|FAIL " "$SUITE_LOG_DIR/$name.log"; then status=FAIL; else status=ok; fi

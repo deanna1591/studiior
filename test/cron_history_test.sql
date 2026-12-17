@@ -25,7 +25,7 @@ create or replace function hist(p_age interval, p_status text, p_msg text, p_n i
 
 revoke all on function slow_line(uuid), hist(interval, text, text, int) from public, anon, authenticated;
 
-delete from cron.job_run_details;
+delete from cron.job_run_details where true;
 select id as studio from studios order by created_at limit 1 \gset
 
 -- 1. The slow count and the money check line
@@ -43,7 +43,7 @@ select expect_true('the line is counted with the other items',
   (daily_money_check(:'studio') ->> 'n')::int >= 1);
 
 -- 2. The prune keeps seven days and works in batches
-delete from cron.job_run_details;
+delete from cron.job_run_details where true;
 select hist(interval '8 days', 'succeeded', '1 row', 25);
 select hist(interval '6 days', 'succeeded', '1 row', 5);
 select hist(interval '1 hour', 'succeeded', '1 row', 2);

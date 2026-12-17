@@ -104,7 +104,7 @@ select expect_text('member B cannot insert a token row directly',
     $q$insert into device_tokens (user_id, studio_id, platform, token) values ('12800000-0000-0000-0000-0000000000a3','12800000-0000-0000-0000-000000000001','ios','direct-000000001')$q$), '42501');
 select expect_text('member B cannot update a token row directly',
   expect_call('12800000-0000-0000-0000-0000000000a3',
-    $q$update device_tokens set revoked_at = now()$q$), '42501');
+    $q$update device_tokens set revoked_at = now() where true$q$), '42501');
 
 -- Revoke: own only.
 select expect_text('member B revoking member A''s token returns 0',

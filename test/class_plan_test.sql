@@ -203,7 +203,7 @@ rollback;
 -- =============================================================================
 select t47_as(1);
 create temp table plan1 as select null::jsonb j; grant all on plan1 to public;
-begin; select t47_as(2); set local role authenticated; update plan1 set j = class_plan(t47('s', 1)); commit;
+begin; select t47_as(2); set local role authenticated; update plan1 set j = class_plan(t47('s', 1)) where true; commit;
 -- pack (4,000 + 500 credit) / 5 = 900; unlimited 8,900 / 12 = 741.67; eight 750; drop-in 1,050; kept fee 500; the rest nothing
 select expect_num('seat values add up on one class', (t47_slot(j, 3, 10) ->> 'income_cents')::int, 394167) from plan1;
 select expect_num('a cancelled booking is not a seat', (t47_slot(j, 3, 10) ->> 'seats')::int, 7) from plan1;
@@ -246,7 +246,7 @@ rollback;
 -- from week 3: a date the owner picks
 create temp table res1 as select null::jsonb r; grant all on res1 to public;
 begin; select t47_as(1); set local role authenticated;
-update res1 set r = class_plan_apply(t47('s', 1), (select j #>> '{moves,0,key}' from plan1), t47_w0() + 21); commit;
+update res1 set r = class_plan_apply(t47('s', 1), (select j #>> '{moves,0,key}' from plan1), t47_w0() + 21) where true; commit;
 select expect_num('four weeks changed, from the picked date', (r ->> 'count')::int, 4) from res1;
 select expect_text('classes and core classes a week are the same', t47_counts(1), c) from c0;
 select expect_num('Thursday 5 PM is flex in those weeks', (select count(*) from class_occurrences where series_id = t47('e', 1) and guarantee_tier = 'flex' and flex), 4);
@@ -283,7 +283,7 @@ do $$ declare k int; h int; v uuid; begin
   perform set_config('request.jwt.claims', '', true);
   perform demand_rollup_run(t47('s', 1), null);
 end $$;
-update plan1 set j = (select jsonb_agg(to_jsonb(m) order by m.rank) from class_plan_moves_run(t47('s', 1)) m);
+update plan1 set j = (select jsonb_agg(to_jsonb(m) order by m.rank) from class_plan_moves_run(t47('s', 1)) m) where true;
 select expect_num('five at most', jsonb_array_length(j), 5) from plan1;
 select expect_true('largest gain first', not exists (select 1 from jsonb_array_elements(j) with ordinality a(v, o) join jsonb_array_elements(j) with ordinality b(v, o) on b.o = a.o + 1
   where (b.v ->> 'gain_cents')::int > (a.v ->> 'gain_cents')::int)) from plan1;
@@ -303,7 +303,7 @@ end $$;
 select expect_true('the plan is read with suggestions in it', exists (select 1 from class_plan_moves_run(t47('s', 2))));
 select expect_num('an hour only one coming week uses is not moved into', (select count(*) from class_plan_moves_run(t47('s', 2)) m where m.kind = 'move' and (m.slot_b ->> 'hr')::int > 20), 0);
 rollback;
-begin; select t47_as(1); set local role authenticated; update plan2 set j = class_plan(t47('s', 2)); commit;
+begin; select t47_as(1); set local role authenticated; update plan2 set j = class_plan(t47('s', 2)) where true; commit;
 -- POWER on Friday evening makes 2,550 a class; half of that, a month, 5 of 5 weeks from the first empty one
 select expect_text('the type change comes first', j #>> '{moves,0,kind}' || ' ' || (j #>> '{moves,0,a,hr}') || ' ' || (j #>> '{moves,0,b,type_name}'), 'type 20 POWER') from plan2;
 select expect_num('half of what the stronger type makes', (j #>> '{moves,0,gain_cents}')::int, round(0.5 * 255000 * 52 / 12)::int) from plan2;
@@ -314,7 +314,7 @@ create temp table c2 as select t47_counts(2) c; grant select on c2 to public;
 begin; select t47_as(1); set local role authenticated;
 select expect_num('the type change is applied', (class_plan_apply(t47('s', 2), j #>> '{moves,0,key}') ->> 'count')::int, 5) from plan2; commit;
 begin; select t47_as(2); set local role authenticated;
-update plan2 set j = class_plan(t47('s', 2)); commit;
+update plan2 set j = class_plan(t47('s', 2)) where true; commit;
 begin; select t47_as(2); set local role authenticated;
 select expect_true('a move is applied', (select (class_plan_apply(t47('s', 2), m ->> 'key') ->> 'ok')::boolean from jsonb_array_elements(j -> 'moves') m where m ->> 'kind' = 'move' limit 1)) from plan2; commit;
 select expect_text('the week is still the same size', t47_counts(2), c) from c2;

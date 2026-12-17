@@ -520,7 +520,7 @@ select expect_num('8 another creator reads none of them',
 select expect_num('8 staff of the studio read them',
   (t134c_as(:DESK, 'select to_jsonb(count(*)) from creator_visit_reels') #>> '{}')::bigint, 3);
 select expect_text('8 nobody writes a visit directly',
-  t134c_as(:U2, 'update creator_visit_reels set reel_url = null returning to_jsonb(id)') ->> 'err', '42501');
+  t134c_as(:U2, 'update creator_visit_reels set reel_url = null where true returning to_jsonb(id)') ->> 'err', '42501');
 select expect_true('8 a winner on the prize plan is still creator-only', member_is_creator_only(t134c_mem(:BEA)));
 select expect_true('8 so out of the members list',
   (select (x -> 'counts' ->> 'creators')::int >= 8

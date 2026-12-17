@@ -155,7 +155,7 @@ select expect_num('src booked_count unchanged after refusals',
 
 -- the fixture inserts fired booking_confirmed/free_booking_pending at insert
 -- time; clear so the counts below reflect ONLY what the moves queue.
-delete from notifications;
+delete from notifications where true;
 
 \echo '--- 2. each seat type moves (front desk), type preserved ---'
 select expect_text('plan seat moves (FD allowed)', as_reason('9eb00000-0000-0000-0000-0000000000f1',

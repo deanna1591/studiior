@@ -447,7 +447,7 @@ update studio_settings set private_sessions_enabled = true
  where studio_id = (select id from studios where slug = 'ec40-golf');
 update studio_settings set private_sessions_enabled = false
  where studio_id = (select id from studios where slug = 'ec40-alpha');
-delete from public_schedule_cache;
+delete from public_schedule_cache where true;
 set role anon;
 select set_config('t.gp', public_schedule('ec40-golf', 7)::text, false);
 select set_config('t.ap', public_schedule('ec40-alpha', 7)::text, false);
