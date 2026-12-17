@@ -3173,7 +3173,7 @@ Deanna pressed "Review and send" on the Push page and saw "DELETE requires a WHE
 - **4. Unchanged.** Quiet hours, 3 pushes a day, one per member in 24 hours, the audiences, the wording and the permissions. Exactly sixteen anon functions plus resend_webhook_inbox. Decision 18 unchanged. Embed re-paste: no. Store build: no.
 - **5. Tests.** With the protection on: Send now, schedule and cancel; two broadcasts going out in one run each reach only their own audience; the open shift alert, the commitments pass and the schedule rebuild; a delete without a WHERE is refused in the suite itself; front desk, coaches, members and outsiders refused; the check fails on a planted line in a function, a migration and app code.
 
-**Status:** approved by Deanna 17 Dec 2026 as an urgent fix. **Amends:** Decision 135 (how a push goes out; no rule changes).
+**Status:** approved by Deanna 17 Dec 2026 as an urgent fix. Built in Step 87, migration 444. **Amends:** Decision 135 (how a push goes out; no rule changes).
 
 ---
 

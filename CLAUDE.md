@@ -150,6 +150,14 @@ every push:
 
 Migrations need timestamp filenames (`YYYYMMDDHHMMSS_name.sql`) or the CLI skips them silently, which looks exactly like a push that worked.
 
+**No DELETE or UPDATE without a WHERE, anywhere, and the check is part of every gate (Decision 135 (a)).** The app's connection loads `safeupdate`, which refuses one even inside a `SECURITY DEFINER` function and even on a temp table. pg_cron and `psql` as `postgres` do not load it, so such a line passes a plain local test and works on a schedule, then fails the first time a signed-in person reaches it: "Send now" on the Push page was broken from Step 37 to Step 87. Name the exact rows (the studio, the broadcast), never `where true` outside a test. Run it with the other static gates, after `supabase db reset`:
+
+```bash
+./scripts/check-safe-writes.sh         # add --list to see every named exception
+```
+
+Exceptions live in `scripts/safe-writes-allow.txt`, one per line with a reason, only for migrations already applied. `run-suites.sh` loads the same protection on every suite's database and fails a suite that cannot get it.
+
 **The list-order check is part of every gate (Decision 143).** Run it with the other static gates, after `supabase db reset` (it reads the local database's definitions):
 
 ```bash

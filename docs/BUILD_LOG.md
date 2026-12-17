@@ -4,6 +4,15 @@ Every build note and the history behind it, moved byte for byte from CLAUDE.md o
 
 ## Current state
 
+**Step 87 (Decision 135 (a), Send now works again, and no delete or update without a WHERE), 17 Dec 2026.** Migration 444 (`20260834560000`). Commit `76c3316`, then these notes.
+- **Why:** `push_broadcast_fire_run` ran `delete from _pb_now`. The app's connection (`authenticator`) loads `safeupdate`, which refuses that inside functions too, so Send now never worked live since Step 37. A scheduled push is fired by pg_cron, which does not load it, so the 16 Dec push went out. The suites connect as `postgres`, without it, so the Send now test passed.
+- **The failed attempts:** nothing sent, nothing left. One broadcast on hosted, the 16 Dec one, 7 recipients, no pending rows.
+- **Fixed:** `push_broadcast_fire_run`, `notify_open_shifts`, `sweep_commitments`, `rebuild_dirty_public_schedules`, re-issued byte-faithfully. The scratch lists carry the broadcast or studio id, and every delete and read names it. Only the first could fail live; the rest run from cron. App code had none.
+- **The check:** `scripts/check-safe-writes.sh`, with 20 applied migration lines named in `scripts/safe-writes-allow.txt`.
+- **The suites:** `run-suites.sh` loads `safeupdate` on every suite's database, and a suite that cannot get it fails. With it on, the old function fails `push_broadcasts_test` 4a, as live. 50 whole-table writes in 15 test files now say `where true`.
+- **Hosted trial:** Send now to everyone with push on, as the owner, inside a block that raises at the end: status sent, 7 reached, 7 queued, then rolled back. Nothing sent. Hosted does not let that connection load `safeupdate`, so the protection itself is proved by the suites and by zero unscoped statements in hosted's functions.
+- **Tests:** full gate 232 clean, 0 failed (3m25s), after a first run that failed on two test lines of the kind above. Node 1,289 pass. Hosted: drift IN STEP, anon EXACTLY SIXTEEN plus `resend_webhook_inbox` insert, live check OK. Embed re-paste: no. Store build: no.
+
 **Step 86 (Decision 149 (b), every Do it now opens something, drafts with real urgency, Add image on codes), 16 Dec 2026.** Migration 443 (`20260834550000`). Commit `e7bea2a`, then these notes.
 - **Why Do it now looked dead:** the plans-ending action opened Retention, whose top is the same action list, and the jump kept the scroll position. From Retention itself nothing changed at all. Links to a section lost their #hash for the same reason. No route was missing.
 - **Now:** page actions are plain links to a page and section (`doTarget` in `lib/action-drafts.mjs`). An action with no page shows its steps, open, and no button. `components/staff/land-on-hash.tsx` holds the section in place while the slower parts above load.
