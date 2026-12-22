@@ -76,14 +76,17 @@ export default async function BestiePass({ searchParams }: { searchParams?: { fr
   // Saved once per member; a repeat changes nothing. A hiccup here never blocks the page.
   if (tag) await supabase.rpc("bestie_note_source", { p_studio_id: ctx.studioId, p_tag: tag });
 
-  const [{ data: offerRaw }, { data: groupsRaw }, { data: studentRaw }, { data: moneyRaw }] = await Promise.all([
+  const [{ data: offerRaw }, { data: groupsRaw }, { data: studentRaw }, { data: moneyRaw }, { data: schoolsRaw }] = await Promise.all([
     supabase.rpc("bestie_offer", { p_studio_id: ctx.studioId }),
     supabase.rpc("bestie_my_groups", { p_studio_id: ctx.studioId }),
     // Decision 151, build 2: the host's own student ID state.
     supabase.rpc("student_my_status", { p_studio_id: ctx.studioId }),
     // Decision 151, build 3: the cut-off, the settled price and what is owed.
     supabase.rpc("bestie_group_money", { p_studio_id: ctx.studioId }),
+    // Build 5: the studio's school list for the dropdown. Empty means a text box.
+    supabase.rpc("student_schools", { p_studio_id: ctx.studioId }),
   ]);
+  const schools = Array.isArray(schoolsRaw) ? (schoolsRaw as unknown as string[]) : null;
   const moneyOf = new Map<string, BestieMoney>(
     ((Array.isArray(moneyRaw) ? moneyRaw : []) as unknown as BestieMoney[]).map((m) => [m.id, m]));
   const student = (studentRaw ?? null) as unknown as StudentStatus | null;
@@ -240,7 +243,7 @@ export default async function BestiePass({ searchParams }: { searchParams?: { fr
         // Decision 151, 1 (e) and 5 (e): waiver, then the student ID, then pay.
         // Once a photo has been sent the host can pay at once, whatever the answer.
         <div className="space-y-4">
-          {student && <StudentIdStep status={student} school={student.school ?? ""} />}
+          {student && <StudentIdStep status={student} school={student.school ?? ""} schools={schools} />}
           {(!student || studentStepDone(student)) && (
             <BestieForm days={days} currency={currency}
                         offer={{ price_pair_cents: offer.price_pair_cents, price_group_cents: offer.price_group_cents, regular_cents: offer.regular_cents }} />

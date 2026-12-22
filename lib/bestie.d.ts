@@ -34,4 +34,6 @@ export type BestieSalesStats = {
   income_cents?: number; credit_cents?: number; owed_cents?: number; people?: number; returned?: number;
   flyer_groups?: number; flyer_signups?: number;
 };
+export type BestieTopSchool = { school: string; students: number };
+export function bestieTopSchools(list: unknown): BestieTopSchool[];
 export function bestieCardRows(stats: BestieSalesStats | null | undefined, fmt: (cents: number) => string): { label: string; value: string }[];

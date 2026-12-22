@@ -158,7 +158,7 @@ test("the page takes no amount from the browser for the difference", () => {
 
 // ---- Decision 151, build 4: the flyer link, signed out, not on, the Sales card ----
 import {
-  bestieTag, bestiePath, bestieFlyerLink, bestieAuthLinks, bestieCardRows,
+  bestieTag, bestiePath, bestieFlyerLink, bestieAuthLinks, bestieCardRows, bestieTopSchools,
   BESTIE_SIGNED_OUT, BESTIE_NOT_ON, BESTIE_TAG_COOKIE,
 } from "../lib/bestie.mjs";
 import { safeNext } from "../lib/auth-redirect.mjs";
@@ -224,4 +224,17 @@ test("the Sales card rows, and no card before Bestie Pass was ever on", () => {
     "Owed, not yet collected: ₱0", "Returned within 60 days: 3 of 6",
     "Groups from the flyer: 1", "Sign-ups from the flyer: 1", "Groups cancelled: 1",
   ]);
+});
+
+test("8 (f): Top schools on the Sales card, five at most, in the order given", () => {
+  assert.deepEqual(bestieTopSchools(null), []);
+  assert.deepEqual(bestieTopSchools({ shown: false }), []);
+  const six = ["UP Diliman", "Ateneo", "DLSU", "FEU", "Mapua", "UST"].map((school, i) => ({ school, students: 6 - i }));
+  assert.deepEqual(bestieTopSchools(six).map((r) => `${r.school} ${r.students}`),
+    ["UP Diliman 6", "Ateneo 5", "DLSU 4", "FEU 3", "Mapua 2"]);
+  assert.deepEqual(bestieTopSchools([{ school: " ", students: 2 }, { school: "UST", students: 0 }, { school: "FEU", students: 1 }]),
+    [{ school: "FEU", students: 1 }]);
+  const page = readFileSync(new URL("../app/staff/sales/page.tsx", import.meta.url), "utf8");
+  assert.match(page, /rpc\("bestie_top_schools"/);
+  assert.match(page, /Top schools/);
 });

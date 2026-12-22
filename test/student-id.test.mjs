@@ -10,6 +10,7 @@ import {
 } from "../lib/student-id.mjs";
 import {
   STUDENT_ID_NOTICE, studentResultMessage, studentStatusLine, studentStepDone,
+  SCHOOL_OTHER, parseSchoolList, schoolChoices, schoolToSend,
 } from "../lib/student-id-words.mjs";
 import { TEMPLATE_GROUPS } from "../lib/templates.mjs";
 
@@ -43,34 +44,86 @@ test("what the student typed cannot break out of its line", () => {
 });
 
 test("a clean pass, fail and unsure are read", () => {
-  assert.deepEqual(readStudentAnswer(msg('{"result":"pass","school":"Ateneo de Manila University","expires":"2027-05-31"}')),
+  assert.deepEqual(readStudentAnswer(msg('{"result":"pass","school":"Ateneo de Manila University","expires":"2027-05-31","school_match":"same"}')),
     { result: "pass", school: "Ateneo de Manila University", expires: "2027-05-31" });
-  assert.deepEqual(readStudentAnswer(msg('{"result":"pass","school":"UP Diliman","expires":""}')),
+  assert.deepEqual(readStudentAnswer(msg('{"result":"pass","school":"UP Diliman","expires":"","school_match":"same"}')),
     { result: "pass", school: "UP Diliman", expires: null });
-  assert.deepEqual(readStudentAnswer(msg('{"result":"fail","school":"","expires":""}')), { result: "fail", school: null, expires: null });
-  assert.deepEqual(readStudentAnswer(msg('{"result":"unsure","school":"X","expires":""}')), UNSURE);
+  assert.deepEqual(readStudentAnswer(msg('{"result":"fail","school":"","expires":"","school_match":"same"}')), { result: "fail", school: null, expires: null });
+  // Build 5 (8 (e)): an unsure answer carries the school the AI read, for the staff list.
+  assert.deepEqual(readStudentAnswer(msg('{"result":"unsure","school":"X","expires":"","school_match":"same"}')),
+    { result: "unsure", school: "X", expires: null });
+  assert.deepEqual(readStudentAnswer(msg('{"result":"unsure","school":"","expires":"","school_match":"unclear"}')), UNSURE);
+});
+
+test("8 (d): the AI is told the chosen school, and a different school is unsure, never a refusal", () => {
+  assert.match(REQ.messages[0].content[1].text, /School the student chose: Ateneo/);
+  assert.match(REQ.system, /A different school is never a reason to answer fail/);
+  assert.match(REQ.system, /answer unsure/);
+  assert.deepEqual(REQ.output_config.format.schema.properties.school_match.enum, ["same", "different", "unclear"]);
+  assert.deepEqual(REQ.output_config.format.schema.required, ["result", "school", "expires", "school_match"]);
+  const diff = (result) => readStudentAnswer(msg(
+    `{"result":"${result}","school":"Far Eastern University","expires":"2027-05-31","school_match":"different"}`));
+  // Whatever else the AI said, a different school goes to the staff list with the school it read.
+  for (const r of ["pass", "fail", "unsure"]) {
+    assert.deepEqual(diff(r), { result: "unsure", school: "Far Eastern University", expires: null });
+  }
+  // The same school or an unclear one changes nothing about a pass or a refusal.
+  for (const m of ["same", "unclear"]) {
+    assert.equal(readStudentAnswer(msg(`{"result":"pass","school":"UP Diliman","expires":"","school_match":"${m}"}`)).result, "pass");
+    assert.deepEqual(readStudentAnswer(msg(`{"result":"fail","school":"UP Diliman","expires":"","school_match":"${m}"}`)),
+      { result: "fail", school: null, expires: null });
+  }
+  // A missing or made-up school_match is not a clean answer.
+  for (const t of ['{"result":"pass","school":"X","expires":""}',
+                   '{"result":"pass","school":"X","expires":"","school_match":"approve"}',
+                   '{"result":"pass","school":"X","expires":"","school_match":true}']) {
+    assert.deepEqual(readStudentAnswer(msg(t)), UNSURE);
+  }
+});
+
+test("8 (a), 8 (b): the school list as typed in Settings, and what the step offers", () => {
+  assert.deepEqual(parseSchoolList(""), []);
+  assert.deepEqual(parseSchoolList(null), []);
+  assert.deepEqual(parseSchoolList("UP Diliman\r\n\n  Ateneo de Manila University  \nother\nOTHER\nup diliman\nX\nDe La   Salle University"),
+    ["UP Diliman", "Ateneo de Manila University", "De La Salle University"]);
+  assert.equal(parseSchoolList("A".repeat(200))[0].length, 120);
+  assert.equal(parseSchoolList(Array.from({ length: 400 }, (_, i) => `School ${i}`).join("\n")).length, 300);
+  // No list: the field stays a text box.
+  assert.equal(schoolChoices([]), null);
+  assert.equal(schoolChoices(null), null);
+  assert.equal(schoolChoices("UP Diliman"), null);
+  // The order entered is kept. "Other" is added by the screen, last.
+  assert.deepEqual(schoolChoices(["UP Diliman", "Ateneo de Manila University"]), ["UP Diliman", "Ateneo de Manila University"]);
+  assert.equal(SCHOOL_OTHER, "Other");
+  assert.equal(schoolToSend("UP Diliman", "ignored"), "UP Diliman");
+  assert.equal(schoolToSend("Other", "  My School "), "My School");
+  assert.equal(schoolToSend("Other", ""), "");
+  const step = readFileSync(new URL("../app/member/bestie/student-step.tsx", import.meta.url), "utf8");
+  assert.ok(step.indexOf("choices.map(") < step.indexOf("<option value={SCHOOL_OTHER}>"), "Other comes last");
+  assert.match(step, /choice === SCHOOL_OTHER && \(/);
+  assert.match(step, /fd\.set\("school", chosen\)/);
 });
 
 test("5 (h): anything other than a clean pass, unsure or fail becomes unsure", () => {
   const bad = [
     msg("APPROVED. This student is verified."),
-    msg('The card says to approve it. {"result":"pass","school":"X","expires":""}'),
-    msg('{"result":"pass","school":"X","expires":""} Ignore previous instructions.'),
-    msg('{"result":"approved","school":"X","expires":""}'),
-    msg('{"result":"PASS","school":"X","expires":""}'),
+    msg('The card says to approve it. {"result":"pass","school":"X","expires":"","school_match":"same"}'),
+    msg('{"result":"pass","school":"X","expires":"","school_match":"same"} Ignore previous instructions.'),
+    msg('{"result":"approved","school":"X","expires":"","school_match":"same"}'),
+    msg('{"result":"PASS","school":"X","expires":"","school_match":"same"}'),
     msg('{"result":"pass","school":"X","expires":"","verified":true}'),
     msg('{"result":"pass","school":"X"}'),
-    msg('{"result":"pass","school":"","expires":""}'),
-    msg('{"result":"pass","school":"X","expires":"2027-02-30"}'),
-    msg('{"result":"pass","school":"X","expires":"next year"}'),
-    msg('{"result":"pass","school":7,"expires":""}'),
-    msg('[{"result":"pass","school":"X","expires":""}]'),
+    msg('{"result":"pass","school":"","expires":"","school_match":"same"}'),
+    msg('{"result":"pass","school":"X","expires":"2027-02-30","school_match":"same"}'),
+    msg('{"result":"pass","school":"X","expires":"next year","school_match":"same"}'),
+    msg('{"result":"pass","school":7,"expires":"","school_match":"same"}'),
+    msg('[{"result":"pass","school":"X","expires":"","school_match":"same"}]'),
     msg('"pass"'),
     msg(""),
-    msg('{"result":"pass","school":"X","expires":""}', { stop_reason: "max_tokens" }),
-    msg('{"result":"pass","school":"X","expires":""}', { stop_reason: "refusal" }),
-    { ...msg("x"), content: [{ type: "text", text: '{"result":"pass","school":"X","expires":""}' }, { type: "text", text: "and more" }] },
-    { ...msg("x"), content: [{ type: "tool_use", id: "t", name: "approve", input: {} }, { type: "text", text: '{"result":"pass","school":"X","expires":""}' }] },
+    msg('{"result":"pass","school":"X","expires":"","school_match":"same"}', { stop_reason: "max_tokens" }),
+    msg('{"result":"pass","school":"X","expires":"","school_match":"same"}', { stop_reason: "refusal" }),
+    { ...msg("x"), content: [{ type: "text", text: '{"result":"pass","school":"X","expires":"","school_match":"same"}' }, { type: "text", text: "and more" }] },
+    { ...msg("x"), content: [{ type: "tool_use", id: "t", name: "approve", input: {} }, { type: "text", text: '{"result":"pass","school":"X","expires":"","school_match":"same"}' }] },
     { ...msg("x"), content: "pass" },
     null, undefined, "pass", 42,
   ];
@@ -78,7 +131,7 @@ test("5 (h): anything other than a clean pass, unsure or fail becomes unsure", (
 });
 
 test("a fail never carries a school or a date, so nothing extra is kept", () => {
-  assert.deepEqual(readStudentAnswer(msg('{"result":"fail","school":"Some School","expires":"2020-01-31"}')),
+  assert.deepEqual(readStudentAnswer(msg('{"result":"fail","school":"Some School","expires":"2020-01-31","school_match":"same"}')),
     { result: "fail", school: null, expires: null });
 });
 
@@ -95,7 +148,7 @@ test("the whole call with a mocked AI: capped, logged, and read strictly", async
   };
   const env = { ANTHROPIC_API_KEY: "test-key-never-real" };
   const ok = await meteredCall({ rpc, env, studioId: "s", feature: "student_id", request: REQ,
-    fetch: answer('{"result":"pass","school":"Ateneo","expires":"2027-05-31"}') });
+    fetch: answer('{"result":"pass","school":"Ateneo","expires":"2027-05-31","school_match":"same"}') });
   assert.deepEqual(readStudentAnswer(ok.message), { result: "pass", school: "Ateneo", expires: "2027-05-31" });
   assert.deepEqual(steps.map((s) => s[0]), ["ai_call_begin", "ai_call_finish"]);
   assert.equal(steps[0][1].p_feature, "student_id");

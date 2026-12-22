@@ -492,8 +492,9 @@ select expect_num('anon still reaches exactly sixteen functions',
       and p.proname not like 'expect\_%' and p.proname not like 't\_%'), 16);
 select expect_num('no student function is reachable by anon',
   (select count(*) from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname like 'student%' and has_function_privilege('anon', p.oid, 'execute')), 0);
-select expect_num('signed-in people reach exactly the nine student functions meant for them',
-  (select count(*) from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname like 'student%' and has_function_privilege('authenticated', p.oid, 'execute')), 9);
+-- Nine from build 2, and the one build 5 added (the school list).
+select expect_num('signed-in people reach exactly the ten student functions meant for them',
+  (select count(*) from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname like 'student%' and has_function_privilege('authenticated', p.oid, 'execute')), 10);
 select expect_true('the AI permission rule itself is not callable by a client',
   not has_function_privilege('authenticated', 'ai_may_call_run(uuid,text)'::regprocedure, 'execute'));
 select expect_true('anon cannot touch the tables',

@@ -43,6 +43,11 @@ export default async function BestieJoin({ params }: { params: { token: string }
     ? await supabase.rpc("student_my_status", { p_studio_id: ctx.studioId })
     : { data: null };
   const student = (studentRaw ?? null) as unknown as StudentStatus | null;
+  // Build 5: the studio's school list for the dropdown. Empty means a text box.
+  const { data: schoolsRaw } = ctx
+    ? await supabase.rpc("student_schools", { p_studio_id: ctx.studioId })
+    : { data: null };
+  const schools = Array.isArray(schoolsRaw) ? (schoolsRaw as unknown as string[]) : null;
   const v = (data ?? { found: false }) as unknown as View;
 
   const Back = (
@@ -96,7 +101,7 @@ export default async function BestieJoin({ params }: { params: { token: string }
           <Card title="You&rsquo;re in"
                 body={student?.verified ? "Your seat is booked. See you in class." : "Your seat is booked. Please bring your student ID, we check it at the front desk."}
                 href="/" label="See your classes" />
-          {student && <StudentIdStep status={student} school={student.school ?? ""} />}
+          {student && <StudentIdStep status={student} school={student.school ?? ""} schools={schools} />}
         </div>
       ) : !v.open ? (
         <Card title="This class is closed" body="It has already started or is no longer running." />
@@ -125,7 +130,7 @@ export default async function BestieJoin({ params }: { params: { token: string }
           </div>
           {/* 1 (e) and 5 (e): waiver, then the student ID, then claim. Once a
               photo has been sent they can claim at once, whatever the answer. */}
-          {student && <StudentIdStep status={student} school={student.school ?? ""} />}
+          {student && <StudentIdStep status={student} school={student.school ?? ""} schools={schools} />}
           {(!student || studentStepDone(student)) && <ClaimForm token={params.token} doneHref={here} />}
         </div>
       )}

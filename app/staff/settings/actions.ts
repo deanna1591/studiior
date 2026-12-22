@@ -1,6 +1,7 @@
 "use server";
 
 import { capCents } from "@/lib/ai-usage";
+import { parseSchoolList } from "@/lib/student-id-words";
 import { guestPassesPayload, friendSavedMessage } from "@/lib/guest-settings";
 import { normaliseDeskPayMode } from "@/lib/desk-pay-mode";
 import { revalidatePath } from "next/cache";
@@ -1447,6 +1448,8 @@ export async function saveBestie(_prev: PlainState, fd: FormData): Promise<Plain
       bestie_price_pair_cents: price2,
       bestie_price_group_cents: price3,
       bestie_verify_until: day("bestie_verify_until"),
+      // Build 5 (8 (a)): one school per line, in the order entered.
+      bestie_schools: parseSchoolList(fd.get("bestie_schools")),
     })
     .eq("studio_id", ctx.studioId).select("studio_id");
   if (error) return { ok: false, message: error.message };

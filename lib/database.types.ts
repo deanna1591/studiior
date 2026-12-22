@@ -11117,6 +11117,8 @@ export type Database = {
           photo_at: string | null
           photo_path: string | null
           school: string | null
+          school_chosen: string | null
+          school_read: string | null
           staff_reason: string | null
           status: string
           studio_id: string
@@ -11133,6 +11135,8 @@ export type Database = {
           photo_at?: string | null
           photo_path?: string | null
           school?: string | null
+          school_chosen?: string | null
+          school_read?: string | null
           staff_reason?: string | null
           status?: string
           studio_id: string
@@ -11149,6 +11153,8 @@ export type Database = {
           photo_at?: string | null
           photo_path?: string | null
           school?: string | null
+          school_chosen?: string | null
+          school_read?: string | null
           staff_reason?: string | null
           status?: string
           studio_id?: string
@@ -11453,6 +11459,7 @@ export type Database = {
           bestie_first_enabled_at: string | null
           bestie_price_group_cents: number
           bestie_price_pair_cents: number
+          bestie_schools: string[] | null
           bestie_starts_on: string | null
           bestie_verify_until: string | null
           booking_cutoff_minutes: number
@@ -11623,6 +11630,7 @@ export type Database = {
           bestie_first_enabled_at?: string | null
           bestie_price_group_cents?: number
           bestie_price_pair_cents?: number
+          bestie_schools?: string[] | null
           bestie_starts_on?: string | null
           bestie_verify_until?: string | null
           booking_cutoff_minutes?: number
@@ -11793,6 +11801,7 @@ export type Database = {
           bestie_first_enabled_at?: string | null
           bestie_price_group_cents?: number
           bestie_price_pair_cents?: number
+          bestie_schools?: string[] | null
           bestie_starts_on?: string | null
           bestie_verify_until?: string | null
           booking_cutoff_minutes?: number
@@ -13384,6 +13393,10 @@ export type Database = {
       }
       bestie_settle_run: { Args: { p_group_id: string }; Returns: string }
       bestie_settle_sweep: { Args: never; Returns: Json }
+      bestie_top_schools: {
+        Args: { p_from?: string; p_studio_id: string; p_to?: string }
+        Returns: Json
+      }
       bestie_topup_begin: {
         Args: { p_group_id: string }
         Returns: {
@@ -18416,6 +18429,7 @@ export type Database = {
         Args: { p_paths: string[]; p_studio_id: string }
         Returns: number
       }
+      student_schools: { Args: { p_studio_id: string }; Returns: Json }
       student_tries_today_run: {
         Args: { p_member_id: string }
         Returns: number

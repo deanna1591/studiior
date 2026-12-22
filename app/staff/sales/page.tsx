@@ -5,7 +5,7 @@ import { staffScreen } from "@/lib/screen";
 import { studioToday } from "@/lib/dashboard";
 import { dayMonthParts } from "@/lib/time";
 import { formatMoney } from "@/lib/plans";
-import { bestieCardRows, type BestieSalesStats } from "@/lib/bestie";
+import { bestieCardRows, bestieTopSchools, type BestieSalesStats } from "@/lib/bestie";
 import { AppShell, Denied, Empty } from "@/components/ui";
 import { StateChip } from "@/components/state-chip";
 import MembershipActions from "../members/[id]/membership-actions-panel";
@@ -89,7 +89,7 @@ export default async function Sales({
   const planId = merchOnly ? null : (searchParams.plan || null);
   const status = searchParams.status || null;
 
-  const [{ data: plans }, salesRes, totalsRes, groupsRes, refundsRes, { data: fcoRaw }, { data: bestieRaw }] = await Promise.all([
+  const [{ data: plans }, salesRes, totalsRes, groupsRes, refundsRes, { data: fcoRaw }, { data: bestieRaw }, { data: schoolsRaw }] = await Promise.all([
     supabase.from("membership_plans").select("id, name").order("name"),
     supabase.rpc("sales_history", {
       p_studio_id: ctx.studioId, p_from: from, p_to: to,
@@ -115,7 +115,10 @@ export default async function Sales({
     // Decision 151, build 4: Bestie Pass this period (managers; shown once the
     // studio has turned it on at least once).
     supabase.rpc("bestie_sales_stats", { p_studio_id: ctx.studioId, p_from: from, p_to: to }),
+    // Build 5 (8 (f)): the top schools this period, by students seated.
+    supabase.rpc("bestie_top_schools", { p_studio_id: ctx.studioId, p_from: from, p_to: to }),
   ]);
+  const topSchools = bestieTopSchools(schoolsRaw);
   const bestie = (bestieRaw ?? null) as unknown as BestieSalesStats | null;
   const bestieRows = bestieCardRows(bestie, (c) => formatMoney(c, bestie?.currency ?? ""));
   const fco = (fcoRaw ?? null) as unknown as { sent: number; used: number; revenue_cents: number; discount_cents: number; currency: string } | null;
@@ -279,6 +282,22 @@ export default async function Sales({
               <div key={r.label}><dt className="text-ink-3">{r.label}</dt><dd className="num text-ink">{r.value}</dd></div>
             ))}
           </dl>
+          {/* Build 5 (8 (f)): up to 5 schools, by students seated. */}
+          <div className="mt-3 border-t border-line pt-2 text-[13px]" data-testid="bestie-top-schools">
+            <p className="text-ink-3">Top schools</p>
+            {topSchools.length === 0 ? (
+              <p className="mt-1 text-ink-2">No schools yet for this period.</p>
+            ) : (
+              <ol className="mt-1 space-y-0.5">
+                {topSchools.map((t) => (
+                  <li key={t.school} className="flex justify-between gap-4 text-ink">
+                    <span>{t.school}</span>
+                    <span className="num shrink-0 text-ink-2">{t.students} {t.students === 1 ? "student" : "students"}</span>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </div>
         </div>
       )}
 

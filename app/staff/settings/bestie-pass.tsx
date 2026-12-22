@@ -17,10 +17,11 @@ const field = "mt-1 w-full rounded border border-line bg-surface px-3 py-2 text-
  * entered in whole units and are per student.
  */
 export default function BestiePassPanel({
-  enabled, startsOn, endsOn, price2Major, price3Major, verifyUntil, currency,
+  enabled, startsOn, endsOn, price2Major, price3Major, verifyUntil, currency, schools,
 }: {
   enabled: boolean; startsOn: string | null; endsOn: string | null;
   price2Major: number; price3Major: number; verifyUntil: string | null; currency: string;
+  schools: string[];
 }) {
   const [state, action] = useFormState<PlainState, FormData>(saveBestie, null);
   return (
@@ -68,6 +69,19 @@ export default function BestiePassPanel({
             <input name="bestie_verify_until" type="date" defaultValue={verifyUntil ?? ""} className={field} />
           </label>
         </div>
+
+        {/* Build 5 (8 (a)): the school list for the Student ID step. */}
+        <label className="mt-3 block text-[13px] text-ink">
+          <span className="font-medium">Schools</span>
+          <span className="block text-[12px] leading-[18px] text-ink-3">
+            One school per line. Students pick their school from this list, in this order, with
+            &ldquo;Other&rdquo; always last so they can type a school that is not here. Leave empty
+            and students type their school instead.
+          </span>
+          <textarea name="bestie_schools" rows={6} defaultValue={schools.join("\n")}
+                    placeholder={"One school per line"} data-testid="bestie-schools"
+                    className={field} />
+        </label>
 
         <p className="mt-3 text-[12px] leading-[18px] text-ink-3">
           Changing a price never changes a group that has already paid.

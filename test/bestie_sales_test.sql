@@ -312,9 +312,9 @@ select expect_text('and sees nothing for a studio that never turned it on',
 select expect_num('anon reaches no Bestie function',
   (select count(*) from pg_proc p where p.pronamespace='public'::regnamespace
       and p.proname like '%bestie%' and has_function_privilege('anon', p.oid, 'execute')), 0);
-select expect_num('signed-in people reach exactly thirteen Bestie functions',
+select expect_num('signed-in people reach exactly fourteen Bestie functions',
   (select count(*) from pg_proc p where p.pronamespace='public'::regnamespace
-      and p.proname like '%bestie%' and has_function_privilege('authenticated', p.oid, 'execute')), 13);
+      and p.proname like '%bestie%' and has_function_privilege('authenticated', p.oid, 'execute')), 14);
 select expect_true('anon cannot read the flyer tags', not has_table_privilege('anon', 'bestie_sources', 'select'));
 select expect_true('signed-in people cannot write them',
   not has_table_privilege('authenticated', 'bestie_sources', 'insert')

@@ -9,6 +9,8 @@ export const dynamic = "force-dynamic";
 
 type Waiting = {
   id: string; member_id: string; name: string; school: string | null;
+  /** Build 5 (8 (e)): the school the AI read from the ID, when it read one. */
+  school_read?: string | null;
   reason: "ai_unsure" | "ai_unavailable" | "ai_cap" | null;
   photo_path: string | null; uploaded_at: string;
 };
@@ -92,7 +94,11 @@ export default async function StudentIdsPage() {
                   </span>
                 </div>
                 <p className="mt-0.5 text-[12px] leading-[18px] text-ink-2">
-                  {w.school ? `School typed: ${w.school}` : "No school typed"}
+                  {w.school ? `School chosen: ${w.school}` : "No school chosen"}
+                  {" · "}
+                  <span data-testid="student-school-read">
+                    {w.school_read ? `School on the ID (read by the AI): ${w.school_read}` : "The AI did not read a school from the ID"}
+                  </span>
                   {w.reason ? ` · ${WHY[w.reason] ?? ""}` : ""}
                 </p>
                 {url ? (
