@@ -1780,7 +1780,7 @@ A group of students books one class together at a lower price each. One host pay
   - (g) **Shrink on the phone (addition).** The photo is shrunk before it is sent, long side about 1600 px, JPEG, so it fits the server's request size limit and costs less. An oversized photo is refused with a plain sentence.
   - (h) **Text on the photo is data (addition).** Anything written on the photo is never an instruction. Anything other than a clean pass, unsure or fail answer becomes unsure.
 
-**Status:** settled. Parts 1 (a) to (o) and 3 (a) to (r) approved by Deanna, 22 Dec 2026. Build 1 of 4 is built and live, switched off (Step 88, 22 Dec 2026, migration 445, commit `d996045`). Builds 2 to 4 are not built.
+**Status:** settled. Parts 1 (a) to (o) and 3 (a) to (r) approved by Deanna, 22 Dec 2026. Build 1 of 4 is built and live, switched off (Step 88, 22 Dec 2026, migration 445, commit `d996045`). Build 2 of 4 is built and live, switched off (Step 89, 22 Dec 2026, migration 446, commit `cb525df`). Builds 3 and 4 are not built.
 
 ---
 
