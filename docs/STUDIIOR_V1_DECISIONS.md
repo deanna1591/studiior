@@ -1792,7 +1792,7 @@ A group of students books one class together at a lower price each. One host pay
   - (i) **A cancelled group and the first class (addition).** When the host cancels before the cut-off, the cancelled Bestie seats do not count as a first class, so those besties can still get a free first class later. A no-show after settling still blocks it, per 3 (h).
   - (j) **"ID checked" at the desk (addition).** The student is saved as verified until the studio date, exactly like a staff approval in build 2, and is not asked again until then.
 
-**Status:** settled. Parts 1 (a) to (o) and 3 (a) to (r) approved by Deanna, 22 Dec 2026. Build 1 of 4 is built and live, switched off (Step 88, 22 Dec 2026, migration 445, commit `d996045`). Build 2 of 4 is built and live, switched off (Step 89, 22 Dec 2026, migration 446, commit `cb525df`). Builds 3 and 4 are not built.
+**Status:** settled. Parts 1 (a) to (o) and 3 (a) to (r) approved by Deanna, 22 Dec 2026. Build 1 of 4 is built and live, switched off (Step 88, 22 Dec 2026, migration 445, commit `d996045`). Build 2 of 4 is built and live, switched off (Step 89, 22 Dec 2026, migration 446, commit `cb525df`). Build 3 of 4 is built and live, switched off (Step 90, 22 Dec 2026, migration 447, commit `b631177`). Build 4 is not built.
 
 ---
 
