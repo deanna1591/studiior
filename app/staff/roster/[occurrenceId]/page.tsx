@@ -69,7 +69,7 @@ export default async function Roster({ params, searchParams }: { params: { occur
   // (only when the class is unstaffed) and the held-pay / settings reads (only
   // for a manager) ride along as conditional promises.
   const [assignBundle, { data: bookings }, { data: checkIns }, { data: guestRows },
-         { data: groupRows }, { data: heldPay }, { data: gs }] = await Promise.all([
+         { data: groupRows }, { data: heldPay }, { data: gs }, { data: bestieRows }] = await Promise.all([
     unstaffed
       // The same candidate list the calendar's Assign popover uses — one helper,
       // so the two places this control lives cannot disagree.
@@ -107,7 +107,21 @@ export default async function Roster({ params, searchParams }: { params: { occur
           .select("guarantees_enabled, flex_enabled, core_min_bookings, flex_min_bookings")
           .eq("studio_id", ctx.studioId).maybeSingle()
       : Promise.resolve({ data: null }),
+    // Decision 151: the Bestie Pass seats on this class, claimed and still held.
+    // Front desk and up only (RLS); a coach reads none and sees no badge.
+    supabase.from("bestie_seats")
+      .select("booking_id, bestie_groups!inner(occurrence_id, status, hold_until)")
+      .eq("bestie_groups.occurrence_id", params.occurrenceId),
   ]);
+  // Every claimed Bestie seat is checked for a student ID at the desk; a paid
+  // seat nobody has claimed yet is held with no name.
+  const bestieBookings = new Set<string>();
+  let bestieHeld = 0;
+  for (const r of bestieRows ?? []) {
+    const g = r.bestie_groups as unknown as { status: string; hold_until: string | null } | null;
+    if (r.booking_id) bestieBookings.add(r.booking_id as string);
+    else if (g?.status === "paid") bestieHeld += 1;
+  }
   const candidates = assignBundle?.candidates ?? [];
   const pendingApplications = assignBundle?.pendingApplications ?? 0;
 
@@ -290,6 +304,12 @@ export default async function Roster({ params, searchParams }: { params: { occur
         {" · "}
         <span className="num text-ink">{occ.booked_count}/{occ.capacity}</span> booked
         {inCount > 0 && <>, <span className="num text-ink">{inCount}</span> checked in</>}
+        {/* Decision 151, 3 (b): paid Bestie seats nobody has claimed yet. */}
+        {bestieHeld > 0 && (
+          <span data-testid="bestie-held">
+            {" · "}<span className="num text-ink">{bestieHeld}</span> held for Bestie Pass
+          </span>
+        )}
         {occ.status === "cancelled" && " · this class is cancelled"}
         {/* Decision 129: held open behind a running class; its heads at the
             final cut-off once decided. */}
@@ -417,6 +437,19 @@ export default async function Roster({ params, searchParams }: { params: { occur
                           style={{ background: "var(--lime-tint)", color: "var(--lime-text)" }} data-testid="first-class-chip">
                       {firstClassChip({ broughtBy: b.brought_by_member_id, hasPass: guestOf.has(b.member_id), passHostId: guestOf.get(b.member_id) })}
                     </span>
+                  )}
+                  {bestieBookings.has(b.id) && (
+                    <>
+                      <span className="shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold"
+                            style={{ background: "var(--accent-chip)", color: "var(--ink)" }} data-testid="bestie-chip">
+                        Bestie Pass
+                      </span>
+                      {/* Decision 151: every Bestie seat shows a student ID at the desk. */}
+                      <span className="shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold"
+                            style={{ background: "var(--amber-tint)", color: "var(--amber-text)" }} data-testid="bestie-id-chip">
+                        Check ID at desk
+                      </span>
+                    </>
                   )}
                   {groupOf.has(b.member_id) && (
                     <span className="shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold"

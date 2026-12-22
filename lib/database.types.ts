@@ -748,6 +748,182 @@ export type Database = {
           },
         ]
       }
+      bestie_groups: {
+        Row: {
+          amount_cents: number
+          created_at: string
+          currency: string
+          group_size: number
+          hold_until: string | null
+          host_member_id: string | null
+          id: string
+          occurrence_id: string
+          paid_at: string | null
+          payment_id: string | null
+          price_each_cents: number
+          share_token: string | null
+          status: string
+          studio_id: string
+          updated_at: string
+        }
+        Insert: {
+          amount_cents: number
+          created_at?: string
+          currency: string
+          group_size: number
+          hold_until?: string | null
+          host_member_id?: string | null
+          id?: string
+          occurrence_id: string
+          paid_at?: string | null
+          payment_id?: string | null
+          price_each_cents: number
+          share_token?: string | null
+          status?: string
+          studio_id: string
+          updated_at?: string
+        }
+        Update: {
+          amount_cents?: number
+          created_at?: string
+          currency?: string
+          group_size?: number
+          hold_until?: string | null
+          host_member_id?: string | null
+          id?: string
+          occurrence_id?: string
+          paid_at?: string | null
+          payment_id?: string | null
+          price_each_cents?: number
+          share_token?: string | null
+          status?: string
+          studio_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bestie_groups_host_member_id_fkey"
+            columns: ["host_member_id"]
+            isOneToOne: false
+            referencedRelation: "member_quick_view"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bestie_groups_host_member_id_fkey"
+            columns: ["host_member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bestie_groups_occurrence_id_fkey"
+            columns: ["occurrence_id"]
+            isOneToOne: false
+            referencedRelation: "class_occurrences"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bestie_groups_payment_id_fkey"
+            columns: ["payment_id"]
+            isOneToOne: false
+            referencedRelation: "payments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bestie_groups_studio_id_fkey"
+            columns: ["studio_id"]
+            isOneToOne: false
+            referencedRelation: "studio_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bestie_groups_studio_id_fkey"
+            columns: ["studio_id"]
+            isOneToOne: false
+            referencedRelation: "studios"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      bestie_seats: {
+        Row: {
+          booking_id: string | null
+          claimed_at: string | null
+          created_at: string
+          group_id: string
+          id: string
+          is_host: boolean
+          member_id: string | null
+          seat_no: number
+          studio_id: string
+        }
+        Insert: {
+          booking_id?: string | null
+          claimed_at?: string | null
+          created_at?: string
+          group_id: string
+          id?: string
+          is_host?: boolean
+          member_id?: string | null
+          seat_no: number
+          studio_id: string
+        }
+        Update: {
+          booking_id?: string | null
+          claimed_at?: string | null
+          created_at?: string
+          group_id?: string
+          id?: string
+          is_host?: boolean
+          member_id?: string | null
+          seat_no?: number
+          studio_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bestie_seats_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: true
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bestie_seats_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "bestie_groups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bestie_seats_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "member_quick_view"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bestie_seats_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bestie_seats_studio_id_fkey"
+            columns: ["studio_id"]
+            isOneToOne: false
+            referencedRelation: "studio_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bestie_seats_studio_id_fkey"
+            columns: ["studio_id"]
+            isOneToOne: false
+            referencedRelation: "studios"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       bookings: {
         Row: {
           booked_at: string
@@ -8640,6 +8816,7 @@ export type Database = {
         Row: {
           amount_cents: number
           attempt_count: number
+          bestie_group_id: string | null
           booking_id: string | null
           card_brand: string | null
           card_last4: string | null
@@ -8686,6 +8863,7 @@ export type Database = {
         Insert: {
           amount_cents: number
           attempt_count?: number
+          bestie_group_id?: string | null
           booking_id?: string | null
           card_brand?: string | null
           card_last4?: string | null
@@ -8732,6 +8910,7 @@ export type Database = {
         Update: {
           amount_cents?: number
           attempt_count?: number
+          bestie_group_id?: string | null
           booking_id?: string | null
           card_brand?: string | null
           card_last4?: string | null
@@ -8776,6 +8955,13 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "payments_bestie_group_id_fkey"
+            columns: ["bestie_group_id"]
+            isOneToOne: false
+            referencedRelation: "bestie_groups"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "payments_booking_id_fkey"
             columns: ["booking_id"]
@@ -11019,6 +11205,12 @@ export type Database = {
           auto_renew_enabled_at: string | null
           availability_due_day: number
           availability_reminders_enabled: boolean
+          bestie_enabled: boolean
+          bestie_ends_on: string | null
+          bestie_price_group_cents: number
+          bestie_price_pair_cents: number
+          bestie_starts_on: string | null
+          bestie_verify_until: string | null
           booking_cutoff_minutes: number
           booking_window_days: number
           brand_kit_runs_month: number
@@ -11182,6 +11374,12 @@ export type Database = {
           auto_renew_enabled_at?: string | null
           availability_due_day?: number
           availability_reminders_enabled?: boolean
+          bestie_enabled?: boolean
+          bestie_ends_on?: string | null
+          bestie_price_group_cents?: number
+          bestie_price_pair_cents?: number
+          bestie_starts_on?: string | null
+          bestie_verify_until?: string | null
           booking_cutoff_minutes?: number
           booking_window_days?: number
           brand_kit_runs_month?: number
@@ -11345,6 +11543,12 @@ export type Database = {
           auto_renew_enabled_at?: string | null
           availability_due_day?: number
           availability_reminders_enabled?: boolean
+          bestie_enabled?: boolean
+          bestie_ends_on?: string | null
+          bestie_price_group_cents?: number
+          bestie_price_pair_cents?: number
+          bestie_starts_on?: string | null
+          bestie_verify_until?: string | null
           booking_cutoff_minutes?: number
           booking_window_days?: number
           brand_kit_runs_month?: number
@@ -12181,6 +12385,7 @@ export type Database = {
           attempt: number | null
           auto_membership_id: string | null
           auto_period_end: string | null
+          bestie_group_id: string | null
           booking_id: string | null
           buyer_email: string | null
           buyer_name: string | null
@@ -12225,6 +12430,7 @@ export type Database = {
           attempt?: number | null
           auto_membership_id?: string | null
           auto_period_end?: string | null
+          bestie_group_id?: string | null
           booking_id?: string | null
           buyer_email?: string | null
           buyer_name?: string | null
@@ -12269,6 +12475,7 @@ export type Database = {
           attempt?: number | null
           auto_membership_id?: string | null
           auto_period_end?: string | null
+          bestie_group_id?: string | null
           booking_id?: string | null
           buyer_email?: string | null
           buyer_name?: string | null
@@ -12314,6 +12521,13 @@ export type Database = {
             columns: ["auto_membership_id"]
             isOneToOne: false
             referencedRelation: "memberships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "xendit_purchases_bestie_group_id_fkey"
+            columns: ["bestie_group_id"]
+            isOneToOne: false
+            referencedRelation: "bestie_groups"
             referencedColumns: ["id"]
           },
           {
@@ -12845,6 +13059,53 @@ export type Database = {
       backfill_all_timelines: { Args: never; Returns: Json }
       backfill_marketing_optin: { Args: never; Returns: number }
       begin_stripe_connect: { Args: { p_studio_id: string }; Returns: string }
+      bestie_activate_run: {
+        Args: { p_group_id: string; p_payment_id: string }
+        Returns: string
+      }
+      bestie_begin: {
+        Args: { p_occurrence_id: string; p_size: number; p_studio_id: string }
+        Returns: {
+          amount_cents: number
+          currency: string
+          group_id: string
+          purchase_id: string
+        }[]
+      }
+      bestie_claim: { Args: { p_token: string }; Returns: Json }
+      bestie_free_first_pending_run: {
+        Args: { p_member_id: string; p_studio_id: string }
+        Returns: Json
+      }
+      bestie_free_note_run: {
+        Args: { p_currency: string; p_rel: Json }
+        Returns: string
+      }
+      bestie_group_view: { Args: { p_token: string }; Returns: Json }
+      bestie_my_groups: { Args: { p_studio_id: string }; Returns: Json }
+      bestie_offer: { Args: { p_studio_id: string }; Returns: Json }
+      bestie_on: { Args: { p_studio_id: string }; Returns: boolean }
+      bestie_on_run: { Args: { p_studio_id: string }; Returns: boolean }
+      bestie_price_each_run: {
+        Args: { p_size: number; p_studio_id: string }
+        Returns: number
+      }
+      bestie_regular_price_run: {
+        Args: { p_studio_id: string }
+        Returns: number
+      }
+      bestie_release_free_first_run: {
+        Args: { p_member_id: string; p_studio_id: string }
+        Returns: Json
+      }
+      bestie_seats_held_run: {
+        Args: { p_occurrence_id: string }
+        Returns: number
+      }
+      bestie_when_run: {
+        Args: { p_studio_id: string; p_ts: string }
+        Returns: string
+      }
       book_class: {
         Args: {
           p_member_id: string
@@ -14289,6 +14550,19 @@ export type Database = {
         Args: { p_infraction_id: string; p_reason: string }
         Returns: Json
       }
+      expect_num: {
+        Args: { actual: number; label: string; want: number }
+        Returns: undefined
+      }
+      expect_text: {
+        Args: { actual: string; label: string; want: string }
+        Returns: undefined
+      }
+      expect_true: {
+        Args: { actual: boolean; label: string }
+        Returns: undefined
+      }
+      expect_try: { Args: { sql: string }; Returns: string }
       expire_group_purchases: { Args: never; Returns: number }
       expire_lapsed_memberships_run: {
         Args: { p_include_stale: boolean; p_note: string }

@@ -64,7 +64,7 @@ export type DetailBooking = { id: string; status: string; waitlist_position: num
 export default function ClassDetailBody({
   occ, type, booking, timeZone, timeFormat, waitlistEnabled, friendInvite = null, alwaysRuns = false, flexState = null, freeFirst, pending,
   checkedIn = false, checkedInAt = null, selfCheckinAvailable = false, opensBeforeMin = 60, closesAfterMin = 30,
-  unpaid = false, group = null, deskPayAvailable = true, covered = true, waiverBlocked = false,
+  unpaid = false, group = null, bestie = false, deskPayAvailable = true, covered = true, waiverBlocked = false,
   seatKind = "unlimited", cutoffMinutes = 720, bookingClosedLabel = null, duplicateHold = false, holdTime = null,
   reservationFeeLabel = null, creditCoversFee = false, reservationHold = null, checkoutHold = null, due = null,
   checking = false,
@@ -99,6 +99,9 @@ export default function ClassDetailBody({
   /** Decision 76: this seat is part of a group (Barkada). A guest sees "Booked
    *  by {host}" and no cancel; the host gets a link to manage the group. */
   group?: { isHost: boolean; host: string; plan: string; groupId: string } | null;
+  /** Decision 151, 4 (h): a Bestie Pass seat. The member cannot cancel it; the
+   *  front desk can. The database refuses it too. */
+  bestie?: boolean;
   /** Decision 103: the reservation fee label (e.g. "₱150"); null = no fee. When
    *  set, the free Book routes to the reservation checkout. */
   reservationFeeLabel?: string | null;
@@ -368,7 +371,17 @@ export default function ClassDetailBody({
             {/* Decision 76: a GROUP seat is never individually cancelled. A
                 guest sees who booked them and is told to ask the host; the host
                 gets a link to manage the whole group (names, swap, cancel). */}
-            {group ? (
+            {bestie ? (
+              <div className="m-card p-3" data-testid="bestie-seat">
+                <p className="text-[14px] font-medium leading-5 text-ink">This is a Bestie Pass seat</p>
+                <p className="m-sub mt-0.5 text-ink-2">
+                  Please bring your student ID. If you can&rsquo;t make it, ask the front desk.
+                </p>
+                <Link href="/bestie" className="m-press mt-2 inline-block text-[13px] text-ink underline underline-offset-4">
+                  Bestie Pass
+                </Link>
+              </div>
+            ) : group ? (
               group.isHost ? (
                 <div className="m-card p-3" style={{ background: "var(--accent-chip)" }}>
                   <p className="text-[14px] font-medium leading-5 text-ink">You booked this for your group</p>

@@ -14,6 +14,7 @@ import FreeFirstPanel from "../free-first";
 import GuestPassesPanel from "../guest-passes";
 import ChallengesPanel from "../challenges";
 import GiftCardsPanel from "../gift-cards";
+import BestiePassPanel from "../bestie-pass";
 import CreatorUpsellPanel from "../creator-upsell";
 import PrivateSessionsPanel, { GiftCardImagePanel } from "../private-sessions";
 import SettingsBack from "../back";
@@ -35,7 +36,7 @@ export default async function MembershipSettings() {
   const today = new Date().toISOString().slice(0, 10);
   const [{ data: s }, { data: studio }, { data: period }, { count: capped }, { count: challengeCount }, { data: activePlans }, { data: tplOverrides }, { data: privTypes }, { data: coaches }, { data: fcoRaw }] = await Promise.all([
     supabase.from("studio_settings")
-      .select("pay_period_mode, pay_period_second_day, pay_period_anchor, pay_settle_dow, pay_settle_offset_days, conversion_bonus_enabled, conversion_bonus_cents, conversion_window_days, seat_caps_enabled, how_to_buy, free_first_class_enabled, free_first_peak_allowed, free_first_core_only, free_first_seats_per_class, free_first_confirm_at, free_first_reservation_fee_cents, free_first_reservation_from, guest_passes_enabled, challenges_enabled, convert_sequence_enabled, keep_sequence_enabled, retention_tasks_enabled, intro_offer_plan_id, intro_offer_days, intro_offer_exclusive, retention_tasks_to, ai_drafts_enabled, studio_voice, convert_book_first_daily_cap, disabled_templates, payee_notice_name, auto_renew_enabled, gift_enabled, gift_presets, gift_min_cents, gift_apple_pay_verified, gift_card_image_path, private_sessions_enabled, private_lead_time_hours, private_buffer_minutes, private_replace_core_hours, creator_upsell_plan_id")
+      .select("pay_period_mode, pay_period_second_day, pay_period_anchor, pay_settle_dow, pay_settle_offset_days, conversion_bonus_enabled, conversion_bonus_cents, conversion_window_days, seat_caps_enabled, how_to_buy, free_first_class_enabled, free_first_peak_allowed, free_first_core_only, free_first_seats_per_class, free_first_confirm_at, free_first_reservation_fee_cents, free_first_reservation_from, guest_passes_enabled, challenges_enabled, convert_sequence_enabled, keep_sequence_enabled, retention_tasks_enabled, intro_offer_plan_id, intro_offer_days, intro_offer_exclusive, retention_tasks_to, ai_drafts_enabled, studio_voice, convert_book_first_daily_cap, disabled_templates, payee_notice_name, auto_renew_enabled, gift_enabled, gift_presets, gift_min_cents, gift_apple_pay_verified, gift_card_image_path, bestie_enabled, bestie_starts_on, bestie_ends_on, bestie_price_pair_cents, bestie_price_group_cents, bestie_verify_until, private_sessions_enabled, private_lead_time_hours, private_buffer_minutes, private_replace_core_hours, creator_upsell_plan_id")
       .eq("studio_id", ctx.studioId).maybeSingle(),
     supabase.from("studios").select("currency").eq("id", ctx.studioId).maybeSingle(),
     supabase.from("pay_periods").select("starts_on, ends_on, status").lte("starts_on", today).gte("ends_on", today).maybeSingle(),
@@ -125,6 +126,15 @@ export default async function MembershipSettings() {
           minMajor={Math.round((s?.gift_min_cents ?? 50000) / 100)} currency={currency}
           applePayVerified={s?.gift_apple_pay_verified ?? false} />
         <GiftCardImagePanel imageUrl={s?.gift_card_image_path ?? null} />
+      </SettingsSection>
+
+      {/* Decision 151, build 1: Bestie Pass. Off by default. */}
+      <SettingsSection id="bestie-pass" title="Bestie Pass">
+        <BestiePassPanel enabled={s?.bestie_enabled ?? false}
+          startsOn={s?.bestie_starts_on ?? null} endsOn={s?.bestie_ends_on ?? null}
+          price2Major={Math.round((s?.bestie_price_pair_cents ?? 89000) / 100)}
+          price3Major={Math.round((s?.bestie_price_group_cents ?? 45000) / 100)}
+          verifyUntil={s?.bestie_verify_until ?? null} currency={currency} />
       </SettingsSection>
 
       {/* Decision 134 (f): the plan the creator page offers after a creator's class. */}

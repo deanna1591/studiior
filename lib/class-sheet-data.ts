@@ -56,6 +56,8 @@ export type ClassSheetProps = {
   opensBeforeMin: number; closesAfterMin: number;
   unpaid: boolean; covered: boolean; seatKind: SeatKind;
   group: { isHost: boolean; host: string; plan: string; groupId: string } | null;
+  /** Decision 151: a Bestie Pass seat (a group seat with no Barkada group behind it). */
+  bestie: boolean;
   waiverBlocked: boolean; cutoffMinutes: number; bookingClosedLabel: string | null;
   duplicateHold: boolean; holdTime: string | null; deskPayAvailable: boolean;
   reservationHold: { bookingId: string | null; holdUntil: string } | null;
@@ -146,6 +148,8 @@ export function classSheetProps(p: ClassSheetPayload | null):
     seatKind,
     covered: p.cover === true,
     group,
+    // Decision 151, 4 (h): a Bestie seat shows no Cancel button.
+    bestie: bps === "group" && !group && bk?.status === "booked",
     // Decision 35 amendment: waiver at the door.
     waiverBlocked: !!(w?.require_waiver && w.exists && !w.signed),
     cutoffMinutes: b.cancellation_cutoff_minutes ?? 720,

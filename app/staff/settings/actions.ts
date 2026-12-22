@@ -1417,6 +1417,44 @@ export async function saveGift(_prev: PlainState, fd: FormData): Promise<PlainSt
   return { ok: true, message: on ? "Gift cards are on. The public page is at your member site under /gift." : "Gift cards turned off." };
 }
 
+// Decision 151, build 1: Bestie Pass. The switch, the two buying dates, the two
+// per-student prices (whole units in the form, cents stored) and the date
+// student verification runs to. A paid group keeps the price it paid.
+export async function saveBestie(_prev: PlainState, fd: FormData): Promise<PlainState> {
+  const ctx = await getStaffContext();
+  if (!ctx) return { ok: false, message: "You are not signed in." };
+  const on = String(fd.get("bestie_enabled") ?? "") === "on";
+  const day = (k: string) => {
+    const v = String(fd.get(k) ?? "").trim();
+    return /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null;
+  };
+  const cents = (k: string) => {
+    const n = Number(String(fd.get(k) ?? "").trim());
+    return Number.isFinite(n) && n > 0 ? Math.round(n * 100) : null;
+  };
+  const startsOn = day("bestie_starts_on");
+  const endsOn = day("bestie_ends_on");
+  const price2 = cents("bestie_price_2");
+  const price3 = cents("bestie_price_3plus");
+  if (price2 === null || price3 === null) return { ok: false, message: "Enter both prices as whole amounts above zero." };
+  if (startsOn && endsOn && endsOn < startsOn) return { ok: false, message: "The last day on sale is before the first day." };
+  const supabase = createClient();
+  const { data, error } = await supabase.from("studio_settings")
+    .update({
+      bestie_enabled: on,
+      bestie_starts_on: startsOn,
+      bestie_ends_on: endsOn,
+      bestie_price_pair_cents: price2,
+      bestie_price_group_cents: price3,
+      bestie_verify_until: day("bestie_verify_until"),
+    })
+    .eq("studio_id", ctx.studioId).select("studio_id");
+  if (error) return { ok: false, message: error.message };
+  if (!data?.length) return { ok: false, message: "Nothing was saved. Owners and managers only." };
+  revalidatePath("/settings");
+  return { ok: true, message: on ? "Bestie Pass is on for the dates you set." : "Saved. Bestie Pass is off." };
+}
+
 /** Decision 21(c): set the studio's flex minimum on every active flex series and
  *  every future flex class not committed and not past its cut-off. One audit row. */
 export async function applyFlexMinimum(_prev: PlainState, _fd: FormData): Promise<PlainState> {

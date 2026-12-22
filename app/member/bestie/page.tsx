@@ -1,0 +1,171 @@
+import Link from "next/link";
+import { memberScreen } from "@/lib/member";
+import MemberShell from "@/components/member/shell";
+import { Icon } from "@/components/member/icons";
+import { fmtTime } from "@/lib/time";
+import { formatMoney } from "@/lib/format-money";
+import { groupByStudioDay } from "@/lib/schedule-order";
+import { BestieForm, ShareLink, type BestieDay } from "./forms";
+
+export const dynamic = "force-dynamic";
+
+type Offer = {
+  on: boolean; currency?: string; price_pair_cents?: number; price_group_cents?: number;
+  regular_cents?: number | null; ends_on?: string | null; waiver_ok?: boolean; online?: boolean;
+  classes?: { id: string; name: string; starts_at: string; instructor: string; free: number }[];
+};
+type Group = {
+  id: string; status: string; class_name: string; starts_at: string; class_when: string;
+  occurrence_id: string; group_size: number; amount_cents: number; currency: string;
+  share_url: string | null; seats_left: number; claimed: { name: string; is_host: boolean }[];
+};
+
+/**
+ * Decision 151, build 1 — the Bestie Pass page. Prices, pick a class, pick a
+ * group size, pay for everyone in one checkout. The host's paid groups sit on
+ * top with their share link. The classes arrive ordered by start then id from
+ * bestie_offer and are grouped by studio day through lib/schedule-order.mjs.
+ */
+export default async function BestiePass() {
+  const { ctx, supabase, studioName, logoUrl, preset, accent, openOffers, memberName, avatarUrl } =
+    await memberScreen();
+  const shell = { openOffers, memberName, avatarUrl, studioName, logoUrl, preset, accent };
+
+  const [{ data: offerRaw }, { data: groupsRaw }] = await Promise.all([
+    supabase.rpc("bestie_offer", { p_studio_id: ctx.studioId }),
+    supabase.rpc("bestie_my_groups", { p_studio_id: ctx.studioId }),
+  ]);
+  const offer = (offerRaw ?? { on: false }) as unknown as Offer;
+  const groups = ((groupsRaw ?? []) as unknown as Group[]);
+  const currency = offer.currency ?? "PHP";
+
+  const days: BestieDay[] = groupByStudioDay(offer.classes ?? [], { timeZone: ctx.timeZone, id: (c: { id: string }) => c.id })
+    .map((d: { key: string; label: string; items: NonNullable<Offer["classes"]> }) => ({
+      key: d.key, label: d.label,
+      items: d.items.map((c) => ({
+        id: c.id, name: c.name, instructor: c.instructor, free: c.free,
+        time: fmtTime(c.starts_at, ctx.timeZone, ctx.timeFormat),
+      })),
+    }));
+
+  const endsLabel = offer.ends_on
+    ? new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", timeZone: "UTC" })
+        .format(new Date(`${offer.ends_on}T00:00:00Z`))
+    : null;
+
+  const Back = (
+    <Link href="/" className="m-sub m-press mb-3 inline-flex items-center gap-1 text-ink-2">
+      <Icon name="chevron-left" size={16} /> Home
+    </Link>
+  );
+
+  const MyGroups = groups.length > 0 && (
+    <section className="mb-5 space-y-3">
+      {groups.map((g) => (
+        <div key={g.id} className="m-card p-4" data-testid="bestie-group">
+          <p className="m-micro text-ink-3">Your Bestie group</p>
+          <p className="mt-0.5 text-[15px] font-semibold leading-5 text-ink">{g.class_name}</p>
+          <p className="m-sub text-ink-2"><span className="num">{g.class_when}</span></p>
+          {g.status === "credited" ? (
+            <p className="m-sub mt-2 text-ink-2">
+              This class filled before your payment arrived, so your{" "}
+              <span className="num">{formatMoney(g.amount_cents, g.currency)}</span> is on your account as studio credit.
+            </p>
+          ) : (
+            <>
+              <ul className="mt-2 divide-y divide-line">
+                {g.claimed.map((c, i) => (
+                  <li key={i} className="flex items-center justify-between py-2 text-[14px] text-ink">
+                    <span>{c.name}</span>
+                    <span className="m-micro text-ink-3">{c.is_host ? "You" : "Claimed"}</span>
+                  </li>
+                ))}
+                {Array.from({ length: g.seats_left }).map((_, i) => (
+                  <li key={`h${i}`} className="flex items-center justify-between py-2 text-[14px] text-ink-3">
+                    <span>Seat held</span>
+                    <span className="m-micro">Waiting for a bestie</span>
+                  </li>
+                ))}
+              </ul>
+              {g.share_url && g.seats_left > 0 && (
+                <div className="mt-3">
+                  <p className="m-micro mb-1 text-ink-3">Send this link to your besties</p>
+                  <ShareLink url={g.share_url}
+                             text={`Join my Bestie Pass class at ${studioName}: ${g.class_name}, ${g.class_when}. Claim your seat here:`} />
+                </div>
+              )}
+              <p className="m-micro mt-2 text-ink-3">
+                Each bestie signs in or creates an account, signs the waiver and claims a seat.
+                Everyone brings a student ID. We check it at the front desk.
+              </p>
+            </>
+          )}
+        </div>
+      ))}
+    </section>
+  );
+
+  if (!offer.on) {
+    return (
+      <MemberShell {...shell}>
+        {Back}
+        <h1 className="m-title mb-4 text-ink">Bestie Pass</h1>
+        {MyGroups}
+        <div className="m-card p-5 text-center">
+          <p className="text-[16px] font-semibold text-ink">Bestie Pass isn&rsquo;t on sale right now</p>
+          <p className="m-sub mt-1 text-ink-2">Check back soon, or have a look at the plans.</p>
+          <Link href="/account/plan" className="m-press mt-3 inline-block text-lime-text underline underline-offset-4">See plans</Link>
+        </div>
+      </MemberShell>
+    );
+  }
+
+  return (
+    <MemberShell {...shell}>
+      {Back}
+      <h1 className="m-title mb-1 text-ink">Bestie Pass</h1>
+      <p className="m-sub mb-4 text-ink-2">
+        For students. Book one class together, 2 to 6 of you, and each of you pays less.
+      </p>
+      {MyGroups}
+
+      <section className="m-card mb-4 p-4" data-testid="bestie-prices">
+        <ul className="divide-y divide-line">
+          <li className="flex items-baseline justify-between gap-3 py-2">
+            <span className="text-[14px] text-ink">2 students</span>
+            <span className="text-[14px] text-ink"><span className="num font-semibold">{formatMoney(offer.price_pair_cents ?? 0, currency)}</span> each</span>
+          </li>
+          <li className="flex items-baseline justify-between gap-3 py-2">
+            <span className="text-[14px] text-ink">3 to 6 students</span>
+            <span className="text-[14px] text-ink"><span className="num font-semibold">{formatMoney(offer.price_group_cents ?? 0, currency)}</span> each</span>
+          </li>
+          {offer.regular_cents ? (
+            <li className="flex items-baseline justify-between gap-3 py-2">
+              <span className="text-[14px] text-ink-3">Regular price</span>
+              <span className="num text-[14px] text-ink-3 line-through" data-testid="bestie-regular">{formatMoney(offer.regular_cents, currency)}</span>
+            </li>
+          ) : null}
+        </ul>
+        <p className="m-micro mt-2 text-ink-3">
+          Bestie Pass takes the place of the free first class. Please bring your student IDs.
+          {endsLabel ? ` On sale until ${endsLabel}.` : ""}
+        </p>
+      </section>
+
+      {!offer.online ? (
+        <div className="m-card p-4">
+          <p className="m-sub text-ink-2">Online payment isn&rsquo;t set up yet. Please ask at the front desk.</p>
+        </div>
+      ) : !offer.waiver_ok ? (
+        <div className="m-card p-4">
+          <p className="text-[15px] font-semibold text-ink">Sign the waiver first</p>
+          <p className="m-sub mt-1 text-ink-2">You take the first seat in your group, so we need your waiver before you pay.</p>
+          <Link href="/waiver" className="m-press mt-2 inline-block text-lime-text underline underline-offset-4">Sign the waiver</Link>
+        </div>
+      ) : (
+        <BestieForm days={days} currency={currency}
+                    offer={{ price_pair_cents: offer.price_pair_cents, price_group_cents: offer.price_group_cents, regular_cents: offer.regular_cents }} />
+      )}
+    </MemberShell>
+  );
+}

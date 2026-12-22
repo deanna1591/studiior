@@ -73,7 +73,7 @@ export default async function MemberHome() {
          { data: challenges }, { data: meRow }, { count: guestPassCount }, { data: milestones }, { data: announcements },
          { data: waiver }, { data: pendingRows }, { data: installRow }, { data: shopItems },
          { data: dupHolds }, { data: resHolds }, { data: flexRows }, { data: guestPlans }, { data: storeRow }, { data: autoRenew },
-         { data: creatorHome }] =
+         { data: creatorHome }, { data: bestieOn }] =
     await Promise.all([
     supabase
       .from("bookings")
@@ -165,6 +165,8 @@ export default async function MemberHome() {
     // Decision 134 (f) and (g): the Creator Collab card (and the Intro Offer
     // card), only for an account with a creator side.
     hasCreator ? supabase.rpc("creator_home", { p_studio_id: ctx.studioId }) : Promise.resolve({ data: null }),
+    // Decision 151: the Bestie Pass card, only while the pass is on sale.
+    supabase.rpc("bestie_on", { p_studio_id: ctx.studioId }),
   ]);
   const autoRenewInvite = (autoRenew as { invite_open?: boolean } | null)?.invite_open === true;
   const guest = (guestPlans ?? { waiting: [], ready: [] }) as {
@@ -676,6 +678,17 @@ export default async function MemberHome() {
           <span className="min-w-0 flex-1">
             <span className="m-body block font-semibold text-ink">Shop</span>
             <span className="m-micro block text-ink-3">Socks, water, merch. Pick up at the front desk.</span>
+          </span>
+          <Icon name="chevron-right" size={18} className="shrink-0 text-ink-3" />
+        </Link>
+      )}
+
+      {/* Decision 151: Bestie Pass, only while the studio has it on sale. */}
+      {bestieOn === true && (
+        <Link href="/bestie" className="m-card m-press mt-2.5 flex items-center gap-3 p-4" data-testid="home-bestie-card">
+          <span className="min-w-0 flex-1">
+            <span className="m-body block font-semibold text-ink">Bestie Pass</span>
+            <span className="m-micro block text-ink-3">Students: book one class together and each pay less.</span>
           </span>
           <Icon name="chevron-right" size={18} className="shrink-0 text-ink-3" />
         </Link>

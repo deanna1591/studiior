@@ -1703,6 +1703,77 @@ Insights are no longer asked for in any round, including December 2026. Rounds a
 
 ---
 
+## 151 — Bestie Pass, a student group price (recorded 22 Dec 2026)
+
+A group of students books one class together at a lower price each. One host pays for everyone and shares a link. Each bestie proves they are a student with a photo of their ID.
+
+- **0. Today (STEP 0, read-only, 22 Dec 2026).**
+  - **Group sale.** The group sale is Decision 76 (Group packages), with its purchase date fixed in 143 (b). It is built, although its status line still says not built. The host buys a fixed-size plan, then picks a class and types every friend's email. Every seat is booked at once and each friend gets a personal emailed link. It has no single link to share, no seat held without a named person, no class held before payment, no price by group size and no top-up. Reusable: the payment rail, the two group tables, the group seat type, the all-or-none capacity check and the roster display.
+  - **Free first class and the reservation fee.** A free first class is refused to anyone with a live or past booking, or whose matching person already had one. The reservation fee applies only to free seats. A group seat is a paid seat, so it has no fee today and already blocks a free first class while it stands. One gap: the "already had a free class" check counts only free and creator seats, so a second account could still get a free class.
+  - **Xendit amounts.** The database fixes every amount and the payment callback refuses a mismatch. A later charge can be a second checkout link, a saved card or Maya (built only for renewing plans, and GCash cannot be saved), or money recorded at the desk. There is no general "amount owed" record.
+  - **Private storage.** Private buckets exist, read through short signed links. None fits as it is: the members' documents bucket lets the member read the file and only a manager delete it. A new private bucket is needed.
+  - **AI helper.** The helper (Decision 150) already reads images for the brand kit and post edits. One ID check costs about half a US cent on the model those use, so about 3,600 checks fit in the $20 monthly cap, which is shared with every other AI feature. Today only staff may start an AI call.
+  - **Waiver.** `book_class` refuses a member who has not signed. Friend, group and free first seats skip that check, and every check-in refuses an unsigned member. Nothing in the app asks for an age or a guardian.
+  - **Embed.** The website schedule shows no prices. A Bestie seat lowers the spaces left like any booking.
+
+- **1. What it is (approved by Deanna, 22 Dec 2026).**
+  - (a) Students only. One group books one class together, 2 to 6 students.
+  - (b) Prices are settings: 2 students ₱890 each; 3 to 6 students ₱450 each. The regular price, ₱1,050, is shown for comparison.
+  - (c) One host pays for the whole group in one checkout, then gets a link to share.
+  - (d) Each bestie opens the link, creates an account, signs the waiver, ticks "I'm a student", enters their school, and uploads a photo of their student ID.
+  - (e) They can book right away after uploading. AI checks the ID through the existing AI helper: it looks like a student ID, the name matches the account, it is not expired. Clear ones pass instantly. Unsure ones go to a staff list for a one-tap approve or reject. Failed ones are asked to upload again.
+  - (f) The ID photo is stored privately, staff only, and deleted once a result is saved. We keep only: verified, school, verified-until date.
+  - (g) The ₱450 price only unlocks when 3 different verified students have claimed seats. With only 2, the group is on the 2-student price and the host pays the difference.
+  - (h) Bestie Pass replaces the free first class for these members. No reservation fee. No refund for a no-show, same as normal rules.
+  - (i) All classes, core and flex. Seats count as normal paid seats.
+  - (j) Under 18 is allowed with the waiver only.
+  - (k) Studio settings: on or off, start date, end date (can be extended any time), the prices, and the verification expiry date. Every read of them is wrapped in coalesce, and off is the default.
+  - (l) Coach pay is unchanged, by headcount.
+  - (m) The front desk sees a "Student verified" or "Check ID at desk" badge on the class list.
+  - (n) A Bestie Pass card in Sales (groups, students, income, how many return), and a tagged link for the flyer QR.
+  - (o) Target: live 1 Jan 2027.
+
+- **2. What does not change.** Decision 18. The anon surface stays exactly sixteen functions plus `resend_webhook_inbox` (insert only): the share link opens a page that asks the visitor to sign in or create an account, and the group is read only after that. Coach pay rules, the term sheet, class tiers and the timetable. The website embed: the offer is sold in the member app and from the flyer link only, on purpose, so the embed code does not change and is not re-pasted.
+
+- **3. Settled points (approved by Deanna, 22 Dec 2026).** These were the 18 open points, each settled as recommended, with two additions from Deanna in (c) and (i). They are cited as 3 (a) to 3 (r), apart from the letters of part 1.
+  - (a) **The host.** The host is one of the 2 to 6 students, holds a seat and is verified like the others.
+  - (b) **Seats before besties claim.** The host's payment holds the group's seats on the class with no name on them, counted against capacity so the class cannot oversell. A held seat becomes an ordinary group booking when a bestie claims it. Only claimed seats count towards a flex minimum and coach pay.
+  - (c) **The cut-off for the third verified student.** The evening before the class, at the same moment the studio decides flex classes, for core and flex alike. The price is settled then on the number of verified students who have claimed: 3 or more pay the 3 to 6 price each, exactly 2 pay the 2-student price each. A group that books after the evening cut-off has its price settled 1 hour before the class starts, by the same rules, with "Pay the difference" and "Owes" at the desk as in (e).
+  - (d) **Seats nobody claimed by the cut-off.** They are released back to the class, and what was paid for them returns to the host as studio credit, never as money.
+  - (e) **The host does not pay the difference.** The host gets a "Pay the difference" checkout link at the cut-off, with one reminder. If it is still unpaid at class time the group still takes the class, the front desk sees "Owes ₱X" on the host and collects it before the class starts. No seat is cancelled automatically. The higher price is never charged first and refunded.
+  - (f) **Fewer than 2 verified students.** The pass does not apply: the one student pays the regular price less what was paid, collected as in (e).
+  - (g) **A bestie whose ID is still unsure or failed at the cut-off.** They do not count towards the 3, they keep the seat, and the desk checks the ID at the door. Rejected at the door means the regular price for that seat.
+  - (h) **A verified bestie does not show up.** The seat is used and nothing is refunded. The group's price stays as settled, because the count is verified claims, never attendance. The no-show does not get a free first class later.
+  - (i) **Replaces the free first class.** A Bestie seat counts as the member's first class in the "already had one" check, so a second account cannot claim a free class either. A free first class a bestie has already booked is cancelled without a fee when they claim, and the claim screen says so. Any reservation fee already paid for that class stays on the member's account as reservation credit: nothing is lost and nothing is refunded as money. A member who has already had a free first class may still be a bestie. The reservation fee rule does not change: a group seat is a paid seat.
+  - (j) **Waiver.** The claim itself refuses until the waiver is signed, since the group seats of Decision 76 skip that check.
+  - (k) **Under 18.** Waiver only, as 1 (j) says. Today a minor signs alone and the app holds no guardian. Waiver only, confirmed by Deanna, 22 Dec 2026.
+  - (l) **When verification expires.** One studio date, 31 July 2027 to begin with, or the expiry printed on the ID when that is earlier. A verified student is not asked again until then.
+  - (m) **The AI check.** It uses the model the image features already use. A member may start only their own check, three tries a day. The AI answers pass, unsure or fail with the school and the expiry, and nothing else is kept. When the AI is unavailable or the monthly cap is reached, every ID goes to the staff list. The upload screen says the photo is checked by an AI service and then deleted.
+  - (n) **Deleting the photo.** It is deleted the moment a result is saved. A nightly sweep deletes any photo older than 7 days with no result and marks that student "Check ID at desk".
+  - (o) **The host cancels.** Studio credit for a cancel before the cut-off and nothing after it.
+  - (p) **"How many return".** A bestie who later buys any plan or books a paid class within 60 days.
+  - (q) **Builds, in order.** One at a time, each with the full gate. The usage figures are rough guesses against the weekly limit.
+    1. Settings, the group checkout with held seats, the share link, the claim with waiver, the first-class rule and the desk badge reading "Check ID at desk". About 10%.
+    2. The private bucket, the ID upload, the AI check, the staff list, the "Student verified" badge and photo deletion. About 8%.
+    3. The cut-off: settling the price, releasing unclaimed seats, the "Pay the difference" link and "Owes ₱X" at the desk. About 8%.
+    4. The Sales card and the tagged flyer link. About 4%.
+  - (r) **The date.** The studio is closed on 1 January and classes resume on 2 January. Builds 1 to 3 come before the first Bestie class, with build 4 after. If time runs short, build 1 alone can sell passes with the desk checking every ID, as long as build 3 lands before the first cut-off.
+
+- **4. Build 1 notes (approved by Deanna, 22 Dec 2026).** Five points that parts 1 and 3 did not settle, each approved as recommended. They are cited as 4 (a) to 4 (e).
+  - (a) **Spaces left while seats are held.** A held seat lowers "spaces left" in the member app and on the website embed together, so nobody taps Book on a seat that is already held. `public_schedule` is re-issued for this. The embed code does not change and is not re-pasted.
+  - (b) **When the hold starts.** The seats are held from the moment the host starts the checkout, for 30 minutes, and stay held once the payment lands. An unpaid hold lapses by itself after the 30 minutes. If a payment lands after the hold lapsed and the class has filled, nobody is booked and the amount goes to the host as studio credit, with one email saying so.
+  - (c) **Cancelling in build 1.** The Barkada rule of Decision 76: a bestie cannot cancel their own seat, and staff can from the class list. The host's cancel and the release of unclaimed seats belong to build 3, so until then an unclaimed seat stays held up to the class start.
+  - (d) **The regular price shown for comparison.** It is read from the studio's drop-in plan, never typed and never a setting. When the studio has no drop-in plan on sale the comparison is hidden.
+  - (e) **The host's waiver.** The host must have signed the waiver before paying, because the host takes seat one.
+  - (f) **A failed or expired checkout.** `xendit_fail_purchase_internal` gains one Bestie branch: the hold is released at once, and the host gets the existing "payment didn't go through" email with the name "Bestie Pass". No new template.
+  - (g) **The daily money check.** A Bestie payment carries a link to its Bestie group, and `daily_money_check` gains one line so a linked payment is not reported as "attached to nothing". Nothing else in the check changes.
+  - (h) **The cancel guard.** `cancel_booking` is not touched. A new database guard applies to Bestie seats only: the member cannot cancel their own seat and staff can. The class page hides the Cancel button on a Bestie seat.
+  - (i) **The dates.** The start and end dates are the dates a pass can be bought. The class may be later.
+
+**Status:** settled. Parts 1 (a) to (o) and 3 (a) to (r) approved by Deanna, 22 Dec 2026. Nothing is built. Build 1 starts in a fresh session.
+
+---
+
 ## 150 — Ask your studio, and AI usage controls (recorded 16 Dec 2026)
 
 The owner can ask a plain question and get an answer from the studio's own numbers. Every AI call is logged, priced and held under a monthly cap.
