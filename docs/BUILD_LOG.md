@@ -4,6 +4,12 @@ Every build note and the history behind it, moved byte for byte from CLAUDE.md o
 
 ## Current state
 
+**One-off hosted write, 22 Dec 2026, 2 PM Manila (authorised by Deanna): January core classes spread through each day.** No repo change, no migration. 35 Reform classes changed tier through the Demand page's own actions (`demand_act` on the ticked classes, one call per slot, switch to flex first, then make core) in one guarded transaction after a rolled-back dry run with the same result.
+- **Core to flex (19):** Hubert Tue 11 AM (5, 12, 19, 26 Jan), Migs Wed 9 AM (6, 13, 20, 27), Illiana Sat 11 AM (2, 9, 16, 23, 30), Illiana Sat 10 AM (2 Jan only), Kai Sun 3 PM (3, 10, 17, 24, 31). Each now needs the flex minimum of 2.
+- **Flex to core (16):** Hubert Tue 8 AM (5, 12, 19, 26), Migs Thu 7 AM (7, 14, 21, 28), Kai Tue 4 PM (5, 12, 19, 26), Joseph Wed 6 PM (6, 13, 20, 27). Minimum 1 by 12 hours before the class.
+- **Result:** January core 65 to 62. No two core classes back to back on any day. Sat 2 Jan 9 AM (core, booked) and Szelca's Tue 8 PM on 19 and 26 Jan left as they were, so those two Tuesdays hold two afternoon or evening core classes (4 PM and 8 PM). Weekly core is within every coach's limit; no limit was changed.
+- **Nothing else moved:** no booking existed on any of the 35; no coach, time, class type, series row, booking or pay line changed; 0 notifications and 0 pushes. The Sun 3 PM five had been made core that morning (the 12:07 PM one-off) and are flex again. Audit: 9 `demand.action`, 1 `one_off.hosted_write`.
+
 **One-off hosted writes, 22 Dec 2026 (authorised by Deanna): three January 2027 timetable changes at Reform.** No repo change, no migration. Recorded here from their audit rows.
 - **January plan applied, 5:27 AM Manila (authorised 21 Dec).** The data-driven January plan: 25 classes flex to core and 26 core to flex through the Demand page's per-class actions (`demand.action`, make core and switch to flex), 356 coach assignments, 34 coach applications declined, and the creator sessions of 3, 17 and 24 Jan moved. Left as they were: Sat 2 Jan 9 AM stays core (a member is booked) and the Sun 10 Jan creator session stays at 5 PM (two bookings). Audit summary `one_off.hosted_write`.
 - **Coaches re-assigned, 6:07 AM Manila (plan v2).** January coaches moved to one continuous block per day: 66 coach changes, 6 applications declined. No notices: the per-class coach notices were held for the length of the transaction, then restored. Audit summary `one_off.hosted_write`.
