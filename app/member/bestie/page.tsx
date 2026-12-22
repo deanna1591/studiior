@@ -6,6 +6,8 @@ import { fmtTime } from "@/lib/time";
 import { formatMoney } from "@/lib/format-money";
 import { groupByStudioDay } from "@/lib/schedule-order";
 import { BestieForm, ShareLink, type BestieDay } from "./forms";
+import { StudentIdStep } from "./student-step";
+import { studentStepDone, type StudentStatus } from "@/lib/student-id-words";
 
 export const dynamic = "force-dynamic";
 
@@ -31,10 +33,13 @@ export default async function BestiePass() {
     await memberScreen();
   const shell = { openOffers, memberName, avatarUrl, studioName, logoUrl, preset, accent };
 
-  const [{ data: offerRaw }, { data: groupsRaw }] = await Promise.all([
+  const [{ data: offerRaw }, { data: groupsRaw }, { data: studentRaw }] = await Promise.all([
     supabase.rpc("bestie_offer", { p_studio_id: ctx.studioId }),
     supabase.rpc("bestie_my_groups", { p_studio_id: ctx.studioId }),
+    // Decision 151, build 2: the host's own student ID state.
+    supabase.rpc("student_my_status", { p_studio_id: ctx.studioId }),
   ]);
+  const student = (studentRaw ?? null) as unknown as StudentStatus | null;
   const offer = (offerRaw ?? { on: false }) as unknown as Offer;
   const groups = ((groupsRaw ?? []) as unknown as Group[]);
   const currency = offer.currency ?? "PHP";
@@ -163,8 +168,15 @@ export default async function BestiePass() {
           <Link href="/waiver" className="m-press mt-2 inline-block text-lime-text underline underline-offset-4">Sign the waiver</Link>
         </div>
       ) : (
-        <BestieForm days={days} currency={currency}
-                    offer={{ price_pair_cents: offer.price_pair_cents, price_group_cents: offer.price_group_cents, regular_cents: offer.regular_cents }} />
+        // Decision 151, 1 (e) and 5 (e): waiver, then the student ID, then pay.
+        // Once a photo has been sent the host can pay at once, whatever the answer.
+        <div className="space-y-4">
+          {student && <StudentIdStep status={student} school={student.school ?? ""} />}
+          {(!student || studentStepDone(student)) && (
+            <BestieForm days={days} currency={currency}
+                        offer={{ price_pair_cents: offer.price_pair_cents, price_group_cents: offer.price_group_cents, regular_cents: offer.regular_cents }} />
+          )}
+        </div>
       )}
     </MemberShell>
   );

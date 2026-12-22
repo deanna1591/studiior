@@ -11,7 +11,7 @@ import { createClient } from "@/lib/supabase/server";
 export const staffSettings = cache(async (studioId: string) => {
   const supabase = createClient();
   const { data } = await supabase.from("studio_settings")
-    .select("challenges_enabled, guarantees_enabled, core_unmet_pay_cents, flex_enabled, unstaffed_deadline_hours, week_starts_on, assignment_confirmations, free_first_class_enabled, open_time, close_time")
+    .select("challenges_enabled, guarantees_enabled, core_unmet_pay_cents, flex_enabled, unstaffed_deadline_hours, week_starts_on, assignment_confirmations, free_first_class_enabled, open_time, close_time, bestie_enabled")
     .eq("studio_id", studioId).maybeSingle();
   return data;
 });

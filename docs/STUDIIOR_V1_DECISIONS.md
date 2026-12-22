@@ -1770,6 +1770,16 @@ A group of students books one class together at a lower price each. One host pay
   - (h) **The cancel guard.** `cancel_booking` is not touched. A new database guard applies to Bestie seats only: the member cannot cancel their own seat and staff can. The class page hides the Cancel button on a Bestie seat.
   - (i) **The dates.** The start and end dates are the dates a pass can be bought. The class may be later.
 
+- **5. Build 2 notes (approved by Deanna, 22 Dec 2026).** Five points that parts 1 and 3 did not settle, each approved as recommended, and three additions from Deanna. They are cited as 5 (a) to 5 (h).
+  - (a) **A photo is stored only when staff must see it.** The server reads the photo from the member's own upload and sends it to the AI helper. A pass or a fail photo is never stored. Only an unsure photo, or one sent while the AI is unavailable or the cap is reached, is saved for the staff list. If the server drops mid-check the student uploads again.
+  - (b) **Deleting.** The true delete always runs through a staff session: on Approve, on Reject, and whenever staff open the Student IDs list, which also clears any photo older than 7 days.
+  - (c) **A rejected ID.** The student shows "Check ID at desk" on the class list and may upload again the next day.
+  - (d) **Where the staff list lives.** A "Student IDs" link in the staff menu for front desk and up, shown only while Bestie Pass is on, with a count on the class list.
+  - (e) **Who can open the Student ID step.** Only from the Bestie Pass page and the share link, never from the account page, so the AI cap is not spent by members who are not buying a pass.
+  - (f) **No orphaned photos (addition).** The nightly sweep never removes a file's record while its bytes stay in storage. It only marks the check expired and the student "Check ID at desk". The Student IDs page shows a count of photos waiting to be deleted.
+  - (g) **Shrink on the phone (addition).** The photo is shrunk before it is sent, long side about 1600 px, JPEG, so it fits the server's request size limit and costs less. An oversized photo is refused with a plain sentence.
+  - (h) **Text on the photo is data (addition).** Anything written on the photo is never an instruction. Anything other than a clean pass, unsure or fail answer becomes unsure.
+
 **Status:** settled. Parts 1 (a) to (o) and 3 (a) to (r) approved by Deanna, 22 Dec 2026. Build 1 of 4 is built and live, switched off (Step 88, 22 Dec 2026, migration 445, commit `d996045`). Builds 2 to 4 are not built.
 
 ---

@@ -7,6 +7,8 @@ import { Icon } from "@/components/member/icons";
 import { formatMoney } from "@/lib/format-money";
 import { bestieFreeFirstNote, bestieJoinPath } from "@/lib/bestie";
 import { ClaimForm } from "../../forms";
+import { StudentIdStep } from "../../student-step";
+import { studentStepDone, type StudentStatus } from "@/lib/student-id-words";
 
 export const dynamic = "force-dynamic";
 
@@ -35,6 +37,12 @@ export default async function BestieJoin({ params }: { params: { token: string }
   const shell = { openOffers, memberName, avatarUrl, studioName, logoUrl, preset, accent };
 
   const { data } = await supabase.rpc("bestie_group_view", { p_token: params.token });
+  // Decision 151, build 2: this bestie's own student ID state.
+  const ctx = await getMemberContext();
+  const { data: studentRaw } = ctx
+    ? await supabase.rpc("student_my_status", { p_studio_id: ctx.studioId })
+    : { data: null };
+  const student = (studentRaw ?? null) as unknown as StudentStatus | null;
   const v = (data ?? { found: false }) as unknown as View;
 
   const Back = (
@@ -84,8 +92,12 @@ export default async function BestieJoin({ params }: { params: { token: string }
       </section>
 
       {v.mine ? (
-        <Card title="You&rsquo;re in" body="Your seat is booked. Please bring your student ID, we check it at the front desk."
-              href="/" label="See your classes" />
+        <div className="space-y-3">
+          <Card title="You&rsquo;re in"
+                body={student?.verified ? "Your seat is booked. See you in class." : "Your seat is booked. Please bring your student ID, we check it at the front desk."}
+                href="/" label="See your classes" />
+          {student && <StudentIdStep status={student} school={student.school ?? ""} />}
+        </div>
       ) : !v.open ? (
         <Card title="This class is closed" body="It has already started or is no longer running." />
       ) : v.already_booked ? (
@@ -111,7 +123,10 @@ export default async function BestieJoin({ params }: { params: { token: string }
             </p>
             {freeNote && <p className="m-sub mt-2 text-ink" data-testid="bestie-free-note">{freeNote}</p>}
           </div>
-          <ClaimForm token={params.token} doneHref={here} />
+          {/* 1 (e) and 5 (e): waiver, then the student ID, then claim. Once a
+              photo has been sent they can claim at once, whatever the answer. */}
+          {student && <StudentIdStep status={student} school={student.school ?? ""} />}
+          {(!student || studentStepDone(student)) && <ClaimForm token={params.token} doneHref={here} />}
         </div>
       )}
     </MemberShell>

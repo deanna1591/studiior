@@ -34,6 +34,7 @@ export function railGroups(
   isPlatformAdmin = false,
   hasChallenges = false,
   hasPayroll = false,
+  hasStudentIds = false,
 ): RailGroup[] {
   const manager = isManagerUp(ctx.role);
   const instructor = ctx.role === "instructor";
@@ -70,6 +71,9 @@ export function railGroups(
         // §9 reads front desk's "Payments" as TAKING payment, and the desk is
         // who chases one. Not manager-up; not the instructor.
         ...(desk ? [{ href: "/due", label: "Payments due" }] : []),
+        // Decision 151, 5 (d): the student IDs waiting for a person. Front desk
+        // and up, and only while Bestie Pass is on.
+        ...(desk && hasStudentIds ? [{ href: "/student-ids", label: "Student IDs" }] : []),
         ...(manager
           ? [
               // Decision 78: free-class members not yet converted, drifting, at

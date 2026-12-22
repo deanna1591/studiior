@@ -69,7 +69,8 @@ export default async function Roster({ params, searchParams }: { params: { occur
   // (only when the class is unstaffed) and the held-pay / settings reads (only
   // for a manager) ride along as conditional promises.
   const [assignBundle, { data: bookings }, { data: checkIns }, { data: guestRows },
-         { data: groupRows }, { data: heldPay }, { data: gs }, { data: bestieRows }] = await Promise.all([
+         { data: groupRows }, { data: heldPay }, { data: gs }, { data: bestieRows },
+         { data: verifiedRaw }, { count: studentWaiting }] = await Promise.all([
     unstaffed
       // The same candidate list the calendar's Assign popover uses — one helper,
       // so the two places this control lives cannot disagree.
@@ -112,7 +113,13 @@ export default async function Roster({ params, searchParams }: { params: { occur
     supabase.from("bestie_seats")
       .select("booking_id, bestie_groups!inner(occurrence_id, status, hold_until)")
       .eq("bestie_groups.occurrence_id", params.occurrenceId),
+    // Decision 151, build 2: which members here are verified students (front
+    // desk and up; a coach reads none), and how many IDs wait for a person.
+    supabase.rpc("student_verified_members", { p_occurrence_id: params.occurrenceId }),
+    supabase.from("student_checks").select("id", { count: "exact", head: true })
+      .eq("studio_id", ctx.studioId).eq("status", "unsure"),
   ]);
+  const studentVerified = new Set<string>(Array.isArray(verifiedRaw) ? (verifiedRaw as string[]) : []);
   // Every claimed Bestie seat is checked for a student ID at the desk; a paid
   // seat nobody has claimed yet is held with no name.
   const bestieBookings = new Set<string>();
@@ -310,6 +317,15 @@ export default async function Roster({ params, searchParams }: { params: { occur
             {" · "}<span className="num text-ink">{bestieHeld}</span> held for Bestie Pass
           </span>
         )}
+        {/* Decision 151, 5 (d): student IDs waiting for a person to look. */}
+        {desk && (studentWaiting ?? 0) > 0 && (
+          <span data-testid="student-waiting-count">
+            {" · "}
+            <Link href="/student-ids" className="text-ink underline decoration-line-2 underline-offset-4 hover:decoration-ink">
+              <span className="num">{studentWaiting}</span> student {studentWaiting === 1 ? "ID" : "IDs"} to check
+            </Link>
+          </span>
+        )}
         {occ.status === "cancelled" && " · this class is cancelled"}
         {/* Decision 129: held open behind a running class; its heads at the
             final cut-off once decided. */}
@@ -444,11 +460,19 @@ export default async function Roster({ params, searchParams }: { params: { occur
                             style={{ background: "var(--accent-chip)", color: "var(--ink)" }} data-testid="bestie-chip">
                         Bestie Pass
                       </span>
-                      {/* Decision 151: every Bestie seat shows a student ID at the desk. */}
-                      <span className="shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold"
-                            style={{ background: "var(--amber-tint)", color: "var(--amber-text)" }} data-testid="bestie-id-chip">
-                        Check ID at desk
-                      </span>
+                      {/* Decision 151, 1 (m): a verified student reads "Student
+                          verified"; everyone else shows their ID at the desk. */}
+                      {studentVerified.has(b.member_id) ? (
+                        <span className="shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold"
+                              style={{ background: "var(--lime-tint)", color: "var(--lime-text)" }} data-testid="bestie-verified-chip">
+                          Student verified
+                        </span>
+                      ) : (
+                        <span className="shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold"
+                              style={{ background: "var(--amber-tint)", color: "var(--amber-text)" }} data-testid="bestie-id-chip">
+                          Check ID at desk
+                        </span>
+                      )}
                     </>
                   )}
                   {groupOf.has(b.member_id) && (

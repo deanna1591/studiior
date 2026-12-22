@@ -6948,6 +6948,62 @@ export type Database = {
           },
         ]
       }
+      member_students: {
+        Row: {
+          member_id: string
+          school: string | null
+          studio_id: string
+          updated_at: string
+          verified: boolean
+          verified_until: string | null
+        }
+        Insert: {
+          member_id: string
+          school?: string | null
+          studio_id: string
+          updated_at?: string
+          verified?: boolean
+          verified_until?: string | null
+        }
+        Update: {
+          member_id?: string
+          school?: string | null
+          studio_id?: string
+          updated_at?: string
+          verified?: boolean
+          verified_until?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "member_students_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: true
+            referencedRelation: "member_quick_view"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "member_students_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: true
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "member_students_studio_id_fkey"
+            columns: ["studio_id"]
+            isOneToOne: false
+            referencedRelation: "studio_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "member_students_studio_id_fkey"
+            columns: ["studio_id"]
+            isOneToOne: false
+            referencedRelation: "studios"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       member_tag_assignments: {
         Row: {
           created_at: string
@@ -10942,6 +10998,86 @@ export type Database = {
           },
         ]
       }
+      student_checks: {
+        Row: {
+          created_at: string
+          decided_at: string | null
+          decided_by: string | null
+          decided_via: string | null
+          id: string
+          id_expires_on: string | null
+          member_id: string
+          photo_at: string | null
+          photo_path: string | null
+          school: string | null
+          staff_reason: string | null
+          status: string
+          studio_id: string
+          verified_until: string | null
+        }
+        Insert: {
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          decided_via?: string | null
+          id?: string
+          id_expires_on?: string | null
+          member_id: string
+          photo_at?: string | null
+          photo_path?: string | null
+          school?: string | null
+          staff_reason?: string | null
+          status?: string
+          studio_id: string
+          verified_until?: string | null
+        }
+        Update: {
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          decided_via?: string | null
+          id?: string
+          id_expires_on?: string | null
+          member_id?: string
+          photo_at?: string | null
+          photo_path?: string | null
+          school?: string | null
+          staff_reason?: string | null
+          status?: string
+          studio_id?: string
+          verified_until?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_checks_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "member_quick_view"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "student_checks_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "student_checks_studio_id_fkey"
+            columns: ["studio_id"]
+            isOneToOne: false
+            referencedRelation: "studio_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "student_checks_studio_id_fkey"
+            columns: ["studio_id"]
+            isOneToOne: false
+            referencedRelation: "studios"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       studio_brand_kits: {
         Row: {
           created_at: string
@@ -14550,19 +14686,6 @@ export type Database = {
         Args: { p_infraction_id: string; p_reason: string }
         Returns: Json
       }
-      expect_num: {
-        Args: { actual: number; label: string; want: number }
-        Returns: undefined
-      }
-      expect_text: {
-        Args: { actual: string; label: string; want: string }
-        Returns: undefined
-      }
-      expect_true: {
-        Args: { actual: boolean; label: string }
-        Returns: undefined
-      }
-      expect_try: { Args: { sql: string }; Returns: string }
       expire_group_purchases: { Args: never; Returns: number }
       expire_lapsed_memberships_run: {
         Args: { p_include_stale: boolean; p_note: string }
@@ -18105,6 +18228,48 @@ export type Database = {
       stripe_webhook: {
         Args: { p_payload: string; p_signature: string }
         Returns: Json
+      }
+      student_check_begin: {
+        Args: { p_school: string; p_studio_id: string }
+        Returns: Json
+      }
+      student_check_decide: {
+        Args: { p_approve: boolean; p_id: string }
+        Returns: Json
+      }
+      student_check_finish: {
+        Args: {
+          p_expires: string
+          p_id: string
+          p_reason: string
+          p_result: string
+          p_school: string
+          p_sig: string
+          p_ts: number
+        }
+        Returns: Json
+      }
+      student_checks_list: { Args: { p_studio_id: string }; Returns: Json }
+      student_checks_sweep: { Args: never; Returns: number }
+      student_checks_tidy: { Args: { p_studio_id: string }; Returns: Json }
+      student_may_add_photo: { Args: { p_name: string }; Returns: boolean }
+      student_my_status: { Args: { p_studio_id: string }; Returns: Json }
+      student_photos_cleared: {
+        Args: { p_paths: string[]; p_studio_id: string }
+        Returns: number
+      }
+      student_tries_today_run: {
+        Args: { p_member_id: string }
+        Returns: number
+      }
+      student_verified_members: {
+        Args: { p_occurrence_id: string }
+        Returns: Json
+      }
+      student_verified_run: { Args: { p_member_id: string }; Returns: boolean }
+      student_verify_until_run: {
+        Args: { p_id_expires: string; p_studio_id: string }
+        Returns: string
       }
       studio_billing_state: {
         Args: { p_studio_id: string }

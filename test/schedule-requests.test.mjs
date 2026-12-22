@@ -25,7 +25,8 @@ export const BUDGET = { render: 14, popup: 1 };
 test("the staff shell reads 6 things: bootstrap, setup, two banner counts, settings once, challenges", () => {
   const screen = src("lib/screen.tsx");
   assert.doesNotMatch(screen, /from\("studio_settings"\)/, "the shell no longer reads the settings row itself");
-  assert.equal((screen.match(/staffSettings\(ctx\.studioId\)/g) ?? []).length, 2, "both rail items ask the shared reader");
+  // Decision 151, 5 (d): the Student IDs rail item is the third to ask the same shared reader.
+  assert.equal((screen.match(/staffSettings\(ctx\.studioId\)/g) ?? []).length, 3, "all three rail items ask the shared reader");
   assert.equal(calls(screen), 1, "challenges is the shell's only direct read");
   assert.equal(calls(src("lib/setup.ts")), 1);
   assert.equal(calls(src("lib/banner.ts")), 2);

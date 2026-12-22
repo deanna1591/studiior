@@ -1,7 +1,7 @@
 import { staffSettings } from "@/lib/studio-settings";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { getStaffAccess, requireOnboarded, isManagerUp, type StaffContext } from "@/lib/auth";
+import { getStaffAccess, requireOnboarded, isManagerUp, isDeskUp, type StaffContext } from "@/lib/auth";
 import StaffAccessGate from "@/components/staff-access-gate";
 import { railGroups } from "@/lib/nav";
 import { setupSummary } from "@/lib/setup";
@@ -30,7 +30,9 @@ export async function staffScreen(path?: string) {
   // setup checklist and the banner's two counts — and those no longer wait on
   // each other: the banner needed `summary.complete` only to decide whether to
   // show the setup nudge, which is a decision, not a dependency.
-  const [summary, bannerCounts, showChallenges, usesPayroll] = await Promise.all([
+  const [summary, bannerCounts, showChallenges, usesPayroll, showStudentIds] = await Promise.all([
+    // Decision 151, 5 (d): the Student IDs rail item, only while Bestie Pass is on.
+    // (Placed last in the list below; the shared settings read is cached per render.)
     setupSummary(supabase, ctx.studioId),
     studioBanner(supabase, ctx.studioId, true, ctx.billing, ctx.role),
     // The Challenges rail item is the studio's ONE door in — gated on the
@@ -52,6 +54,9 @@ export async function staffScreen(path?: string) {
     isManagerUp(ctx.role)
       ? staffSettings(ctx.studioId)
           .then((data) => (data?.guarantees_enabled ?? false) || (data?.flex_enabled ?? false))
+      : Promise.resolve(false),
+    isDeskUp(ctx.role)
+      ? staffSettings(ctx.studioId).then((data) => data?.bestie_enabled ?? false)
       : Promise.resolve(false),
   ]);
   const isPlatformAdmin = ctx.isPlatformAdmin;
@@ -87,7 +92,7 @@ export async function staffScreen(path?: string) {
     banner,
     billing,
     shell: {
-      ...shellProps(ctx, isPlatformAdmin === true, summary.complete, showChallenges as boolean, usesPayroll as boolean),
+      ...shellProps(ctx, isPlatformAdmin === true, summary.complete, showChallenges as boolean, usesPayroll as boolean, showStudentIds as boolean),
       banner,
     },
   } as const;
@@ -95,11 +100,12 @@ export async function staffScreen(path?: string) {
 
 export function shellProps(
   ctx: StaffContext, isPlatformAdmin: boolean, _setupComplete: boolean, hasChallenges = false, hasPayroll = false,
+  hasStudentIds = false,
 ) {
   return {
     studioName: ctx.studioName,
     location: ctx.locationName,
-    groups: railGroups(ctx, isPlatformAdmin, hasChallenges, hasPayroll),
+    groups: railGroups(ctx, isPlatformAdmin, hasChallenges, hasPayroll, hasStudentIds),
     user: { email: ctx.email, role: ctx.role },
     signOut: (
       <form action={signOut}>
