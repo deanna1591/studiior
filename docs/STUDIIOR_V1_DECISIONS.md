@@ -1770,7 +1770,7 @@ A group of students books one class together at a lower price each. One host pay
   - (h) **The cancel guard.** `cancel_booking` is not touched. A new database guard applies to Bestie seats only: the member cannot cancel their own seat and staff can. The class page hides the Cancel button on a Bestie seat.
   - (i) **The dates.** The start and end dates are the dates a pass can be bought. The class may be later.
 
-**Status:** settled. Parts 1 (a) to (o) and 3 (a) to (r) approved by Deanna, 22 Dec 2026. Nothing is built. Build 1 starts in a fresh session.
+**Status:** settled. Parts 1 (a) to (o) and 3 (a) to (r) approved by Deanna, 22 Dec 2026. Build 1 of 4 is built and live, switched off (Step 88, 22 Dec 2026, migration 445, commit `d996045`). Builds 2 to 4 are not built.
 
 ---
 
