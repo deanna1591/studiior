@@ -1802,7 +1802,7 @@ A group of students books one class together at a lower price each. One host pay
   - (g) **Signed out.** A signed-out visitor sees the offer in words with the studio's name and logo, then "Create an account" and "Sign in". No prices are shown signed out, and `studio_by_slug` is not touched, so nothing is added to anon.
   - (h) **Addition: Bestie Pass not on.** A signed-in person who opens the Bestie Pass page, with or without the flyer tag, while the pass is off, before its first day or after its last day sees a friendly message that Bestie Pass is not on right now, with a button to the normal booking page. Never an error or a blank page.
 
-**Status:** settled. Parts 1 (a) to (o) and 3 (a) to (r) approved by Deanna, 22 Dec 2026. Build 1 of 4 is built and live, switched off (Step 88, 22 Dec 2026, migration 445, commit `d996045`). Build 2 of 4 is built and live, switched off (Step 89, 22 Dec 2026, migration 446, commit `cb525df`). Build 3 of 4 is built and live, switched off (Step 90, 22 Dec 2026, migration 447, commit `b631177`). Build 4 is not built.
+**Status:** settled. Parts 1 (a) to (o) and 3 (a) to (r) approved by Deanna, 22 Dec 2026. Build 1 of 4 is built and live, switched off (Step 88, 22 Dec 2026, migration 445, commit `d996045`). Build 2 of 4 is built and live, switched off (Step 89, 22 Dec 2026, migration 446, commit `cb525df`). Build 3 of 4 is built and live, switched off (Step 90, 22 Dec 2026, migration 447, commit `b631177`). Build 4 of 4 is built and live, switched off (Step 91, 22 Dec 2026, migration 448, commit `0c5d172`). All four builds are done.
 
 ---
 
