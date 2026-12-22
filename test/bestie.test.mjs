@@ -82,3 +82,76 @@ test("the migration's Bestie emails use the studio voice and no em dash", () => 
   assert.ok(sql.includes("See you at the reformer!🎀"));
   assert.ok(sql.includes("RPC Studio"));
 });
+
+// ---- Decision 151, build 3: what the host and the desk read -----------------
+import { bestieMoneyLines, bestieOwesLabel, BESTIE_COLLECT_METHODS } from "../lib/bestie.mjs";
+const read3 = readFileSync;
+
+const peso = (c) => `₱${(c / 100).toLocaleString("en-US")}`;
+const M = { id: "g", cutoff_at: "2027-01-01T12:00:00Z", cutoff_when: "Friday 1 January at 8:00 PM", settled: false,
+  settled_cents: null, paid_cents: 135000, owed_cents: 0, credited_cents: 0, released_seats: 0,
+  can_pay: false, can_cancel: true, currency: "PHP" };
+
+test("before the cut-off the host is told when the price settles", () => {
+  const l = bestieMoneyLines(M, peso);
+  assert.equal(l[0], "The price is settled on Friday 1 January at 8:00 PM, on the students who have claimed a seat by then.");
+  assert.match(l[1], /go back to the class, and what you paid for them returns as studio credit/);
+});
+
+test("after the cut-off: owed, credit, or all paid, never two at once", () => {
+  const owed = bestieMoneyLines({ ...M, settled: true, settled_cents: 178000, owed_cents: 43000, released_seats: 1 }, peso);
+  assert.deepEqual(owed, [
+    "Your group's price is settled at ₱1,780.",
+    "1 seat nobody claimed went back to the class.",
+    "₱430 is still to pay. Everyone keeps their seat. You can pay here, or at the front desk before class.",
+  ]);
+  const credit = bestieMoneyLines({ ...M, settled: true, settled_cents: 105000, credited_cents: 165000, released_seats: 5 }, peso);
+  assert.deepEqual(credit, [
+    "Your group's price is settled at ₱1,050.",
+    "5 seats nobody claimed went back to the class.",
+    "₱1,650 is on your account as studio credit.",
+  ]);
+  assert.deepEqual(bestieMoneyLines({ ...M, settled: true, settled_cents: 135000 }, peso),
+    ["Your group's price is settled at ₱1,350.", "Everything is paid."]);
+  assert.deepEqual(bestieMoneyLines(null, peso), []);
+});
+
+test("the desk's label, and the ways to record a collection", () => {
+  assert.equal(bestieOwesLabel(43000, peso), "Owes ₱430");
+  assert.equal(bestieOwesLabel(0, peso), "");
+  assert.equal(bestieOwesLabel(null, peso), "");
+  assert.deepEqual(BESTIE_COLLECT_METHODS.map((m) => m.value), ["cash", "gcash", "bank_transfer", "card_terminal", "other"]);
+});
+
+test("none of the host's wording has an em dash, and nothing promises money back", () => {
+  const all = [
+    ...bestieMoneyLines(M, peso),
+    ...bestieMoneyLines({ ...M, settled: true, settled_cents: 1, owed_cents: 1, released_seats: 2 }, peso),
+    ...bestieMoneyLines({ ...M, settled: true, settled_cents: 1, credited_cents: 1 }, peso),
+  ].join(" ");
+  assert.ok(!all.includes("\u2014"));
+  assert.ok(!/refund/i.test(all));
+});
+
+test("the six build 3 emails are listed for the studio", () => {
+  const keys = TEMPLATE_GROUPS.flatMap((g) => g.keys ?? []).map((k) => k.key);
+  for (const k of ["bestie_pay_difference", "bestie_pay_difference_reminder", "bestie_difference_paid",
+    "bestie_credit_back", "bestie_group_cancelled", "bestie_group_cancelled_bestie"]) assert.ok(keys.includes(k), k);
+});
+
+test("the emails: RPC sign-off, a blank line between paragraphs, no em dash, credit never money", () => {
+  const sql = read3(new URL("../supabase/migrations/20260834590000_decision151_bestie_pass_3.sql", import.meta.url), "utf8");
+  const part = sql.slice(sql.indexOf("insert into notification_templates_overrides"), sql.indexOf("-- ---- 12."));
+  assert.equal((part.match(/See you at the reformer!🎀\n\nRPC Studio'/g) ?? []).length, 6);
+  assert.ok(!sql.includes("\u2014"));
+  assert.ok(!/refund/i.test(part));
+  assert.ok(!/₱|PHP \d/.test(part), "prices come from tokens, never typed");
+});
+
+test("the page takes no amount from the browser for the difference", () => {
+  const act = read3(new URL("../app/member/bestie/actions.ts", import.meta.url), "utf8");
+  const top = act.slice(act.indexOf("export async function payBestieDifference"));
+  assert.match(top, /rpc\("bestie_topup_begin", \{ p_group_id: groupId \}\)/);
+  assert.ok(!/fd\.get\("amount/.test(top));
+  assert.match(top, /amountCents: b\.amount_cents/);
+});

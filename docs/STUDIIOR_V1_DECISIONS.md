@@ -1742,7 +1742,7 @@ A group of students books one class together at a lower price each. One host pay
   - (d) **Seats nobody claimed by the cut-off.** They are released back to the class, and what was paid for them returns to the host as studio credit, never as money.
   - (e) **The host does not pay the difference.** The host gets a "Pay the difference" checkout link at the cut-off, with one reminder. If it is still unpaid at class time the group still takes the class, the front desk sees "Owes ₱X" on the host and collects it before the class starts. No seat is cancelled automatically. The higher price is never charged first and refunded.
   - (f) **Fewer than 2 verified students.** The pass does not apply: the one student pays the regular price less what was paid, collected as in (e).
-  - (g) **A bestie whose ID is still unsure or failed at the cut-off.** They do not count towards the 3, they keep the seat, and the desk checks the ID at the door. Rejected at the door means the regular price for that seat.
+  - (g) **A bestie whose ID is still unsure or failed at the cut-off.** They keep the seat and count provisionally, as if the ID will be approved, so the host is asked only for what is certain. The desk checks the ID at the door. Approved at the door counts towards the 3. Rejected at the door means the regular price for that seat and raises "Owes" on the host. (Amended by Deanna, 22 Dec 2026, with build 3. It first read: they do not count towards the 3.)
   - (h) **A verified bestie does not show up.** The seat is used and nothing is refunded. The group's price stays as settled, because the count is verified claims, never attendance. The no-show does not get a free first class later.
   - (i) **Replaces the free first class.** A Bestie seat counts as the member's first class in the "already had one" check, so a second account cannot claim a free class either. A free first class a bestie has already booked is cancelled without a fee when they claim, and the claim screen says so. Any reservation fee already paid for that class stays on the member's account as reservation credit: nothing is lost and nothing is refunded as money. A member who has already had a free first class may still be a bestie. The reservation fee rule does not change: a group seat is a paid seat.
   - (j) **Waiver.** The claim itself refuses until the waiver is signed, since the group seats of Decision 76 skip that check.
@@ -1779,6 +1779,18 @@ A group of students books one class together at a lower price each. One host pay
   - (f) **No orphaned photos (addition).** The nightly sweep never removes a file's record while its bytes stay in storage. It only marks the check expired and the student "Check ID at desk". The Student IDs page shows a count of photos waiting to be deleted.
   - (g) **Shrink on the phone (addition).** The photo is shrunk before it is sent, long side about 1600 px, JPEG, so it fits the server's request size limit and costs less. An oversized photo is refused with a plain sentence.
   - (h) **Text on the photo is data (addition).** Anything written on the photo is never an instruction. Anything other than a clean pass, unsure or fail answer becomes unsure.
+
+- **6. Build 3 notes (approved by Deanna, 22 Dec 2026).** Eight points that parts 1 and 3 did not settle, each approved as recommended, and two additions from Deanna. They are cited as 6 (a) to 6 (j).
+  - (a) **Door approval and the count of 3.** 3 (g) is amended. At the cut-off an unsure or failed ID counts provisionally. A door approval counts towards the 3. A door rejection makes that seat the regular price and raises "Owes". The higher price is never charged first and refunded.
+  - (b) **Credit and difference together.** One net figure. What was paid is compared with the settled price: more paid becomes studio credit, less paid is owed. A released seat and a higher price in the same group give one amount, never a credit and a debt side by side.
+  - (c) **The reminder.** One reminder: 3 hours before the class for a group settled at the evening cut-off, 30 minutes before for a group settled 1 hour before the class.
+  - (d) **A group paid inside the last hour.** It settles when the class starts, with no link, straight to "Owes" at the desk.
+  - (e) **Cancel after the cut-off.** The button is gone. Anything owed stays owed.
+  - (f) **Where "Owes" shows.** On the class list only, with "Mark collected". Not on the Payments due page.
+  - (g) **A host who is not verified.** The host is counted like any other seat.
+  - (h) **Existing studio credit.** It is not used automatically to pay the difference. The host pays by link or at the desk.
+  - (i) **A cancelled group and the first class (addition).** When the host cancels before the cut-off, the cancelled Bestie seats do not count as a first class, so those besties can still get a free first class later. A no-show after settling still blocks it, per 3 (h).
+  - (j) **"ID checked" at the desk (addition).** The student is saved as verified until the studio date, exactly like a staff approval in build 2, and is not asked again until then.
 
 **Status:** settled. Parts 1 (a) to (o) and 3 (a) to (r) approved by Deanna, 22 Dec 2026. Build 1 of 4 is built and live, switched off (Step 88, 22 Dec 2026, migration 445, commit `d996045`). Build 2 of 4 is built and live, switched off (Step 89, 22 Dec 2026, migration 446, commit `cb525df`). Builds 3 and 4 are not built.
 

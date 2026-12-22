@@ -7,6 +7,7 @@ import { formatMoney } from "@/lib/format-money";
 import { bestiePriceEach, bestieSaving, bestieSizes, bestieTotal, type BestieOffer } from "@/lib/bestie";
 import type { BuyState } from "@/lib/xendit-checkout";
 import { startBestie, claimBestie, type ClaimState } from "./actions";
+import { payBestieDifference, cancelBestieGroup } from "./actions";
 
 export type BestieDay = {
   key: string; label: string;
@@ -163,5 +164,57 @@ export function ShareLink({ url, text }: { url: string; text: string }) {
         {copied ? "Link copied" : "Share the link"}
       </button>
     </div>
+  );
+}
+
+/** Decision 151, build 3: the host pays the difference by a second checkout. */
+export function PayDifferenceForm({ groupId, label }: { groupId: string; label: string }) {
+  const [state, action] = useFormState<BuyState, FormData>(payBestieDifference, null);
+  useEffect(() => { if (state?.ok && state.url) window.location.assign(state.url); }, [state]);
+  return (
+    <form action={action} className="mt-3 space-y-2" data-testid="bestie-pay-difference">
+      <input type="hidden" name="group_id" value={groupId} />
+      {state && !state.ok && state.message && <p className="m-sub text-coral">{state.message}</p>}
+      <Submit label={label} busy="Opening checkout…" />
+    </form>
+  );
+}
+
+/** The host's cancel, before the cut-off only. Asks once before it acts. */
+export function CancelGroupForm({ groupId, amountText }: { groupId: string; amountText: string }) {
+  const [state, action] = useFormState<ClaimState, FormData>(cancelBestieGroup, null);
+  const [sure, setSure] = useState(false);
+  useEffect(() => { if (state?.ok) window.location.reload(); }, [state]);
+  if (!sure) {
+    return (
+      <button type="button" onClick={() => setSure(true)} data-testid="bestie-cancel-open"
+              className="m-press m-sub mt-3 text-ink-2 underline underline-offset-4">
+        Cancel the group
+      </button>
+    );
+  }
+  return (
+    <form action={action} className="mt-3 rounded-xl border border-line p-3" data-testid="bestie-cancel">
+      <input type="hidden" name="group_id" value={groupId} />
+      <p className="m-sub text-ink">
+        Cancel the whole group? Every seat goes back to the class, and your {amountText} returns as studio
+        credit, not as money. Your besties will be told.
+      </p>
+      {state && !state.ok && state.message && <p className="m-sub mt-1 text-coral">{state.message}</p>}
+      <div className="mt-2 flex items-center gap-4">
+        <CancelSubmit />
+        <button type="button" onClick={() => setSure(false)} className="m-press m-sub text-ink-2 underline underline-offset-4">
+          Keep the group
+        </button>
+      </div>
+    </form>
+  );
+}
+function CancelSubmit() {
+  const { pending } = useFormStatus();
+  return (
+    <button disabled={pending} className="m-press rounded-xl border border-line-2 px-4 py-2 text-[14px] font-semibold text-ink disabled:opacity-60">
+      {pending ? "Cancelling…" : "Yes, cancel the group"}
+    </button>
   );
 }

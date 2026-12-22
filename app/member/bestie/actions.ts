@@ -66,3 +66,51 @@ export async function claimBestie(_prev: ClaimState, fd: FormData): Promise<Clai
   revalidatePath("/");
   return { ok: true };
 }
+
+/**
+ * Decision 151, build 3: "Pay the difference". bestie_topup_begin fixes the
+ * amount at what the database says is owed; nothing here is trusted for it.
+ */
+export async function payBestieDifference(_prev: BuyState, fd: FormData): Promise<BuyState> {
+  const groupId = String(fd.get("group_id") ?? "").trim();
+  if (!groupId) return { ok: false, message: "We could not find that group." };
+  const ctx = await getMemberContext();
+  if (!ctx) return { ok: false, message: "You are not signed in." };
+  const origin = currentMemberOrigin();
+  if (!origin) return { ok: false, message: "Could not work out the studio address." };
+
+  const supabase = createClient();
+  const { data: begun, error } = await supabase.rpc("bestie_topup_begin", { p_group_id: groupId });
+  const b = Array.isArray(begun) ? begun[0] : begun;
+  if (error || !b) {
+    if (error?.code === "PT409") return { ok: false, message: error.message };
+    if (error?.code === "PT403") return { ok: false, message: "Only the host can pay for this group." };
+    return { ok: false, message: "Could not start the checkout. Please try again." };
+  }
+  return openXenditSession(ctx, {
+    purchaseId: b.purchase_id,
+    amountCents: b.amount_cents,
+    currency: b.currency,
+    description: `${ctx.studioName} · Bestie Pass, the difference`,
+    metadata: { purchase_id: b.purchase_id, studio_id: ctx.studioId, member_id: ctx.memberId, kind: "bestie" },
+    successUrl: `${origin}/bestie`,
+    cancelUrl: `${origin}/bestie`,
+    expiresAt: new Date(Date.now() + 30 * 60 * 1000).toISOString(),
+  });
+}
+
+/** The host cancels the whole group, before the cut-off only (3 (o)). */
+export async function cancelBestieGroup(_prev: ClaimState, fd: FormData): Promise<ClaimState> {
+  const groupId = String(fd.get("group_id") ?? "").trim();
+  if (!groupId) return { ok: false, message: "We could not find that group." };
+  const supabase = createClient();
+  const { error } = await supabase.rpc("bestie_cancel_group", { p_group_id: groupId });
+  if (error) {
+    if (error.code === "PT409") return { ok: false, message: error.message };
+    if (error.code === "PT403") return { ok: false, message: "Only the host can cancel this group." };
+    return { ok: false, message: "We could not cancel the group. Please try again." };
+  }
+  revalidatePath("/bestie");
+  revalidatePath("/");
+  return { ok: true, message: "Your group is cancelled. What you paid is on your account as studio credit." };
+}

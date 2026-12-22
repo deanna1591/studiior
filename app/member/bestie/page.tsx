@@ -5,7 +5,8 @@ import { Icon } from "@/components/member/icons";
 import { fmtTime } from "@/lib/time";
 import { formatMoney } from "@/lib/format-money";
 import { groupByStudioDay } from "@/lib/schedule-order";
-import { BestieForm, ShareLink, type BestieDay } from "./forms";
+import { BestieForm, ShareLink, PayDifferenceForm, CancelGroupForm, type BestieDay } from "./forms";
+import { bestieMoneyLines, type BestieMoney } from "@/lib/bestie";
 import { StudentIdStep } from "./student-step";
 import { studentStepDone, type StudentStatus } from "@/lib/student-id-words";
 
@@ -33,12 +34,16 @@ export default async function BestiePass() {
     await memberScreen();
   const shell = { openOffers, memberName, avatarUrl, studioName, logoUrl, preset, accent };
 
-  const [{ data: offerRaw }, { data: groupsRaw }, { data: studentRaw }] = await Promise.all([
+  const [{ data: offerRaw }, { data: groupsRaw }, { data: studentRaw }, { data: moneyRaw }] = await Promise.all([
     supabase.rpc("bestie_offer", { p_studio_id: ctx.studioId }),
     supabase.rpc("bestie_my_groups", { p_studio_id: ctx.studioId }),
     // Decision 151, build 2: the host's own student ID state.
     supabase.rpc("student_my_status", { p_studio_id: ctx.studioId }),
+    // Decision 151, build 3: the cut-off, the settled price and what is owed.
+    supabase.rpc("bestie_group_money", { p_studio_id: ctx.studioId }),
   ]);
+  const moneyOf = new Map<string, BestieMoney>(
+    ((Array.isArray(moneyRaw) ? moneyRaw : []) as unknown as BestieMoney[]).map((m) => [m.id, m]));
   const student = (studentRaw ?? null) as unknown as StudentStatus | null;
   const offer = (offerRaw ?? { on: false }) as unknown as Offer;
   const groups = ((groupsRaw ?? []) as unknown as Group[]);
@@ -103,6 +108,23 @@ export default async function BestiePass() {
                 Each bestie signs in or creates an account, signs the waiver and claims a seat.
                 Everyone brings a student ID. We check it at the front desk.
               </p>
+              {/* Decision 151, build 3: the cut-off, the settled price, the difference. */}
+              {(() => {
+                const m = moneyOf.get(g.id);
+                if (!m) return null;
+                const fmt = (c: number) => formatMoney(c, g.currency);
+                return (
+                  <div className="mt-3 border-t border-line pt-3" data-testid="bestie-money">
+                    {bestieMoneyLines(m, fmt).map((line, i) => (
+                      <p key={i} className={`m-sub ${i === 0 ? "text-ink" : "mt-1 text-ink-2"}`}>{line}</p>
+                    ))}
+                    {m.settled && m.owed_cents > 0 && m.can_pay && (
+                      <PayDifferenceForm groupId={g.id} label={`Pay the difference ${fmt(m.owed_cents)}`} />
+                    )}
+                    {m.can_cancel && <CancelGroupForm groupId={g.id} amountText={fmt(g.amount_cents)} />}
+                  </div>
+                );
+              })()}
             </>
           )}
         </div>

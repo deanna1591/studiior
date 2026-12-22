@@ -22,6 +22,8 @@ import { BookMemberFromRoster } from "@/components/staff/book-member";
 import { HoldRows } from "@/components/staff/hold-rows";
 import ToastHost from "@/components/staff/toast-host";
 import { formatMoney } from "@/lib/plans";
+import { bestieOwesLabel } from "@/lib/bestie";
+import { BestieDoorButtons, BestieOwes } from "./bestie-desk";
 import ReleasePay from "./release-pay";
 import RunAnyway from "./run-anyway";
 import ReopenWalkIn from "./reopen-walk-in";
@@ -111,7 +113,7 @@ export default async function Roster({ params, searchParams }: { params: { occur
     // Decision 151: the Bestie Pass seats on this class, claimed and still held.
     // Front desk and up only (RLS); a coach reads none and sees no badge.
     supabase.from("bestie_seats")
-      .select("booking_id, bestie_groups!inner(occurrence_id, status, hold_until)")
+      .select("booking_id, is_host, door_check, bestie_groups!inner(id, occurrence_id, status, hold_until, owed_cents, currency)")
       .eq("bestie_groups.occurrence_id", params.occurrenceId),
     // Decision 151, build 2: which members here are verified students (front
     // desk and up; a coach reads none), and how many IDs wait for a person.
@@ -123,11 +125,21 @@ export default async function Roster({ params, searchParams }: { params: { occur
   // Every claimed Bestie seat is checked for a student ID at the desk; a paid
   // seat nobody has claimed yet is held with no name.
   const bestieBookings = new Set<string>();
+  // Decision 151, build 3: a seat the desk rejected at the door, and what the
+  // host of a group still owes after the price was settled.
+  const bestieRejected = new Set<string>();
+  const bestieOwes = new Map<string, { groupId: string; label: string }>();
   let bestieHeld = 0;
   for (const r of bestieRows ?? []) {
-    const g = r.bestie_groups as unknown as { status: string; hold_until: string | null } | null;
-    if (r.booking_id) bestieBookings.add(r.booking_id as string);
-    else if (g?.status === "paid") bestieHeld += 1;
+    const g = r.bestie_groups as unknown as {
+      id: string; status: string; hold_until: string | null; owed_cents: number | null; currency: string | null;
+    } | null;
+    if (r.booking_id) {
+      bestieBookings.add(r.booking_id as string);
+      if (r.door_check === "rejected") bestieRejected.add(r.booking_id as string);
+      const label = bestieOwesLabel(g?.owed_cents ?? 0, (c) => formatMoney(c, g?.currency ?? ""));
+      if (r.is_host && g?.status === "paid" && label) bestieOwes.set(r.booking_id as string, { groupId: g.id, label });
+    } else if (g?.status === "paid") bestieHeld += 1;
   }
   const candidates = assignBundle?.candidates ?? [];
   const pendingApplications = assignBundle?.pendingApplications ?? 0;
@@ -462,7 +474,12 @@ export default async function Roster({ params, searchParams }: { params: { occur
                       </span>
                       {/* Decision 151, 1 (m): a verified student reads "Student
                           verified"; everyone else shows their ID at the desk. */}
-                      {studentVerified.has(b.member_id) ? (
+                      {bestieRejected.has(b.id) ? (
+                        <span className="shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold"
+                              style={{ background: "var(--amber-tint)", color: "var(--amber-text)" }} data-testid="bestie-rejected-chip">
+                          Not a student · regular price
+                        </span>
+                      ) : studentVerified.has(b.member_id) ? (
                         <span className="shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold"
                               style={{ background: "var(--lime-tint)", color: "var(--lime-text)" }} data-testid="bestie-verified-chip">
                           Student verified
@@ -483,6 +500,14 @@ export default async function Roster({ params, searchParams }: { params: { occur
                         ? `${groupOf.get(b.member_id)!.plan} · host`
                         : groupOf.get(b.member_id)!.plan}
                     </span>
+                  )}
+                  {/* Decision 151, build 3: the desk's two taps for an ID at the
+                      door, and "Owes" on the host with "Mark collected". */}
+                  {desk && bestieBookings.has(b.id) && (bestieRejected.has(b.id) || !studentVerified.has(b.member_id)) && (
+                    <BestieDoorButtons bookingId={b.id} occurrenceId={occ.id} rejected={bestieRejected.has(b.id)} />
+                  )}
+                  {desk && bestieOwes.has(b.id) && (
+                    <BestieOwes groupId={bestieOwes.get(b.id)!.groupId} occurrenceId={occ.id} label={bestieOwes.get(b.id)!.label} />
                   )}
                   <span className="hidden truncate text-[12px] leading-4 text-ink-3 sm:block">
                     {b.payment_source?.replace("_", " ") ?? "—"}

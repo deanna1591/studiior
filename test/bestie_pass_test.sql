@@ -469,9 +469,11 @@ select expect_num('anon reaches exactly sixteen functions',
 select expect_num('no Bestie function is reachable by anon',
   (select count(*) from pg_proc p where p.pronamespace='public'::regnamespace
       and p.proname like '%bestie%' and has_function_privilege('anon', p.oid, 'execute')), 0);
-select expect_num('members reach exactly the six Bestie functions meant for them',
+-- Six from build 1, plus the five build 3 added (money view, pay the difference,
+-- cancel the group, mark collected, the ID at the door).
+select expect_num('signed-in people reach exactly the eleven Bestie functions meant for them',
   (select count(*) from pg_proc p where p.pronamespace='public'::regnamespace
-      and p.proname like '%bestie%' and has_function_privilege('authenticated', p.oid, 'execute')), 6);
+      and p.proname like '%bestie%' and has_function_privilege('authenticated', p.oid, 'execute')), 11);
 select expect_num('anon cannot read the Bestie tables',
   (select count(*) from information_schema.role_table_grants
     where table_name in ('bestie_groups','bestie_seats') and grantee='anon' and privilege_type='SELECT'), 0);

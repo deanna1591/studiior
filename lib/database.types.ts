@@ -751,16 +751,30 @@ export type Database = {
       bestie_groups: {
         Row: {
           amount_cents: number
+          cancelled_at: string | null
+          cancelled_by: string | null
           created_at: string
+          credited_cents: number
           currency: string
+          extra_paid_cents: number
+          group_cents: number | null
           group_size: number
           hold_until: string | null
           host_member_id: string | null
           id: string
           occurrence_id: string
+          owed_cents: number
           paid_at: string | null
+          pair_cents: number | null
           payment_id: string | null
           price_each_cents: number
+          regular_cents: number | null
+          released_seats: number
+          reminder_at: string | null
+          reminder_sent_at: string | null
+          settle_kind: string | null
+          settled_at: string | null
+          settled_cents: number | null
           share_token: string | null
           status: string
           studio_id: string
@@ -768,16 +782,30 @@ export type Database = {
         }
         Insert: {
           amount_cents: number
+          cancelled_at?: string | null
+          cancelled_by?: string | null
           created_at?: string
+          credited_cents?: number
           currency: string
+          extra_paid_cents?: number
+          group_cents?: number | null
           group_size: number
           hold_until?: string | null
           host_member_id?: string | null
           id?: string
           occurrence_id: string
+          owed_cents?: number
           paid_at?: string | null
+          pair_cents?: number | null
           payment_id?: string | null
           price_each_cents: number
+          regular_cents?: number | null
+          released_seats?: number
+          reminder_at?: string | null
+          reminder_sent_at?: string | null
+          settle_kind?: string | null
+          settled_at?: string | null
+          settled_cents?: number | null
           share_token?: string | null
           status?: string
           studio_id: string
@@ -785,16 +813,30 @@ export type Database = {
         }
         Update: {
           amount_cents?: number
+          cancelled_at?: string | null
+          cancelled_by?: string | null
           created_at?: string
+          credited_cents?: number
           currency?: string
+          extra_paid_cents?: number
+          group_cents?: number | null
           group_size?: number
           hold_until?: string | null
           host_member_id?: string | null
           id?: string
           occurrence_id?: string
+          owed_cents?: number
           paid_at?: string | null
+          pair_cents?: number | null
           payment_id?: string | null
           price_each_cents?: number
+          regular_cents?: number | null
+          released_seats?: number
+          reminder_at?: string | null
+          reminder_sent_at?: string | null
+          settle_kind?: string | null
+          settled_at?: string | null
+          settled_cents?: number | null
           share_token?: string | null
           status?: string
           studio_id?: string
@@ -850,6 +892,9 @@ export type Database = {
           booking_id: string | null
           claimed_at: string | null
           created_at: string
+          door_at: string | null
+          door_by: string | null
+          door_check: string | null
           group_id: string
           id: string
           is_host: boolean
@@ -861,6 +906,9 @@ export type Database = {
           booking_id?: string | null
           claimed_at?: string | null
           created_at?: string
+          door_at?: string | null
+          door_by?: string | null
+          door_check?: string | null
           group_id: string
           id?: string
           is_host?: boolean
@@ -872,6 +920,9 @@ export type Database = {
           booking_id?: string | null
           claimed_at?: string | null
           created_at?: string
+          door_at?: string | null
+          door_by?: string | null
+          door_check?: string | null
           group_id?: string
           id?: string
           is_host?: boolean
@@ -13199,6 +13250,10 @@ export type Database = {
         Args: { p_group_id: string; p_payment_id: string }
         Returns: string
       }
+      bestie_balance_run: {
+        Args: { p_group_id: string; p_reason: string }
+        Returns: number
+      }
       bestie_begin: {
         Args: { p_occurrence_id: string; p_size: number; p_studio_id: string }
         Returns: {
@@ -13208,7 +13263,20 @@ export type Database = {
           purchase_id: string
         }[]
       }
+      bestie_cancel_group: { Args: { p_group_id: string }; Returns: Json }
       bestie_claim: { Args: { p_token: string }; Returns: Json }
+      bestie_cutoff_run: {
+        Args: { p_group_id: string }
+        Returns: {
+          cutoff_at: string
+          kind: string
+          reminder_at: string
+        }[]
+      }
+      bestie_door_check: {
+        Args: { p_booking_id: string; p_ok: boolean }
+        Returns: Json
+      }
       bestie_free_first_pending_run: {
         Args: { p_member_id: string; p_studio_id: string }
         Returns: Json
@@ -13217,7 +13285,12 @@ export type Database = {
         Args: { p_currency: string; p_rel: Json }
         Returns: string
       }
+      bestie_group_money: { Args: { p_studio_id: string }; Returns: Json }
       bestie_group_view: { Args: { p_token: string }; Returns: Json }
+      bestie_mark_collected: {
+        Args: { p_group_id: string; p_method: string; p_note?: string }
+        Returns: Json
+      }
       bestie_my_groups: { Args: { p_studio_id: string }; Returns: Json }
       bestie_offer: { Args: { p_studio_id: string }; Returns: Json }
       bestie_on: { Args: { p_studio_id: string }; Returns: boolean }
@@ -13237,6 +13310,24 @@ export type Database = {
       bestie_seats_held_run: {
         Args: { p_occurrence_id: string }
         Returns: number
+      }
+      bestie_settle_amount_run: {
+        Args: { p_group_id: string }
+        Returns: number
+      }
+      bestie_settle_run: { Args: { p_group_id: string }; Returns: string }
+      bestie_settle_sweep: { Args: never; Returns: Json }
+      bestie_topup_begin: {
+        Args: { p_group_id: string }
+        Returns: {
+          amount_cents: number
+          currency: string
+          purchase_id: string
+        }[]
+      }
+      bestie_topup_paid_run: {
+        Args: { p_group_id: string; p_payment_id: string }
+        Returns: string
       }
       bestie_when_run: {
         Args: { p_studio_id: string; p_ts: string }
