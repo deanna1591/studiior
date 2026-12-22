@@ -776,6 +776,7 @@ export type Database = {
           settled_at: string | null
           settled_cents: number | null
           share_token: string | null
+          source: string | null
           status: string
           studio_id: string
           updated_at: string
@@ -807,6 +808,7 @@ export type Database = {
           settled_at?: string | null
           settled_cents?: number | null
           share_token?: string | null
+          source?: string | null
           status?: string
           studio_id: string
           updated_at?: string
@@ -838,6 +840,7 @@ export type Database = {
           settled_at?: string | null
           settled_cents?: number | null
           share_token?: string | null
+          source?: string | null
           status?: string
           studio_id?: string
           updated_at?: string
@@ -968,6 +971,59 @@ export type Database = {
           },
           {
             foreignKeyName: "bestie_seats_studio_id_fkey"
+            columns: ["studio_id"]
+            isOneToOne: false
+            referencedRelation: "studios"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      bestie_sources: {
+        Row: {
+          is_new: boolean
+          member_id: string
+          noted_at: string
+          studio_id: string
+          tag: string
+        }
+        Insert: {
+          is_new?: boolean
+          member_id: string
+          noted_at?: string
+          studio_id: string
+          tag: string
+        }
+        Update: {
+          is_new?: boolean
+          member_id?: string
+          noted_at?: string
+          studio_id?: string
+          tag?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bestie_sources_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "member_quick_view"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bestie_sources_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bestie_sources_studio_id_fkey"
+            columns: ["studio_id"]
+            isOneToOne: false
+            referencedRelation: "studio_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bestie_sources_studio_id_fkey"
             columns: ["studio_id"]
             isOneToOne: false
             referencedRelation: "studios"
@@ -11394,6 +11450,7 @@ export type Database = {
           availability_reminders_enabled: boolean
           bestie_enabled: boolean
           bestie_ends_on: string | null
+          bestie_first_enabled_at: string | null
           bestie_price_group_cents: number
           bestie_price_pair_cents: number
           bestie_starts_on: string | null
@@ -11563,6 +11620,7 @@ export type Database = {
           availability_reminders_enabled?: boolean
           bestie_enabled?: boolean
           bestie_ends_on?: string | null
+          bestie_first_enabled_at?: string | null
           bestie_price_group_cents?: number
           bestie_price_pair_cents?: number
           bestie_starts_on?: string | null
@@ -11732,6 +11790,7 @@ export type Database = {
           availability_reminders_enabled?: boolean
           bestie_enabled?: boolean
           bestie_ends_on?: string | null
+          bestie_first_enabled_at?: string | null
           bestie_price_group_cents?: number
           bestie_price_pair_cents?: number
           bestie_starts_on?: string | null
@@ -13292,6 +13351,10 @@ export type Database = {
         Returns: Json
       }
       bestie_my_groups: { Args: { p_studio_id: string }; Returns: Json }
+      bestie_note_source: {
+        Args: { p_studio_id: string; p_tag: string }
+        Returns: boolean
+      }
       bestie_offer: { Args: { p_studio_id: string }; Returns: Json }
       bestie_on: { Args: { p_studio_id: string }; Returns: boolean }
       bestie_on_run: { Args: { p_studio_id: string }; Returns: boolean }
@@ -13305,6 +13368,10 @@ export type Database = {
       }
       bestie_release_free_first_run: {
         Args: { p_member_id: string; p_studio_id: string }
+        Returns: Json
+      }
+      bestie_sales_stats: {
+        Args: { p_from?: string; p_studio_id: string; p_to?: string }
         Returns: Json
       }
       bestie_seats_held_run: {

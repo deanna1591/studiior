@@ -5,6 +5,7 @@ import { staffScreen } from "@/lib/screen";
 import { studioToday } from "@/lib/dashboard";
 import { dayMonthParts } from "@/lib/time";
 import { formatMoney } from "@/lib/plans";
+import { bestieCardRows, type BestieSalesStats } from "@/lib/bestie";
 import { AppShell, Denied, Empty } from "@/components/ui";
 import { StateChip } from "@/components/state-chip";
 import MembershipActions from "../members/[id]/membership-actions-panel";
@@ -88,7 +89,7 @@ export default async function Sales({
   const planId = merchOnly ? null : (searchParams.plan || null);
   const status = searchParams.status || null;
 
-  const [{ data: plans }, salesRes, totalsRes, groupsRes, refundsRes, { data: fcoRaw }] = await Promise.all([
+  const [{ data: plans }, salesRes, totalsRes, groupsRes, refundsRes, { data: fcoRaw }, { data: bestieRaw }] = await Promise.all([
     supabase.from("membership_plans").select("id, name").order("name"),
     supabase.rpc("sales_history", {
       p_studio_id: ctx.studioId, p_from: from, p_to: to,
@@ -111,7 +112,12 @@ export default async function Sales({
     supabase.rpc("sales_refunds", { p_studio_id: ctx.studioId, p_from: from, p_to: to }),
     // Decision 142: the first class offer this period (managers; desk sees no card).
     supabase.rpc("first_class_offer_stats", { p_studio_id: ctx.studioId, p_from: from, p_to: to }),
+    // Decision 151, build 4: Bestie Pass this period (managers; shown once the
+    // studio has turned it on at least once).
+    supabase.rpc("bestie_sales_stats", { p_studio_id: ctx.studioId, p_from: from, p_to: to }),
   ]);
+  const bestie = (bestieRaw ?? null) as unknown as BestieSalesStats | null;
+  const bestieRows = bestieCardRows(bestie, (c) => formatMoney(c, bestie?.currency ?? ""));
   const fco = (fcoRaw ?? null) as unknown as { sent: number; used: number; revenue_cents: number; discount_cents: number; currency: string } | null;
   const refunds = (refundsRes.data ?? []) as Refund[];
   const groups = (groupsRes.data ?? []) as unknown as {
@@ -260,6 +266,18 @@ export default async function Sales({
             <div><dt className="text-ink-3">Used</dt><dd className="num text-ink">{fco.used}</dd></div>
             <div><dt className="text-ink-3">Revenue</dt><dd className="num text-ink">{formatMoney(fco.revenue_cents, fco.currency)}</dd></div>
             <div><dt className="text-ink-3">Discount given</dt><dd className="num text-ink">{formatMoney(fco.discount_cents, fco.currency)}</dd></div>
+          </dl>
+        </div>
+      )}
+
+      {/* Decision 151, build 4: Bestie Pass, by the day each group was paid. */}
+      {bestieRows.length > 0 && (
+        <div className="mb-4 max-w-2xl rounded border border-line bg-surface px-3.5 py-3" data-testid="bestie-sales">
+          <p className="text-[13px] font-medium text-ink">Bestie Pass</p>
+          <dl className="mt-2 grid grid-cols-2 gap-x-6 gap-y-1 text-[13px] sm:grid-cols-3">
+            {bestieRows.map((r) => (
+              <div key={r.label}><dt className="text-ink-3">{r.label}</dt><dd className="num text-ink">{r.value}</dd></div>
+            ))}
           </dl>
         </div>
       )}

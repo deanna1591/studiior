@@ -20,3 +20,18 @@ export type BestieMoney = {
 export function bestieMoneyLines(money: BestieMoney | null | undefined, fmt: (cents: number) => string): string[];
 export function bestieOwesLabel(owedCents: number | null | undefined, fmt: (cents: number) => string): string;
 export const BESTIE_COLLECT_METHODS: { value: string; label: string }[];
+export const BESTIE_FLYER_TAG: "flyer";
+export const BESTIE_TAG_COOKIE: string;
+export const BESTIE_TAG_COOKIE_DAYS: number;
+export function bestieTag(value: unknown): "flyer" | null;
+export function bestiePath(tag: unknown): string;
+export function bestieFlyerLink(origin: string | null | undefined): string;
+export function bestieAuthLinks(tag: unknown): { signup: string; login: string };
+export const BESTIE_SIGNED_OUT: { title: string; lead: string; points: string[]; signup: string; login: string };
+export const BESTIE_NOT_ON: { title: string; body: string; button: string; href: string };
+export type BestieSalesStats = {
+  shown: boolean; currency?: string; groups?: number; cancelled?: number; students?: number;
+  income_cents?: number; credit_cents?: number; owed_cents?: number; people?: number; returned?: number;
+  flyer_groups?: number; flyer_signups?: number;
+};
+export function bestieCardRows(stats: BestieSalesStats | null | undefined, fmt: (cents: number) => string): { label: string; value: string }[];

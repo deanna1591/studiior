@@ -1792,6 +1792,16 @@ A group of students books one class together at a lower price each. One host pay
   - (i) **A cancelled group and the first class (addition).** When the host cancels before the cut-off, the cancelled Bestie seats do not count as a first class, so those besties can still get a free first class later. A no-show after settling still blocks it, per 3 (h).
   - (j) **"ID checked" at the desk (addition).** The student is saved as verified until the studio date, exactly like a staff approval in build 2, and is not asked again until then.
 
+- **7. Build 4 notes (approved by Deanna, 22 Dec 2026).** Six points that parts 1 and 3 did not settle, each approved as recommended, and one addition from Deanna. They are cited as 7 (a) to 7 (h).
+  - (a) **Who counts as a bestie for "how many return".** Everyone seated in the group, the host included.
+  - (b) **What counts as returning.** Any plan purchase, or any booking that is not a Bestie seat and not a free first class, made within 60 days after the Bestie class starts. A group whose 60 days are not over yet still counts the returns so far.
+  - (c) **The flyer counts.** A flyer sign-up is a member whose account was created no more than 24 hours before their flyer tag was first saved. A flyer group is one whose host has the tag when the group is started.
+  - (d) **Income.** Paid at checkout plus differences paid, less credit given back. "Credit given back" is its own line on the card.
+  - (e) **Who sees the card.** Managers and owners only, like the First class offer card. It appears once the studio has turned Bestie Pass on at least once, and stays after it is turned off.
+  - (f) **Keeping the tag.** The flyer link is the Bestie Pass page with `?from=flyer`. The tag rides in the return address through sign-in and sign-up, and a 30 day first-party cookie on the member site holding only the word "flyer" is the backup. It is saved once per member after they are signed in.
+  - (g) **Signed out.** A signed-out visitor sees the offer in words with the studio's name and logo, then "Create an account" and "Sign in". No prices are shown signed out, and `studio_by_slug` is not touched, so nothing is added to anon.
+  - (h) **Addition: Bestie Pass not on.** A signed-in person who opens the Bestie Pass page, with or without the flyer tag, while the pass is off, before its first day or after its last day sees a friendly message that Bestie Pass is not on right now, with a button to the normal booking page. Never an error or a blank page.
+
 **Status:** settled. Parts 1 (a) to (o) and 3 (a) to (r) approved by Deanna, 22 Dec 2026. Build 1 of 4 is built and live, switched off (Step 88, 22 Dec 2026, migration 445, commit `d996045`). Build 2 of 4 is built and live, switched off (Step 89, 22 Dec 2026, migration 446, commit `cb525df`). Build 3 of 4 is built and live, switched off (Step 90, 22 Dec 2026, migration 447, commit `b631177`). Build 4 is not built.
 
 ---

@@ -155,3 +155,73 @@ test("the page takes no amount from the browser for the difference", () => {
   assert.ok(!/fd\.get\("amount/.test(top));
   assert.match(top, /amountCents: b\.amount_cents/);
 });
+
+// ---- Decision 151, build 4: the flyer link, signed out, not on, the Sales card ----
+import {
+  bestieTag, bestiePath, bestieFlyerLink, bestieAuthLinks, bestieCardRows,
+  BESTIE_SIGNED_OUT, BESTIE_NOT_ON, BESTIE_TAG_COOKIE,
+} from "../lib/bestie.mjs";
+import { safeNext } from "../lib/auth-redirect.mjs";
+
+test("only the word flyer is ever kept as a tag", () => {
+  assert.equal(bestieTag("flyer"), "flyer");
+  assert.equal(bestieTag(["flyer", "x"]), "flyer");
+  for (const v of ["Flyer", "insta", "", null, undefined, "flyer ", "<script>", 7]) assert.equal(bestieTag(v), null);
+});
+
+test("the exact flyer link", () => {
+  assert.equal(bestieFlyerLink("https://reformcollective.studiior.app"), "https://reformcollective.studiior.app/bestie?from=flyer");
+  assert.equal(bestieFlyerLink("https://reformcollective.studiior.app/"), "https://reformcollective.studiior.app/bestie?from=flyer");
+  assert.equal(bestiePath(null), "/bestie");
+});
+
+test("the tag survives the return address through sign-in and sign-up", () => {
+  const l = bestieAuthLinks("flyer");
+  assert.equal(l.signup, "/signup?next=%2Fbestie%3Ffrom%3Dflyer");
+  assert.equal(l.login, "/login?next=%2Fbestie%3Ffrom%3Dflyer");
+  const next = new URLSearchParams(l.signup.split("?")[1]).get("next");
+  assert.equal(safeNext(next), "/bestie?from=flyer");
+  assert.equal(bestieTag(new URL("https://x.test" + safeNext(next)).searchParams.get("from")), "flyer");
+  assert.equal(bestieAuthLinks(null).login, "/login?next=%2Fbestie");
+});
+
+test("signed out: the offer in words, no prices, no em dash", () => {
+  const all = [BESTIE_SIGNED_OUT.title, BESTIE_SIGNED_OUT.lead, ...BESTIE_SIGNED_OUT.points,
+    BESTIE_SIGNED_OUT.signup, BESTIE_SIGNED_OUT.login].join(" ");
+  assert.ok(!/₱|PHP|\d{3}/.test(all));
+  assert.ok(!all.includes("\u2014"));
+  assert.match(all, /students/i);
+  assert.match(all, /2 to 6/);
+});
+
+test("the signed-out page reads nothing but the public studio, and the page never errors when not on", () => {
+  const page = readFileSync(new URL("../app/member/bestie/page.tsx", import.meta.url), "utf8");
+  const out = page.slice(page.indexOf("if (!(await currentUserId()))"), page.indexOf("await memberScreen()"));
+  assert.ok(!/\.rpc\(|\.from\(/.test(out), "no database read in the signed-out branch");
+  assert.match(out, /buyStudio\(\)/);
+  assert.match(page, /BESTIE_NOT_ON\.href/);
+  assert.match(page, /offerRaw \?\? \{ on: false \}/);
+  assert.equal(BESTIE_NOT_ON.href, "/book");
+  assert.equal(BESTIE_NOT_ON.title, "Bestie Pass is not on right now");
+  assert.ok(!Object.values(BESTIE_NOT_ON).join(" ").includes("\u2014"));
+});
+
+test("the backup cookie holds only the word flyer", () => {
+  const src = readFileSync(new URL("../app/member/bestie/flyer-tag.tsx", import.meta.url), "utf8");
+  assert.equal(BESTIE_TAG_COOKIE, "bestie_from");
+  assert.match(src, /\$\{BESTIE_TAG_COOKIE\}=\$\{BESTIE_FLYER_TAG\}; Max-Age=/);
+  assert.match(src, /SameSite=Lax/);
+});
+
+test("the Sales card rows, and no card before Bestie Pass was ever on", () => {
+  const p = (c) => `₱${(c / 100).toLocaleString("en-US")}`;
+  assert.deepEqual(bestieCardRows({ shown: false }, p), []);
+  assert.deepEqual(bestieCardRows(null, p), []);
+  const rows = bestieCardRows({ shown: true, groups: 3, cancelled: 1, students: 6, income_cents: 418000,
+    credit_cents: 251000, owed_cents: 0, people: 6, returned: 3, flyer_groups: 1, flyer_signups: 1 }, p);
+  assert.deepEqual(rows.map((r) => `${r.label}: ${r.value}`), [
+    "Groups sold: 3", "Students: 6", "Income: ₱4,180", "Credit given back: ₱2,510",
+    "Owed, not yet collected: ₱0", "Returned within 60 days: 3 of 6",
+    "Groups from the flyer: 1", "Sign-ups from the flyer: 1", "Groups cancelled: 1",
+  ]);
+});

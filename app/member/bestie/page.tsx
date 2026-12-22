@@ -6,7 +6,16 @@ import { fmtTime } from "@/lib/time";
 import { formatMoney } from "@/lib/format-money";
 import { groupByStudioDay } from "@/lib/schedule-order";
 import { BestieForm, ShareLink, PayDifferenceForm, CancelGroupForm, type BestieDay } from "./forms";
-import { bestieMoneyLines, type BestieMoney } from "@/lib/bestie";
+import {
+  bestieMoneyLines, bestieTag, bestieAuthLinks, BESTIE_SIGNED_OUT, BESTIE_NOT_ON, BESTIE_TAG_COOKIE,
+  type BestieMoney,
+} from "@/lib/bestie";
+import { cookies } from "next/headers";
+import { currentUserId } from "@/lib/auth";
+import { buyStudio } from "@/lib/buy-plans";
+import BuyFrame from "../buy/frame";
+import FlyerTag from "./flyer-tag";
+import { accentSolid } from "@/lib/accent-pair";
 import { StudentIdStep } from "./student-step";
 import { studentStepDone, type StudentStatus } from "@/lib/student-id-words";
 
@@ -29,10 +38,43 @@ type Group = {
  * top with their share link. The classes arrive ordered by start then id from
  * bestie_offer and are grouped by studio day through lib/schedule-order.mjs.
  */
-export default async function BestiePass() {
+export default async function BestiePass({ searchParams }: { searchParams?: { from?: string | string[] } }) {
+  // Decision 151, build 4: the flyer tag, from the link or its backup cookie.
+  const linkTag = bestieTag(searchParams?.from);
+  const tag = linkTag ?? bestieTag(cookies().get(BESTIE_TAG_COOKIE)?.value);
+
+  // 7 (g): signed out, the offer in words and the two ways in. No prices, and
+  // nothing read beyond the studio's public name and logo.
+  if (!(await currentUserId())) {
+    const studio = await buyStudio();
+    const links = bestieAuthLinks(tag);
+    return (
+      <BuyFrame studio={studio} title={BESTIE_SIGNED_OUT.title}>
+        {linkTag && <FlyerTag />}
+        <div className="m-card p-5" data-testid="bestie-signed-out">
+          <p className="text-[16px] font-semibold leading-6 text-ink">{BESTIE_SIGNED_OUT.lead}</p>
+          <ul className="mt-3 space-y-2">
+            {BESTIE_SIGNED_OUT.points.map((p, i) => <li key={i} className="m-sub text-ink-2">{p}</li>)}
+          </ul>
+          <Link href={links.signup} data-testid="bestie-signup"
+                className="m-press mt-4 block rounded-2xl px-4 py-3 text-center text-[16px] font-semibold"
+                style={accentSolid()}>
+            {BESTIE_SIGNED_OUT.signup}
+          </Link>
+          <Link href={links.login} data-testid="bestie-login"
+                className="m-press mt-3 block text-center text-lime-text underline underline-offset-4">
+            {BESTIE_SIGNED_OUT.login}
+          </Link>
+        </div>
+      </BuyFrame>
+    );
+  }
+
   const { ctx, supabase, studioName, logoUrl, preset, accent, openOffers, memberName, avatarUrl } =
     await memberScreen();
   const shell = { openOffers, memberName, avatarUrl, studioName, logoUrl, preset, accent };
+  // Saved once per member; a repeat changes nothing. A hiccup here never blocks the page.
+  if (tag) await supabase.rpc("bestie_note_source", { p_studio_id: ctx.studioId, p_tag: tag });
 
   const [{ data: offerRaw }, { data: groupsRaw }, { data: studentRaw }, { data: moneyRaw }] = await Promise.all([
     supabase.rpc("bestie_offer", { p_studio_id: ctx.studioId }),
@@ -138,10 +180,15 @@ export default async function BestiePass() {
         {Back}
         <h1 className="m-title mb-4 text-ink">Bestie Pass</h1>
         {MyGroups}
-        <div className="m-card p-5 text-center">
-          <p className="text-[16px] font-semibold text-ink">Bestie Pass isn&rsquo;t on sale right now</p>
-          <p className="m-sub mt-1 text-ink-2">Check back soon, or have a look at the plans.</p>
-          <Link href="/account/plan" className="m-press mt-3 inline-block text-lime-text underline underline-offset-4">See plans</Link>
+        {/* 7 (h): off, before the first day or after the last. Never an error. */}
+        <div className="m-card p-5 text-center" data-testid="bestie-not-on">
+          <p className="text-[16px] font-semibold text-ink">{BESTIE_NOT_ON.title}</p>
+          <p className="m-sub mt-1 text-ink-2">{BESTIE_NOT_ON.body}</p>
+          <Link href={BESTIE_NOT_ON.href} data-testid="bestie-book"
+                className="m-press mt-4 inline-block rounded-2xl px-5 py-2.5 text-[15px] font-semibold"
+                style={accentSolid()}>
+            {BESTIE_NOT_ON.button}
+          </Link>
         </div>
       </MemberShell>
     );
