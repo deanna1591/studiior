@@ -1737,7 +1737,7 @@ Insights are no longer asked for in any round, including December 2026. Rounds a
 - **Functions.** `wrapped_queue_run` and `wrapped_send_test` (both from build 4, neither has sent a member anything) are re-issued for the two email points, approved by Deanna. No other existing function changes.
 - **Staff page.** The pause confirm step reads "Anyone already told is never told again. Resume sends only the messages Pause held back."
 
-**Build 6 (the coach version), recorded before the build, 23 Dec 2026, waiting for Deanna's Go.**
+**Build 6 (the coach version), recorded before the build and approved by Deanna as written, 23 Dec 2026. Built and live (Step 98, 23 Dec 2026, migration 458, commit `3a714f8`). The season is still a draft for members and for coaches; nothing was sent.**
 
 - **The page.** A new full screen route in the coach app, `/instructor/wrapped`, following the approved Coach Edition sample for slides, order, wording and look: intro, classes taught with covers picked up, members taught and spots filled, minutes taught, first class at the studio, signature class, flames lit, biggest class as reformers filled out of that class's capacity, regulars, first-timers welcomed with how many came back and how many bought a plan, coach persona, longest weekly teaching streak, thank-you, "Your January is open", "What's your goal?", poster outro, summary card. Left out cleanly: covers when 0, regulars when none, the streak under 2, "Your January is open" when the coach has no next class. Wording sits in `lib/wrapped-copy.mjs` with the member wording until build 8.
 - **Style.** The coach's own Pink or Silver choice from the instructor profile; their poster on the outro when one is uploaded, otherwise the large face card.
@@ -1765,6 +1765,7 @@ Insights are no longer asked for in any round, including December 2026. Rounds a
 - **Staff page.** A "Coaches" block on Selling, Wrapped: the coach state and counts, Publish to coaches, Pause and Resume, a picker to preview as any eligible coach, and "Send me a test email" for the coach email (to the sender only, with sample figures).
 - **Functions.** Two build 1 functions are re-issued, with Deanna's approval, each by one line: `my_coach_wrapped` reads the coach state in place of the member state, and `wrapped_coach_card_run` passes the next class start described above. Neither has shown anything to anyone. No other existing function changes; everything else is new. The anon surface stays sixteen. No new cron job.
 - **Member page fix.** On the top coaches podium a coach name that wraps to two lines no longer pushes the class count over the rank digit.
+- **Added while building.** The first-timers slide is left out for a coach who welcomed none, as every other slide is when its figure is missing. One class, one member and one first-timer are worded in the singular. The banner on the coach home reads "Your Coach Wrapped is here" so it fits a phone, and the notice in the coach's list reads "Your Coach Wrapped is ready" and opens the page. Reform's push: "Your RPC Wrapped: Coach Edition is here!🎀", "Coach {first_name}, you taught {classes} {classes_word} this season. Tap to open your Wrapped."
 
 ---
 
