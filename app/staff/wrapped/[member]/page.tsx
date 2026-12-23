@@ -2,10 +2,10 @@ import { notFound } from "next/navigation";
 import { staffScreen } from "@/lib/screen";
 import { isManagerUp } from "@/lib/auth";
 import { AppShell, Denied } from "@/components/ui";
-import { wrappedView } from "@/lib/wrapped-data";
+import { wrappedView, wrappedFontUrls } from "@/lib/wrapped-data";
 import { wrappedFontClass } from "@/lib/wrapped-fonts";
 import { WRAPPED_COPY } from "@/lib/wrapped-copy";
-import type { WrappedCard, WrappedSelling } from "@/lib/wrapped-slides";
+import type { WrappedCard, WrappedExtras, WrappedSelling } from "@/lib/wrapped-slides";
 import WrappedPlayer from "@/components/wrapped/wrapped-player";
 
 export const dynamic = "force-dynamic";
@@ -37,20 +37,25 @@ export default async function WrappedMemberPreview({
 
   // Build 3: the selling slides show the season's settings with a sample
   // countdown. wrapped_preview_selling writes nothing: no offer, no code.
-  const [{ data }, { data: selling }, { data: studio }] = await Promise.all([
+  const [{ data }, { data: selling }, { data: studio }, { data: extraData }] = await Promise.all([
     supabase.rpc("wrapped_preview", { p_season_id: searchParams.season!, p_kind: "member", p_subject_id: params.member }),
     supabase.rpc("wrapped_preview_selling", { p_season_id: searchParams.season!, p_member_id: params.member }),
     supabase.from("studios").select("logo_url").eq("id", ctx.studioId).maybeSingle(),
+    // Build 4: the same extras the member gets (thank-you words, posters, font, the renew rule).
+    supabase.rpc("wrapped_preview_extras", { p_season_id: searchParams.season!, p_member_id: params.member }),
   ]);
+  const extras = (extraData ?? null) as WrappedExtras | null;
   const view = await wrappedView(supabase, ctx.studioId, ctx.studioName, (data ?? null) as WrappedCard | null,
-                                 (selling ?? null) as WrappedSelling | null);
+                                 (selling ?? null) as WrappedSelling | null, extras);
   if (!view) notFound();
+  const font = await wrappedFontUrls(supabase, extras);
 
   return (
     <div className={wrappedFontClass}>
       <WrappedPlayer slides={view.slides} brand={view.brand} logoUrl={studio?.logo_url ?? null}
                      exitHref={`/wrapped?season=${searchParams.season}`} bookHref={null}
-                     previewNote={WRAPPED_COPY.chrome.previewNote} labels={WRAPPED_COPY.chrome} />
+                     previewNote={WRAPPED_COPY.chrome.previewNote} labels={WRAPPED_COPY.chrome}
+                     serifUrl={font.regular} serifItalicUrl={font.italic} />
     </div>
   );
 }

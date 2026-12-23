@@ -49,8 +49,10 @@ export type WrappedPlayerProps = {
   bookHref: string | null;
   previewNote?: string;
   labels: { close: string; previous: string; next: string };
-  /** The studio's uploaded serif, when it has one (none yet: the settings build adds the upload). */
+  /** The studio's uploaded serif, when it has one: a short-lived link to the private file. */
   serifUrl?: string | null;
+  /** Its italic, when the studio uploaded one. */
+  serifItalicUrl?: string | null;
   /**
    * The member's first open (a server action). It starts their offer once and
    * returns its stored end with the server's clock. Never passed in the staff
@@ -165,7 +167,7 @@ function Face({ coach, size }: { coach: Pick<WrappedCoach, "name" | "face">; siz
 function Poster({ coach, label }: { coach: WrappedCoach; label: string }) {
   if (coach.poster) {
     return (
-      <div className="wr-poster wr-pop">
+      <div className={`wr-poster wr-pop${coach.silver ? " wr-poster-sil" : ""}`} data-poster data-style={coach.silver ? "silver" : "pink"}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={coach.poster} alt={label} />
       </div>
@@ -507,7 +509,7 @@ function SlideBody({ s, still, bookHref, onReplay, onPreviewBook, offerClock }: 
 }
 
 export default function WrappedPlayer({
-  slides, brand, logoUrl, exitHref, bookHref, previewNote, labels, serifUrl, onOpen,
+  slides, brand, logoUrl, exitHref, bookHref, previewNote, labels, serifUrl, serifItalicUrl, onOpen,
 }: WrappedPlayerProps) {
   const [offerClock, setOfferClock] = useState<OfferClock | null>(null);
   // The first open. Called once the page is really on screen (never by a
@@ -651,9 +653,15 @@ export default function WrappedPlayer({
   const previewBook = () => { setToast(true); window.setTimeout(() => setToast(false), 2400); };
 
   const tone = DEC_OF[s.bg];
-  const serif = useMemo(() => (serifUrl
-    ? `@font-face{font-family:'WrStudioSerif';src:url(${JSON.stringify(serifUrl)});font-display:swap}`
-    : null), [serifUrl]);
+  // The studio's own serif, loaded only here. With an italic file the two are
+  // one family; with only one file the browser slants it where italic is asked.
+  const serif = useMemo(() => {
+    const face = (url: string, style: string) =>
+      `@font-face{font-family:'WrStudioSerif';src:url(${JSON.stringify(url)});font-style:${style};font-display:swap}`;
+    const rules = [serifUrl ? face(serifUrl, "normal") : null, serifItalicUrl ? face(serifItalicUrl, "italic") : null]
+      .filter(Boolean);
+    return rules.length ? rules.join("") : null;
+  }, [serifUrl, serifItalicUrl]);
 
   return (
     <div className={`wr-root${lite ? " wr-lite" : ""}${s.dark ? " wr-dk" : ""}`} data-testid="wrapped"

@@ -431,3 +431,77 @@ test("a typed code against the offer: the lower price stays, a tie keeps the off
   assert.equal(betterOfTwo(p(403800, false), p(356300)), "typed");   // a sale already beat the offer
   assert.equal(betterOfTwo(null, null), "none");
 });
+
+// ---------------------------------------------------------------- build 4
+test("build 4: a plan that renews by itself is never given the renew ending", () => {
+  const soon = withFigures(FULL, { paid_plan_name: "8 Classes Monthly", paid_plan_ends: "2027-01-05" });
+  // by hand, ending inside 14 days of the season end: asked to renew (build 3)
+  assert.equal(wrappedEnding(soon), "renew");
+  assert.equal(wrappedEnding(soon, { plan_renews: false }), "renew");
+  // renewing by itself: its date is only the next renewal, so "Book your January"
+  assert.equal(wrappedEnding(soon, { plan_renews: true }), "book");
+  const v = buildWrappedSlides({ card: soon, types: TYPES, extras: { plan_renews: true } });
+  const kinds = v.slides.map((s) => s.kind);
+  assert.ok(kinds.includes("bookEnd"), "the book ending is shown");
+  assert.ok(!kinds.includes("offerEnd"), "no renew slide");
+  const end = v.slides.find((s) => s.kind === "bookEnd");
+  assert.deepEqual(end.lead, ["Book your January", "before it fills"]);
+  // it never overrides the other two endings
+  assert.equal(wrappedEnding(withFigures(FULL, { paid_plan_name: null }), { plan_renews: true }), "start");
+  assert.equal(wrappedEnding(SHORT, { plan_renews: true }), "comeback");
+});
+
+test("build 4: the studio's own thank-you text and signed name replace the default, tokens still filled", () => {
+  const plain = buildWrappedSlides({ card: FULL, types: TYPES }).slides.find((s) => s.kind === "thanks");
+  assert.equal(plain.body, fill(WRAPPED_COPY.thanks.body, { brand: "RPC" }));
+  const own = buildWrappedSlides({
+    card: FULL, types: TYPES, extras: { thanks_body: "  Thank you from all of us at {brand}.  ", thanks_from: "Dee, {brand} Studio" },
+  }).slides.find((s) => s.kind === "thanks");
+  assert.equal(own.body, "Thank you from all of us at RPC.");
+  assert.equal(own.from, "Dee, RPC Studio");
+  assert.equal(own.signoff, WRAPPED_COPY.thanks.signoff);
+  // an empty setting keeps the default
+  const empty = buildWrappedSlides({ card: FULL, types: TYPES, extras: { thanks_body: "   ", thanks_from: null } })
+    .slides.find((s) => s.kind === "thanks");
+  assert.equal(empty.body, plain.body);
+  assert.equal(empty.from, plain.from);
+});
+
+test("build 4: the #1 coach slide uses the poster in the chosen style, else the face card", () => {
+  const faces = { c2: { face: "https://example.com/ben.jpg" }, c1: { face: "https://example.com/ana.jpg" } };
+  const none = buildWrappedSlides({ card: FULL, types: TYPES, coaches: faces }).slides.find((s) => s.kind === "topCoach");
+  assert.equal(none.coach.poster, null);
+  assert.equal(none.coach.face, "https://example.com/ben.jpg");
+  assert.equal(none.bg, "bub");
+  const pink = buildWrappedSlides({
+    card: FULL, types: TYPES, coaches: faces, extras: { coaches: { c2: { poster: "https://example.com/ben-poster.jpg", silver: false } } },
+  }).slides.find((s) => s.kind === "topCoach");
+  assert.equal(pink.coach.poster, "https://example.com/ben-poster.jpg");
+  assert.equal(pink.coach.silver, false);
+  assert.equal(pink.bg, "bub");
+  const silver = buildWrappedSlides({
+    card: FULL, types: TYPES, coaches: faces, extras: { coaches: { c2: { poster: "https://example.com/ben-poster.jpg", silver: true } } },
+  }).slides.find((s) => s.kind === "topCoach");
+  assert.equal(silver.coach.silver, true);
+  assert.equal(silver.bg, "sil");
+  // a poster for another coach changes nothing on the #1 slide
+  const other = buildWrappedSlides({
+    card: FULL, types: TYPES, coaches: faces, extras: { coaches: { c1: { poster: "https://example.com/ana-poster.jpg", silver: true } } },
+  }).slides.find((s) => s.kind === "topCoach");
+  assert.equal(other.coach.poster, null);
+  assert.equal(other.bg, "bub");
+});
+
+test("build 4: the short version's first-coach slide uses the poster and style too", () => {
+  const plain = buildWrappedSlides({ card: SHORT, types: TYPES, coaches: { c1: { face: "https://example.com/ana.jpg" } } })
+    .slides.find((s) => s.kind === "firstCoach");
+  assert.equal(plain.coach.poster, null);
+  assert.equal(plain.bg, "bub");
+  const withPoster = buildWrappedSlides({
+    card: SHORT, types: TYPES, coaches: { c1: { face: "https://example.com/ana.jpg" } },
+    extras: { coaches: { c1: { poster: "https://example.com/ana-poster.jpg", silver: true } } },
+  }).slides.find((s) => s.kind === "firstCoach");
+  assert.equal(withPoster.coach.poster, "https://example.com/ana-poster.jpg");
+  assert.equal(withPoster.coach.silver, true);
+  assert.equal(withPoster.bg, "sil");
+});

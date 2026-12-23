@@ -6070,6 +6070,8 @@ export type Database = {
           studio_id: string
           teaches_privates: boolean
           updated_at: string
+          wrapped_poster_url: string | null
+          wrapped_style: string | null
         }
         Insert: {
           avatar_url?: string | null
@@ -6089,6 +6091,8 @@ export type Database = {
           studio_id: string
           teaches_privates?: boolean
           updated_at?: string
+          wrapped_poster_url?: string | null
+          wrapped_style?: string | null
         }
         Update: {
           avatar_url?: string | null
@@ -6108,6 +6112,8 @@ export type Database = {
           studio_id?: string
           teaches_privates?: boolean
           updated_at?: string
+          wrapped_poster_url?: string | null
+          wrapped_style?: string | null
         }
         Relationships: [
           {
@@ -12576,6 +12582,48 @@ export type Database = {
           },
         ]
       }
+      wrapped_fonts: {
+        Row: {
+          italic_path: string | null
+          licence_confirmed_at: string | null
+          licence_confirmed_by: string | null
+          regular_path: string | null
+          studio_id: string
+          updated_at: string
+        }
+        Insert: {
+          italic_path?: string | null
+          licence_confirmed_at?: string | null
+          licence_confirmed_by?: string | null
+          regular_path?: string | null
+          studio_id: string
+          updated_at?: string
+        }
+        Update: {
+          italic_path?: string | null
+          licence_confirmed_at?: string | null
+          licence_confirmed_by?: string | null
+          regular_path?: string | null
+          studio_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wrapped_fonts_studio_id_fkey"
+            columns: ["studio_id"]
+            isOneToOne: true
+            referencedRelation: "studio_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wrapped_fonts_studio_id_fkey"
+            columns: ["studio_id"]
+            isOneToOne: true
+            referencedRelation: "studios"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       wrapped_offers: {
         Row: {
           batch_id: string
@@ -12688,12 +12736,15 @@ export type Database = {
           offer_hours: number | null
           offer_pct: number | null
           offer_plan_ids: string[] | null
+          paused_at: string | null
           published_at: string | null
           published_by: string | null
           shown_until: string | null
           starts_on: string
           status: string
           studio_id: string
+          thanks_body: string | null
+          thanks_from: string | null
           updated_at: string
         }
         Insert: {
@@ -12709,12 +12760,15 @@ export type Database = {
           offer_hours?: number | null
           offer_pct?: number | null
           offer_plan_ids?: string[] | null
+          paused_at?: string | null
           published_at?: string | null
           published_by?: string | null
           shown_until?: string | null
           starts_on: string
           status?: string
           studio_id: string
+          thanks_body?: string | null
+          thanks_from?: string | null
           updated_at?: string
         }
         Update: {
@@ -12730,12 +12784,15 @@ export type Database = {
           offer_hours?: number | null
           offer_pct?: number | null
           offer_plan_ids?: string[] | null
+          paused_at?: string | null
           published_at?: string | null
           published_by?: string | null
           shown_until?: string | null
           starts_on?: string
           status?: string
           studio_id?: string
+          thanks_body?: string | null
+          thanks_from?: string | null
           updated_at?: string
         }
         Relationships: [
@@ -12769,6 +12826,88 @@ export type Database = {
           },
           {
             foreignKeyName: "wrapped_seasons_studio_id_fkey"
+            columns: ["studio_id"]
+            isOneToOne: false
+            referencedRelation: "studios"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      wrapped_sends: {
+        Row: {
+          attempt: number
+          channel: string
+          dedupe_key: string
+          id: string
+          member_id: string
+          notification_id: string | null
+          queued_at: string
+          season_id: string
+          state: string
+          studio_id: string
+        }
+        Insert: {
+          attempt?: number
+          channel: string
+          dedupe_key: string
+          id?: string
+          member_id: string
+          notification_id?: string | null
+          queued_at?: string
+          season_id: string
+          state?: string
+          studio_id: string
+        }
+        Update: {
+          attempt?: number
+          channel?: string
+          dedupe_key?: string
+          id?: string
+          member_id?: string
+          notification_id?: string | null
+          queued_at?: string
+          season_id?: string
+          state?: string
+          studio_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wrapped_sends_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "member_quick_view"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wrapped_sends_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wrapped_sends_notification_id_fkey"
+            columns: ["notification_id"]
+            isOneToOne: false
+            referencedRelation: "notifications"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wrapped_sends_season_id_fkey"
+            columns: ["season_id"]
+            isOneToOne: false
+            referencedRelation: "wrapped_seasons"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wrapped_sends_studio_id_fkey"
+            columns: ["studio_id"]
+            isOneToOne: false
+            referencedRelation: "studio_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wrapped_sends_studio_id_fkey"
             columns: ["studio_id"]
             isOneToOne: false
             referencedRelation: "studios"
@@ -16404,6 +16543,7 @@ export type Database = {
       }
       my_push_state: { Args: { p_slug: string }; Returns: Json }
       my_wrapped: { Args: { p_studio_id: string }; Returns: Json }
+      my_wrapped_extras: { Args: { p_studio_id: string }; Returns: Json }
       my_wrapped_home: { Args: { p_studio_id: string }; Returns: Json }
       my_wrapped_open: { Args: { p_studio_id: string }; Returns: Json }
       my_wrapped_selling: { Args: { p_studio_id: string }; Returns: Json }
@@ -18968,6 +19108,7 @@ export type Database = {
         Returns: number
       }
       withdraw_from_shift: { Args: { p_occurrence_id: string }; Returns: Json }
+      wrapped_admin: { Args: { p_season_id: string }; Returns: Json }
       wrapped_attended_run: {
         Args: { p_as_of: string; p_studio_id: string }
         Returns: {
@@ -19051,6 +19192,10 @@ export type Database = {
         Args: { p_member_id: string; p_season_id: string; p_studio_id: string }
         Returns: boolean
       }
+      wrapped_extras_run: {
+        Args: { p_member_id: string; p_season_id: string; p_studio_id: string }
+        Returns: Json
+      }
       wrapped_live_season_run: {
         Args: { p_studio_id: string }
         Returns: string
@@ -19122,6 +19267,13 @@ export type Database = {
           version: string
         }[]
       }
+      wrapped_message_run: {
+        Args: { p_key: string; p_studio_id: string }
+        Returns: {
+          body: string
+          subject: string
+        }[]
+      }
       wrapped_offer_merge_run: {
         Args: { p_first: Json; p_wrapped: Json }
         Returns: Json
@@ -19134,8 +19286,20 @@ export type Database = {
         Args: { p_kind: string; p_season_id: string; p_subject_id: string }
         Returns: Json
       }
+      wrapped_preview_extras: {
+        Args: { p_member_id: string; p_season_id: string }
+        Returns: Json
+      }
       wrapped_preview_selling: {
         Args: { p_member_id: string; p_season_id: string }
+        Returns: Json
+      }
+      wrapped_queue_run: {
+        Args: { p_resume: boolean; p_season_id: string }
+        Returns: Json
+      }
+      wrapped_save_settings: {
+        Args: { p_fields: Json; p_season_id: string }
         Returns: Json
       }
       wrapped_selling_run: {
@@ -19146,6 +19310,39 @@ export type Database = {
           p_studio_id: string
         }
         Returns: Json
+      }
+      wrapped_send_test: { Args: { p_season_id: string }; Returns: Json }
+      wrapped_set_coach_image: {
+        Args: { p_fields: Json; p_instructor_id: string }
+        Returns: Json
+      }
+      wrapped_set_font: {
+        Args: {
+          p_confirmed: boolean
+          p_italic_path: string
+          p_regular_path: string
+          p_studio_id: string
+        }
+        Returns: Json
+      }
+      wrapped_set_status: {
+        Args: {
+          p_action: string
+          p_confirm_early?: boolean
+          p_season_id: string
+        }
+        Returns: Json
+      }
+      wrapped_targets_run: {
+        Args: { p_season_id: string; p_studio_id: string }
+        Returns: {
+          classes: number
+          email_ok: boolean
+          first_name: string
+          marketing_token: string
+          member_id: string
+          push_ok: boolean
+        }[]
       }
       write_reservation_credit: {
         Args: { p_booking_id: string }

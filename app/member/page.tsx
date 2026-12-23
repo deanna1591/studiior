@@ -37,6 +37,7 @@ import { FlexChip } from "@/components/member/flex-chip";
 import ClassesTile from "@/components/member/classes-tile";
 import { studioToday } from "@/lib/tz";
 import { wrappedHomeWords, type WrappedCard } from "@/lib/wrapped-slides";
+import WrappedBanner from "@/components/member/wrapped-banner";
 
 export const dynamic = "force-dynamic";
 
@@ -336,11 +337,11 @@ export default async function MemberHome() {
       <AnnounceStrip items={banners} />
       {/* Decision 152: the Wrapped line, only for an eligible member while the
           season is published. */}
+      {/* Build 4: the member can put it away with the X; it stays away on that
+          device, and the What's on card below remains. */}
       {wrapped && (
-        <div data-testid="home-wrapped-banner">
-          <AnnounceStrip dismissible={false}
-            items={[{ id: "wrapped", title: wrapped.banner, linkUrl: "/wrapped", linkLabel: wrapped.bannerOpen }]} />
-        </div>
+        <WrappedBanner seasonId={String((wrappedCard as WrappedCard | null)?.season?.id ?? "")}
+                       title={wrapped.banner} openLabel={wrapped.bannerOpen} />
       )}
       {/* Decision 51: the one-time "add to home screen" card. Hides itself in
           the installed (standalone) app and once dismissed. */}

@@ -158,6 +158,8 @@
 .wr-av { flex: none; border-radius: 50%; object-fit: cover; border: 4px solid #fff; box-shadow: 0 6px 16px rgba(74,26,44,.3); background: linear-gradient(135deg, var(--wr-pk), var(--wr-lp)); color: #fff; display: inline-flex; align-items: center; justify-content: center; font: 700 26px var(--wr-fat); }
 .wr-poster { --r: rotate(-3deg); position: relative; width: 76%; aspect-ratio: 4 / 5; border-radius: 24px; overflow: hidden; border: 6px solid #fff; box-shadow: 0 10px 0 var(--wr-pl), 0 30px 50px rgba(74,26,44,.4); margin-top: 12px; background: #fff; }
 .wr-poster img { width: 100%; height: 100%; object-fit: cover; display: block; }
+/* Build 4: the Silver choice for a coach's poster. */
+.wr-poster.wr-poster-sil { border-color: #F4F5FA; box-shadow: 0 10px 0 #8E93A6, 0 30px 50px rgba(20,21,27,.4); }
 .wr-poster.wr-none { display: flex; flex-direction: column; align-items: center; justify-content: center; background: linear-gradient(160deg, #FFD9EC, #fff); }
 .wr-poster.wr-none b { font: 700 18px var(--wr-fat); color: var(--wr-pl); }
 .wr-poster .wr-cap { position: absolute; left: 0; right: 0; bottom: 0; padding: 26px 12px 12px; background: linear-gradient(180deg, transparent, rgba(74,26,44,.82)); color: #fff; font: italic 700 26px/1 var(--wr-fat); letter-spacing: -.04em; text-align: left; }

@@ -9,6 +9,7 @@ import { uploadInstructorPhoto, removeInstructorPhoto } from "../actions";
 import RatePanel, { type RateVersion, type StandardCard } from "./rate-panel";
 import LoginPanel from "./login-panel";
 import BudgetPanel from "./budget-panel";
+import PosterPanel from "./poster-panel";
 import { availabilityLine, type SubmissionStatus } from "@/lib/availability-line";
 import { standingCoverage } from "@/lib/availability-standing";
 
@@ -26,7 +27,7 @@ export default async function EditInstructor({ params }: { params: { id: string 
     );
   }
   const { data: i } = await supabase.from("instructors")
-    .select("id, display_name, bio, avatar_url, color, certifications, staff_id, status, core_classes_per_week")
+    .select("id, display_name, bio, avatar_url, color, certifications, staff_id, status, core_classes_per_week, wrapped_poster_url, wrapped_style")
     .eq("id", params.id).maybeSingle();
   if (!i) notFound();
   const certs = Array.isArray(i.certifications) ? (i.certifications as string[]) : [];
@@ -115,6 +116,13 @@ export default async function EditInstructor({ params }: { params: { id: string 
           />
         </div>
       </div>
+      {isManagerUp(ctx.role) && (
+        <div className="mb-5 max-w-md">
+          <SectionLabel>Wrapped poster</SectionLabel>
+          <PosterPanel instructorId={i.id} name={i.display_name} posterUrl={i.wrapped_poster_url ?? null}
+                       style={i.wrapped_style === "silver" ? "silver" : "pink"} />
+        </div>
+      )}
       <InstructorForm mode="edit" draft={{
         id: i.id, display_name: i.display_name, bio: i.bio, avatar_url: i.avatar_url,
         color: i.color, certifications: certs, status: i.status, hasLogin: login != null }} />

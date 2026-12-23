@@ -14,6 +14,7 @@ export type ClassTypeDraft = {
   image_url?: string | null;
   image_focus_x?: number;
   image_focus_y?: number;
+  burn_rate?: number | null;
 };
 
 function Submit({ label }: { label: string }) {
@@ -66,6 +67,10 @@ export default function ClassTypeForm({ draft, mode }: { draft: ClassTypeDraft; 
                  className="h-9 w-20 rounded border border-line-2" />
         </Field>
       </div>
+      <Field label="Burn rate (for Wrapped)" hint="How many flames one class of this type counts for in a member's Wrapped, from 0 to 20. Leave empty for none.">
+        <input name="burn_rate" type="number" min={0} max={20} step={1}
+               defaultValue={draft.burn_rate ?? ""} className={inputClass} placeholder="2" />
+      </Field>
       <div className="flex items-center gap-4">
         <Submit label={mode === "create" ? "Add class type" : "Save changes"} />
         <Link href="/class-types" className="text-sm text-ink-2 underline underline-offset-4">Cancel</Link>

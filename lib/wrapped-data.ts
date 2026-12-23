@@ -1,6 +1,27 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
-import { buildWrappedSlides, type WrappedCard, type WrappedSelling } from "@/lib/wrapped-slides";
+import { buildWrappedSlides, type WrappedCard, type WrappedExtras, type WrappedSelling } from "@/lib/wrapped-slides";
+
+const FONT_BUCKET = "studio-fonts";
+
+/**
+ * Decision 152 (11), build 4 — short-lived links to the studio's own heading
+ * font, regular and italic. The files sit in a private bucket; the storage
+ * policy lets only that studio's signed-in members and its owners and
+ * managers read them, and the link made here lasts an hour. With no font
+ * uploaded both are null and the page keeps Instrument Serif.
+ */
+export async function wrappedFontUrls(
+  supabase: SupabaseClient<Database>, extras: WrappedExtras | null,
+): Promise<{ regular: string | null; italic: string | null }> {
+  const sign = async (path: string | null | undefined) => {
+    if (!path) return null;
+    const { data } = await supabase.storage.from(FONT_BUCKET).createSignedUrl(path, 3600);
+    return data?.signedUrl ?? null;
+  };
+  const [regular, italic] = await Promise.all([sign(extras?.font?.regular), sign(extras?.font?.italic)]);
+  return { regular, italic };
+}
 
 /**
  * Decision 152, build 2 — one member's Wrapped, ready to draw.
@@ -9,8 +30,8 @@ import { buildWrappedSlides, type WrappedCard, type WrappedSelling } from "@/lib
  * wrapped_preview for an owner or manager). Two small reads sit beside it,
  * both of the studio's own public-to-members data: the class types' burn
  * rates (the flames beside "class of the season" and the per-class line) and
- * the top coaches' photos. A coach's poster is the settings build's upload;
- * until then every coach shows a large face card.
+ * the top coaches' photos. A coach's poster and Pink or Silver style come with
+ * `extras` (build 4); a coach with no poster shows a large face card.
  *
  * Build 3: `selling` (my_wrapped_selling for the member, wrapped_preview_selling
  * for the staff preview) carries the goal mapping, the offer and whether the
@@ -20,6 +41,7 @@ import { buildWrappedSlides, type WrappedCard, type WrappedSelling } from "@/lib
 export async function wrappedView(
   supabase: SupabaseClient<Database>, studioId: string, studioName: string, card: WrappedCard | null,
   selling: WrappedSelling | null = null,
+  extras: WrappedExtras | null = null,
 ) {
   if (!card || card.kind !== "member" || !card.figures) return null;
   const f = card.figures as Record<string, unknown>;
@@ -43,5 +65,5 @@ export async function wrappedView(
   }
   const coaches: Record<string, { face: string | null; poster: string | null; silver: boolean }> = {};
   for (const c of coachRows ?? []) coaches[c.id] = { face: c.avatar_url ?? null, poster: null, silver: false };
-  return buildWrappedSlides({ card, studioName, types: types ?? [], coaches, selling, spotFace });
+  return buildWrappedSlides({ card, studioName, types: types ?? [], coaches, selling, spotFace, extras });
 }

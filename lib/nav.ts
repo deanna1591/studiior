@@ -152,6 +152,8 @@ export function railGroups(
               { href: "/campaigns", label: "Campaigns" },
               // Decision 135. A short push to a chosen group with push on.
               { href: "/campaigns/push", label: "Push" },
+              // Decision 152. The season in review: preview, publish, settings.
+              { href: "/wrapped", label: "Wrapped" },
               // §9 challenges — shown once the studio turns the switch on in
               // Settings or already has one (Decisions 24/25: no trace otherwise).
               ...(hasChallenges ? [{ href: "/challenges", label: "Challenges" }] : []),

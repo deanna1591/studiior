@@ -449,10 +449,11 @@ select expect_num('anon reaches no Wrapped function',
   (select count(*) from pg_proc p where p.pronamespace='public'::regnamespace
       and p.proname like '%wrapped%' and has_function_privilege('anon', p.oid, 'execute')), 0);
 -- Four since build 2 (migration 451, the staff picker list); eight since build 3
--- (migration 452: my_wrapped_home, my_wrapped_selling, my_wrapped_open, wrapped_preview_selling).
-select expect_num('signed-in people reach exactly eight',
+-- (migration 452: my_wrapped_home, my_wrapped_selling, my_wrapped_open, wrapped_preview_selling);
+-- sixteen since build 4 (migration 453: the staff page, the settings and the extras).
+select expect_num('signed-in people reach exactly sixteen',
   (select count(*) from pg_proc p where p.pronamespace='public'::regnamespace
-      and p.proname like '%wrapped%' and has_function_privilege('authenticated', p.oid, 'execute')), 8);
+      and p.proname like '%wrapped%' and has_function_privilege('authenticated', p.oid, 'execute')), 16);
 do $$ begin
   begin
     update class_types set burn_rate = -1 where id = 'f1520000-0000-0000-0000-0000000000c1';

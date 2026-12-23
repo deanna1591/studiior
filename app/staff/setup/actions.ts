@@ -125,10 +125,19 @@ export async function saveClassType(_prev: SetupState, fd: FormData): Promise<Se
   if (duration_minutes < 1) return { error: "Duration must be at least 1 minute." };
   if (default_capacity < 1) return { error: "Default capacity must be at least 1." };
 
+  // Decision 152 (11): the Wrapped burn rate, a whole number from 0 to 20, or
+  // none. The field is on the form, so an empty box clears it.
+  const burnRaw = text(fd, "burn_rate");
+  const burn_rate = burnRaw === "" ? null : Number(burnRaw);
+  if (burn_rate != null && (!Number.isInteger(burn_rate) || burn_rate < 0 || burn_rate > 20)) {
+    return { error: "Burn rate is a whole number from 0 to 20, or empty." };
+  }
+
   const row = {
     name, description: nullable(fd, "description"), duration_minutes, default_capacity,
     difficulty: nullable(fd, "difficulty"), color: nullable(fd, "color"),
     status: text(fd, "status") || "active",
+    ...(fd.has("burn_rate") ? { burn_rate } : {}),
   };
 
   if (id) {

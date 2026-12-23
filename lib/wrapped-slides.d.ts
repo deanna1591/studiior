@@ -49,6 +49,15 @@ export type WrappedSelling = {
   now?: string;
 };
 
+/** my_wrapped_extras / wrapped_preview_extras (build 4). */
+export type WrappedExtras = {
+  thanks_body?: string | null;
+  thanks_from?: string | null;
+  font?: { regular?: string | null; italic?: string | null } | null;
+  coaches?: Record<string, { poster?: string | null; silver?: boolean }> | null;
+  plan_renews?: boolean;
+};
+
 export type WrappedCard = {
   kind: string;
   season?: { id?: string; name?: string; starts_on?: string; ends_on?: string; status?: string } | null;
@@ -64,7 +73,7 @@ export function typeParts(typeName: string | null | undefined): { label: string;
 export function seasonWords(seasonName: string | null | undefined, studioName?: string | null): { brand: string; season: string };
 export function dayDate(iso: string | null | undefined): string;
 export function monthAfter(iso: string | null | undefined): string;
-export function wrappedEnding(card: WrappedCard | null | undefined): "comeback" | "start" | "renew" | "book";
+export function wrappedEnding(card: WrappedCard | null | undefined, extras?: WrappedExtras | null): "comeback" | "start" | "renew" | "book";
 export function buildWrappedSlides(input: {
   card: WrappedCard | null | undefined;
   studioName?: string;
@@ -74,6 +83,7 @@ export function buildWrappedSlides(input: {
   selling?: WrappedSelling | null;
   spotFace?: string | null;
   links?: { plans: string; book: string; classPage: (id: string) => string };
+  extras?: WrappedExtras | null;
 }): { version: "full" | "short"; brand: string; season: string; slides: WrappedSlide[] } | null;
 export function wrappedHomeWords(card: WrappedCard | null | undefined, copy?: WrappedCopy):
   { banner: string; bannerOpen: string; cardTitle: string; cardBody: string; cardButton: string } | null;
