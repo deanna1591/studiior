@@ -1737,6 +1737,35 @@ Insights are no longer asked for in any round, including December 2026. Rounds a
 - **Functions.** `wrapped_queue_run` and `wrapped_send_test` (both from build 4, neither has sent a member anything) are re-issued for the two email points, approved by Deanna. No other existing function changes.
 - **Staff page.** The pause confirm step reads "Anyone already told is never told again. Resume sends only the messages Pause held back."
 
+**Build 6 (the coach version), recorded before the build, 23 Dec 2026, waiting for Deanna's Go.**
+
+- **The page.** A new full screen route in the coach app, `/instructor/wrapped`, following the approved Coach Edition sample for slides, order, wording and look: intro, classes taught with covers picked up, members taught and spots filled, minutes taught, first class at the studio, signature class, flames lit, biggest class as reformers filled out of that class's capacity, regulars, first-timers welcomed with how many came back and how many bought a plan, coach persona, longest weekly teaching streak, thank-you, "Your January is open", "What's your goal?", poster outro, summary card. Left out cleanly: covers when 0, regulars when none, the streak under 2, "Your January is open" when the coach has no next class. Wording sits in `lib/wrapped-copy.mjs` with the member wording until build 8.
+- **Style.** The coach's own Pink or Silver choice from the instructor profile; their poster on the outro when one is uploaded, otherwise the large face card.
+- **Never shown to a coach.** Pay or earnings, any ranking of coaches, cancelled classes or classes that ran empty. The payload carries no pay figure.
+- **Regulars.** Shown only on that coach's own page, first name with a last initial when two first names match. The staff preview shows them to the owner or manager, as the reviewed export did. No member name is on any shared image; the regulars slide shares the summary card.
+- **Next class.** The class on "Your January is open" is the coach's first class on or after the later of now and the day after the season ends, so a December class is never shown under a January heading. It shows the booked count, or the class's open reformers when nobody has booked.
+- **Goal.** Full houses, first-timers or classes, each with a target the coach sets with minus and plus (starting at 10, 50 and 150, as the sample). Saved once per coach and season in a new table `wrapped_coach_goals` and can be changed while the page is shown, so next year's version can read it. A full house is a class whose checked-in count reached its capacity.
+- **Share.** On every slide and the summary card, reusing build 5. The summary card and its image carry "Book with Coach {name}" and the link of point 9.
+- **Banner.** At the top of the coach app's home, only for an eligible coach while the coach version is published and not paused, dismissible on that device for that season.
+- **Publishing to coaches.** Its own state on the season (`coach_published_at`, `coach_published_by`, `coach_paused_at`), separate from the member state: publishing, pausing or resuming one never changes the other. Owners and managers, with a confirm step that states the counts; before the season ends only the owner, after a second confirm (the member rule). On publish each eligible coach with a login gets one email and, with a live device, one push, once per season, recorded in a new table `wrapped_coach_sends`. The push is held out of quiet hours. Pause hides the banner and the page at once and holds messages that have not left; Resume sends only those. A coach who becomes eligible after publish sees the banner and the page but gets no email.
+- **Templates.** `wrapped_coach_ready` (email) and `wrapped_coach_ready_push`, both in the Templates list, with Reform wordings. Reform's email, subject "{first_name}, your RPC Wrapped: Coach Edition is here!":
+
+  Hi Coach {first_name},
+
+  Your RPC Wrapped: Coach Edition is ready! You taught {classes} {classes_word} this season and moved {members} {members_word} on the reformer.
+
+  We put your whole season together for you: your classes, your first-timers and your signature class.
+
+  Open my Wrapped: {wrapped_url}
+
+  Thank you!
+
+  RPC Studio
+
+- **Staff page.** A "Coaches" block on Selling, Wrapped: the coach state and counts, Publish to coaches, Pause and Resume, a picker to preview as any eligible coach, and "Send me a test email" for the coach email (to the sender only, with sample figures).
+- **Functions.** Two build 1 functions are re-issued, with Deanna's approval, each by one line: `my_coach_wrapped` reads the coach state in place of the member state, and `wrapped_coach_card_run` passes the next class start described above. Neither has shown anything to anyone. No other existing function changes; everything else is new. The anon surface stays sixteen. No new cron job.
+- **Member page fix.** On the top coaches podium a coach name that wraps to two lines no longer pushes the class count over the rank digit.
+
 ---
 
 ## 151 — Bestie Pass, a student group price (recorded 22 Dec 2026)

@@ -38,6 +38,34 @@ export const WRAPPED_COPY: {
     saved: string; hold: string; failed: string; alt: string; bookAt: string; link: string;
     shortClass: string; shortFirst: string; shortCoach: string;
   };
+  coach: {
+    intro: { eyebrow: string; ribbonTop: string; ribbonBottom: string; hey: string; line: string };
+    classes: { eyebrow: string; tag: string; tagOne: string; coverOne: string; covers: string };
+    members: { eyebrow: string; tag: string; tagOne: string; line: string; lineOne: string };
+    minutes: { lead: string; label: string[]; line: string };
+    first: { eyebrow: string; line: string; sub: string };
+    signature: { eyebrow: string; line: string; lineOne: string };
+    flames: { eyebrow: string; tag: string; perPerson: string };
+    biggest: { eyebrow: string; line: string; filled: string };
+    regulars: { lead: string; classes: string; note: string };
+    firstTimers: { eyebrow: string; line: string[]; lineOne: string[]; returned: string; bought: string };
+    persona: { eyebrow: string; regular: string; day: string; time: string };
+    streak: { watermark: string; tag: string; line: string };
+    thanks: { lead: string; body: string; signoff: string; from: string };
+    next: { eyebrow: string; lead: string; booked: string; open: string; line: string; button: string };
+    goal: {
+      eyebrow: string; lead: string; fullHouses: string; firstTimers: string; classes: string;
+      fullHousesLine: string; firstTimersLine: string; classesLine: string; note: string;
+      button: string; saving: string; saved: string; failed: string; less: string; more: string; preview: string;
+    };
+    outro: { lead: string; coach: string; line: string };
+    summary: {
+      eyebrow: string; classes: string; classesOne: string; members: string; membersOne: string; minutes: string;
+      flames: string; signature: string; firstTimers: string; firstTimersOne: string; book: string; replay: string;
+    };
+    share: { bookAt: string };
+    home: { banner: string; bannerOpen: string };
+  };
   chrome: { close: string; previous: string; next: string; previewNote: string };
 };
 export type WrappedCopy = typeof WRAPPED_COPY;

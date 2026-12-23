@@ -5,8 +5,10 @@ export const SHARE_AS_SUMMARY: string[];
 export function shareSlideFor(
   slide: WrappedSlide | null | undefined,
   summary: WrappedSlide | null | undefined,
-  pick?: { goal?: number },
+  pick?: { goal?: number; target?: number },
 ): WrappedSlide | null;
+export function coachShareFooter(input: { handle: string | null | undefined; copy: WrappedCopy; coach: string | null | undefined }):
+  { handle: string | null; bookLine: string | null };
 export function cleanHandle(raw: string | null | undefined): string | null;
 export function linkWords(url: string | null | undefined): string;
 export function shareFooter(input: { handle: string | null | undefined; copy: WrappedCopy }):

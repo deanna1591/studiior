@@ -4,6 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import type { WrappedBg, WrappedCoach, WrappedSlide, WrappedSpot, WrappedTicket } from "@/lib/wrapped-slides";
 import type { WrappedCopy } from "@/lib/wrapped-copy";
 import { shareSlideFor, shareFileName } from "@/lib/wrapped-share";
+import { stepCoachGoal } from "@/lib/wrapped-coach-slides";
 import WrappedShareSheet from "./wrapped-share";
 import "./wrapped.css";
 
@@ -68,6 +69,11 @@ export type WrappedPlayerProps = {
    * preview, so a preview starts nothing.
    */
   onOpen?: () => Promise<{ expiresAt: string | null; now: string | null } | null>;
+  /**
+   * Build 6: the coach saves their goal (a server action). Not passed in the
+   * staff preview, where the button only explains itself and nothing is saved.
+   */
+  onSaveGoal?: (kind: string, target: number) => Promise<boolean>;
   /** Build 5: what Share needs. Without it there is no Share button. */
   share?: {
     /** The summary card that goes out in place of a slide that is never shared. */
@@ -409,12 +415,76 @@ function GoalBody({ s, cta, onPick }: {
   </>);
 }
 
-function SlideBody({ s, still, bookHref, onReplay, onPreviewBook, offerClock, onGoalPick, onShare, shareLabel }: {
+/**
+ * Build 6 — the coach's goal: full houses, first-timers or classes, with a
+ * target they move with minus and plus, and a button that saves it. Inside a
+ * shared image there is one goal, no minus or plus and no button.
+ */
+function CoachGoalBody({ s, onPick, onSave, onPreview }: {
+  s: Extract<WrappedSlide, { kind: "coachGoal" }>;
+  /** Tells the player which goal and target are chosen, so a shared image shows them. */
+  onPick?: (k: number, target: number) => void;
+  onSave?: (kind: string, target: number) => Promise<boolean>;
+  onPreview: () => void;
+}) {
+  const [k, setK] = useState(s.selected);
+  const [targets, setTargets] = useState(() => s.options.map((o) => o.target));
+  const [state, setState] = useState<"idle" | "saving" | "saved" | "failed">("idle");
+  const o = s.options[k] ?? s.options[0];
+  const target = targets[k] ?? o.target;
+  const one = s.options.length === 1;
+  const pick = (j: number, t: number) => { setState("idle"); onPick?.(j, t); };
+  const choose = (j: number) => { setK(j); pick(j, targets[j] ?? s.options[j].target); };
+  const move = (dir: number) => {
+    const t = stepCoachGoal(o.kind, target, dir);
+    setTargets((cur) => cur.map((x, j) => (j === k ? t : x)));
+    pick(k, t);
+  };
+  const save = async () => {
+    if (!onSave) { onPreview(); return; }
+    setState("saving");
+    let ok = false;
+    try { ok = await onSave(o.kind, target); } catch { ok = false; }
+    setState(ok ? "saved" : "failed");
+  };
+  return (<>
+    <div className="wr-up wr-d1 wr-mono" style={{ color: "var(--wr-lp)" }}>{s.eyebrow}</div>
+    <p className="wr-up wr-d2 wr-script" style={{ color: "#fff", ["--sz" as string]: "34px", lineHeight: 1.1, marginTop: 6 }}>{s.lead}</p>
+    <div className="wr-goal wr-up wr-d3" role="group" aria-label={s.lead}>
+      {s.options.map((x, j) => (
+        <button type="button" key={x.kind} className={j === k ? "wr-sel" : undefined} aria-pressed={j === k}
+                onClick={() => choose(j)}>{x.label}</button>
+      ))}
+    </div>
+    <div className="wr-up wr-d4 wr-box" style={{ marginTop: 14 }} data-testid="wrapped-coach-goal" data-kind={o.kind} data-target={target}>
+      <div className="wr-step">
+        {!one && <button type="button" aria-label={s.less} onClick={() => move(-1)} data-testid="wrapped-goal-less">−</button>}
+        <div style={{ lineHeight: 1 }}><Gloss size={target > 999 ? 64 : 86} key={`${o.kind}-${target}`}>{String(target)}</Gloss></div>
+        {!one && <button type="button" aria-label={s.more} onClick={() => move(1)} data-testid="wrapped-goal-more">+</button>}
+      </div>
+      <p style={{ fontWeight: 800 }}>{o.line}</p>
+      <p style={{ marginTop: 6, fontSize: 13 }}>{s.note}</p>
+    </div>
+    {s.button && (<>
+      <div className="wr-btns wr-up wr-d5">
+        <button type="button" className="wr-cta" style={{ background: "var(--wr-pk)", color: "#fff" }}
+                disabled={state === "saving"} onClick={save} data-testid="wrapped-goal-save">
+          {state === "saving" ? s.saving : state === "saved" ? `${s.saved} ✓` : s.button}
+        </button>
+      </div>
+      {state === "failed" && <p className="wr-up" role="alert" style={{ color: "#fff", fontSize: 13, marginTop: 8, fontWeight: 700 }}>{s.failed}</p>}
+    </>)}
+  </>);
+}
+
+function SlideBody({ s, still, bookHref, onReplay, onPreviewBook, offerClock, onGoalPick, onShare, shareLabel, onCoachGoalPick, onSaveGoal }: {
   s: WrappedSlide; still: boolean; bookHref: string | null;
   onReplay: () => void; onPreviewBook: () => void; offerClock: OfferClock | null;
   onGoalPick?: (k: number) => void;
   /** Build 5: "Share now" on the summary card. Not passed inside a shared image. */
   onShare?: () => void; shareLabel?: string;
+  onCoachGoalPick?: (k: number, target: number) => void;
+  onSaveGoal?: (kind: string, target: number) => Promise<boolean>;
 }) {
   // A way on from a slide. In the staff preview (no booking page) every one of
   // them only explains itself: nothing is booked, bought or started.
@@ -630,11 +700,127 @@ function SlideBody({ s, still, bookHref, onReplay, onPreviewBook, offerClock, on
         <p className="wr-up wr-d3" style={{ marginTop: 12, fontWeight: 800 }}>{s.line}</p>
         <div className="wr-btns wr-up wr-d4">{cta(s.book, pink, s.href)}</div>
       </>);
+    // ---- Build 6: the coach version ----
+    case "coachNumber": {
+      const hot = s.bg === "hot";
+      return (<>
+        <div className="wr-up wr-d1 wr-mono" style={{ color: hot ? "#fff" : s.dark ? "var(--wr-lp)" : "var(--wr-pl)" }}>{s.eyebrow}</div>
+        <div className="wr-pop" style={{ lineHeight: s.tag ? .95 : 1, marginTop: 4 }}>
+          <Gloss size={s.size} tone={hot ? "white" : undefined} countTo={s.count} still={still} />
+        </div>
+        {s.tag && <div className="wr-up wr-d2"><span className="wr-tag wr-big2">{s.tag}</span></div>}
+        {s.lines.length > 0 && (
+          <p className="wr-up wr-d3" style={{ fontWeight: 800, marginTop: s.tag ? 14 : 6, fontSize: s.tag ? undefined : 17, color: s.dark ? "#fff" : undefined }}>
+            {s.lines.map((l, k) => <span key={k}>{k > 0 && <br />}{l}</span>)}
+          </p>
+        )}
+        {s.stickers.length === 1 && (
+          <div className="wr-up wr-d3 wr-sticker" data-testid="wrapped-coach-sticker"><b>{s.stickers[0].value}</b>{s.stickers[0].label}</div>
+        )}
+        {s.stickers.length > 1 && (
+          <div className="wr-up wr-d3" style={{ display: "flex", gap: 8, marginTop: 14, justifyContent: "center", flexWrap: "wrap" }}>
+            {s.stickers.map((x, k) => (
+              <span key={x.label} className="wr-sticker" style={{ marginTop: 0, ["--r" as string]: k % 2 ? "rotate(2deg)" : undefined }}>
+                <b>{x.value}</b>{x.label}
+              </span>
+            ))}
+          </div>
+        )}
+      </>);
+    }
+    case "coachDate":
+      return (<>
+        <div className="wr-up wr-d1 wr-mono" style={{ color: s.dark ? "var(--wr-lp)" : "var(--wr-pl)" }}>{s.eyebrow}</div>
+        <div className="wr-pop" style={{ lineHeight: 1.05, margin: s.dark ? "10px 0" : "6px 0 0" }}><Gloss size={s.dark ? 80 : 76}>{s.date}</Gloss></div>
+        <p className="wr-up wr-d2" style={{ fontWeight: 800, fontSize: 17, color: s.dark ? "#fff" : undefined }}>{s.line}</p>
+        {s.sub && <p className="wr-up wr-d4" style={{ color: s.dark ? "#fff" : undefined, marginTop: 10, fontSize: 14, opacity: .9 }}>{s.sub}</p>}
+        {s.dots && (
+          <div className="wr-up wr-d3 wr-reformers" data-testid="wrapped-reformers" aria-hidden>
+            {Array.from({ length: s.dots.total }, (_, k) => (
+              <i key={k} className={k < s.dots!.filled ? "wr-on" : undefined}
+                 style={s.dots!.total > 6 ? { width: 26, height: 44, borderRadius: 9 } : undefined} />
+            ))}
+          </div>
+        )}
+        {s.sticker && <div className="wr-up wr-d4 wr-sticker"><b>{s.sticker.value}</b>{s.sticker.label}</div>}
+      </>);
+    case "regulars":
+      return (<>
+        <div className="wr-up wr-d1 wr-script wr-pkstroke" style={{ ["--sz" as string]: "38px" }}>{s.lead}</div>
+        <div className="wr-regs" data-testid="wrapped-regulars">
+          {s.rows.map((r, k) => (
+            <div key={k} className={`wr-up wr-d${k + 2} wr-box wr-regrow`}>
+              <span className="wr-av" style={{ width: 46, height: 46 }} aria-hidden>{(r.name || "?")[0]}</span>
+              <b className="wr-fat" style={{ fontSize: 22, flex: 1, textAlign: "left" }}>{r.name}</b>
+              <span className="wr-tag">{r.label}</span>
+            </div>
+          ))}
+        </div>
+        <p className="wr-up wr-d5" style={{ marginTop: 14, fontSize: 12.5 }}>{s.note}</p>
+      </>);
+    case "coachNext":
+      return (<>
+        <div className="wr-up wr-d1 wr-mono" style={{ color: "var(--wr-pk)" }}>{s.eyebrow}</div>
+        <div className="wr-up wr-d1 wr-script wr-pkstroke" style={{ ["--sz" as string]: "36px", lineHeight: 1.05, marginTop: 4 }}>{s.lead}</div>
+        <div className="wr-up wr-d2 wr-box wr-tilt" data-testid="wrapped-coach-next">
+          <div className="wr-mini">
+            <Face coach={s.coach} size={54} />
+            <div style={{ textAlign: "left" }}>
+              <div className="wr-fat" style={{ fontSize: 26, lineHeight: 1.05, color: "var(--wr-pl)" }}>{s.when}</div>
+              <p style={{ fontWeight: 700, fontSize: 14 }}>{s.classLine}</p>
+            </div>
+          </div>
+          {s.tag && <p className="wr-tag wr-pulse" style={{ marginTop: 10 }}>{s.tag}</p>}
+        </div>
+        <p className="wr-up wr-d3" style={{ marginTop: 12, fontWeight: 800 }}>{s.line}</p>
+        {onShare && (
+          <div className="wr-btns wr-up wr-d4">
+            <button type="button" className="wr-cta" style={pink} onClick={onShare} data-testid="wrapped-share-classes">{s.button}</button>
+          </div>
+        )}
+      </>);
+    case "coachGoal":
+      return <CoachGoalBody s={s} onPick={onCoachGoalPick} onSave={onSaveGoal} onPreview={onPreviewBook} />;
+    case "coachOutro":
+      return (<>
+        <div className="wr-up wr-d1 wr-script" style={{ ["--sz" as string]: "34px", color: "var(--wr-pl)" }}>{s.lead}</div>
+        <Poster coach={s.coach} label={s.coachLabel} />
+        <p className="wr-up wr-d2" style={{ marginTop: 14, fontWeight: 800 }}>{s.line}</p>
+      </>);
+    case "coachSummary":
+      return (<>
+        <div className="wr-sum wr-up wr-d1" data-testid="wrapped-summary">
+          <i className="wr-chk" style={{ ["--c" as string]: "#F0127A", position: "absolute", right: 16, top: 18 }} aria-hidden />
+          <div className="wr-mono" style={{ color: "var(--wr-pk)", textAlign: "left" }}>{s.eyebrow}</div>
+          <div className="wr-mini" style={{ justifyContent: "flex-start", marginTop: 4 }}>
+            <Face coach={s.coach} size={58} />
+            <div style={{ lineHeight: 1.15 }}><Gloss size={s.coach.name.length > 9 ? 32 : 40}>{s.coach.name}</Gloss></div>
+          </div>
+          <div className="wr-g">
+            {s.cells.map((c) => <div key={c.label}><b>{c.value}</b><small>{c.label}</small></div>)}
+          </div>
+          {s.foot && <div className="wr-script" style={{ marginTop: 10, color: "var(--wr-pk)", ["--sz" as string]: "19px" }}>{s.foot}</div>}
+        </div>
+        {(s.book || onShare) && (
+          <div className="wr-btns wr-up wr-d2">
+            {s.book && (bookHref
+              ? <a className="wr-cta" href={s.bookHref} target="_blank" rel="noopener noreferrer" data-testid="wrapped-book-coach"
+                   style={{ background: "#fff", color: "var(--wr-pk)" }}>{s.book}</a>
+              : <button type="button" className="wr-cta" style={{ background: "#fff", color: "var(--wr-pk)" }} onClick={onPreviewBook}>{s.book}</button>)}
+            {onShare && shareLabel && (
+              <button type="button" className="wr-cta" data-testid="wrapped-share-now"
+                      style={{ background: "var(--wr-pl)", color: "#fff", borderColor: "#fff" }} onClick={onShare}>{shareLabel}</button>
+            )}
+          </div>
+        )}
+        {s.replay && <button type="button" className="wr-replay wr-up wr-d3" style={{ color: "#fff" }} onClick={onReplay}>{s.replay}</button>}
+      </>);
   }
 }
 
 export default function WrappedPlayer({
   slides, brand, logoUrl, exitHref, bookHref, previewNote, labels, serifUrl, serifItalicUrl, onOpen, share = null,
+  onSaveGoal,
 }: WrappedPlayerProps) {
   const [offerClock, setOfferClock] = useState<OfferClock | null>(null);
   // The first open. Called once the page is really on screen (never by a
@@ -666,6 +852,7 @@ export default function WrappedPlayer({
   // the goal chosen on the goal slide, so its image shows that goal.
   const [sharing, setSharing] = useState<WrappedSlide | null>(null);
   const goalPick = useRef<number | undefined>(undefined);
+  const goalTarget = useRef<number | undefined>(undefined);
   const frameRef = useRef<HTMLDivElement>(null);
   const last = slides.length - 1;
   const s = slides[Math.min(i, last)];
@@ -713,6 +900,7 @@ export default function WrappedPlayer({
     // so a page that loads in the background does not use up its first slide.
     clock.current.t0 = 0;
     goalPick.current = undefined;
+    goalTarget.current = undefined;
     bars.current.forEach((b, j) => { if (b) b.style.transform = `scaleX(${j < i ? 1 : 0})`; });
   }, [i, run]);
 
@@ -774,7 +962,7 @@ export default function WrappedPlayer({
   // Share: pause the slide for as long as the sheet is open, then carry on.
   const openShare = () => {
     if (!share) return;
-    const target = shareSlideFor(s, share.summary, { goal: goalPick.current });
+    const target = shareSlideFor(s, share.summary, { goal: goalPick.current, target: goalTarget.current });
     if (!target) return;
     const c = clock.current;
     if (!c.paused) { c.paused = true; c.pausedAt = performance.now(); }
@@ -858,6 +1046,8 @@ export default function WrappedPlayer({
               <SlideBody s={s} still={reduced} bookHref={bookHref} offerClock={offerClock}
                          onReplay={replay} onPreviewBook={previewBook}
                          onGoalPick={(k) => { goalPick.current = k; }}
+                         onCoachGoalPick={(k, t) => { goalPick.current = k; goalTarget.current = t; }}
+                         onSaveGoal={onSaveGoal}
                          onShare={share ? openShare : undefined} shareLabel={share?.labels.now} />
               {s.confetti && !reduced && <Confetti />}
             </section>

@@ -57,6 +57,10 @@ test("pay / period closed → /instructor/pay", () => {
   assert.equal(notificationHref("pay_ready", {}), "/instructor/pay");
 });
 
+test("coach Wrapped → /instructor/wrapped", () => {
+  assert.equal(notificationHref("wrapped_coach_ready", {}), "/instructor/wrapped");
+});
+
 test("unknown kind → null", () => {
   assert.equal(notificationHref("flex_going_ahead", { occurrence_id: OCC }), null);
   assert.equal(notificationHref("booking_confirmed", {}), null);

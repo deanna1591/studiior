@@ -45,6 +45,7 @@ const LABELS: Record<string, { title: string; action?: boolean }> = {
   instructor_late_flex_back_on:   { title: "A class is back on" },
   booking_cancelled_committed:    { title: "A member cancelled a class you are committed to" },
   commitment_digest:              { title: "Your teaching this term" },
+  wrapped_coach_ready:            { title: "Your Coach Wrapped is ready" },
 };
 
 export function notifLabel(templateKey: string): { title: string; action: boolean } {

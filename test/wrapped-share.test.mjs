@@ -103,7 +103,8 @@ test("the offer slide and the usual spot slide share the summary card", () => {
 });
 
 test("every closing slide that names a plan or an offer shares the summary card too", () => {
-  assert.deepEqual(SHARE_AS_SUMMARY, ["spot", "offerEnd", "bookEnd", "shortClose"]);
+  // build 6 added the two coach slides that share the coach's summary card
+  assert.deepEqual(SHARE_AS_SUMMARY, ["spot", "offerEnd", "bookEnd", "shortClose", "regulars", "coachNext"]);
   each((s, d) => {
     if (SHARE_AS_SUMMARY.includes(s.kind)) assert.equal(shareSlideFor(s, d.shareSummary).kind, "summary", s.kind);
   });

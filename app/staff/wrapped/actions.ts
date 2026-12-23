@@ -63,6 +63,46 @@ export async function sendWrappedTest(seasonId: string): Promise<WrappedState> {
   };
 }
 
+/**
+ * Build 6: Publish to coaches, Pause or Resume the coach version. Its own
+ * state on the season: the member state is never read or changed by it.
+ */
+export async function setCoachWrappedStatus(
+  seasonId: string, action: "publish" | "pause" | "resume", confirmEarly: boolean,
+): Promise<WrappedState> {
+  const ctx = await getStaffContext();
+  if (!ctx) return { ok: false, message: "You are not signed in." };
+  if (!UUID.test(seasonId)) return { ok: false, message: "No season." };
+  const { data, error } = await createClient().rpc("wrapped_coach_set_status", {
+    p_season_id: seasonId, p_action: action, p_confirm_early: confirmEarly,
+  });
+  if (error) return { ok: false, message: refusal(error) };
+  const d = (data ?? {}) as { emails?: number; pushes?: number; held?: number };
+  revalidatePath("/wrapped");
+  const n = (v: number | undefined, one: string, many: string) => `${v ?? 0} ${(v ?? 0) === 1 ? one : many}`;
+  if (action === "publish") {
+    return { ok: true, message: `Published to coaches. ${n(d.emails, "email", "emails")} and ${n(d.pushes, "push", "pushes")} are on their way.` };
+  }
+  if (action === "pause") {
+    return { ok: true, message: `Paused for coaches. No coach can see Wrapped now. ${n(d.held, "waiting message is", "waiting messages are")} held.` };
+  }
+  return { ok: true, message: `Resumed for coaches. Nobody is told twice. ${n((d.emails ?? 0) + (d.pushes ?? 0), "held message goes", "held messages go")} now.` };
+}
+
+/** Build 6: the real coach email, to the signed-in owner or manager only, with sample figures. */
+export async function sendCoachWrappedTest(seasonId: string): Promise<WrappedState> {
+  const ctx = await getStaffContext();
+  if (!ctx) return { ok: false, message: "You are not signed in." };
+  if (!UUID.test(seasonId)) return { ok: false, message: "No season." };
+  const { data, error } = await createClient().rpc("wrapped_coach_send_test", { p_season_id: seasonId });
+  if (error) return { ok: false, message: refusal(error) };
+  const d = (data ?? {}) as { to_email?: string; classes?: number };
+  return {
+    ok: true,
+    message: `Sent to ${d.to_email}. It is the coach email with sample figures (${d.classes ?? 24} classes). Each coach gets their own numbers. No coach was sent anything.`,
+  };
+}
+
 /** One group of settings at a time; only that group's keys are sent. */
 export async function saveWrappedSettings(_prev: WrappedState, fd: FormData): Promise<WrappedState> {
   const ctx = await getStaffContext();

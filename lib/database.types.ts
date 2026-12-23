@@ -12582,6 +12582,143 @@ export type Database = {
           },
         ]
       }
+      wrapped_coach_goals: {
+        Row: {
+          created_at: string
+          id: string
+          instructor_id: string
+          kind: string
+          season_id: string
+          studio_id: string
+          target: number
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          instructor_id: string
+          kind: string
+          season_id: string
+          studio_id: string
+          target: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          instructor_id?: string
+          kind?: string
+          season_id?: string
+          studio_id?: string
+          target?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wrapped_coach_goals_instructor_id_fkey"
+            columns: ["instructor_id"]
+            isOneToOne: false
+            referencedRelation: "instructors"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wrapped_coach_goals_season_id_fkey"
+            columns: ["season_id"]
+            isOneToOne: false
+            referencedRelation: "wrapped_seasons"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wrapped_coach_goals_studio_id_fkey"
+            columns: ["studio_id"]
+            isOneToOne: false
+            referencedRelation: "studio_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wrapped_coach_goals_studio_id_fkey"
+            columns: ["studio_id"]
+            isOneToOne: false
+            referencedRelation: "studios"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      wrapped_coach_sends: {
+        Row: {
+          attempt: number
+          channel: string
+          dedupe_key: string
+          id: string
+          instructor_id: string
+          notification_id: string | null
+          queued_at: string
+          season_id: string
+          state: string
+          studio_id: string
+        }
+        Insert: {
+          attempt?: number
+          channel: string
+          dedupe_key: string
+          id?: string
+          instructor_id: string
+          notification_id?: string | null
+          queued_at?: string
+          season_id: string
+          state?: string
+          studio_id: string
+        }
+        Update: {
+          attempt?: number
+          channel?: string
+          dedupe_key?: string
+          id?: string
+          instructor_id?: string
+          notification_id?: string | null
+          queued_at?: string
+          season_id?: string
+          state?: string
+          studio_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wrapped_coach_sends_instructor_id_fkey"
+            columns: ["instructor_id"]
+            isOneToOne: false
+            referencedRelation: "instructors"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wrapped_coach_sends_notification_id_fkey"
+            columns: ["notification_id"]
+            isOneToOne: false
+            referencedRelation: "notifications"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wrapped_coach_sends_season_id_fkey"
+            columns: ["season_id"]
+            isOneToOne: false
+            referencedRelation: "wrapped_seasons"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wrapped_coach_sends_studio_id_fkey"
+            columns: ["studio_id"]
+            isOneToOne: false
+            referencedRelation: "studio_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wrapped_coach_sends_studio_id_fkey"
+            columns: ["studio_id"]
+            isOneToOne: false
+            referencedRelation: "studios"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       wrapped_fonts: {
         Row: {
           italic_path: string | null
@@ -12725,6 +12862,9 @@ export type Database = {
       wrapped_seasons: {
         Row: {
           badge_plan_ids: string[] | null
+          coach_paused_at: string | null
+          coach_published_at: string | null
+          coach_published_by: string | null
           created_at: string
           created_by: string | null
           ends_on: string
@@ -12749,6 +12889,9 @@ export type Database = {
         }
         Insert: {
           badge_plan_ids?: string[] | null
+          coach_paused_at?: string | null
+          coach_published_at?: string | null
+          coach_published_by?: string | null
           created_at?: string
           created_by?: string | null
           ends_on: string
@@ -12773,6 +12916,9 @@ export type Database = {
         }
         Update: {
           badge_plan_ids?: string[] | null
+          coach_paused_at?: string | null
+          coach_published_at?: string | null
+          coach_published_by?: string | null
           created_at?: string
           created_by?: string | null
           ends_on?: string
@@ -16511,6 +16657,11 @@ export type Database = {
       }
       my_auto_renew: { Args: { p_studio_id: string }; Returns: Json }
       my_coach_wrapped: { Args: { p_studio_id: string }; Returns: Json }
+      my_coach_wrapped_extras: {
+        Args: { p_next_occurrence_id?: string; p_studio_id: string }
+        Returns: Json
+      }
+      my_coach_wrapped_home: { Args: { p_studio_id: string }; Returns: Json }
       my_desk_payments: {
         Args: never
         Returns: {
@@ -19129,6 +19280,7 @@ export type Database = {
           type_name: string
         }[]
       }
+      wrapped_coach_admin: { Args: { p_season_id: string }; Returns: Json }
       wrapped_coach_card_run: {
         Args: {
           p_as_of: string
@@ -19136,6 +19288,31 @@ export type Database = {
           p_season_id: string
           p_studio_id: string
         }
+        Returns: Json
+      }
+      wrapped_coach_extras_run: {
+        Args: {
+          p_instructor_id: string
+          p_next_occurrence_id: string
+          p_season_id: string
+          p_studio_id: string
+        }
+        Returns: Json
+      }
+      wrapped_coach_live_season_run: {
+        Args: { p_studio_id: string }
+        Returns: string
+      }
+      wrapped_coach_preview_extras: {
+        Args: {
+          p_instructor_id: string
+          p_next_occurrence_id?: string
+          p_season_id: string
+        }
+        Returns: Json
+      }
+      wrapped_coach_queue_run: {
+        Args: { p_resume: boolean; p_season_id: string }
         Returns: Json
       }
       wrapped_coach_rows_run: {
@@ -19185,6 +19362,32 @@ export type Database = {
           signature_type: string
           signature_type_count: number
           unique_members: number
+        }[]
+      }
+      wrapped_coach_send_test: { Args: { p_season_id: string }; Returns: Json }
+      wrapped_coach_set_goal: {
+        Args: { p_kind: string; p_studio_id: string; p_target: number }
+        Returns: Json
+      }
+      wrapped_coach_set_status: {
+        Args: {
+          p_action: string
+          p_confirm_early?: boolean
+          p_season_id: string
+        }
+        Returns: Json
+      }
+      wrapped_coach_targets_run: {
+        Args: { p_season_id: string; p_studio_id: string }
+        Returns: {
+          classes: number
+          coach: string
+          email_ok: boolean
+          first_name: string
+          instructor_id: string
+          members: number
+          push_ok: boolean
+          user_id: string
         }[]
       }
       wrapped_eligible_members: { Args: { p_season_id: string }; Returns: Json }

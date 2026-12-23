@@ -676,9 +676,9 @@ select expect_true('anon has no access to the two new tables',
 select expect_num('anon reaches no Wrapped function',
   (select count(*) from pg_proc p where p.pronamespace = 'public'::regnamespace
       and p.proname like '%wrapped%' and has_function_privilege('anon', p.oid, 'execute')), 0);
-select expect_num('signed-in people reach exactly sixteen Wrapped functions',
+select expect_num('signed-in people reach exactly twenty-three Wrapped functions (seven more since build 6)',
   (select count(*) from pg_proc p where p.pronamespace = 'public'::regnamespace
-      and p.proname like '%wrapped%' and has_function_privilege('authenticated', p.oid, 'execute')), 16);
+      and p.proname like '%wrapped%' and has_function_privilege('authenticated', p.oid, 'execute')), 23);
 select expect_true('no internal Wrapped function is reachable by a client role',
   not exists (select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace
       and p.proname like 'wrapped\_%\_run' and (has_function_privilege('authenticated', p.oid, 'execute')

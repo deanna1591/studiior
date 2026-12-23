@@ -26,7 +26,18 @@ export type WrappedSlide =
   | (Base & { kind: "spot"; eyebrow: string; lead: string; spot: WrappedSpot; line: string; book: string; href: string })
   | (Base & { kind: "goal"; eyebrow: string; lead: string; options: WrappedGoalOption[]; selected: number; totalLabel: string; fitLabel: string; button: string })
   | (Base & { kind: "offerEnd"; mode: "start" | "renew"; lead: string; line: string; ticket: WrappedTicket | null; button: string; href: string })
-  | (Base & { kind: "bookEnd"; eyebrow: string; lead: string[]; line: string; book: string; href: string });
+  | (Base & { kind: "bookEnd"; eyebrow: string; lead: string[]; line: string; book: string; href: string })
+  // Build 6: the coach version's own slides (lib/wrapped-coach-slides.mjs).
+  | (Base & { kind: "coachNumber"; eyebrow: string; count: number; size: number; tag: string | null; lines: string[]; stickers: { value: number; label: string }[] })
+  | (Base & { kind: "coachDate"; eyebrow: string; date: string; line: string; sub: string | null; dots: { filled: number; total: number } | null; sticker: { value: number; label: string } | null })
+  | (Base & { kind: "regulars"; lead: string; rows: { name: string; label: string }[]; note: string })
+  | (Base & { kind: "coachNext"; eyebrow: string; lead: string; when: string; classLine: string; coach: { name: string; face: string | null }; tag: string | null; line: string; button: string })
+  | (Base & { kind: "coachGoal"; eyebrow: string; lead: string; options: WrappedCoachGoalOption[]; selected: number; savedKind: string | null; note: string; button: string; saving: string; saved: string; failed: string; less: string; more: string })
+  | (Base & { kind: "coachOutro"; lead: string; coach: WrappedCoach; coachLabel: string; line: string })
+  | (Base & { kind: "coachSummary"; eyebrow: string; coach: { name: string; face: string | null }; cells: { value: string; label: string }[]; foot: string; book: string; bookHref: string; replay: string });
+
+/** One of the three goals a coach can pick, with its target. */
+export type WrappedCoachGoalOption = { kind: "full_houses" | "first_timers" | "classes"; label: string; line: string; target: number };
 
 /** The usual-spot class, worded. */
 export type WrappedSpot = {

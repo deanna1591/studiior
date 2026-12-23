@@ -315,10 +315,10 @@ select expect_text('paused: the list is still there for the owner',
 select expect_num('anon reaches no Wrapped function',
   (select count(*) from pg_proc p where p.pronamespace='public'::regnamespace
       and p.proname like '%wrapped%' and has_function_privilege('anon', p.oid, 'execute')), 0);
-select expect_text('signed-in people reach exactly these sixteen (four more since build 3, eight more since build 4)',
+select expect_text('signed-in people reach exactly these twenty-three (four more since build 3, eight more since build 4, seven more since build 6)',
   (select string_agg(p.proname, ',' order by p.proname) from pg_proc p where p.pronamespace='public'::regnamespace
       and p.proname like '%wrapped%' and has_function_privilege('authenticated', p.oid, 'execute')),
-  'my_coach_wrapped,my_wrapped,my_wrapped_extras,my_wrapped_home,my_wrapped_open,my_wrapped_selling,wrapped_admin,wrapped_eligible_members,wrapped_preview,wrapped_preview_extras,wrapped_preview_selling,wrapped_save_settings,wrapped_send_test,wrapped_set_coach_image,wrapped_set_font,wrapped_set_status');
+  'my_coach_wrapped,my_coach_wrapped_extras,my_coach_wrapped_home,my_wrapped,my_wrapped_extras,my_wrapped_home,my_wrapped_open,my_wrapped_selling,wrapped_admin,wrapped_coach_admin,wrapped_coach_preview_extras,wrapped_coach_send_test,wrapped_coach_set_goal,wrapped_coach_set_status,wrapped_eligible_members,wrapped_preview,wrapped_preview_extras,wrapped_preview_selling,wrapped_save_settings,wrapped_send_test,wrapped_set_coach_image,wrapped_set_font,wrapped_set_status');
 select expect_true('the calculations stay closed to every client role',
   not exists (select 1 from pg_proc p where p.pronamespace='public'::regnamespace
       and p.proname like 'wrapped\_%\_run' and (has_function_privilege('authenticated', p.oid, 'execute')

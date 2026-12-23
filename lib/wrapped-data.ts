@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
 import { buildWrappedSlides, type WrappedCard, type WrappedExtras, type WrappedSelling } from "@/lib/wrapped-slides";
+import { buildCoachWrappedSlides, type CoachWrappedExtras } from "@/lib/wrapped-coach-slides";
 
 const FONT_BUCKET = "studio-fonts";
 
@@ -12,7 +13,7 @@ const FONT_BUCKET = "studio-fonts";
  * uploaded both are null and the page keeps Instrument Serif.
  */
 export async function wrappedFontUrls(
-  supabase: SupabaseClient<Database>, extras: WrappedExtras | null,
+  supabase: SupabaseClient<Database>, extras: Pick<WrappedExtras, "font"> | null,
 ): Promise<{ regular: string | null; italic: string | null }> {
   const sign = async (path: string | null | undefined) => {
     if (!path) return null;
@@ -66,4 +67,24 @@ export async function wrappedView(
   const coaches: Record<string, { face: string | null; poster: string | null; silver: boolean }> = {};
   for (const c of coachRows ?? []) coaches[c.id] = { face: c.avatar_url ?? null, poster: null, silver: false };
   return buildWrappedSlides({ card, studioName, types: types ?? [], coaches, selling, spotFace, extras });
+}
+
+/**
+ * Decision 152, build 6 — one coach's Wrapped, ready to draw.
+ *
+ * The figures are the card's and only the card's (my_coach_wrapped for the
+ * coach, wrapped_preview for an owner or manager). One small read sits beside
+ * it: the class types' burn rates, for the flames beside the signature class
+ * and the per-person line. The coach's own name, photo, poster, Pink or Silver
+ * choice, saved goal and the next class's reformers come with `extras`.
+ * No pay figure is read here or anywhere on the way.
+ */
+export async function coachWrappedView(
+  supabase: SupabaseClient<Database>, studioId: string, studioName: string, card: WrappedCard | null,
+  extras: CoachWrappedExtras | null = null,
+) {
+  if (!card || card.kind !== "coach" || !card.figures) return null;
+  const { data: types } = await supabase.from("class_types").select("name, burn_rate")
+    .eq("studio_id", studioId).order("name").order("id");
+  return buildCoachWrappedSlides({ card, studioName, types: types ?? [], extras });
 }

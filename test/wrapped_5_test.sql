@@ -322,9 +322,9 @@ select expect_true('the test email stays open to signed-in people and closed to 
 select expect_num('anon reaches no Wrapped function',
   (select count(*) from pg_proc p where p.pronamespace = 'public'::regnamespace
       and p.proname like '%wrapped%' and has_function_privilege('anon', p.oid, 'execute')), 0);
-select expect_num('signed-in people still reach exactly sixteen Wrapped functions',
+select expect_num('signed-in people still reach exactly twenty-three Wrapped functions (seven more since build 6)',
   (select count(*) from pg_proc p where p.pronamespace = 'public'::regnamespace
-      and p.proname like '%wrapped%' and has_function_privilege('authenticated', p.oid, 'execute')), 16);
+      and p.proname like '%wrapped%' and has_function_privilege('authenticated', p.oid, 'execute')), 23);
 select expect_num('anon reaches exactly sixteen functions',
   (select count(*) from pg_proc p where p.pronamespace = 'public'::regnamespace
       and has_function_privilege('anon', p.oid, 'execute')

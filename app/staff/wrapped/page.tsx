@@ -5,6 +5,7 @@ import { WRAPPED_COPY } from "@/lib/wrapped-copy";
 import { shortDate } from "@/lib/wrapped-slides";
 import PreviewPicker, { type PickerMember } from "./picker";
 import StatusPanel, { type StatusCounts } from "./status-panel";
+import CoachPanel, { type CoachAdmin } from "./coach-panel";
 import { SettingsForms, FontForm, type AdminPlan, type AdminSeason } from "./settings-forms";
 
 export const dynamic = "force-dynamic";
@@ -64,10 +65,13 @@ export default async function WrappedPage({ searchParams }: { searchParams: { se
     );
   }
 
-  const [{ data: adminData, error: adminError }, { data: memberData, error: listError }] = await Promise.all([
+  const [{ data: adminData, error: adminError }, { data: memberData, error: listError }, { data: coachData, error: coachError }] = await Promise.all([
     supabase.rpc("wrapped_admin", { p_season_id: picked.id }),
     supabase.rpc("wrapped_eligible_members", { p_season_id: picked.id }),
+    // Build 6: the coach version's own state, counts and coaches.
+    supabase.rpc("wrapped_coach_admin", { p_season_id: picked.id }),
   ]);
+  const coachAdmin = (coachData ?? null) as unknown as CoachAdmin | null;
   const admin = (adminData ?? null) as unknown as Admin | null;
   const members = (Array.isArray(memberData) ? memberData : []) as unknown as PickerMember[];
 
@@ -124,6 +128,15 @@ export default async function WrappedPage({ searchParams }: { searchParams: { se
         {members.length === 0 && !listError
           ? <Empty>No member is eligible yet. A member needs 1 checked-in class in the season.</Empty>
           : <PreviewPicker seasonId={s.id} members={members} />}
+      </div>
+
+      <div className="mt-8">
+        <SectionLabel>Coaches</SectionLabel>
+        <div className="mt-1">
+          {coachAdmin
+            ? <CoachPanel seasonId={s.id} seasonName={s.name} endsLabel={fullDate(s.ends_on)} admin={coachAdmin} />
+            : <Notice kind="error">We could not load the coach version{coachError ? `: ${coachError.message}` : ""}. Please refresh.</Notice>}
+        </div>
       </div>
 
       <div className="mt-8">

@@ -383,7 +383,8 @@ select expect_true('the owner cannot preview a member of another studio through 
 -- =============================================================================
 -- 5. Published: each person reads their own and only their own
 -- =============================================================================
-update wrapped_seasons set status = 'published', shown_until = date '2099-12-31' where id = :SA;
+-- Build 6: the coach version has its own state, published here beside the member one.
+update wrapped_seasons set status = 'published', shown_until = date '2099-12-31', coach_published_at = now() where id = :SA;
 
 select expect_text('a member reads their own', t_as(:M1, format('select my_wrapped(%L) #>> %L', :A, '{figures,member_id}')), (:M1)::text);
 select expect_text('their version', t_as(:M1, format('select my_wrapped(%L) ->> %L', :A, 'version')), 'full');
@@ -418,10 +419,10 @@ select expect_true('a coach asking about another studio: nothing', t_as(:UC1, fo
 select expect_true('a coach has no member Wrapped', t_as(:UC1, format('select my_wrapped(%L)::text', :A)) is null);
 
 -- Paused, and past its last day.
-update wrapped_seasons set status = 'paused' where id = :SA;
+update wrapped_seasons set status = 'paused', coach_paused_at = now() where id = :SA;
 select expect_true('paused: a member gets nothing', t_as(:M1, format('select my_wrapped(%L)::text', :A)) is null);
 select expect_true('paused: a coach gets nothing', t_as(:UC1, format('select my_coach_wrapped(%L)::text', :A)) is null);
-update wrapped_seasons set status = 'published', shown_until = null where id = :SA;
+update wrapped_seasons set status = 'published', shown_until = null, coach_paused_at = null where id = :SA;
 select expect_true('a month after the season ended: nothing', t_as(:M1, format('select my_wrapped(%L)::text', :A)) is null);
 update wrapped_seasons set shown_until = date '2099-12-31' where id = :SA;
 select expect_true('shown again while its last day is ahead', t_as(:M1, format('select my_wrapped(%L)::text', :A)) is not null);
@@ -451,9 +452,9 @@ select expect_num('anon reaches no Wrapped function',
 -- Four since build 2 (migration 451, the staff picker list); eight since build 3
 -- (migration 452: my_wrapped_home, my_wrapped_selling, my_wrapped_open, wrapped_preview_selling);
 -- sixteen since build 4 (migration 453: the staff page, the settings and the extras).
-select expect_num('signed-in people reach exactly sixteen',
+select expect_num('signed-in people reach exactly twenty-three (seven more since build 6)',
   (select count(*) from pg_proc p where p.pronamespace='public'::regnamespace
-      and p.proname like '%wrapped%' and has_function_privilege('authenticated', p.oid, 'execute')), 16);
+      and p.proname like '%wrapped%' and has_function_privilege('authenticated', p.oid, 'execute')), 23);
 do $$ begin
   begin
     update class_types set burn_rate = -1 where id = 'f1520000-0000-0000-0000-0000000000c1';

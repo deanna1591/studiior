@@ -12,6 +12,8 @@ import { notifLabel, relTime, type NotifItem } from "@/lib/instructor-notify";
 import { notificationHref } from "@/lib/notification-href";
 import PushDeniedCard from "@/components/member/push-denied";
 import { nextClass, sortByStart } from "@/lib/schedule-order";
+import WrappedBanner from "@/components/member/wrapped-banner";
+import { coachWrappedHomeWords } from "@/lib/wrapped-coach-slides";
 
 export const dynamic = "force-dynamic";
 
@@ -42,7 +44,7 @@ export default async function InstructorHome() {
   const [ty, tm] = today.split("-").map(Number);
   const nextMonthISO = new Date(Date.UTC(ty, tm, 1)).toISOString().slice(0, 10);
 
-  const [week, rosters, changes, coverNeeded, notifData, anns, settings, availCovered, nextTeach, availPub] = await Promise.all([
+  const [week, rosters, changes, coverNeeded, notifData, anns, settings, availCovered, nextTeach, availPub, wrappedHome] = await Promise.all([
     supabase.rpc("instructor_week", {
       // From yesterday, so a class still running past midnight is seen (143 (a)).
       p_instructor_id: ctx.instructor_id, p_from: shiftDate(today, -1), p_to: shiftDate(today, 13),
@@ -74,7 +76,12 @@ export default async function InstructorHome() {
     // schedule_publications row, not month_published which is true publication-off).
     supabase.from("schedule_publications").select("id")
       .eq("studio_id", ctx.studio_id).eq("month", nextMonthISO).maybeSingle(),
+    // Decision 152, build 6: the coach's own Wrapped. Null unless the season is
+    // published to coaches, not paused, and this coach has classes in it.
+    supabase.rpc("my_coach_wrapped_home", { p_studio_id: ctx.studio_id }),
   ]);
+  const wrappedSeason = (wrappedHome.data ?? null) as { kind?: string; season?: { id?: string; name?: string } } | null;
+  const wrappedWords = coachWrappedHomeWords(wrappedSeason);
 
   const w = week.data as { classes?: Klass[]; confirmations_on?: boolean } | null;
   const confirmationsOn = w?.confirmations_on ?? false;
@@ -182,6 +189,13 @@ export default async function InstructorHome() {
       )}
       {/* Banner announcements (audience instructors/both) — a filled strip at
           the top, no dismiss in the portal. */}
+      {/* Decision 152, build 6: the coach Wrapped line. Put away with the X, on
+          this device, for this season. */}
+      {wrappedWords && wrappedSeason?.season?.id && (
+        <WrappedBanner seasonId={`coach:${wrappedSeason.season.id}`} title={wrappedWords.banner}
+                       openLabel={wrappedWords.bannerOpen} href="/instructor/wrapped"
+                       testId="coach-wrapped-banner" />
+      )}
       <AnnounceStrip items={annBanners} dismissible={false} />
       {/* Decision 128 (b): the phone refused notifications (store app only). */}
       <PushDeniedCard appName={ctx.studio_name} />
