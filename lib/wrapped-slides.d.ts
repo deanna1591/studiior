@@ -22,7 +22,32 @@ export type WrappedSlide =
   | (Base & { kind: "outro"; lead: string; name: string; line: string; last: string })
   | (Base & { kind: "summary"; eyebrow: string; name: string; cells: { value: string; label: string }[]; coach: WrappedCoach | null; coachLabel: string; foot: string; book: string; replay: string })
   | (Base & { kind: "firstCoach"; eyebrow: string | null; coach: WrappedCoach | null; coachLabel: string | null; minutes: string; flames: string | null; flameCount: number; line: string })
-  | (Base & { kind: "shortClose"; lead: string[]; book: string; replay: string });
+  | (Base & { kind: "shortClose"; lead: string[]; book: string; replay: string; spot: WrappedSpot | null; ticket: WrappedTicket | null; href: string })
+  | (Base & { kind: "spot"; eyebrow: string; lead: string; spot: WrappedSpot; line: string; book: string; href: string })
+  | (Base & { kind: "goal"; eyebrow: string; lead: string; options: WrappedGoalOption[]; selected: number; totalLabel: string; fitLabel: string; button: string })
+  | (Base & { kind: "offerEnd"; mode: "start" | "renew"; lead: string; line: string; ticket: WrappedTicket | null; button: string; href: string })
+  | (Base & { kind: "bookEnd"; eyebrow: string; lead: string[]; line: string; book: string; href: string });
+
+/** The usual-spot class, worded. */
+export type WrappedSpot = {
+  when: string; classLine: string; coach: { name: string; face: string | null }; spaces: string | null; href: string;
+};
+/** The offer ticket. expiresAt is the stored end; sampleSeconds is the staff preview's sample. */
+export type WrappedTicket = {
+  label: string; off: string; plans: string; endsIn: string; ended: string;
+  expiresAt: string | null; serverNow: string | null; sampleSeconds: number | null;
+};
+export type WrappedGoalOption = { perWeek: number; label: string; total: number; planName: string | null; href: string | null };
+/** my_wrapped_selling / my_wrapped_open / wrapped_preview_selling. */
+export type WrappedSelling = {
+  goal?: { per_week: number; total: number; plan_id: string | null; plan_name: string | null }[] | null;
+  offer?: {
+    pct: number; plans: string[]; plan_ids: string[]; hours?: number; sample?: boolean;
+    started: boolean; live: boolean; used?: boolean; expires_at?: string;
+  } | null;
+  friend?: boolean;
+  now?: string;
+};
 
 export type WrappedCard = {
   kind: string;
@@ -37,12 +62,18 @@ export function hour12(t: string | number | null | undefined): string;
 export function ordinal(n: number | string): string;
 export function typeParts(typeName: string | null | undefined): { label: string; name: string; full: string; key: string };
 export function seasonWords(seasonName: string | null | undefined, studioName?: string | null): { brand: string; season: string };
+export function dayDate(iso: string | null | undefined): string;
+export function monthAfter(iso: string | null | undefined): string;
+export function wrappedEnding(card: WrappedCard | null | undefined): "comeback" | "start" | "renew" | "book";
 export function buildWrappedSlides(input: {
   card: WrappedCard | null | undefined;
   studioName?: string;
   types?: { name: string; burn_rate: number | null }[];
   coaches?: Record<string, { face?: string | null; poster?: string | null; silver?: boolean }>;
   copy?: WrappedCopy;
+  selling?: WrappedSelling | null;
+  spotFace?: string | null;
+  links?: { plans: string; book: string; classPage: (id: string) => string };
 }): { version: "full" | "short"; brand: string; season: string; slides: WrappedSlide[] } | null;
 export function wrappedHomeWords(card: WrappedCard | null | undefined, copy?: WrappedCopy):
   { banner: string; bannerOpen: string; cardTitle: string; cardBody: string; cardButton: string } | null;

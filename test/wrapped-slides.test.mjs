@@ -3,7 +3,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
   buildWrappedSlides, wrappedHomeWords, seasonWords, typeParts, shortDate, hour12, ordinal,
+  wrappedEnding, dayDate, monthAfter,
 } from "../lib/wrapped-slides.mjs";
+import { offerCodeFor, offersIn, isWrappedCode, isOfferCode, betterOfTwo } from "../lib/offer-code.mjs";
 import { WRAPPED_COPY, fill } from "../lib/wrapped-copy.mjs";
 
 // Decision 152, build 2. Made-up people only: no real member appears in a test.
@@ -40,6 +42,18 @@ const SHORT = {
     spot_occurrence_id: "o2", spot_date: "2027-01-05", spot_time: "18:00",
   },
 };
+// Build 3. What my_wrapped_selling returns: the goal mapping, the offer, bring a friend.
+const SELLING = {
+  goal: [
+    { per_week: 1, total: 52, plan_id: "p10", plan_name: "10-Class Pack" },
+    { per_week: 2, total: 104, plan_id: "pm", plan_name: "8 Classes Monthly" },
+    { per_week: 3, total: 156, plan_id: null, plan_name: null },
+  ],
+  offer: { pct: 15, plans: ["5-Class Pack", "10-Class Pack"], plan_ids: ["p5", "p10"], started: true, live: true,
+           used: false, expires_at: "2027-01-04T03:00:00+00:00" },
+  friend: false, now: "2027-01-01T03:00:00+00:00",
+};
+const NO_PLAN = { paid_plan_name: null, paid_plan_ends: null };
 const COACHES = { c1: { face: "https://example.com/ana.jpg" }, c2: { face: null }, c3: {} };
 const kinds = (v) => v.slides.map((s) => s.kind);
 const build = (card, extra = {}) => buildWrappedSlides({ card, studioName: "Reform Collective", types: TYPES, coaches: COACHES, ...extra });
@@ -48,8 +62,9 @@ const withFigures = (card, f) => ({ ...card, figures: { ...card.figures, ...f } 
 test("the full version: every slide of the sample up to the thank-you, then the outro and the summary", () => {
   const v = build(FULL);
   assert.equal(v.version, "full");
+  // Build 3: the usual spot and the ending sit between the thank-you and the outro.
   assert.deepEqual(kinds(v), ["intro", "classes", "minutes", "first", "favourite", "burn", "coaches",
-    "topCoach", "persona", "streak", "thanks", "outro", "summary"]);
+    "topCoach", "persona", "streak", "thanks", "spot", "offerEnd", "outro", "summary"]);
 });
 
 test("the short version, for exactly one class: four slides, ending on the way to booking", () => {
@@ -174,19 +189,17 @@ test("persona, summary and the season's own words", () => {
   assert.equal(v.slides.find((s) => s.kind === "outro").line, "Here's to an even stronger 2027.");
 });
 
-test("only the last slide waits; the rest move on by themselves", () => {
-  for (const v of [build(FULL), build(SHORT)]) {
-    assert.deepEqual(v.slides.map((s) => s.hold === true), v.slides.map((_, k) => k === v.slides.length - 1));
+test("the selling slides and the last slide wait for a tap; the rest move on by themselves", () => {
+  const waits = ["spot", "goal", "offerEnd", "bookEnd", "summary", "shortClose"];
+  for (const v of [build(FULL, { selling: SELLING }), build(SHORT, { selling: SELLING })]) {
+    for (const s of v.slides) assert.equal(s.hold === true, waits.includes(s.kind), s.kind);
+    assert.equal(v.slides[v.slides.length - 1].hold, true);
   }
 });
 
-test("build 2 has no selling slide and no Share: nothing for the usual spot, the goal, the offer or sharing", () => {
-  for (const v of [build(FULL), build(SHORT)]) {
-    const all = JSON.stringify(v);
-    for (const word of ["Share", "15%", "goal", "Claim", "spot", "Save your reformer", "See this plan", "2027-01-08", "10-Class Pack"]) {
-      assert.ok(!all.includes(word), `the slides mention "${word}"`);
-    }
-    for (const s of v.slides) assert.ok(!["spot", "goal", "offer", "pack", "share"].includes(s.kind));
+test("no Share anywhere yet (build 5)", () => {
+  for (const v of [build(FULL, { selling: SELLING }), build(SHORT, { selling: SELLING })]) {
+    assert.ok(!/share/i.test(JSON.stringify(v)));
   }
   const player = readFileSync(new URL("../components/wrapped/wrapped-player.tsx", import.meta.url), "utf8");
   assert.ok(!/share/i.test(player), "the player has a Share control");
@@ -211,9 +224,10 @@ test("the Home line and card are worded from the season, and only for a member c
   assert.equal(wrappedHomeWords({ kind: "coach", season: SEASON }), null);
 });
 
-test("Home asks my_wrapped and draws the line and the card only from its answer", () => {
+test("Home asks the cheap check (my_wrapped_home), never the full card, and draws only from its answer", () => {
   const home = readFileSync(new URL("../app/member/page.tsx", import.meta.url), "utf8");
-  assert.ok(home.includes('supabase.rpc("my_wrapped", { p_studio_id: ctx.studioId })'));
+  assert.ok(home.includes('supabase.rpc("my_wrapped_home", { p_studio_id: ctx.studioId })'));
+  assert.ok(!home.includes('rpc("my_wrapped",'), "Home runs the whole-studio calculation");
   assert.ok(home.includes("const wrapped = wrappedHomeWords("));
   assert.equal(home.match(/\{wrapped && \(/g).length, 2);
   const page = readFileSync(new URL("../app/member/wrapped/page.tsx", import.meta.url), "utf8");
@@ -242,4 +256,178 @@ test("the small helpers", () => {
   assert.deepEqual([1, 2, 3, 4, 11, 12, 13, 21, 22, 101, 113].map(ordinal),
     ["1st", "2nd", "3rd", "4th", "11th", "12th", "13th", "21st", "22nd", "101st", "113th"]);
   assert.equal(fill("{a} and {missing}.", { a: "x" }), "x and .");
+});
+
+// ---- Build 3: the selling slides ------------------------------------------------
+
+test("which ending: 1 class comeback, no paid plan start, ending within 14 days renew, otherwise book", () => {
+  assert.equal(wrappedEnding(SHORT), "comeback");
+  assert.equal(wrappedEnding(withFigures(FULL, NO_PLAN)), "start");
+  assert.equal(wrappedEnding(withFigures(FULL, { paid_plan_ends: "2026-12-20" })), "renew");
+  assert.equal(wrappedEnding(withFigures(FULL, { paid_plan_ends: "2027-01-14" })), "renew"); // the 14th day
+  assert.equal(wrappedEnding(withFigures(FULL, { paid_plan_ends: "2027-01-15" })), "book");
+  assert.equal(wrappedEnding(withFigures(FULL, { paid_plan_ends: null })), "book");           // unlimited, no end
+  assert.equal(wrappedEnding(withFigures(SHORT, { paid_plan_name: "10-Class Pack" })), "comeback");
+});
+
+test("order: thank-you, usual spot, goal, the ending, then the outro and the summary", () => {
+  const v = build(withFigures(FULL, NO_PLAN), { selling: SELLING });
+  assert.deepEqual(kinds(v).slice(-6), ["thanks", "spot", "goal", "offerEnd", "outro", "summary"]);
+});
+
+test("usual spot: the real class, coach, spaces and one tap into its class page", () => {
+  const v = build(FULL, { selling: SELLING, spotFace: "https://example.com/ben.jpg" });
+  const s = v.slides.find((x) => x.kind === "spot");
+  assert.equal(s.eyebrow, "YOUR USUAL SPOT IS OPEN");
+  assert.equal(s.spot.when, "Fri 8 Jan · 11 AM");
+  assert.equal(s.spot.classLine, "Reformer Power with Ben");
+  assert.equal(s.spot.coach.face, "https://example.com/ben.jpg");
+  assert.equal(s.spot.spaces, "6 spots left");
+  assert.equal(s.line, "Your Friday 11 AM is waiting.");
+  assert.equal(s.href, "/class/o1");
+  const one = build(withFigures(FULL, { spot_spaces_left: 1 }), { selling: SELLING }).slides.find((x) => x.kind === "spot");
+  assert.equal(one.spot.spaces, "1 spot left");
+  const near = build(withFigures(FULL, { spot_exact: false }), { selling: SELLING }).slides.find((x) => x.kind === "spot");
+  assert.equal(near.line, "The closest class to your Friday 11 AM.");
+});
+
+test("usual spot is left out when the member has no such class", () => {
+  const v = build(withFigures(FULL, { spot_occurrence_id: null, spot_date: null }), { selling: SELLING });
+  assert.ok(!kinds(v).includes("spot"));
+  assert.ok(kinds(v).includes("goal"));
+});
+
+test("goal: 1, 2 or 3 a week, the yearly total, and a plan button only for a plan a member can buy", () => {
+  const g = build(FULL, { selling: SELLING }).slides.find((x) => x.kind === "goal");
+  assert.equal(g.eyebrow, "YOUR 2027 GOAL");
+  assert.deepEqual(g.options.map((o) => o.label), ["1× a week", "2× a week", "3× a week"]);
+  assert.deepEqual(g.options.map((o) => o.total), [52, 104, 156]);
+  assert.deepEqual(g.options.map((o) => o.planName), ["10-Class Pack", "8 Classes Monthly", null]);
+  assert.deepEqual(g.options.map((o) => o.href), ["/account/plan", "/account/plan", null]);
+  assert.equal(g.options[g.selected].perWeek, 2);
+});
+
+test("goal is left out when there is no selling data (and nothing breaks)", () => {
+  assert.ok(!kinds(build(FULL)).includes("goal"));
+  assert.ok(!kinds(build(FULL, { selling: { goal: [], offer: null } })).includes("goal"));
+});
+
+test("no active paid plan: start with a pack, with the offer ticket and its real end", () => {
+  const e = build(withFigures(FULL, NO_PLAN), { selling: SELLING }).slides.find((x) => x.kind === "offerEnd");
+  assert.equal(e.mode, "start");
+  assert.equal(e.lead, "Start 2027 with a pack");
+  assert.equal(e.ticket.off, "15% off");
+  assert.equal(e.ticket.plans, "5-Class Pack and 10-Class Pack");
+  assert.equal(e.ticket.expiresAt, "2027-01-04T03:00:00+00:00");
+  assert.equal(e.ticket.serverNow, "2027-01-01T03:00:00+00:00");
+  assert.equal(e.ticket.sampleSeconds, null);
+  assert.equal(e.button, "Claim my 15%");
+  assert.equal(e.href, "/account/plan");
+});
+
+test("a plan ending within 14 days of the season end: renew, with the offer", () => {
+  const e = build(FULL, { selling: SELLING }).slides.find((x) => x.kind === "offerEnd");
+  assert.equal(e.mode, "renew");
+  assert.equal(e.lead, "Your 10-Class Pack ends 10 Jan");
+  assert.equal(e.line, "Keep your season going.");
+  assert.ok(e.ticket);
+});
+
+test("an active paid plan: book next month, and bring a friend only when the plan really includes one", () => {
+  const card = withFigures(FULL, { paid_plan_ends: "2027-03-01" });
+  const without = build(card, { selling: SELLING }).slides.find((x) => x.kind === "bookEnd");
+  assert.equal(without.eyebrow, "YOU HAVE A 10-CLASS PACK");
+  assert.deepEqual(without.lead, ["Book your January", "before it fills"]);
+  assert.equal(without.book, "Book January");
+  assert.equal(without.href, "/book");
+  assert.ok(!/friend/i.test(without.line));
+  const withFriend = build(card, { selling: { ...SELLING, friend: true } }).slides.find((x) => x.kind === "bookEnd");
+  assert.ok(/bring a friend/.test(withFriend.line));
+  assert.ok(!kinds(build(card, { selling: SELLING })).includes("offerEnd"));
+});
+
+test("comeback: the short version's last slide carries the usual spot and the offer", () => {
+  const v = build(withFigures(SHORT, { spot_type: "REFORMER FLOW", spot_coach: "Ana", spot_spaces_left: 2 }), { selling: SELLING });
+  assert.deepEqual(kinds(v), ["intro", "first", "firstCoach", "shortClose"]);
+  const c = v.slides[3];
+  assert.equal(c.spot.when, "Tue 5 Jan · 6 PM");
+  assert.equal(c.ticket.off, "15% off");
+  assert.equal(c.href, "/class/o2");
+  const noSpot = build(withFigures(SHORT, { spot_occurrence_id: null }), { selling: SELLING }).slides[3];
+  assert.equal(noSpot.spot, null);
+  assert.equal(noSpot.href, "/book");
+});
+
+test("the ticket shows only while the offer is live: not when used, ended, or not set", () => {
+  const card = withFigures(FULL, NO_PLAN);
+  for (const offer of [null, { ...SELLING.offer, used: true, live: false }, { ...SELLING.offer, live: false }]) {
+    const e = build(card, { selling: { ...SELLING, offer } }).slides.find((x) => x.kind === "offerEnd");
+    assert.equal(e.ticket, null);
+    assert.equal(e.button, "See plans");
+    assert.ok(!JSON.stringify(e).includes("15%"));
+  }
+});
+
+test("the staff preview's ticket is a sample countdown with no stored end", () => {
+  const sample = { pct: 15, plans: ["5-Class Pack", "10-Class Pack"], plan_ids: ["p5", "p10"], hours: 72, sample: true, started: false, live: true };
+  const e = build(withFigures(FULL, NO_PLAN), { selling: { ...SELLING, offer: sample } }).slides.find((x) => x.kind === "offerEnd");
+  assert.equal(e.ticket.sampleSeconds, 72 * 3600);
+  assert.equal(e.ticket.expiresAt, null);
+});
+
+test("an offer not yet started (before the first open) shows the ticket with no end until the open returns one", () => {
+  const pending = { pct: 15, plans: ["5-Class Pack"], plan_ids: ["p5"], hours: 72, started: false, live: true };
+  const e = build(withFigures(FULL, NO_PLAN), { selling: { ...SELLING, offer: pending } }).slides.find((x) => x.kind === "offerEnd");
+  assert.equal(e.ticket.expiresAt, null);
+  assert.equal(e.ticket.sampleSeconds, null);
+  assert.equal(e.ticket.plans, "5-Class Pack");
+});
+
+test("dates in the selling slides are plain calendar dates", () => {
+  assert.equal(dayDate("2027-01-04"), "Mon 4 Jan");
+  assert.equal(dayDate(""), "");
+  assert.equal(monthAfter("2026-12-31"), "January");
+  assert.equal(monthAfter("2027-06-30"), "July");
+});
+
+// ---- Build 3: which offer code goes on a plan (the database's answer, read) ------
+
+const FIRST = { code: "FIRST-A", plan_ids: ["pi", "p10", "pm"], offer_line: "10% off class packs", ends_label: "Mon 4 Jan at 3:00 PM" };
+const WRAP = { code: "WRAP-B", plan_ids: ["p5", "p10"], offer_line: "15% off the 5-Class Pack", source: "wrapped" };
+const BOTH = { ...FIRST, plan_ids: ["p10", "p5", "pi", "pm"], plan_codes: { p5: "WRAP-B", p10: "WRAP-B", pi: "FIRST-A", pm: "FIRST-A" }, more: [WRAP] };
+
+test("a first class offer alone is read exactly as before", () => {
+  assert.equal(offerCodeFor(FIRST, "p10"), "FIRST-A");
+  assert.equal(offerCodeFor(FIRST, "p5"), null);
+  assert.equal(offerCodeFor(null, "p5"), null);
+  assert.equal(isWrappedCode(FIRST, "FIRST-A"), false);
+  assert.deepEqual(offersIn(FIRST).map((o) => o.code), ["FIRST-A"]);
+});
+
+test("a Wrapped offer alone covers its own plans", () => {
+  assert.equal(offerCodeFor(WRAP, "p5"), "WRAP-B");
+  assert.equal(offerCodeFor(WRAP, "pm"), null);
+  assert.equal(isWrappedCode(WRAP, "WRAP-B"), true);
+});
+
+test("both live: each plan takes the code the database chose for it", () => {
+  assert.equal(offerCodeFor(BOTH, "p5"), "WRAP-B");
+  assert.equal(offerCodeFor(BOTH, "p10"), "WRAP-B");
+  assert.equal(offerCodeFor(BOTH, "pm"), "FIRST-A");
+  assert.equal(offerCodeFor(BOTH, "other"), null);
+  assert.deepEqual(offersIn(BOTH).map((o) => o.code), ["FIRST-A", "WRAP-B"]);
+  assert.equal(isWrappedCode(BOTH, "WRAP-B"), true);
+  assert.equal(isWrappedCode(BOTH, "FIRST-A"), false);
+  assert.equal(isOfferCode(BOTH, "FIRST-A"), true);
+  assert.equal(isOfferCode(BOTH, "TYPED"), false);
+});
+
+test("a typed code against the offer: the lower price stays, a tie keeps the offer", () => {
+  const p = (priceCents, applied = true) => ({ ok: true, applied, priceCents });
+  assert.equal(betterOfTwo(p(403800), p(427500)), "offer");
+  assert.equal(betterOfTwo(p(403800), p(356300)), "typed");
+  assert.equal(betterOfTwo(p(403800), p(403800)), "offer");
+  assert.equal(betterOfTwo(p(403800), { ok: false, applied: false, priceCents: null }), "offer");
+  assert.equal(betterOfTwo(p(403800, false), p(356300)), "typed");   // a sale already beat the offer
+  assert.equal(betterOfTwo(null, null), "none");
 });

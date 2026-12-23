@@ -1,3 +1,4 @@
+import type { LiveOffer } from "@/lib/offer-code";
 import type { FriendInvite } from "@/lib/friend-invite";
 import { planPrices } from "@/lib/plan-prices";
 import { isOnSale } from "@/lib/plan-sale";
@@ -136,7 +137,7 @@ export default async function Checkout({ params }: { params: { occurrenceId: str
         creditSource={creditSource}
         saveOption={saveOption}
         providerConnected={settings.xenditEnabled}
-        offer={(offerRaw ?? null) as { code: string; plan_ids: string[] } | null}
+        offer={(offerRaw ?? null) as unknown as LiveOffer | null}
       />
     </MemberShell>
   );

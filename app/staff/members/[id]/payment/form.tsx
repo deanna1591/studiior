@@ -1,5 +1,6 @@
 "use client";
 
+import { offerCodeFor, isWrappedCode, offersIn, type LiveOffer } from "@/lib/offer-code";
 import { useEffect, useState } from "react";
 import { NOT_ON_SALE_TAG } from "@/lib/plan-sale";
 import { useFormState, useFormStatus } from "react-dom";
@@ -54,8 +55,8 @@ export default function PaymentForm({
   trialUsed?: boolean;
   /** Decision 121: the member's unused credit (reservation, gift, studio). */
   creditBalance?: number;
-  /** Decision 142: the member's live first class offer, applied without typing. */
-  offer?: { code: string; plan_ids: string[] } | null;
+  /** Decisions 142 and 152 (8): the member's live offer (first class or Wrapped), applied without typing. */
+  offer?: LiveOffer | null;
 }) {
   const [state, action] = useFormState<PayState, FormData>(recordPayment, null);
   const [kind, setKind] = useState<"plan" | "dropin" | "other">("plan");
@@ -91,10 +92,12 @@ export default function PaymentForm({
   // Decision 142: a plan the member's first class offer covers gets its code
   // applied at once, the same check Apply runs; staff can still Remove it.
   useEffect(() => {
-    if (kind !== "plan" || !offer || !planId || !offer.plan_ids.includes(planId)) return;
+    // The database names the better code per plan when the member holds two offers.
+    const offerCode = kind === "plan" ? offerCodeFor(offer, planId) : null;
+    if (!offerCode) return;
     let live = true;
-    setCodeText(offer.code);
-    previewStaffCode({ memberId, planId, code: offer.code }).then((r) => {
+    setCodeText(offerCode);
+    previewStaffCode({ memberId, planId, code: offerCode }).then((r) => {
       if (!live) return;
       setCodeRes(r);
       if (r.ok && r.applied && r.priceCents != null) setAmount((r.priceCents / 100).toFixed(2));
@@ -227,6 +230,12 @@ export default function PaymentForm({
                 Code {codeApplied.code}: -{currency} {(codeApplied.discountCents / 100).toFixed(2)}. The amount is the code price.
               </p>
             </>
+          )}
+          {/* Decision 152 (8): say whose discount this is, so staff do not look for a typed code. */}
+          {codeApplied && isWrappedCode(offer, codeApplied.code) && (
+            <p className="mt-1.5 text-[12px] leading-[18px] text-ink-2" data-testid="wrapped-offer-applied">
+              Their Wrapped offer is applied: {offersIn(offer).find((o) => o.code === codeApplied.code)?.offer_line}.
+            </p>
           )}
           {codeRes && !codeApplied && codeRes.message && (
             <p className={`mt-1.5 text-[12px] leading-[18px] ${codeRes.ok ? "text-ink-2"

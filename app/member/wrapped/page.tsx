@@ -3,7 +3,8 @@ import { memberScreen } from "@/lib/member";
 import { wrappedView } from "@/lib/wrapped-data";
 import { wrappedFontClass } from "@/lib/wrapped-fonts";
 import { WRAPPED_COPY } from "@/lib/wrapped-copy";
-import type { WrappedCard } from "@/lib/wrapped-slides";
+import type { WrappedCard, WrappedSelling } from "@/lib/wrapped-slides";
+import { openWrapped } from "./actions";
 import WrappedPlayer from "@/components/wrapped/wrapped-player";
 
 export const dynamic = "force-dynamic";
@@ -19,14 +20,20 @@ export const dynamic = "force-dynamic";
  */
 export default async function MemberWrappedPage() {
   const { ctx, supabase, studioName, logoUrl } = await memberScreen({ deferAvatar: true });
-  const { data } = await supabase.rpc("my_wrapped", { p_studio_id: ctx.studioId });
-  const view = await wrappedView(supabase, ctx.studioId, studioName, (data ?? null) as WrappedCard | null);
+  // Build 3: the selling data is a read. The offer itself starts only when the
+  // page is really on the member's screen (the player calls openWrapped).
+  const [{ data }, { data: selling }] = await Promise.all([
+    supabase.rpc("my_wrapped", { p_studio_id: ctx.studioId }),
+    supabase.rpc("my_wrapped_selling", { p_studio_id: ctx.studioId }),
+  ]);
+  const view = await wrappedView(supabase, ctx.studioId, studioName, (data ?? null) as WrappedCard | null,
+                                 (selling ?? null) as WrappedSelling | null);
   if (!view) redirect("/");
 
   return (
     <div className={wrappedFontClass}>
       <WrappedPlayer slides={view.slides} brand={view.brand} logoUrl={logoUrl}
-                     exitHref="/" bookHref="/book" labels={WRAPPED_COPY.chrome} />
+                     exitHref="/" bookHref="/book" labels={WRAPPED_COPY.chrome} onOpen={openWrapped} />
     </div>
   );
 }

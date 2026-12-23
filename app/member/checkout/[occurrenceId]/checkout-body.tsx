@@ -1,5 +1,6 @@
 "use client";
 
+import { offerCodeFor, isWrappedCode, type LiveOffer } from "@/lib/offer-code";
 import { useEffect, useState, useTransition } from "react";
 import SaveMethodBox from "@/components/member/save-method-box";
 import { accentSolid } from "@/lib/accent-pair";
@@ -61,7 +62,7 @@ export default function CheckoutBody({
   /** Audit wording fixes, 7 Dec (10): an online payment provider is connected. */
   providerConnected?: boolean;
   /** Decision 142: the member's live first class offer, applied without typing. */
-  offer?: { code: string; plan_ids: string[] } | null;
+  offer?: LiveOffer | null;
 }) {
   // Decision 67(b): when online payments settle to an account under a different
   // legal name, say so before the member leaves for Xendit. Blank = no line.
@@ -181,7 +182,8 @@ export default function CheckoutBody({
                 <CodeBox key={selected.id} name={null} currency={selected.currency}
                          preview={(c) => previewMemberCode({ code: c, planId: selected.id })}
                          onChange={setCode}
-                         initialCode={offer && offer.plan_ids.includes(selected.id) ? offer.code : null} />
+                         initialCode={offerCodeFor(offer, selected.id)}
+                         keepBetter={isWrappedCode(offer, offerCodeFor(offer, selected.id))} />
               </div>
               <CreditApplied creditCents={creditCents} priceCents={selected.price_cents} currency={selected.currency} creditSource={creditSource} />
               <div className="mt-2 flex items-baseline justify-between gap-3 border-t border-line pt-2">

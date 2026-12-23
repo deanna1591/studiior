@@ -1,5 +1,6 @@
 "use client";
 
+import { offerCodeFor, isOfferCode, isWrappedCode, type LiveOffer } from "@/lib/offer-code";
 import { useState, useTransition } from "react";
 import { NOT_ON_SALE_TAG } from "@/lib/plan-sale";
 import { accentSolid } from "@/lib/accent-pair";
@@ -170,13 +171,14 @@ export function DeskPay({
   const salePrice = plans.find((p) => p.id === planId)?.price_cents ?? 0;
   const credit = useCredit && balance ? creditToUse(balance, salePrice) : 0;
   // Decision 142: the member's first class offer, put in the code field for a plan it covers.
-  const [offer, setOffer] = useState<{ code: string; plan_ids: string[] } | null | undefined>(undefined);
-  const offerFor = (id: string, o = offer) => (o && o.plan_ids.includes(id) ? o.code : null);
+  // Decision 152 (8): it may be their Wrapped offer; with two, the database names the better code per plan.
+  const [offer, setOffer] = useState<LiveOffer | null | undefined>(undefined);
+  const offerFor = (id: string, o = offer) => offerCodeFor(o, id);
   function choosePlan(id: string) {
     setPlanId(id);
     const c = offerFor(id);
     if (c) setSCode(c);
-    else if (offer && sCode === offer.code) setSCode("");
+    else if (isOfferCode(offer, sCode)) setSCode("");
   }
   function openSell() {
     setOpen(open === "sell" ? null : "sell");
@@ -278,7 +280,11 @@ export function DeskPay({
             </>
           )}
           <input className={`${field} mt-2 uppercase`} value={sCode} onChange={(e) => setSCode(e.target.value)} placeholder="Discount code (optional)" autoComplete="off" />
-          {offer && sCode === offer.code && <p className="mt-1 text-[13px] text-ink-2">Their first class offer is applied.</p>}
+          {isOfferCode(offer, sCode) && (
+            <p className="mt-1 text-[13px] text-ink-2">
+              {isWrappedCode(offer, sCode) ? "Their Wrapped offer is applied." : "Their first class offer is applied."}
+            </p>
+          )}
           {unpaidDropin && (
             <label className="mt-2 flex items-center gap-2 text-[13px] text-ink">
               <input type="checkbox" checked={useToday} onChange={(e) => setUseToday(e.target.checked)} />

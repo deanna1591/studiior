@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import type { WrappedBg, WrappedCoach, WrappedSlide } from "@/lib/wrapped-slides";
+import type { WrappedBg, WrappedCoach, WrappedSlide, WrappedSpot, WrappedTicket } from "@/lib/wrapped-slides";
 import "./wrapped.css";
 
 /**
@@ -51,7 +51,16 @@ export type WrappedPlayerProps = {
   labels: { close: string; previous: string; next: string };
   /** The studio's uploaded serif, when it has one (none yet: the settings build adds the upload). */
   serifUrl?: string | null;
+  /**
+   * The member's first open (a server action). It starts their offer once and
+   * returns its stored end with the server's clock. Never passed in the staff
+   * preview, so a preview starts nothing.
+   */
+  onOpen?: () => Promise<{ expiresAt: string | null; now: string | null } | null>;
 };
+
+/** The offer's real end, and how far this phone's clock is from the server's. */
+type OfferClock = { endsMs: number; offsetMs: number };
 
 function useReducedMotion() {
   const [reduced, setReduced] = useState(false);
@@ -200,13 +209,101 @@ function Odometer({ value, still }: { value: number; still: boolean }) {
   );
 }
 
-function SlideBody({ s, still, bookHref, onReplay, onPreviewBook }: {
-  s: WrappedSlide; still: boolean; bookHref: string | null;
-  onReplay: () => void; onPreviewBook: () => void;
+const two = (n: number) => String(n).padStart(2, "0");
+const hms = (ms: number) => {
+  const r = Math.max(0, Math.floor(ms / 1000));
+  return `${two(Math.floor(r / 3600))}:${two(Math.floor((r % 3600) / 60))}:${two(r % 60)}`;
+};
+
+/**
+ * The offer ticket and its countdown. The time shown is the stored end minus
+ * the server's clock (the phone's own clock is only used to tick), so it
+ * matches the real expiry. In the staff preview it is a sample counting down
+ * from the season's hours. Until the real end is known the clock line is not
+ * shown at all: no deadline is ever invented.
+ */
+function Ticket({ ticket, clock }: { ticket: WrappedTicket; clock: OfferClock | null }) {
+  const [left, setLeft] = useState<number | null>(null);
+  useEffect(() => {
+    let end: number | null = null, offset = 0;
+    if (ticket.sampleSeconds != null) end = Date.now() + ticket.sampleSeconds * 1000;
+    else if (clock) { end = clock.endsMs; offset = clock.offsetMs; }
+    else if (ticket.expiresAt && ticket.serverNow) {
+      end = Date.parse(ticket.expiresAt);
+      offset = Date.parse(ticket.serverNow) - Date.now();
+    }
+    if (end == null || Number.isNaN(end)) { setLeft(null); return; }
+    const tick = () => setLeft((end as number) - (Date.now() + offset));
+    tick();
+    const id = window.setInterval(tick, 500);
+    return () => window.clearInterval(id);
+  }, [ticket.sampleSeconds, ticket.expiresAt, ticket.serverNow, clock]);
+  return (
+    <div className="wr-up wr-d3 wr-ticket" data-testid="wrapped-ticket">
+      <div className="wr-mono" style={{ color: "var(--wr-lp)" }}>{ticket.label}</div>
+      <div style={{ margin: "2px 0" }}><Gloss size={64}>{ticket.off}</Gloss></div>
+      <p style={{ fontWeight: 800 }}>{ticket.plans}</p>
+      {left != null && (left > 0
+        ? <p className="wr-clock">{ticket.endsIn} <b className="wr-timer" data-testid="wrapped-timer">{hms(left)}</b></p>
+        : <p className="wr-clock">{ticket.ended}</p>)}
+    </div>
+  );
+}
+
+/** The usual-spot class: the coach's face, the day and time, the class, the spaces left. */
+function SpotBox({ spot }: { spot: WrappedSpot }) {
+  return (
+    <div className="wr-up wr-d2 wr-box wr-tilt" data-testid="wrapped-spot">
+      <div className="wr-mini">
+        <Face coach={spot.coach} size={54} />
+        <div style={{ textAlign: "left" }}>
+          <div className="wr-fat" style={{ fontSize: 26, lineHeight: 1.05, color: "var(--wr-pl)" }}>{spot.when}</div>
+          <p style={{ fontWeight: 700, fontSize: 14 }}>{spot.classLine}</p>
+        </div>
+      </div>
+      {spot.spaces && <p className="wr-tag wr-pulse" style={{ marginTop: 10 }}>{spot.spaces}</p>}
+    </div>
+  );
+}
+
+/** "What's your goal?": 1, 2 or 3 a week, the yearly total and the plan that fits. */
+function GoalBody({ s, cta }: {
+  s: Extract<WrappedSlide, { kind: "goal" }>;
+  cta: (label: string, style: CSSProperties, href: string) => ReactNode;
 }) {
-  const book = (label: string, style: CSSProperties) => bookHref
-    ? <a className="wr-cta" href={bookHref} style={style}>{label}</a>
+  const [k, setK] = useState(s.selected);
+  const o = s.options[k] ?? s.options[0];
+  return (<>
+    <div className="wr-up wr-d1 wr-mono" style={{ color: "var(--wr-lp)" }}>{s.eyebrow}</div>
+    <p className="wr-up wr-d2 wr-script" style={{ color: "#fff", ["--sz" as string]: "34px", lineHeight: 1.1, marginTop: 6 }}>{s.lead}</p>
+    <div className="wr-goal wr-up wr-d3" role="group" aria-label={s.lead}>
+      {s.options.map((x, j) => (
+        <button type="button" key={x.perWeek} className={j === k ? "wr-sel" : undefined} aria-pressed={j === k}
+                onClick={() => setK(j)}>{x.label}</button>
+      ))}
+    </div>
+    <div className="wr-up wr-d4 wr-box" style={{ marginTop: 14 }} data-testid="wrapped-goal">
+      <div style={{ lineHeight: 1 }}><Gloss size={86} key={o.total}>{String(o.total)}</Gloss></div>
+      <p style={{ fontWeight: 800 }}>{s.totalLabel}</p>
+      {o.planName && <p style={{ marginTop: 6, fontSize: 13 }}>{s.fitLabel} <b>{o.planName}</b></p>}
+    </div>
+    {o.planName && o.href && (
+      <div className="wr-btns wr-up wr-d5">{cta(s.button, { background: "var(--wr-pk)", color: "#fff" }, o.href)}</div>
+    )}
+  </>);
+}
+
+function SlideBody({ s, still, bookHref, onReplay, onPreviewBook, offerClock }: {
+  s: WrappedSlide; still: boolean; bookHref: string | null;
+  onReplay: () => void; onPreviewBook: () => void; offerClock: OfferClock | null;
+}) {
+  // A way on from a slide. In the staff preview (no booking page) every one of
+  // them only explains itself: nothing is booked, bought or started.
+  const cta = (label: string, style: CSSProperties, href: string) => bookHref
+    ? <a className="wr-cta" href={href} style={style}>{label}</a>
     : <button type="button" className="wr-cta" style={style} onClick={onPreviewBook}>{label}</button>;
+  const book = (label: string, style: CSSProperties) => cta(label, style, bookHref ?? "");
+  const pink: CSSProperties = { background: "var(--wr-pk)", color: "#fff" };
   const nameSize = (n: string) => (n.length > 8 ? 58 : 76);
 
   switch (s.kind) {
@@ -375,15 +472,60 @@ function SlideBody({ s, still, bookHref, onReplay, onPreviewBook }: {
         <div className="wr-up wr-d1 wr-script wr-pkstroke" style={{ ["--sz" as string]: "36px", lineHeight: 1.05 }}>
           {s.lead.map((l, k) => <span key={k}>{k > 0 && <br />}{l}</span>)}
         </div>
-        <div className="wr-btns wr-up wr-d2">{book(s.book, { background: "var(--wr-pk)", color: "#fff" })}</div>
-        <button type="button" className="wr-replay wr-up wr-d3" onClick={onReplay}>{s.replay}</button>
+        {s.spot && <SpotBox spot={s.spot} />}
+        {s.ticket && <Ticket ticket={s.ticket} clock={offerClock} />}
+        <div className="wr-btns wr-up wr-d4">{cta(s.book, pink, s.href)}</div>
+        <button type="button" className="wr-replay wr-up wr-d5" onClick={onReplay}>{s.replay}</button>
+      </>);
+    case "spot":
+      return (<>
+        <div className="wr-up wr-d1 wr-mono" style={{ color: "var(--wr-pk)" }}>{s.eyebrow}</div>
+        <div className="wr-up wr-d1 wr-script wr-pkstroke" style={{ ["--sz" as string]: "36px", lineHeight: 1.05, marginTop: 4 }}>{s.lead}</div>
+        <SpotBox spot={s.spot} />
+        <p className="wr-up wr-d3" style={{ marginTop: 12, fontWeight: 800 }}>{s.line}</p>
+        <div className="wr-btns wr-up wr-d4">{cta(s.book, pink, s.href)}</div>
+      </>);
+    case "goal":
+      return <GoalBody s={s} cta={cta} />;
+    case "offerEnd":
+      return (<>
+        <div className="wr-up wr-d1 wr-script wr-pkstroke" style={{ ["--sz" as string]: "34px", lineHeight: 1.05 }}>{s.lead}</div>
+        <p className="wr-up wr-d2" style={{ marginTop: 8, fontWeight: 800 }}>{s.line}</p>
+        {s.ticket && <Ticket ticket={s.ticket} clock={offerClock} />}
+        <div className="wr-btns wr-up wr-d4">{cta(s.button, pink, s.href)}</div>
+      </>);
+    case "bookEnd":
+      return (<>
+        <div className="wr-up wr-d1 wr-mono" style={{ color: "var(--wr-pk)" }}>{s.eyebrow}</div>
+        <p className="wr-up wr-d2 wr-script wr-pkstroke" style={{ ["--sz" as string]: "38px", lineHeight: 1.05, marginTop: 8 }}>
+          {s.lead.map((l, k) => <span key={k}>{k > 0 && <br />}{l}</span>)}
+        </p>
+        <p className="wr-up wr-d3" style={{ marginTop: 12, fontWeight: 800 }}>{s.line}</p>
+        <div className="wr-btns wr-up wr-d4">{cta(s.book, pink, s.href)}</div>
       </>);
   }
 }
 
 export default function WrappedPlayer({
-  slides, brand, logoUrl, exitHref, bookHref, previewNote, labels, serifUrl,
+  slides, brand, logoUrl, exitHref, bookHref, previewNote, labels, serifUrl, onOpen,
 }: WrappedPlayerProps) {
+  const [offerClock, setOfferClock] = useState<OfferClock | null>(null);
+  // The first open. Called once the page is really on screen (never by a
+  // prefetch), it starts the member's offer once and brings back its stored
+  // end. The server's clock is read against the middle of the round trip.
+  const opened = useRef(false);
+  useEffect(() => {
+    if (!onOpen || opened.current) return;
+    opened.current = true;
+    const t0 = Date.now();
+    onOpen().then((r) => {
+      const t1 = Date.now();
+      if (!r || !r.expiresAt || !r.now) return;
+      const ends = Date.parse(r.expiresAt), now = Date.parse(r.now);
+      if (Number.isNaN(ends) || Number.isNaN(now)) return;
+      setOfferClock({ endsMs: ends, offsetMs: now - (t0 + t1) / 2 });
+    }).catch(() => { /* no end known: the ticket shows no clock */ });
+  }, [onOpen]);
   const [i, setI] = useState(0);
   const [run, setRun] = useState(0); // bumps on replay, so slide 0 plays again
   const [lite, setLite] = useState(false);
@@ -567,7 +709,7 @@ export default function WrappedPlayer({
 
             <section className="wr-s" key={`${run}-${i}`} aria-live="polite">
               {tone && <Decor tone={tone} brand={brand} />}
-              <SlideBody s={s} still={reduced} bookHref={bookHref}
+              <SlideBody s={s} still={reduced} bookHref={bookHref} offerClock={offerClock}
                          onReplay={replay} onPreviewBook={previewBook} />
               {s.confetti && !reduced && <Confetti />}
             </section>

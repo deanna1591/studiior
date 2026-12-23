@@ -1,3 +1,4 @@
+import type { LiveOffer } from "@/lib/offer-code";
 import { planPrices } from "@/lib/plan-prices";
 import { isOnSale } from "@/lib/plan-sale";
 import { withPrice } from "@/lib/promo";
@@ -83,7 +84,7 @@ export default async function RecordPayment({ params }: { params: { id: string }
       ) : (
         <PaymentForm
           memberId={params.id}
-          offer={(offerRaw ?? null) as { code: string; plan_ids: string[] } | null}
+          offer={(offerRaw ?? null) as unknown as LiveOffer | null}
           currency={studio?.currency ?? "USD"}
           trialUsed={trialUsed}
           creditBalance={creditBalance}

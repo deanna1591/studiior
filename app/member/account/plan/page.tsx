@@ -1,3 +1,4 @@
+import { offerCodeFor, offersIn, isWrappedCode, type LiveOffer } from "@/lib/offer-code";
 import { accentSolid } from "@/lib/accent-pair";
 import { isOnSale } from "@/lib/plan-sale";
 import { SOLD_OUT_CHIP, SOLD_OUT_SENTENCE } from "@/lib/plan-sold";
@@ -87,9 +88,11 @@ export default async function Plan({ searchParams }: { searchParams: { return?: 
       // Decision 142: a live first class offer, applied to the plans it covers.
       supabase.rpc("my_first_class_offer", { p_studio_id: ctx.studioId }),
     ]);
-  const offer = (offerRaw ?? null) as unknown as { code: string; offer_line: string; ends_label: string; plan_ids: string[] } | null;
-  const offerFor = (planId: string | null | undefined) =>
-    offer && planId && offer.plan_ids.includes(planId) ? offer.code : null;
+  // Decision 152 (8): the same reader returns a live Wrapped offer; with two
+  // offers the database names the better code for each plan.
+  const offer = (offerRaw ?? null) as unknown as LiveOffer | null;
+  const offerFor = (planId: string | null | undefined) => offerCodeFor(offer, planId);
+  const wrappedOffer = (planId: string | null | undefined) => isWrappedCode(offer, offerFor(planId));
   const ar = (arRaw ?? null) as unknown as MyAutoRenew | null;
   const arOn = !!ar?.enabled;
   const arMs = arOn && recurring ? ar!.memberships.find((m) => m.id === recurring.id) ?? null : null;
@@ -223,7 +226,7 @@ export default async function Plan({ searchParams }: { searchParams: { return?: 
                         This plan is full. Ask the studio.
                       </p>
                     ) : (
-                      <div className="mt-3 flex justify-end"><BuyPlan planId={p.id} returnTo={settleReturn} saveOption={saveOption && p.type === "recurring"} offerCode={offerFor(p.id)} /></div>
+                      <div className="mt-3 flex justify-end"><BuyPlan planId={p.id} returnTo={settleReturn} saveOption={saveOption && p.type === "recurring"} offerCode={offerFor(p.id)} keepBetter={wrappedOffer(p.id)} /></div>
                     )
                   )}
                 </li>
@@ -264,14 +267,17 @@ export default async function Plan({ searchParams }: { searchParams: { return?: 
       {payeeLine && <p className="m-sub mb-4 text-ink-3">{payeeLine}</p>}
 
       {/* Decision 142: the come back offer after a first class, already applied. */}
-      {offer && (
-        <div className="m-card mb-3 p-4" style={{ background: "var(--accent-chip)" }} data-testid="first-class-offer">
-          <p className="text-[15px] font-medium leading-5 text-ink">Thank you for your first class</p>
+      {offersIn(offer).map((o) => (
+        <div key={o.code} className="m-card mb-3 p-4" style={{ background: "var(--accent-chip)" }}
+             data-testid={o.source === "wrapped" ? "wrapped-offer" : "first-class-offer"}>
+          <p className="text-[15px] font-medium leading-5 text-ink">
+            {o.source === "wrapped" ? "Your Wrapped offer" : "Thank you for your first class"}
+          </p>
           <p className="m-sub mt-1 text-ink-2">
-            {offer.offer_line.charAt(0).toUpperCase() + offer.offer_line.slice(1)}, until {offer.ends_label}. It is already applied below.
+            {(o.offer_line ?? "").charAt(0).toUpperCase() + (o.offer_line ?? "").slice(1)}, until {o.ends_label}. It is already applied below.
           </p>
         </div>
-      )}
+      ))}
 
       {/* Decision 73b: when sent here from an unpaid booking, say what any
           purchase does for it. */}

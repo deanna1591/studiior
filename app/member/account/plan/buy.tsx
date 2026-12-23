@@ -24,10 +24,12 @@ function BuyButton({ free = false }: { free?: boolean }) {
 
 /** Decision 40: Buy a one-time plan online. On success we get the Xendit hosted
  *  checkout URL and navigate to it (full external navigation). */
-export default function BuyPlan({ planId, returnTo, currency = "PHP", saveOption = false, offerCode = null }: {
+export default function BuyPlan({ planId, returnTo, currency = "PHP", saveOption = false, offerCode = null, keepBetter = false }: {
   planId: string; returnTo?: string | null; currency?: string;
   /** Decision 142: the member's live first class offer, applied without typing. */
   offerCode?: string | null;
+  /** Decision 152 (8): the pre-filled code is a Wrapped offer, so a typed code only replaces it at a lower price. */
+  keepBetter?: boolean;
   /** Decision 131: offer "Save this method and renew automatically" (recurring plans). */
   saveOption?: boolean;
 }) {
@@ -47,7 +49,7 @@ export default function BuyPlan({ planId, returnTo, currency = "PHP", saveOption
         {saveOption && code?.priceCents !== 0 && <div className="w-full max-w-[280px]"><SaveMethodBox /></div>}
         {/* Decision 120: a discount code, checked at once; Buy carries it. */}
         <div className="w-full max-w-[280px] text-right">
-          <CodeBox compact currency={currency} onChange={setCode} initialCode={offerCode}
+          <CodeBox compact currency={currency} onChange={setCode} initialCode={offerCode} keepBetter={keepBetter}
                    preview={(code) => previewMemberCode({ code, planId })} />
         </div>
       </div>

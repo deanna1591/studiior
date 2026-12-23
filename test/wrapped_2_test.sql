@@ -315,10 +315,10 @@ select expect_text('paused: the list is still there for the owner',
 select expect_num('anon reaches no Wrapped function',
   (select count(*) from pg_proc p where p.pronamespace='public'::regnamespace
       and p.proname like '%wrapped%' and has_function_privilege('anon', p.oid, 'execute')), 0);
-select expect_text('signed-in people reach exactly these four',
+select expect_text('signed-in people reach exactly these eight (four more since build 3)',
   (select string_agg(p.proname, ',' order by p.proname) from pg_proc p where p.pronamespace='public'::regnamespace
       and p.proname like '%wrapped%' and has_function_privilege('authenticated', p.oid, 'execute')),
-  'my_coach_wrapped,my_wrapped,wrapped_eligible_members,wrapped_preview');
+  'my_coach_wrapped,my_wrapped,my_wrapped_home,my_wrapped_open,my_wrapped_selling,wrapped_eligible_members,wrapped_preview,wrapped_preview_selling');
 select expect_true('the calculations stay closed to every client role',
   not exists (select 1 from pg_proc p where p.pronamespace='public'::regnamespace
       and p.proname like 'wrapped\_%\_run' and (has_function_privilege('authenticated', p.oid, 'execute')

@@ -5,7 +5,7 @@ import { AppShell, Denied } from "@/components/ui";
 import { wrappedView } from "@/lib/wrapped-data";
 import { wrappedFontClass } from "@/lib/wrapped-fonts";
 import { WRAPPED_COPY } from "@/lib/wrapped-copy";
-import type { WrappedCard } from "@/lib/wrapped-slides";
+import type { WrappedCard, WrappedSelling } from "@/lib/wrapped-slides";
 import WrappedPlayer from "@/components/wrapped/wrapped-player";
 
 export const dynamic = "force-dynamic";
@@ -35,11 +35,15 @@ export default async function WrappedMemberPreview({
   const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   if (!uuid.test(params.member) || !uuid.test(searchParams.season ?? "")) notFound();
 
-  const [{ data }, { data: studio }] = await Promise.all([
+  // Build 3: the selling slides show the season's settings with a sample
+  // countdown. wrapped_preview_selling writes nothing: no offer, no code.
+  const [{ data }, { data: selling }, { data: studio }] = await Promise.all([
     supabase.rpc("wrapped_preview", { p_season_id: searchParams.season!, p_kind: "member", p_subject_id: params.member }),
+    supabase.rpc("wrapped_preview_selling", { p_season_id: searchParams.season!, p_member_id: params.member }),
     supabase.from("studios").select("logo_url").eq("id", ctx.studioId).maybeSingle(),
   ]);
-  const view = await wrappedView(supabase, ctx.studioId, ctx.studioName, (data ?? null) as WrappedCard | null);
+  const view = await wrappedView(supabase, ctx.studioId, ctx.studioName, (data ?? null) as WrappedCard | null,
+                                 (selling ?? null) as WrappedSelling | null);
   if (!view) notFound();
 
   return (

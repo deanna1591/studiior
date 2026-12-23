@@ -12576,14 +12576,118 @@ export type Database = {
           },
         ]
       }
+      wrapped_offers: {
+        Row: {
+          batch_id: string
+          code_id: string
+          created_at: string
+          expires_at: string
+          id: string
+          member_id: string
+          offer_line: string
+          opened_at: string
+          pct: number
+          plan_ids: string[]
+          season_id: string
+          studio_id: string
+          used_at: string | null
+        }
+        Insert: {
+          batch_id: string
+          code_id: string
+          created_at?: string
+          expires_at: string
+          id?: string
+          member_id: string
+          offer_line: string
+          opened_at: string
+          pct: number
+          plan_ids?: string[]
+          season_id: string
+          studio_id: string
+          used_at?: string | null
+        }
+        Update: {
+          batch_id?: string
+          code_id?: string
+          created_at?: string
+          expires_at?: string
+          id?: string
+          member_id?: string
+          offer_line?: string
+          opened_at?: string
+          pct?: number
+          plan_ids?: string[]
+          season_id?: string
+          studio_id?: string
+          used_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wrapped_offers_batch_id_fkey"
+            columns: ["batch_id"]
+            isOneToOne: false
+            referencedRelation: "discount_code_batches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wrapped_offers_code_id_fkey"
+            columns: ["code_id"]
+            isOneToOne: false
+            referencedRelation: "discount_codes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wrapped_offers_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "member_quick_view"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wrapped_offers_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wrapped_offers_season_id_fkey"
+            columns: ["season_id"]
+            isOneToOne: false
+            referencedRelation: "wrapped_seasons"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wrapped_offers_studio_id_fkey"
+            columns: ["studio_id"]
+            isOneToOne: false
+            referencedRelation: "studio_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wrapped_offers_studio_id_fkey"
+            columns: ["studio_id"]
+            isOneToOne: false
+            referencedRelation: "studios"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       wrapped_seasons: {
         Row: {
           badge_plan_ids: string[] | null
           created_at: string
           created_by: string | null
           ends_on: string
+          goal_plan_1: string | null
+          goal_plan_2: string | null
+          goal_plan_3: string | null
           id: string
           name: string
+          offer_hours: number | null
+          offer_pct: number | null
+          offer_plan_ids: string[] | null
           published_at: string | null
           published_by: string | null
           shown_until: string | null
@@ -12597,8 +12701,14 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           ends_on: string
+          goal_plan_1?: string | null
+          goal_plan_2?: string | null
+          goal_plan_3?: string | null
           id?: string
           name: string
+          offer_hours?: number | null
+          offer_pct?: number | null
+          offer_plan_ids?: string[] | null
           published_at?: string | null
           published_by?: string | null
           shown_until?: string | null
@@ -12612,8 +12722,14 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           ends_on?: string
+          goal_plan_1?: string | null
+          goal_plan_2?: string | null
+          goal_plan_3?: string | null
           id?: string
           name?: string
+          offer_hours?: number | null
+          offer_pct?: number | null
+          offer_plan_ids?: string[] | null
           published_at?: string | null
           published_by?: string | null
           shown_until?: string | null
@@ -12623,6 +12739,27 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "wrapped_seasons_goal_plan_1_fkey"
+            columns: ["goal_plan_1"]
+            isOneToOne: false
+            referencedRelation: "membership_plans"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wrapped_seasons_goal_plan_2_fkey"
+            columns: ["goal_plan_2"]
+            isOneToOne: false
+            referencedRelation: "membership_plans"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wrapped_seasons_goal_plan_3_fkey"
+            columns: ["goal_plan_3"]
+            isOneToOne: false
+            referencedRelation: "membership_plans"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "wrapped_seasons_studio_id_fkey"
             columns: ["studio_id"]
@@ -16267,6 +16404,9 @@ export type Database = {
       }
       my_push_state: { Args: { p_slug: string }; Returns: Json }
       my_wrapped: { Args: { p_studio_id: string }; Returns: Json }
+      my_wrapped_home: { Args: { p_studio_id: string }; Returns: Json }
+      my_wrapped_open: { Args: { p_studio_id: string }; Returns: Json }
+      my_wrapped_selling: { Args: { p_studio_id: string }; Returns: Json }
       name_last_part: { Args: { p: string }; Returns: string }
       narrative_answer_run: {
         Args: { p_content: string; p_kind: string }
@@ -18907,6 +19047,10 @@ export type Database = {
         }[]
       }
       wrapped_eligible_members: { Args: { p_season_id: string }; Returns: Json }
+      wrapped_eligible_run: {
+        Args: { p_member_id: string; p_season_id: string; p_studio_id: string }
+        Returns: boolean
+      }
       wrapped_live_season_run: {
         Args: { p_studio_id: string }
         Returns: string
@@ -18978,8 +19122,29 @@ export type Database = {
           version: string
         }[]
       }
+      wrapped_offer_merge_run: {
+        Args: { p_first: Json; p_wrapped: Json }
+        Returns: Json
+      }
+      wrapped_plan_buyable_run: {
+        Args: { p_plan_id: string }
+        Returns: boolean
+      }
       wrapped_preview: {
         Args: { p_kind: string; p_season_id: string; p_subject_id: string }
+        Returns: Json
+      }
+      wrapped_preview_selling: {
+        Args: { p_member_id: string; p_season_id: string }
+        Returns: Json
+      }
+      wrapped_selling_run: {
+        Args: {
+          p_member_id: string
+          p_sample: boolean
+          p_season_id: string
+          p_studio_id: string
+        }
         Returns: Json
       }
       write_reservation_credit: {

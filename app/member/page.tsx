@@ -170,7 +170,9 @@ export default async function MemberHome() {
     supabase.rpc("bestie_on", { p_studio_id: ctx.studioId }),
     // Decision 152: the member's own Wrapped. Null unless a season is published
     // and this member is eligible, so a draft season shows nobody anything.
-    supabase.rpc("my_wrapped", { p_studio_id: ctx.studioId }),
+    // Decision 152 build 3: the cheap "is there a Wrapped for me" check. It never
+    // runs the whole-studio calculation; the figures load on /wrapped only.
+    supabase.rpc("my_wrapped_home", { p_studio_id: ctx.studioId }),
   ]);
   const wrapped = wrappedHomeWords((wrappedCard ?? null) as WrappedCard | null);
   const autoRenewInvite = (autoRenew as { invite_open?: boolean } | null)?.invite_open === true;

@@ -1,5 +1,6 @@
 "use server";
 
+import type { LiveOffer } from "@/lib/offer-code";
 import { refused, staffRefusal, type CheckInAnswer } from "@/lib/checkin-refusal";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
@@ -495,11 +496,11 @@ export async function deskMemberCredit(occurrenceId: string, memberId: string): 
 }
 
 /** Decision 142: the member's live first class offer, so the desk sale applies it. */
-export async function deskMemberOffer(memberId: string): Promise<{ code: string; plan_ids: string[] } | null> {
+export async function deskMemberOffer(memberId: string): Promise<LiveOffer | null> {
   const supabase = createClient();
   const { data, error } = await supabase.rpc("member_first_class_offer", { p_member_id: memberId });
   if (error || !data) return null;
-  return data as unknown as { code: string; plan_ids: string[] };
+  return data as unknown as LiveOffer;
 }
 
 export async function sellPlanAtDesk(
