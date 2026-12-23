@@ -2541,6 +2541,7 @@ export type Database = {
       }
       class_types: {
         Row: {
+          burn_rate: number | null
           color: string | null
           created_at: string
           default_capacity: number
@@ -2559,6 +2560,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          burn_rate?: number | null
           color?: string | null
           created_at?: string
           default_capacity: number
@@ -2577,6 +2579,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          burn_rate?: number | null
           color?: string | null
           created_at?: string
           default_capacity?: number
@@ -12573,6 +12576,69 @@ export type Database = {
           },
         ]
       }
+      wrapped_seasons: {
+        Row: {
+          badge_plan_ids: string[] | null
+          created_at: string
+          created_by: string | null
+          ends_on: string
+          id: string
+          name: string
+          published_at: string | null
+          published_by: string | null
+          shown_until: string | null
+          starts_on: string
+          status: string
+          studio_id: string
+          updated_at: string
+        }
+        Insert: {
+          badge_plan_ids?: string[] | null
+          created_at?: string
+          created_by?: string | null
+          ends_on: string
+          id?: string
+          name: string
+          published_at?: string | null
+          published_by?: string | null
+          shown_until?: string | null
+          starts_on: string
+          status?: string
+          studio_id: string
+          updated_at?: string
+        }
+        Update: {
+          badge_plan_ids?: string[] | null
+          created_at?: string
+          created_by?: string | null
+          ends_on?: string
+          id?: string
+          name?: string
+          published_at?: string | null
+          published_by?: string | null
+          shown_until?: string | null
+          starts_on?: string
+          status?: string
+          studio_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wrapped_seasons_studio_id_fkey"
+            columns: ["studio_id"]
+            isOneToOne: false
+            referencedRelation: "studio_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wrapped_seasons_studio_id_fkey"
+            columns: ["studio_id"]
+            isOneToOne: false
+            referencedRelation: "studios"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       xendit_events: {
         Row: {
           error: string | null
@@ -16168,6 +16234,7 @@ export type Database = {
         Returns: Json
       }
       my_auto_renew: { Args: { p_studio_id: string }; Returns: Json }
+      my_coach_wrapped: { Args: { p_studio_id: string }; Returns: Json }
       my_desk_payments: {
         Args: never
         Returns: {
@@ -16199,6 +16266,7 @@ export type Database = {
         }[]
       }
       my_push_state: { Args: { p_slug: string }; Returns: Json }
+      my_wrapped: { Args: { p_studio_id: string }; Returns: Json }
       name_last_part: { Args: { p: string }; Returns: string }
       narrative_answer_run: {
         Args: { p_content: string; p_kind: string }
@@ -18760,6 +18828,159 @@ export type Database = {
         Returns: number
       }
       withdraw_from_shift: { Args: { p_occurrence_id: string }; Returns: Json }
+      wrapped_attended_run: {
+        Args: { p_as_of: string; p_studio_id: string }
+        Returns: {
+          booked_at: string
+          booking_id: string
+          burn: number
+          capacity: number
+          coach: string
+          first_name: string
+          instructor_id: string
+          is_staff: boolean
+          last_name: string
+          local_start: string
+          member_id: string
+          minutes: number
+          occurrence_id: string
+          starts_at: string
+          type_name: string
+        }[]
+      }
+      wrapped_coach_card_run: {
+        Args: {
+          p_as_of: string
+          p_instructor_id: string
+          p_season_id: string
+          p_studio_id: string
+        }
+        Returns: Json
+      }
+      wrapped_coach_rows_run: {
+        Args: {
+          p_as_of: string
+          p_season_id: string
+          p_studio_id: string
+          p_upcoming_from?: string
+        }
+        Returns: {
+          biggest_class_capacity: number
+          biggest_class_date: string
+          biggest_class_size: number
+          biggest_class_time: string
+          biggest_class_type: string
+          busiest_dow: number
+          busiest_hour: number
+          busiest_weekday: string
+          checkins_total: number
+          classes_taught: number
+          coach: string
+          covers_taken: number
+          first_class_date: string
+          first_class_time: string
+          first_class_type: string
+          first_timers_bought: number
+          first_timers_returned: number
+          first_timers_welcomed: number
+          flames_lit: number
+          full_houses: number
+          instructor_id: string
+          longest_weekly_streak: number
+          minutes_taught: number
+          next_class_booked: number
+          next_class_date: string
+          next_class_time: string
+          next_class_type: string
+          next_occurrence_id: string
+          persona: string
+          persona_band: number
+          regular_1: string
+          regular_1_classes: number
+          regular_2: string
+          regular_2_classes: number
+          regular_3: string
+          regular_3_classes: number
+          signature_type: string
+          signature_type_count: number
+          unique_members: number
+        }[]
+      }
+      wrapped_live_season_run: {
+        Args: { p_studio_id: string }
+        Returns: string
+      }
+      wrapped_member_card_run: {
+        Args: {
+          p_as_of: string
+          p_member_id: string
+          p_season_id: string
+          p_studio_id: string
+        }
+        Returns: Json
+      }
+      wrapped_member_rows_run: {
+        Args: {
+          p_as_of: string
+          p_badge_plan_ids?: string[]
+          p_season_id: string
+          p_studio_id: string
+          p_upcoming_from?: string
+        }
+        Returns: {
+          classes: number
+          coach_1: string
+          coach_1_classes: number
+          coach_1_id: string
+          coach_2: string
+          coach_2_classes: number
+          coach_2_id: string
+          coach_3: string
+          coach_3_classes: number
+          coach_3_id: string
+          day_one_number: number
+          eligible_members: number
+          favourite_type: string
+          favourite_type_count: number
+          first_class_coach: string
+          first_class_date: string
+          first_class_time: string
+          first_class_type: string
+          first_name: string
+          flames: number
+          founding_badge: boolean
+          last_name: string
+          live_plan_ends: string
+          live_plan_name: string
+          longest_weekly_streak: number
+          member_id: string
+          minutes: number
+          most_active_dow: number
+          most_active_hour: number
+          most_active_weekday: string
+          paid_plan_credits: number
+          paid_plan_ends: string
+          paid_plan_name: string
+          paid_plan_unlimited: boolean
+          persona: string
+          persona_band: number
+          rank_in_studio: number
+          spot_coach: string
+          spot_date: string
+          spot_exact: boolean
+          spot_occurrence_id: string
+          spot_spaces_left: number
+          spot_time: string
+          spot_type: string
+          streak_alive: boolean
+          top_percent: number
+          version: string
+        }[]
+      }
+      wrapped_preview: {
+        Args: { p_kind: string; p_season_id: string; p_subject_id: string }
+        Returns: Json
+      }
       write_reservation_credit: {
         Args: { p_booking_id: string }
         Returns: undefined

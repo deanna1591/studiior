@@ -1703,6 +1703,32 @@ Insights are no longer asked for in any round, including December 2026. Rounds a
 
 ---
 
+## 152 — Wrapped: a year in review for members and coaches (recorded 23 Dec 2026)
+
+**Context.** Deanna, 23 Dec 2026. A year in review in two versions, one for members and one for coaches, approved from two samples on 23 Dec 2026. At Reform they are "RPC Wrapped: Season One" and "RPC Wrapped: Coach Edition". The member version is there so members book 2027 classes and buy packs. The coach version is there so coaches feel proud and share it. Every figure and deadline shown is real. Two read-only exports of the season to 22 Dec 2026 (133 members, 9 coaches, 210 check-ins, 93 classes) were reviewed by Deanna before this was recorded.
+
+**Decision.**
+
+- **1. Season.** Reform: 9 Nov to 31 Dec 2026, studio time, published by Deanna on 1 Jan 2027 after a preview. Every later year: owner preview on 10 December, published on 15 December unless paused, counting to 31 December, shown until 31 January.
+- **2. Counted.** Checked-in classes only, including one still flagged provisional. Never no-shows, late cancels or cancelled bookings. Test accounts are left out everywhere.
+- **3. Members.** Eligible with 1 or more checked-in classes. Staff logins get none and are out of member rankings. 2 or more classes get the full version; exactly 1 gets the short version. "Top X%" is an anonymous rank among eligible members, shown only for 2 or more classes and when X is 50 or less.
+- **4. Member figures.** Classes, minutes (real durations), first class (date, time, type, coach), Day One number (rank of the member's first-ever checked-in class at the studio, by class start then booking time), favourite type and count (most recent wins a tie), flames (burn rate per class type), top 3 coaches with counts (most recent wins a tie), most active weekday and hour, persona by time band (before 9:00 The Early Riser, 9:00 to 11:59 The Morning Mover, 12:00 to 16:59 The Midday Reset, 17:00 onward The After-Work Stretcher, most recent wins a tie), longest weekly streak in the season by the studio's week start, whether the streak is alive, Founding badge (holds or held the badge plan), active paid plan with credits or unlimited and its end date, and the usual-spot class (next scheduled class at their most active weekday and hour, else the nearest class that day, with coach and spaces left, held seats counted as taken).
+- **5. Coaches.** Every coach who taught 1 or more classes with a checked-in member, covers and open shifts picked up included. Never pay, never a ranking of coaches, never cancelled or empty classes.
+- **6. Coach figures.** Classes taught, check-ins, different members, minutes, first class, signature type and count, flames lit, busiest weekday and hour, persona by time band, biggest class and its size against room capacity, top 3 regulars (2 or more classes, first name, last initial when two first names match), first-timers welcomed, how many came back, how many bought a paid plan (within 30 days after their first class, or paid before it), covers taken, longest weekly teaching streak, next class with its booked count. A staff member's check-ins still count as spots filled.
+- **7. Privacy.** A person sees only their own figures and anonymous totals. Regulars are private to the coach, and no member name appears on a shared image.
+- **8. Offer.** Wrapped-only, 15% off the 5-Class and 10-Class packs for 72 hours from the member's first open, one use per member, set in Settings, honoured in full even if opened near the end. The better price wins over any other offer.
+- **9. Sharing.** The current slide and the summary card as a 1080 by 1920 image with a download fallback, the studio handle and a link. Links go to https://www.reformpilatescollective.com/#book for now; a per-coach filter and a short video reel are later builds.
+- **10. Who is told.** Email goes only to eligible members with marketing consent. Every eligible person sees the banner, the Wrapped and the offer in the app. Push follows the existing opt-out and quiet hours.
+- **11. Brand.** Each studio's colours, wording and fonts. Burn rate is a number per class type. Reform: Flow 2, Sculpt 3, Burn 4, Power 5; fonts Instrument Sans, LT Superior Serif (uploaded by Deanna in Settings after she confirms the licence, never committed, fallback Instrument Serif) and Geist Mono. Silver or pink styling is a setting per coach beside the poster. The goal-to-plan mapping lives in Settings and only offers plans a member can buy. "Bring a friend" and the class length come from the real plan and duration.
+- **12. Releases.** Members 1 Jan 2027, coaches by 5 Jan 2027. Builds: 1 data and proof, 2 member page with fonts and banner, 3 selling slides and offer, 4 settings, email and push, 5 share images, 6 coach version, 7 yearly automation, 8 remaining settings.
+- **13. Unchanged.** Booking, check-in, pay and the existing streak numbers. The anon surface stays exactly sixteen. Decision 18 is unchanged.
+
+**Amends:** "Excluded from V1" (Share milestones to social) for Wrapped only; Decisions 117 and 142 (one personal offer per member) for the Wrapped offer only; the "no studio-average comparison" line for "Top X%" inside Wrapped only.
+
+**Status:** approved by Deanna, 23 Dec 2026. Build 1 (data and proof) in progress.
+
+---
+
 ## 151 — Bestie Pass, a student group price (recorded 22 Dec 2026)
 
 A group of students books one class together at a lower price each. One host pays for everyone and shares a link. Each bestie proves they are a student with a photo of their ID.
