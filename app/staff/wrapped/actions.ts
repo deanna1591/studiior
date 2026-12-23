@@ -52,12 +52,14 @@ export async function sendWrappedTest(seasonId: string): Promise<WrappedState> {
   if (!UUID.test(seasonId)) return { ok: false, message: "No season." };
   const { data, error } = await createClient().rpc("wrapped_send_test", { p_season_id: seasonId });
   if (error) return { ok: false, message: refusal(error) };
-  const d = (data ?? {}) as { to_email?: string; classes?: number; sample?: boolean };
+  const d = (data ?? {}) as { to_email?: string; classes?: number; sample?: boolean; offer_line?: boolean };
+  // Build 5: the test shows the offer line whenever the season has an offer set.
+  const offer = d.offer_line ? " It shows the offer line; a member gets that line only if they will see the offer in their Wrapped." : "";
   return {
     ok: true,
     message: d.sample
-      ? `Sent to ${d.to_email}. You have no checked-in class this season, so it shows ${d.classes} classes as a sample. Members always get their own number.`
-      : `Sent to ${d.to_email}, with your own ${d.classes} checked-in ${d.classes === 1 ? "class" : "classes"}.`,
+      ? `Sent to ${d.to_email}. You have no checked-in class this season, so it shows ${d.classes} classes as a sample. Members always get their own number.${offer}`
+      : `Sent to ${d.to_email}, with your own ${d.classes} checked-in ${d.classes === 1 ? "class" : "classes"}.${offer}`,
   };
 }
 

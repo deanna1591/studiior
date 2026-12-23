@@ -210,3 +210,64 @@
   .wr-root *, .wr-root *::before, .wr-root *::after { animation-duration: .01s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition: none !important; }
   .wr-cf { display: none; }
 }
+
+/* ---- Share (build 5) ----
+   The Share button sits beside the close button. The share sheet covers the
+   slide. The image is made from .wr-shareframe: one slide drawn again at 9:16
+   with nothing to tap on it, held off screen in .wr-shareholder. */
+.wr-acts { display: inline-flex; align-items: center; gap: 8px; pointer-events: none; }
+.wr-sharebtn {
+  pointer-events: auto; height: 34px; padding: 0 13px 0 11px; border-radius: 99px; border: 2px solid var(--wr-pl);
+  background: #fff; color: var(--wr-pl); font: 500 11.5px/1 var(--wr-gm); text-transform: uppercase; letter-spacing: .04em;
+  cursor: pointer; box-shadow: 0 3px 0 var(--wr-pl); display: inline-flex; align-items: center; gap: 6px;
+}
+.wr-sharebtn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--wr-pl); }
+
+.wr-sheet {
+  position: absolute; inset: 0; z-index: 40; pointer-events: auto;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+  padding: 56px 26px 30px; background: rgba(29,7,17,.9); color: #fff; text-align: center;
+}
+.wr-sheet-say { font: 700 15px/1.35 var(--wr-ui); max-width: 320px; min-height: 40px; display: flex; align-items: center; }
+.wr-sheet-img {
+  flex: 0 1 auto; min-height: 0; max-height: 58%; width: auto; max-width: 100%; aspect-ratio: 9 / 16; object-fit: contain;
+  border-radius: 18px; border: 3px solid #fff; box-shadow: 0 16px 40px rgba(0,0,0,.5);
+  -webkit-touch-callout: default; -webkit-user-select: auto; user-select: auto;
+}
+.wr-sheet-wait { width: 34px; height: 34px; border-radius: 50%; border: 4px solid rgba(255,255,255,.3); border-top-color: #fff; animation: wr-spin .8s linear infinite; }
+@keyframes wr-spin { to { transform: rotate(360deg); } }
+.wr-sheet-btns { display: flex; flex-wrap: wrap; gap: 10px; width: 100%; }
+.wr-sheet-btns .wr-cta { flex: 1 1 30%; }
+
+.wr-shareholder { position: absolute; left: 0; top: 0; width: 0; height: 0; overflow: hidden; pointer-events: none; }
+.wr-shareframe {
+  position: relative; width: 432px; height: 768px; overflow: hidden;
+  font: 16px/1.45 var(--wr-body); letter-spacing: -.2px; color: var(--wr-pl); text-align: center;
+}
+/* Nothing moves in an image: every piece stands at its final state. */
+.wr-shareframe *, .wr-shareframe *::before, .wr-shareframe *::after { animation: none !important; transition: none !important; }
+.wr-shareframe .wr-s { opacity: 1; transform: none; padding: 78px 24px 96px; }
+.wr-shareframe .wr-up, .wr-shareframe .wr-pop { opacity: 1; transform: var(--r, none); }
+.wr-shareframe .wr-flame { opacity: 1; transform: none; }
+.wr-shareframe .wr-pod > div { transform: none; }
+.wr-shareframe .wr-card .wr-in { transform: none; }
+.wr-shareframe .wr-card .wr-f { display: none; }
+.wr-shareframe .wr-card .wr-b { transform: none; }
+.wr-shareframe .wr-btns, .wr-shareframe .wr-replay, .wr-shareframe .wr-cta { display: none; }
+.wr-shareframe .wr-goal button { cursor: default; }
+.wr-shareframe .wr-top { top: 30px; left: 0; right: 0; justify-content: center; }
+.wr-shareframe .wr-top img { height: 34px; max-width: 200px; }
+.wr-shareframe .wr-top .wr-brand { font-size: 26px; color: var(--wr-pl); }
+.wr-shareframe.wr-dk .wr-top .wr-brand { color: #fff; }
+.wr-shareframe .wr-cf-still { position: absolute; z-index: 0; }
+.wr-shareframe .wr-sum .wr-g > .wr-tc:nth-child(odd):last-child { grid-column: 1 / -1; }
+.wr-sharefoot {
+  position: absolute; left: 0; right: 0; bottom: 26px; z-index: 20; display: flex; flex-direction: column; align-items: center; gap: 5px;
+  color: var(--wr-pl); font-family: var(--wr-gm); text-transform: none; letter-spacing: .02em;
+}
+.wr-sharefoot b { font: 700 17px/1 var(--wr-fat); letter-spacing: -.02em; }
+.wr-sharefoot span { font-size: 11.5px; font-weight: 500; opacity: .92; }
+.wr-shareframe.wr-dk .wr-sharefoot { color: #fff; }
+/* The heart and the checker keep clear of the two lines at the foot. */
+.wr-shareframe .wr-heart { left: 83% !important; top: 81% !important; width: 44px; height: 44px; }
+.wr-shareframe .wr-dec .wr-chk { right: auto; left: 18px; bottom: 96px; }

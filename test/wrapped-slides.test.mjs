@@ -197,12 +197,15 @@ test("the selling slides and the last slide wait for a tap; the rest move on by 
   }
 });
 
-test("no Share anywhere yet (build 5)", () => {
+test("Share arrived in build 5: the slides carry no Share wording, the player has the control", () => {
   for (const v of [build(FULL, { selling: SELLING }), build(SHORT, { selling: SELLING })]) {
-    assert.ok(!/share/i.test(JSON.stringify(v)));
+    // The button wording lives in the copy file, never on a slide.
+    assert.ok(!/share/i.test(JSON.stringify(v.slides)));
+    assert.equal(v.shareSummary.kind, "summary", "each version has a summary card to share");
   }
   const player = readFileSync(new URL("../components/wrapped/wrapped-player.tsx", import.meta.url), "utf8");
-  assert.ok(!/share/i.test(player), "the player has a Share control");
+  assert.match(player, /data-testid="wrapped-share"/);
+  assert.match(player, /data-testid="wrapped-share-now"/);
 });
 
 test("wording lives in one place: the player and the pages type no slide wording of their own", () => {

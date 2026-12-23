@@ -19274,6 +19274,13 @@ export type Database = {
           subject: string
         }[]
       }
+      wrapped_offer_line_run: { Args: { p_season_id: string }; Returns: string }
+      wrapped_offer_members_run: {
+        Args: { p_season_id: string; p_studio_id: string }
+        Returns: {
+          member_id: string
+        }[]
+      }
       wrapped_offer_merge_run: {
         Args: { p_first: Json; p_wrapped: Json }
         Returns: Json

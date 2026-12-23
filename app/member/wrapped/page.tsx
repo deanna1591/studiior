@@ -4,6 +4,7 @@ import { wrappedView, wrappedFontUrls } from "@/lib/wrapped-data";
 import { wrappedFontClass } from "@/lib/wrapped-fonts";
 import { WRAPPED_COPY } from "@/lib/wrapped-copy";
 import type { WrappedCard, WrappedExtras, WrappedSelling } from "@/lib/wrapped-slides";
+import { shareFooter } from "@/lib/wrapped-share";
 import { openWrapped } from "./actions";
 import WrappedPlayer from "@/components/wrapped/wrapped-player";
 
@@ -25,10 +26,13 @@ export default async function MemberWrappedPage() {
   // Build 4: the extras are the season's own thank-you words, each coach's
   // poster and style, the studio's heading font and whether the plan renews
   // by itself. Nothing for anyone my_wrapped has nothing for.
-  const [{ data }, { data: selling }, { data: extraData }] = await Promise.all([
+  // Build 5: the studio's Instagram handle, for the foot of a shared image. A
+  // member already reads their own studio's row; with no handle the line is left out.
+  const [{ data }, { data: selling }, { data: extraData }, { data: studio }] = await Promise.all([
     supabase.rpc("my_wrapped", { p_studio_id: ctx.studioId }),
     supabase.rpc("my_wrapped_selling", { p_studio_id: ctx.studioId }),
     supabase.rpc("my_wrapped_extras", { p_studio_id: ctx.studioId }),
+    supabase.from("studios").select("instagram_handle").eq("id", ctx.studioId).maybeSingle(),
   ]);
   const extras = (extraData ?? null) as WrappedExtras | null;
   const view = await wrappedView(supabase, ctx.studioId, studioName, (data ?? null) as WrappedCard | null,
@@ -40,7 +44,9 @@ export default async function MemberWrappedPage() {
     <div className={wrappedFontClass}>
       <WrappedPlayer slides={view.slides} brand={view.brand} logoUrl={logoUrl}
                      exitHref="/" bookHref="/book" labels={WRAPPED_COPY.chrome} onOpen={openWrapped}
-                     serifUrl={font.regular} serifItalicUrl={font.italic} />
+                     serifUrl={font.regular} serifItalicUrl={font.italic}
+                     share={{ summary: view.shareSummary, season: view.season, labels: WRAPPED_COPY.share,
+                              ...shareFooter({ handle: studio?.instagram_handle, copy: WRAPPED_COPY }) }} />
     </div>
   );
 }

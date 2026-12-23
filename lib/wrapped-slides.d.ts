@@ -84,6 +84,10 @@ export function buildWrappedSlides(input: {
   spotFace?: string | null;
   links?: { plans: string; book: string; classPage: (id: string) => string };
   extras?: WrappedExtras | null;
-}): { version: "full" | "short"; brand: string; season: string; slides: WrappedSlide[] } | null;
+}): {
+  version: "full" | "short"; brand: string; season: string; slides: WrappedSlide[];
+  /** Build 5: the summary card a shared image falls back to. */
+  shareSummary: Extract<WrappedSlide, { kind: "summary" }>;
+} | null;
 export function wrappedHomeWords(card: WrappedCard | null | undefined, copy?: WrappedCopy):
   { banner: string; bannerOpen: string; cardTitle: string; cardBody: string; cardButton: string } | null;

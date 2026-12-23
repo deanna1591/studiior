@@ -1,7 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 import type { WrappedBg, WrappedCoach, WrappedSlide, WrappedSpot, WrappedTicket } from "@/lib/wrapped-slides";
+import type { WrappedCopy } from "@/lib/wrapped-copy";
+import { shareSlideFor, shareFileName } from "@/lib/wrapped-share";
+import WrappedShareSheet from "./wrapped-share";
 import "./wrapped.css";
 
 /**
@@ -17,6 +20,12 @@ import "./wrapped.css";
  * second of frames shows the phone cannot keep up, the same letters are drawn
  * with a lighter method (.wr-lite) and stay that way. Reduced motion: no
  * count-up, no confetti, no auto-advance.
+ *
+ * Build 5: Share. A button at the top of every slide and "Share now" on the
+ * summary card. The image is not a screenshot: the slide lib/wrapped-share.mjs
+ * allows is drawn again in a 9:16 frame of its own (ShareFrame) with no bars,
+ * no buttons, no tap zones and no countdown, plus the studio's logo, handle
+ * and "Book at" line, and that frame is what becomes the 1080 by 1920 image.
  */
 
 const DESIGN_W = 430;
@@ -59,6 +68,18 @@ export type WrappedPlayerProps = {
    * preview, so a preview starts nothing.
    */
   onOpen?: () => Promise<{ expiresAt: string | null; now: string | null } | null>;
+  /** Build 5: what Share needs. Without it there is no Share button. */
+  share?: {
+    /** The summary card that goes out in place of a slide that is never shared. */
+    summary: WrappedSlide;
+    /** "@handle", or null when the studio has none: the line is left out. */
+    handle: string | null;
+    /** "Book at ...", or null. */
+    bookLine: string | null;
+    /** The season's words, for the image's file name. */
+    season: string;
+    labels: WrappedCopy["share"];
+  } | null;
 };
 
 /** The offer's real end, and how far this phone's clock is from the server's. */
@@ -113,6 +134,96 @@ function Gloss({ children, size, tone, style, countTo, still }: {
       <span className="wr-gloss-o" aria-hidden ref={outline}>{text}</span>
       <span className="wr-gloss-f" ref={fill}>{text}</span>
     </span>
+  );
+}
+
+/** The two filters behind the glossy lettering. Drawn once in the page and once inside a shared image. */
+function GlossDefs() {
+  return (
+    <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden>
+      <defs>
+        <filter id="wr-inflate" x="-15%" y="-25%" width="130%" height="150%" colorInterpolationFilters="sRGB">
+          <feGaussianBlur in="SourceAlpha" stdDeviation="3.2" result="b" />
+          <feSpecularLighting in="b" surfaceScale="7" specularConstant="1.25" specularExponent="26" lightingColor="#ffffff" result="sp">
+            <feDistantLight azimuth="232" elevation="52" />
+          </feSpecularLighting>
+          <feComposite in="sp" in2="SourceAlpha" operator="in" result="sp2" />
+          <feComposite in="SourceGraphic" in2="sp2" operator="arithmetic" k1="0" k2="1" k3="1" k4="0" result="lit" />
+          <feMorphology in="SourceAlpha" operator="dilate" radius="3" result="d" />
+          <feFlood floodColor="#ffffff" />
+          <feComposite in2="d" operator="in" result="ol" />
+          <feMerge><feMergeNode in="ol" /><feMergeNode in="lit" /></feMerge>
+        </filter>
+        <filter id="wr-inflateD" x="-15%" y="-25%" width="130%" height="150%" colorInterpolationFilters="sRGB">
+          <feGaussianBlur in="SourceAlpha" stdDeviation="3.2" result="b" />
+          <feSpecularLighting in="b" surfaceScale="6" specularConstant=".9" specularExponent="24" lightingColor="#FFD1EA" result="sp">
+            <feDistantLight azimuth="52" elevation="40" />
+          </feSpecularLighting>
+          <feComposite in="sp" in2="SourceAlpha" operator="in" result="sp2" />
+          <feComposite in="SourceGraphic" in2="sp2" operator="arithmetic" k1="0" k2="1" k3=".55" k4="0" result="lit" />
+          <feMorphology in="SourceAlpha" operator="dilate" radius="3" result="d" />
+          <feFlood floodColor="#4A1A2C" />
+          <feComposite in2="d" operator="in" result="ol" />
+          <feMerge><feMergeNode in="ol" /><feMergeNode in="lit" /></feMerge>
+        </filter>
+      </defs>
+    </svg>
+  );
+}
+
+/**
+ * Confetti for a shared image: the same pieces, standing still, in places that
+ * are the same every time (an image has no falling).
+ */
+function StillConfetti() {
+  const C = ["#F0127A", "#FF8FCF", "#fff", "#F7D24E", "#4A1A2C", "#C9CCDA"];
+  let seed = 7;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const bits = Array.from({ length: 30 }, (_, k) => ({
+    // Down the two sides only, clear of the words in the middle and the lines at the foot.
+    left: `${k % 2 ? 1 + rnd() * 15 : 84 + rnd() * 13}%`, top: `${5 + rnd() * 70}%`, background: C[k % C.length],
+    width: 6 + rnd() * 8, height: 8 + rnd() * 10, transform: `rotate(${Math.round(rnd() * 360)}deg)`,
+    borderRadius: k % 3 ? 2 : "50%",
+  }));
+  return <>{bits.map((st, k) => <i key={k} className="wr-cf wr-cf-still" style={st} aria-hidden />)}</>;
+}
+
+/**
+ * Build 5 — one slide drawn for sharing: 432 by 768 here, 1080 by 1920 as an
+ * image. No progress bars, no close button, no tap zones, no buttons and no
+ * countdown; the logo at the top, the handle and the "Book at" line at the
+ * foot. Everything in it stands still at its final state.
+ */
+function ShareFrame({ s, brand, logoUrl, handle, bookLine, lite, frameRef }: {
+  s: WrappedSlide; brand: string; logoUrl: string | null; handle: string | null; bookLine: string | null;
+  lite: boolean; frameRef: RefObject<HTMLDivElement>;
+}) {
+  const tone = DEC_OF[s.bg];
+  const nothing = () => {};
+  return (
+    <div className="wr-shareholder" aria-hidden>
+      <div className={`wr-shareframe${s.dark ? " wr-dk" : " wr-lt"}${lite ? " wr-lite" : ""}`} ref={frameRef}
+           data-testid="wrapped-share-frame" data-slide={s.kind} style={{ background: BG[s.bg] }}>
+        <GlossDefs />
+        <div className="wr-top">
+          {logoUrl
+            // eslint-disable-next-line @next/next/no-img-element
+            ? <img src={logoUrl} alt={brand} />
+            : <span className="wr-brand">{brand}</span>}
+        </div>
+        <section className="wr-s">
+          {tone && <Decor tone={tone} brand={brand} />}
+          <SlideBody s={s} still bookHref={null} offerClock={null} onReplay={nothing} onPreviewBook={nothing} />
+          {s.confetti && <StillConfetti />}
+        </section>
+        {(handle || bookLine) && (
+          <div className="wr-sharefoot" data-testid="wrapped-share-foot">
+            {handle && <b>{handle}</b>}
+            {bookLine && <span>{bookLine}</span>}
+          </div>
+        )}
+      </div>
+    </div>
   );
 }
 
@@ -269,11 +380,14 @@ function SpotBox({ spot }: { spot: WrappedSpot }) {
 }
 
 /** "What's your goal?": 1, 2 or 3 a week, the yearly total and the plan that fits. */
-function GoalBody({ s, cta }: {
+function GoalBody({ s, cta, onPick }: {
   s: Extract<WrappedSlide, { kind: "goal" }>;
   cta: (label: string, style: CSSProperties, href: string) => ReactNode;
+  /** Tells the player which goal is chosen, so a shared image shows that one. */
+  onPick?: (k: number) => void;
 }) {
-  const [k, setK] = useState(s.selected);
+  const [k, setKRaw] = useState(s.selected);
+  const setK = (j: number) => { setKRaw(j); onPick?.(j); };
   const o = s.options[k] ?? s.options[0];
   return (<>
     <div className="wr-up wr-d1 wr-mono" style={{ color: "var(--wr-lp)" }}>{s.eyebrow}</div>
@@ -295,9 +409,12 @@ function GoalBody({ s, cta }: {
   </>);
 }
 
-function SlideBody({ s, still, bookHref, onReplay, onPreviewBook, offerClock }: {
+function SlideBody({ s, still, bookHref, onReplay, onPreviewBook, offerClock, onGoalPick, onShare, shareLabel }: {
   s: WrappedSlide; still: boolean; bookHref: string | null;
   onReplay: () => void; onPreviewBook: () => void; offerClock: OfferClock | null;
+  onGoalPick?: (k: number) => void;
+  /** Build 5: "Share now" on the summary card. Not passed inside a shared image. */
+  onShare?: () => void; shareLabel?: string;
 }) {
   // A way on from a slide. In the staff preview (no booking page) every one of
   // them only explains itself: nothing is booked, bought or started.
@@ -458,15 +575,23 @@ function SlideBody({ s, still, bookHref, onReplay, onPreviewBook, offerClock }: 
           </div>
           {s.foot && <div className="wr-script" style={{ marginTop: 10, color: "var(--wr-pk)", ["--sz" as string]: "19px" }}>{s.foot}</div>}
         </div>
-        <div className="wr-btns wr-up wr-d2">{book(s.book, { background: "#fff", color: "var(--wr-pk)" })}</div>
-        <button type="button" className="wr-replay wr-up wr-d3" style={{ color: "#fff" }} onClick={onReplay}>{s.replay}</button>
+        {(s.book || onShare) && (
+          <div className="wr-btns wr-up wr-d2">
+            {s.book && book(s.book, { background: "#fff", color: "var(--wr-pk)" })}
+            {onShare && shareLabel && (
+              <button type="button" className="wr-cta" data-testid="wrapped-share-now"
+                      style={{ background: "var(--wr-pl)", color: "#fff", borderColor: "#fff" }} onClick={onShare}>{shareLabel}</button>
+            )}
+          </div>
+        )}
+        {s.replay && <button type="button" className="wr-replay wr-up wr-d3" style={{ color: "#fff" }} onClick={onReplay}>{s.replay}</button>}
       </>);
     case "firstCoach":
       return (<>
         {s.eyebrow && <div className="wr-up wr-d1 wr-mono" style={{ color: "var(--wr-pk)" }}>{s.eyebrow}</div>}
         {s.coach && s.coachLabel && <Poster coach={s.coach} label={s.coachLabel} />}
         <p className="wr-up wr-d2 wr-fat" style={{ fontSize: 24, lineHeight: 1.1, marginTop: 12 }}>{s.minutes}</p>
-        {s.flames && <p className="wr-up wr-d3" style={{ fontWeight: 800, marginTop: 6 }}>{s.flames} {"🔥".repeat(s.flameCount)}</p>}
+        {s.flames && <p className="wr-up wr-d3" style={{ fontWeight: 800, marginTop: 6, whiteSpace: "nowrap" }}>{s.flames} {"🔥".repeat(s.flameCount)}</p>}
         <p className="wr-up wr-d4" style={{ marginTop: 4, fontSize: 14 }}>{s.line}</p>
       </>);
     case "shortClose":
@@ -488,7 +613,7 @@ function SlideBody({ s, still, bookHref, onReplay, onPreviewBook, offerClock }: 
         <div className="wr-btns wr-up wr-d4">{cta(s.book, pink, s.href)}</div>
       </>);
     case "goal":
-      return <GoalBody s={s} cta={cta} />;
+      return <GoalBody s={s} cta={cta} onPick={onGoalPick} />;
     case "offerEnd":
       return (<>
         <div className="wr-up wr-d1 wr-script wr-pkstroke" style={{ ["--sz" as string]: "34px", lineHeight: 1.05 }}>{s.lead}</div>
@@ -509,7 +634,7 @@ function SlideBody({ s, still, bookHref, onReplay, onPreviewBook, offerClock }: 
 }
 
 export default function WrappedPlayer({
-  slides, brand, logoUrl, exitHref, bookHref, previewNote, labels, serifUrl, serifItalicUrl, onOpen,
+  slides, brand, logoUrl, exitHref, bookHref, previewNote, labels, serifUrl, serifItalicUrl, onOpen, share = null,
 }: WrappedPlayerProps) {
   const [offerClock, setOfferClock] = useState<OfferClock | null>(null);
   // The first open. Called once the page is really on screen (never by a
@@ -536,7 +661,12 @@ export default function WrappedPlayer({
   const reduced = useReducedMotion();
   const fitRef = useRef<HTMLDivElement>(null);
   const bars = useRef<(HTMLElement | null)[]>([]);
-  const clock = useRef({ t0: 0, paused: false, pausedAt: 0, heldLong: false });
+  const clock = useRef({ t0: 0, paused: false, pausedAt: 0, heldLong: false, locked: false });
+  // Build 5: the slide being shared (already the one allowed in an image), and
+  // the goal chosen on the goal slide, so its image shows that goal.
+  const [sharing, setSharing] = useState<WrappedSlide | null>(null);
+  const goalPick = useRef<number | undefined>(undefined);
+  const frameRef = useRef<HTMLDivElement>(null);
   const last = slides.length - 1;
   const s = slides[Math.min(i, last)];
 
@@ -582,6 +712,7 @@ export default function WrappedPlayer({
     // 0 means "not started": the clock starts on the slide's first drawn frame,
     // so a page that loads in the background does not use up its first slide.
     clock.current.t0 = 0;
+    goalPick.current = undefined;
     bars.current.forEach((b, j) => { if (b) b.style.transform = `scaleX(${j < i ? 1 : 0})`; });
   }, [i, run]);
 
@@ -612,7 +743,8 @@ export default function WrappedPlayer({
   useEffect(() => {
     const resume = (tap: boolean) => {
       const c = clock.current;
-      if (!c.paused) return;
+      // While the share sheet is open the slide stays paused, whatever is tapped.
+      if (!c.paused || c.locked) return;
       const held = performance.now() - c.pausedAt;
       if (c.t0) c.t0 += held;
       c.paused = false;
@@ -633,7 +765,29 @@ export default function WrappedPlayer({
       document.removeEventListener("visibilitychange", seen);
     };
   }, []);
-  const down = () => { const c = clock.current; c.paused = true; c.pausedAt = performance.now(); c.heldLong = false; };
+  const down = () => {
+    const c = clock.current;
+    if (c.locked) return;
+    c.paused = true; c.pausedAt = performance.now(); c.heldLong = false;
+  };
+
+  // Share: pause the slide for as long as the sheet is open, then carry on.
+  const openShare = () => {
+    if (!share) return;
+    const target = shareSlideFor(s, share.summary, { goal: goalPick.current });
+    if (!target) return;
+    const c = clock.current;
+    if (!c.paused) { c.paused = true; c.pausedAt = performance.now(); }
+    c.locked = true; c.heldLong = false;
+    setSharing(target);
+  };
+  const closeShare = useCallback(() => {
+    const c = clock.current;
+    c.locked = false;
+    if (c.paused) { if (c.t0) c.t0 += performance.now() - c.pausedAt; c.paused = false; }
+    c.heldLong = false;
+    setSharing(null);
+  }, []);
   const tap = (dir: 1 | -1) => () => {
     if (clock.current.heldLong) { clock.current.heldLong = false; return; }
     show(i + dir);
@@ -641,6 +795,7 @@ export default function WrappedPlayer({
 
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
+      if (clock.current.locked) return;
       if (e.key === "ArrowRight") show(i + 1);
       else if (e.key === "ArrowLeft") show(i - 1);
       else if (e.key === "Escape") window.location.assign(exitHref);
@@ -668,34 +823,7 @@ export default function WrappedPlayer({
          data-slide={s.kind} data-index={i} data-count={slides.length} data-gloss={lite ? "lite" : "full"}
          style={serif ? { ["--wr-studio-serif" as string]: "'WrStudioSerif'" } : undefined}>
       {serif && <style>{serif}</style>}
-      <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden>
-        <defs>
-          <filter id="wr-inflate" x="-15%" y="-25%" width="130%" height="150%" colorInterpolationFilters="sRGB">
-            <feGaussianBlur in="SourceAlpha" stdDeviation="3.2" result="b" />
-            <feSpecularLighting in="b" surfaceScale="7" specularConstant="1.25" specularExponent="26" lightingColor="#ffffff" result="sp">
-              <feDistantLight azimuth="232" elevation="52" />
-            </feSpecularLighting>
-            <feComposite in="sp" in2="SourceAlpha" operator="in" result="sp2" />
-            <feComposite in="SourceGraphic" in2="sp2" operator="arithmetic" k1="0" k2="1" k3="1" k4="0" result="lit" />
-            <feMorphology in="SourceAlpha" operator="dilate" radius="3" result="d" />
-            <feFlood floodColor="#ffffff" />
-            <feComposite in2="d" operator="in" result="ol" />
-            <feMerge><feMergeNode in="ol" /><feMergeNode in="lit" /></feMerge>
-          </filter>
-          <filter id="wr-inflateD" x="-15%" y="-25%" width="130%" height="150%" colorInterpolationFilters="sRGB">
-            <feGaussianBlur in="SourceAlpha" stdDeviation="3.2" result="b" />
-            <feSpecularLighting in="b" surfaceScale="6" specularConstant=".9" specularExponent="24" lightingColor="#FFD1EA" result="sp">
-              <feDistantLight azimuth="52" elevation="40" />
-            </feSpecularLighting>
-            <feComposite in="sp" in2="SourceAlpha" operator="in" result="sp2" />
-            <feComposite in="SourceGraphic" in2="sp2" operator="arithmetic" k1="0" k2="1" k3=".55" k4="0" result="lit" />
-            <feMorphology in="SourceAlpha" operator="dilate" radius="3" result="d" />
-            <feFlood floodColor="#4A1A2C" />
-            <feComposite in2="d" operator="in" result="ol" />
-            <feMerge><feMergeNode in="ol" /><feMergeNode in="lit" /></feMerge>
-          </filter>
-        </defs>
-      </svg>
+      <GlossDefs />
 
       <div className="wr-stage" style={{ background: BG[s.bg] }} onPointerDown={down}>
         <div className="wr-fit" ref={fitRef}>
@@ -709,7 +837,17 @@ export default function WrappedPlayer({
                 // eslint-disable-next-line @next/next/no-img-element
                 ? <img src={logoUrl} alt={brand} />
                 : <span className="wr-brand">{brand}</span>}
-              <a className="wr-close" href={exitHref} aria-label={labels.close}>✕</a>
+              <span className="wr-acts">
+                {share && (
+                  <button type="button" className="wr-sharebtn" onClick={openShare} data-testid="wrapped-share">
+                    <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M12 15V3m0 0L7.5 7.5M12 3l4.5 4.5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7" />
+                    </svg>
+                    {share.labels.button}
+                  </button>
+                )}
+                <a className="wr-close" href={exitHref} aria-label={labels.close}>✕</a>
+              </span>
             </div>
 
             <button type="button" className="wr-tap wr-l" aria-label={labels.previous} onClick={tap(-1)} />
@@ -718,14 +856,25 @@ export default function WrappedPlayer({
             <section className="wr-s" key={`${run}-${i}`} aria-live="polite">
               {tone && <Decor tone={tone} brand={brand} />}
               <SlideBody s={s} still={reduced} bookHref={bookHref} offerClock={offerClock}
-                         onReplay={replay} onPreviewBook={previewBook} />
+                         onReplay={replay} onPreviewBook={previewBook}
+                         onGoalPick={(k) => { goalPick.current = k; }}
+                         onShare={share ? openShare : undefined} shareLabel={share?.labels.now} />
               {s.confetti && !reduced && <Confetti />}
             </section>
 
             {toast && previewNote && <div className="wr-toast" role="status">{previewNote}</div>}
+
+            {share && sharing && (
+              <WrappedShareSheet frameRef={frameRef} labels={share.labels} onClose={closeShare}
+                                 fileName={shareFileName(brand, share.season, sharing.kind)} />
+            )}
           </div>
         </div>
       </div>
+      {share && sharing && (
+        <ShareFrame s={sharing} brand={brand} logoUrl={logoUrl} handle={share.handle} bookLine={share.bookLine}
+                    lite={lite} frameRef={frameRef} />
+      )}
     </div>
   );
 }

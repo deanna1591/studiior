@@ -33,6 +33,11 @@ export const WRAPPED_COPY: {
   };
   bookEnd: { eyebrow: string; lead: string[]; line: string; friend: string; book: string };
   home: { banner: string; bannerOpen: string; cardTitle: string; cardBody: string; cardButton: string };
+  share: {
+    button: string; now: string; making: string; ready: string; send: string; save: string; close: string;
+    saved: string; hold: string; failed: string; alt: string; bookAt: string; link: string;
+    shortClass: string; shortFirst: string; shortCoach: string;
+  };
   chrome: { close: string; previous: string; next: string; previewNote: string };
 };
 export type WrappedCopy = typeof WRAPPED_COPY;

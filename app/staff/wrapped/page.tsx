@@ -129,8 +129,9 @@ export default async function WrappedPage({ searchParams }: { searchParams: { se
       <div className="mt-8">
         <SectionLabel>Email and push wording</SectionLabel>
         <p className="mt-1 max-w-2xl text-[13px] leading-[20px] text-ink-2">
-          The email and the push sent on Publish are templates you can edit:{" "}
-          <NavLink href="/settings/templates/wrapped_ready">the email</NavLink> and{" "}
+          The emails and the push sent on Publish are templates you can edit:{" "}
+          <NavLink href="/settings/templates/wrapped_ready">the email</NavLink>,{" "}
+          <NavLink href="/settings/templates/wrapped_ready_first">the email for a member with exactly 1 class</NavLink> and{" "}
           <NavLink href="/settings/templates/wrapped_ready_push">the push</NavLink>.
         </p>
       </div>

@@ -208,7 +208,7 @@ insert into device_tokens (user_id, studio_id, platform, token) values
   (:M4, :A, 'ios', 'f155-device-token-m4'), (:M5, :A, 'ios', 'f155-device-token-m5'), (:M6, :A, 'ios', 'f155-device-token-m6');
 
 create or replace function t_emails(p_member uuid) returns bigint language sql stable as $$
-  select count(*) from notifications n where n.template_key = 'wrapped_ready' and n.member_id = p_member $$;
+  select count(*) from notifications n where n.template_key in ('wrapped_ready', 'wrapped_ready_first') and n.member_id = p_member $$;
 create or replace function t_pushes(p_user uuid) returns bigint language sql stable as $$
   select count(*) from push_outbox o where o.user_id = p_user and o.payload ->> 'url' like '%/wrapped' $$;
 
@@ -363,7 +363,7 @@ select expect_text('draft: no extras for an eligible member',
   t_as(:M1, format('select coalesce(my_wrapped_extras(%L)::text, %L)', :A, 'NOTHING')), 'NOTHING');
 select expect_text('draft: Home has nothing',
   t_as(:M1, format('select coalesce(my_wrapped_home(%L)::text, %L)', :A, 'NOTHING')), 'NOTHING');
-select expect_num('draft: no member email exists', (select count(*) from notifications where template_key = 'wrapped_ready' and member_id is not null), 0);
+select expect_num('draft: no member email exists', (select count(*) from notifications where template_key in ('wrapped_ready', 'wrapped_ready_first') and member_id is not null), 0);
 
 -- =============================================================================
 -- 6. Publish
@@ -395,17 +395,17 @@ select expect_num('M3 (consent, no class): no email', t_emails(:M3), 0);
 select expect_num('M8 (a class before opening): no email', t_emails(:M8), 0);
 select expect_num('M9 (a no-show only): no email', t_emails(:M9), 0);
 select expect_num('exactly two member emails in all',
-  (select count(*) from notifications where template_key = 'wrapped_ready' and member_id is not null), 2);
+  (select count(*) from notifications where template_key in ('wrapped_ready', 'wrapped_ready_first') and member_id is not null), 2);
 select expect_text('M1''s email carries her real figure',
-  (select payload ->> 'classes' || ' ' || (payload ->> 'classes_word') from notifications where template_key = 'wrapped_ready' and member_id = :M1), '3 classes');
+  (select payload ->> 'classes' || ' ' || (payload ->> 'classes_word') from notifications where template_key in ('wrapped_ready', 'wrapped_ready_first') and member_id = :M1), '3 classes');
 select expect_text('M2''s email says 1 class',
-  (select payload ->> 'classes' || ' ' || (payload ->> 'classes_word') from notifications where template_key = 'wrapped_ready' and member_id = :M2), '1 class');
+  (select payload ->> 'classes' || ' ' || (payload ->> 'classes_word') from notifications where template_key in ('wrapped_ready', 'wrapped_ready_first') and member_id = :M2), '1 class');
 select expect_text('the subject is shaped "{first_name}, ..."',
-  (select r.subject from notifications n, render_notification(n.id) r where n.template_key = 'wrapped_ready' and n.member_id = :M1),
+  (select r.subject from notifications n, render_notification(n.id) r where n.template_key in ('wrapped_ready', 'wrapped_ready_first') and n.member_id = :M1),
   'Maxi, your Test Wrapped: Season One is here');
 select expect_true('the email carries the member''s own unsubscribe link',
   (select n.payload ->> 'unsubscribe_url' like '%/unsubscribe/' || m.marketing_token::text
-     from notifications n join members m on m.id = n.member_id where n.template_key = 'wrapped_ready' and n.member_id = :M1));
+     from notifications n join members m on m.id = n.member_id where n.template_key in ('wrapped_ready', 'wrapped_ready_first') and n.member_id = :M1));
 select expect_num('M1 (push on): one push', t_pushes(:M1), 1);
 select expect_num('M6 (push on, no email consent): one push', t_pushes(:M6), 1);
 select expect_num('M2 (the Offers and news switch off): no push', t_pushes(:M2), 0);
@@ -455,7 +455,7 @@ select expect_true('M1 opens her Wrapped and her offer starts',
   t_as(:M1, format('select my_wrapped_open(%L)::text', :A)) like '{%');
 select expect_num('one offer exists', (select count(*) from wrapped_offers where season_id = :SA), 1);
 -- M1's email and push have already left; M2's email and M6's push are still waiting.
-update notifications set status = 'sent', sent_at = now() where template_key = 'wrapped_ready' and member_id = :M1;
+update notifications set status = 'sent', sent_at = now() where template_key in ('wrapped_ready', 'wrapped_ready_first') and member_id = :M1;
 update push_outbox set status = 'done', done_at = now() where user_id = :M1 and payload ->> 'url' like '%/wrapped';
 select expect_text('a manager cannot resume a season that is not paused',
   t_as(:M5, format('select wrapped_set_status(%L, %L)::text', :SA, 'resume')), 'ERR PT409');
@@ -473,11 +473,11 @@ select expect_num('paused: the offer already started is kept', (select count(*) 
 select expect_text('paused: that offer still reaches the checkout',
   first_class_offer_live_run(:M1) ->> 'source', 'wrapped');
 select expect_text('M2''s waiting email is cancelled, not sent',
-  (select status::text from notifications where template_key = 'wrapped_ready' and member_id = :M2), 'cancelled');
+  (select status::text from notifications where template_key in ('wrapped_ready', 'wrapped_ready_first') and member_id = :M2), 'cancelled');
 select expect_text('M6''s waiting push is stopped',
   (select status || ': ' || skip_reason from push_outbox where user_id = :M6 and payload ->> 'url' like '%/wrapped'), 'skipped: Wrapped paused');
 select expect_text('M1''s email, already sent, is untouched',
-  (select status::text from notifications where template_key = 'wrapped_ready' and member_id = :M1), 'sent');
+  (select status::text from notifications where template_key in ('wrapped_ready', 'wrapped_ready_first') and member_id = :M1), 'sent');
 select expect_text('pausing twice is refused', t_as(:M5, format('select wrapped_set_status(%L, %L)::text', :SA, 'pause')), 'ERR PT409');
 select expect_text('an unknown action is refused', t_as(:M5, format('select wrapped_set_status(%L, %L)::text', :SA, 'delete')), 'ERR PT422');
 
@@ -493,7 +493,7 @@ select expect_num('one held push goes now', (current_setting('t.res')::jsonb ->>
 select expect_num('M1 still has exactly one email', t_emails(:M1), 1);
 select expect_num('M1 still has exactly one push', t_pushes(:M1), 1);
 select expect_num('M2 has one email that will send (and the cancelled one)',
-  (select count(*) from notifications where template_key = 'wrapped_ready' and member_id = :M2 and status = 'scheduled'), 1);
+  (select count(*) from notifications where template_key in ('wrapped_ready', 'wrapped_ready_first') and member_id = :M2 and status = 'scheduled'), 1);
 select expect_num('M6 has one push that will send',
   (select count(*) from push_outbox where user_id = :M6 and payload ->> 'url' like '%/wrapped' and status = 'scheduled'), 1);
 select expect_num('M6, who consented after the publish, gets no email on Resume', t_emails(:M6), 0);
@@ -502,14 +502,14 @@ select expect_num('none is held now', (select count(*) from wrapped_sends where 
 select expect_true('resumed: Home has the banner answer again',
   t_as(:M1, format('select my_wrapped_home(%L)::text', :A)) like '{%');
 -- Everything has left. A second pause and resume sends nothing at all.
-update notifications set status = 'sent', sent_at = now() where template_key = 'wrapped_ready' and status = 'scheduled' and member_id is not null;
+update notifications set status = 'sent', sent_at = now() where template_key in ('wrapped_ready', 'wrapped_ready_first') and status = 'scheduled' and member_id is not null;
 update push_outbox set status = 'done', done_at = now() where payload ->> 'url' like '%/wrapped' and status = 'scheduled';
-select set_config('t.n1', (select count(*)::text from notifications where template_key = 'wrapped_ready'), false);
+select set_config('t.n1', (select count(*)::text from notifications where template_key in ('wrapped_ready', 'wrapped_ready_first')), false);
 select set_config('t.p1', (select count(*)::text from push_outbox where payload ->> 'url' like '%/wrapped'), false);
 select expect_num('a second pause holds nothing',
   (t_as(:UOWNER, format('select wrapped_set_status(%L, %L) ->> %L', :SA, 'pause', 'held')))::int, 0);
 select expect_text('a second resume', t_as(:UOWNER, format('select wrapped_set_status(%L, %L) ->> %L', :SA, 'resume', 'status')), 'published');
-select expect_text('sends no email', (select count(*)::text from notifications where template_key = 'wrapped_ready'), current_setting('t.n1'));
+select expect_text('sends no email', (select count(*)::text from notifications where template_key in ('wrapped_ready', 'wrapped_ready_first')), current_setting('t.n1'));
 select expect_text('and no push', (select count(*)::text from push_outbox where payload ->> 'url' like '%/wrapped'), current_setting('t.p1'));
 select expect_num('three audit rows: published, paused twice, resumed twice',
   (select count(distinct action) from audit_logs where entity_id = :SA and action in

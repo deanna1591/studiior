@@ -132,7 +132,7 @@ export default function StatusPanel({
           <p className="font-semibold">Pause {seasonName}?</p>
           <p className="mt-1">The Home banner, the What&rsquo;s on card and the Wrapped page disappear for all <b>{members}</b> at once.</p>
           <p className="mt-1">{people(counts.offers_started, "offer already started keeps", "offers already started keep")} running to its own end.</p>
-          <p className="mt-1">Emails and pushes already sent stay sent. Any still waiting to leave are held and go when you resume.</p>
+          <p className="mt-1">Anyone already told is never told again. Resume sends only the messages Pause held back.</p>
           <div className="mt-3 flex flex-wrap gap-3">
             <button className={buttonClass} disabled={busy} onClick={() => run("pause")} data-testid="wrapped-confirm-yes">
               {busy ? "Pausing…" : `Yes, hide it from ${members}`}
