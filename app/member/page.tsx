@@ -36,6 +36,7 @@ import { cancelBooking } from "@/app/member/actions";
 import { FlexChip } from "@/components/member/flex-chip";
 import ClassesTile from "@/components/member/classes-tile";
 import { studioToday } from "@/lib/tz";
+import { wrappedHomeWords, type WrappedCard } from "@/lib/wrapped-slides";
 
 export const dynamic = "force-dynamic";
 
@@ -73,7 +74,7 @@ export default async function MemberHome() {
          { data: challenges }, { data: meRow }, { count: guestPassCount }, { data: milestones }, { data: announcements },
          { data: waiver }, { data: pendingRows }, { data: installRow }, { data: shopItems },
          { data: dupHolds }, { data: resHolds }, { data: flexRows }, { data: guestPlans }, { data: storeRow }, { data: autoRenew },
-         { data: creatorHome }, { data: bestieOn }] =
+         { data: creatorHome }, { data: bestieOn }, { data: wrappedCard }] =
     await Promise.all([
     supabase
       .from("bookings")
@@ -167,7 +168,11 @@ export default async function MemberHome() {
     hasCreator ? supabase.rpc("creator_home", { p_studio_id: ctx.studioId }) : Promise.resolve({ data: null }),
     // Decision 151: the Bestie Pass card, only while the pass is on sale.
     supabase.rpc("bestie_on", { p_studio_id: ctx.studioId }),
+    // Decision 152: the member's own Wrapped. Null unless a season is published
+    // and this member is eligible, so a draft season shows nobody anything.
+    supabase.rpc("my_wrapped", { p_studio_id: ctx.studioId }),
   ]);
+  const wrapped = wrappedHomeWords((wrappedCard ?? null) as WrappedCard | null);
   const autoRenewInvite = (autoRenew as { invite_open?: boolean } | null)?.invite_open === true;
   const guest = (guestPlans ?? { waiting: [], ready: [] }) as {
     waiting: { purchase_id: string; plan_name: string }[];
@@ -327,6 +332,14 @@ export default async function MemberHome() {
       {/* Banner announcements sit above everything — the one filled bar on the
           screen (Decision 27 amendment). What's-on posts are at the bottom. */}
       <AnnounceStrip items={banners} />
+      {/* Decision 152: the Wrapped line, only for an eligible member while the
+          season is published. */}
+      {wrapped && (
+        <div data-testid="home-wrapped-banner">
+          <AnnounceStrip dismissible={false}
+            items={[{ id: "wrapped", title: wrapped.banner, linkUrl: "/wrapped", linkLabel: wrapped.bannerOpen }]} />
+        </div>
+      )}
       {/* Decision 51: the one-time "add to home screen" card. Hides itself in
           the installed (standalone) app and once dismissed. */}
       {oldInstallCardShows({ appStoreUrl: storeRow?.app_store_url ?? null, googlePlayUrl: storeRow?.google_play_url ?? null })
@@ -814,7 +827,17 @@ export default async function MemberHome() {
       {/* What's on — events and longer reads, LAST on the screen and below
           Challenges (Decision 27 amendment). Renders only posts; banners are
           the strip at the top. Absent when there are none. */}
-      <Announcements items={annItems} />
+      <Announcements items={annItems} lead={wrapped && (
+        // Decision 152: the Wrapped card, first in What's on, same eligibility as the line above.
+        <Link href="/wrapped" className="m-card m-press block p-4" data-testid="home-wrapped-card">
+          <p className="m-name text-ink">{wrapped.cardTitle}</p>
+          <p className="m-sub mt-1 text-ink-2">{wrapped.cardBody}</p>
+          <span className="mt-2.5 inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] font-semibold"
+                style={{ background: "var(--accent-chip)", color: "var(--ink)" }}>
+            {wrapped.cardButton}
+          </span>
+        </Link>
+      )} />
     </MemberShell>
   );
 }

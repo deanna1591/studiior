@@ -21,11 +21,16 @@ export type Announcement = {
  * screen (AnnounceStrip). An optional link is a button under the body; a
  * same-host link opens in place, an external one in a new tab.
  */
-export default function Announcements({ items }: { items: Announcement[] }) {
+export default function Announcements({ items, lead }: {
+  items: Announcement[];
+  /** Decision 152: one card of the app's own (Wrapped), drawn first. With it the
+      section shows even when the studio has posted nothing. */
+  lead?: React.ReactNode;
+}) {
   const [hidden, setHidden] = useState<Record<string, boolean>>({});
   const [, startTransition] = useTransition();
   const shown = items.filter((a) => a.kind !== "banner" && !hidden[a.id]);
-  if (shown.length === 0) return null;
+  if (shown.length === 0 && !lead) return null;
 
   function dismiss(id: string) {
     setHidden((h) => ({ ...h, [id]: true }));
@@ -46,6 +51,7 @@ export default function Announcements({ items }: { items: Announcement[] }) {
   return (
     <section className="mt-5 space-y-3">
       <h2 className="m-eyebrow font-semibold text-ink">What&rsquo;s on</h2>
+      {lead}
       {shown.map((a) => (
         <article key={a.id} className="m-card overflow-hidden">
           {a.image_url && (

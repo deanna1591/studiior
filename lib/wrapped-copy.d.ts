@@ -1,0 +1,29 @@
+export const WRAPPED_COPY: {
+  intro: { eyebrow: string; ribbonTop: string; ribbonBottom: string; hey: string; full: string; short: string };
+  classes: { eyebrow: string; tag: string; topLead: string; topTail: string; noTop: string };
+  minutes: { lead: string; label: string[]; line: string };
+  first: { eyebrow: string; withCoach: string; dayOne: string; dayOneLine: string; founding: string };
+  favourite: { eyebrow: string; line: string; typeLines: Record<string, string> };
+  burn: { eyebrow: string; tag: string; perClass: string };
+  coaches: { one: string; many: string; classOne: string; classMany: string };
+  topCoach: { eyebrow: string; together: string; coach: string };
+  persona: {
+    eyebrow: string; regular: string; day: string; time: string;
+    personas: Record<string, { emoji: string; line: string }>; fallbackEmoji: string;
+  };
+  streak: { watermark: string; tag: string; alive: string; best: string };
+  thanks: { lead: string; body: string; signoff: string; from: string };
+  outro: { lead: string; line: string; last: string };
+  summary: {
+    eyebrow: string; classes: string; minutes: string; favourite: string; flames: string; streak: string;
+    week: string; weeks: string; coach: string; dayOne: string; book: string; replay: string;
+  };
+  short: {
+    coachEyebrow: string; minutes: string; flames: string; flamesOne: string; line: string;
+    closeLead: string[]; book: string; replay: string;
+  };
+  home: { banner: string; bannerOpen: string; cardTitle: string; cardBody: string; cardButton: string };
+  chrome: { close: string; previous: string; next: string; previewNote: string };
+};
+export type WrappedCopy = typeof WRAPPED_COPY;
+export function fill(line: string, tokens?: Record<string, string | number | null | undefined>): string;

@@ -18906,6 +18906,7 @@ export type Database = {
           unique_members: number
         }[]
       }
+      wrapped_eligible_members: { Args: { p_season_id: string }; Returns: Json }
       wrapped_live_season_run: {
         Args: { p_studio_id: string }
         Returns: string
