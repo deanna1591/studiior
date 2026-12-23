@@ -1725,7 +1725,7 @@ Insights are no longer asked for in any round, including December 2026. Rounds a
 
 **Amends:** "Excluded from V1" (Share milestones to social) for Wrapped only; Decisions 117 and 142 (one personal offer per member) for the Wrapped offer only; the "no studio-average comparison" line for "Top X%" inside Wrapped only.
 
-**Status:** approved by Deanna, 23 Dec 2026. Build 1 (data and proof) built as Step 93, 23 Dec 2026: nothing is visible to members or coaches, and Reform's season is a draft. Builds 2 to 8 not started.
+**Status:** approved by Deanna, 23 Dec 2026. Build 1 (data and proof) built as Step 93, 23 Dec 2026: nothing is visible to members or coaches, and Reform's season is a draft. Build 2 (the member page and the staff preview) built as Step 94, 23 Dec 2026: the season is still a draft, so only owners and managers can open a Wrapped, through the preview. Builds 3 to 8 not started.
 
 ---
 
