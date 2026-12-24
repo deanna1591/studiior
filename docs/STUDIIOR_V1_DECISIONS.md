@@ -1767,7 +1767,7 @@ Insights are no longer asked for in any round, including December 2026. Rounds a
 - **Member page fix.** On the top coaches podium a coach name that wraps to two lines no longer pushes the class count over the rank digit.
 - **Added while building.** The first-timers slide is left out for a coach who welcomed none, as every other slide is when its figure is missing. One class, one member and one first-timer are worded in the singular. The banner on the coach home reads "Your Coach Wrapped is here" so it fits a phone, and the notice in the coach's list reads "Your Coach Wrapped is ready" and opens the page. Reform's push: "Your RPC Wrapped: Coach Edition is here!🎀", "Coach {first_name}, you taught {classes} {classes_word} this season. Tap to open your Wrapped."
 
-**Build 6b (the Wrapped emails become a gift to unwrap), design and wording approved by Deanna, recorded before the build, 23 Dec 2026.**
+**Build 6b (the Wrapped emails become a gift to unwrap), design and wording approved by Deanna, recorded before the build, 23 Dec 2026. Built and live (Step 99, 24 Dec 2026, migration 459, commit `d4c69c5`). The season is still a draft and nothing was sent.**
 
 - **What changes.** The three Wrapped emails (`wrapped_ready` for 2 or more classes, `wrapped_ready_first` for exactly 1 class, `wrapped_coach_ready` for coaches) change from words only to a gift: a banner, one figure given away, the rest shown as covered lines, and one button. Who gets an email, when, and how often are unchanged. The two pushes are unchanged.
 - **Subject.** Members and coaches: "{first_name}, open your year-end Wrapped with RPC 🎀" in Reform's wording. The shared wording is "{first_name}, open your year-end Wrapped with {studio_name}".
