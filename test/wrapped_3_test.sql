@@ -595,9 +595,9 @@ update wrapped_seasons set status = 'published' where id = :SA;
 select expect_num('anon reaches no Wrapped function',
   (select count(*) from pg_proc p where p.pronamespace = 'public'::regnamespace
       and p.proname like '%wrapped%' and has_function_privilege('anon', p.oid, 'execute')), 0);
-select expect_num('signed-in people reach exactly twenty-three Wrapped functions (eight more since build 4)',
+select expect_num('signed-in people reach exactly twenty-four Wrapped functions (eight more since build 4, one more in build 6b)',
   (select count(*) from pg_proc p where p.pronamespace = 'public'::regnamespace
-      and p.proname like '%wrapped%' and has_function_privilege('authenticated', p.oid, 'execute')), 23);
+      and p.proname like '%wrapped%' and has_function_privilege('authenticated', p.oid, 'execute')), 24);
 select expect_true('no internal Wrapped function is reachable by a client role',
   not exists (select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace
       and p.proname like 'wrapped\_%\_run' and (has_function_privilege('authenticated', p.oid, 'execute')

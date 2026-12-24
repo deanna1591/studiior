@@ -218,8 +218,8 @@ select expect_num('one test email, addressed by its own to_email',
   (select count(*) from notifications where template_key = 'wrapped_coach_ready'
       and payload ->> 'to_email' = 'f157-owner@example.com' and user_id is null), 1);
 select expect_true('the test reads as the coach email with sample figures',
-  (select r.subject = 'Dee, the coach edition of Test Wrapped: Season One is here'
-      and r.text_body like 'Hi Dee,%You taught 24 classes this season for 60 members.%'
+  (select r.subject = '[Sample] Dee, open your year-end Wrapped with Coach Studio'
+      and r.text_body like E'Sample email.%Hi Dee,%\n24\nclasses taught this season%'
       and coalesce(array_length(r.stripped, 1), 0) = 0
      from notifications n, render_notification(n.id) r
     where n.template_key = 'wrapped_coach_ready' and n.payload ->> 'to_email' = 'f157-owner@example.com'));
@@ -271,13 +271,13 @@ select expect_true('the publish is on the audit log',
   exists (select 1 from audit_logs where studio_id = :A and action = 'wrapped_season.coach_published' and entity_id = :SA));
 
 -- the email
-select expect_true('the coach email: subject shaped "{first_name}, ..."', t_txt(:UC1) like 'Ana, the coach edition of Test Wrapped: Season One is here%');
+select expect_true('the coach email: subject shaped "{first_name}, ..."', t_txt(:UC1) like 'Ana, open your year-end Wrapped with Coach Studio%');
 select expect_true('greeting, the figures, the link and the sign-off',
-  t_txt(:UC1) like E'%Hi Ana,\n\nThe coach edition of Test Wrapped: Season One is ready. You taught 3 classes this season for 2 members.\n\n%'
+  t_txt(:UC1) like E'%Hi Ana,\n\nWe wrapped up your whole year of teaching at Coach Studio, and there are a few surprises inside.\n\nWe''ll give you one for free\n3\nclasses taught this season\n\n%'
   and t_txt(:UC1) like '%/instructor/wrapped%'
   and t_txt(:UC1) like E'%Thank you!\n\nCoach Studio%');
-select expect_true('one class and one member are worded in the singular',
-  t_txt(:UC2) like '%You taught 1 class this season for 1 member.%');
+select expect_true('one class is worded in the singular',
+  t_txt(:UC2) like E'%\n1\nclass taught this season%');
 select expect_true('no em dash, no pay word, no unfilled token',
   t_txt(:UC1) !~ '—' and t_txt(:UC1) !~* 'pay|earn|₱' and t_txt(:UC1) !~ '\{[a-z_]+\}');
 select expect_text('the push: its own title and link',
@@ -451,10 +451,10 @@ select expect_true('both coach templates exist for every studio to edit',
 select expect_num('anon reaches no Wrapped function',
   (select count(*) from pg_proc p where p.pronamespace='public'::regnamespace
       and p.proname like '%wrapped%' and has_function_privilege('anon', p.oid, 'execute')), 0);
-select expect_text('signed-in people reach exactly these twenty-three (seven more in build 6)',
+select expect_text('signed-in people reach exactly these twenty-four (seven more in build 6, one more in build 6b)',
   (select string_agg(p.proname, ',' order by p.proname) from pg_proc p where p.pronamespace='public'::regnamespace
       and p.proname like '%wrapped%' and has_function_privilege('authenticated', p.oid, 'execute')),
-  'my_coach_wrapped,my_coach_wrapped_extras,my_coach_wrapped_home,my_wrapped,my_wrapped_extras,my_wrapped_home,my_wrapped_open,my_wrapped_selling,wrapped_admin,wrapped_coach_admin,wrapped_coach_preview_extras,wrapped_coach_send_test,wrapped_coach_set_goal,wrapped_coach_set_status,wrapped_eligible_members,wrapped_preview,wrapped_preview_extras,wrapped_preview_selling,wrapped_save_settings,wrapped_send_test,wrapped_set_coach_image,wrapped_set_font,wrapped_set_status');
+  'my_coach_wrapped,my_coach_wrapped_extras,my_coach_wrapped_home,my_wrapped,my_wrapped_extras,my_wrapped_home,my_wrapped_open,my_wrapped_selling,wrapped_admin,wrapped_coach_admin,wrapped_coach_preview_extras,wrapped_coach_send_test,wrapped_coach_set_goal,wrapped_coach_set_status,wrapped_eligible_members,wrapped_email_preview,wrapped_preview,wrapped_preview_extras,wrapped_preview_selling,wrapped_save_settings,wrapped_send_test,wrapped_set_coach_image,wrapped_set_font,wrapped_set_status');
 select expect_true('the four helpers are closed to every client role',
   not exists (select 1 from pg_proc p where p.pronamespace='public'::regnamespace
       and p.proname in ('wrapped_coach_live_season_run', 'wrapped_coach_extras_run', 'wrapped_coach_targets_run',

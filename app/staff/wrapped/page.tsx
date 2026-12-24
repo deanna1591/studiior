@@ -122,7 +122,7 @@ export default async function WrappedPage({ searchParams }: { searchParams: { se
       <div className="mt-8">
         <SectionLabel>Preview</SectionLabel>
         <p className="mb-3 mt-1 max-w-2xl text-[13px] leading-[20px] text-ink-2">
-          Pick a member to open their Wrapped exactly as they would see it, whatever the status. Nothing is booked, bought or started from a preview.
+          Pick a member to open their Wrapped exactly as they would see it, whatever the status. Nothing is booked, bought or started from a preview. "Preview the email" shows the email that member would receive, without sending it.
         </p>
         {listError && <Notice kind="error">We could not load the list. Please refresh.</Notice>}
         {members.length === 0 && !listError

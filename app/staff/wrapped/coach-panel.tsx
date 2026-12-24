@@ -187,20 +187,25 @@ export default function CoachPanel({
       </div>
 
       <p className="mb-2 mt-4 text-[13px] leading-[20px] text-ink-2">
-        Pick a coach to open their Wrapped exactly as they would see it, whatever the status. Their regulars are shown here for your review; they never appear on a shared image. Nothing is saved or sent from a preview.
+        Pick a coach to open their Wrapped exactly as they would see it, whatever the status. Their regulars are shown here for your review; they never appear on a shared image. Nothing is saved or sent from a preview. "Preview the email" shows the email that coach would receive.
       </p>
       {n === 0
         ? <p className="text-[14px] text-ink-2">No coach is eligible yet.</p>
         : (
           <ul className="max-w-xl divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface" data-testid="wrapped-coach-picker">
             {admin.coaches.map((x) => (
-              <li key={x.id}>
-                <a href={`/wrapped/coach/${x.id}?season=${seasonId}`} className="flex items-center justify-between gap-3 px-4 py-3">
+              <li key={x.id} className="flex items-center">
+                <a href={`/wrapped/coach/${x.id}?season=${seasonId}`} className="flex min-w-0 flex-1 items-center justify-between gap-3 px-4 py-3">
                   <span className="min-w-0 truncate text-[15px] text-ink">{x.name}</span>
                   <span className="shrink-0 text-[13px] text-ink-2">
                     {x.classes} {x.classes === 1 ? "class" : "classes"}
                     {x.email_ok ? "" : " · no login, no email"}
                   </span>
+                </a>
+                {/* Build 6b: the email this coach would be sent. Nothing is sent. */}
+                <a href={`/wrapped/email?season=${seasonId}&kind=coach&id=${x.id}`}
+                   className="shrink-0 border-l border-line px-3 py-3 text-[13px] text-ink underline" data-testid="wrapped-coach-email-link">
+                  Preview the email
                 </a>
               </li>
             ))}

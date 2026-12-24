@@ -204,28 +204,28 @@ select expect_num('one email each: six at this studio and one at the other',
 
 -- the 1-class wording
 select expect_true('M2 reads "You took your first class"',
-  t_txt(:M2) like '%Your Test Wrapped: Season One is ready. You took your first class this season.%');
+  t_txt(:M2) like '%You took your first class with us this year, and we wrapped it up for you.%');
 select expect_true('M2 is not told she "completed 1 class"', t_txt(:M2) not like '%You completed%');
 select expect_true('M2''s HTML part says the same',
-  t_html(:M2) like '%You took your first class this season.%' and t_html(:M2) not like '%You completed%');
+  t_html(:M2) like '%You took your first class with us this year%' and t_html(:M2) not like '%You completed%');
 select expect_true('M1 keeps the usual sentence with her real figure',
-  t_txt(:M1) like '%You completed 3 classes this season.%' and t_txt(:M1) not like '%first class this season%');
+  t_txt(:M1) like E'%\n3\nclasses this season%' and t_txt(:M1) not like '%first class with us%');
 
 -- the offer line, for an offer member
 select expect_true('M1 (no plan): the offer line, as its own paragraph above the button',
-  t_txt(:M1) like E'%your Day One number.\n\nA Wrapped-only 15\\% off is waiting inside. It starts the moment you open it and lasts 72 hours.\n\n%Open my Wrapped%');
-select expect_true('M1''s HTML part carries it as a paragraph',
-  t_html(:M1) like '%<p>A Wrapped-only 15\% off is waiting inside. It starts the moment you open it and lasts 72 hours.</p>%');
-select expect_true('M2 (1 class): the offer line', t_txt(:M2) like '%A Wrapped-only 15\% off is waiting inside.%lasts 72 hours.%');
-select expect_true('M6 (1 class, even with a pack): the offer line', t_txt(:M6) like '%A Wrapped-only 15\% off is waiting inside.%');
-select expect_true('M4 (a pack ending within 14 days): the offer line', t_txt(:M4) like '%A Wrapped-only 15\% off is waiting inside.%');
+  t_txt(:M1) like E'%\n\nOne more surprise: a Wrapped-only 15\\% off is waiting inside. It starts the moment you open it and lasts 72 hours.\n\nOpen my year-end Wrapped%');
+select expect_true('M1''s HTML part carries it as the dark box',
+  t_html(:M1) like '%<strong>One more surprise: a Wrapped-only 15\% off is waiting inside.</strong> It starts the moment you open it and lasts 72 hours.%');
+select expect_true('M2 (1 class): the offer line', t_txt(:M2) like '%a Wrapped-only 15\% off is waiting inside.%lasts 72 hours.%');
+select expect_true('M6 (1 class, even with a pack): the offer line', t_txt(:M6) like '%a Wrapped-only 15\% off is waiting inside.%');
+select expect_true('M4 (a pack ending within 14 days): the offer line', t_txt(:M4) like '%a Wrapped-only 15\% off is waiting inside.%');
 
 -- and for everyone else it is empty, with no gap
 select expect_true('M3 (a pack that runs on): no offer line', t_txt(:M3) not like '%Wrapped-only%' and t_html(:M3) not like '%Wrapped-only%');
 select expect_true('M5 (a plan that renews by itself): no offer line', t_txt(:M5) not like '%Wrapped-only%');
 select expect_true('OTH (the season has no offer): no offer line', t_txt(:OTH) not like '%Wrapped-only%');
 select expect_true('M3: the blank line is closed, one blank line between paragraphs',
-  t_txt(:M3) like E'%your Day One number.\n\n%Open my Wrapped%' and t_txt(:M3) not like E'%\n\n\n%');
+  t_txt(:M3) like E'%You are Day One #???\n\nOpen my year-end Wrapped%' and t_txt(:M3) not like E'%\n\n\n%');
 select expect_true('M3: no empty paragraph in the HTML part', t_html(:M3) !~ '<p[^>]*>\s*</p>');
 select expect_num('M3: no token was left unfilled', t_unfilled(:M3), 0);
 select expect_num('M1: no token was left unfilled', t_unfilled(:M1), 0);
@@ -257,7 +257,7 @@ select expect_true('pause', t_as(:UOWNER, format('select wrapped_set_status(%L, 
 select expect_text('M6''s unsent first-class email is held', coalesce(t_key(:M6), 'NONE'), 'NONE');
 select expect_true('resume', t_as(:UOWNER, format('select wrapped_set_status(%L, %L)::text', :SA, 'resume')) like '{%');
 select expect_text('M6''s held email goes again as the first-class email, once', t_key(:M6), 'wrapped_ready_first');
-select expect_true('and still carries her offer line', t_txt(:M6) like '%A Wrapped-only 15\% off is waiting inside.%');
+select expect_true('and still carries her offer line', t_txt(:M6) like '%a Wrapped-only 15\% off is waiting inside.%');
 select expect_true('M2''s held email goes again WITHOUT the line: her offer has already started',
   t_key(:M2) = 'wrapped_ready_first' and t_txt(:M2) not like '%Wrapped-only%');
 select expect_num('M1, already told, is not told again',
@@ -272,14 +272,14 @@ select expect_true('the owner (no class of her own): a sample of 12, and the ans
 select expect_true('her test is the usual email, with the offer line',
   exists (select 1 from notifications n, render_notification(n.id) r
            where n.dedupe_key like 'wrapped_test:%' and n.payload ->> 'to_email' = 'f156-owner@example.com'
-             and n.template_key = 'wrapped_ready' and r.text_body like '%You completed 12 classes this season.%'
-             and r.text_body like '%A Wrapped-only 15\% off is waiting inside.%'));
+             and n.template_key = 'wrapped_ready' and r.text_body like E'%\n12\nclasses this season%'
+             and r.text_body like '%a Wrapped-only 15\% off is waiting inside.%'));
 select set_config('t.test2', t_as(:M7, format('select wrapped_send_test(%L)::text', :SA)), false);
-select expect_true('the manager with exactly 1 class of her own gets the first-class email',
-  (current_setting('t.test2')::jsonb ->> 'classes') = '1'
+select expect_true('build 6b: a manager with 1 class of her own still gets the sample of 12, the usual email',
+  (current_setting('t.test2')::jsonb ->> 'classes') = '12'
   and exists (select 1 from notifications n, render_notification(n.id) r
                where n.dedupe_key like 'wrapped_test:%' and n.payload ->> 'to_email' = 'f156-m7@example.com'
-                 and n.template_key = 'wrapped_ready_first' and r.text_body like '%You took your first class this season.%'));
+                 and n.template_key = 'wrapped_ready' and r.text_body like E'%\n12\nclasses this season%'));
 select set_config('t.test3', t_as(:UOWNERB, format('select wrapped_send_test(%L)::text', :SB)), false);
 select expect_true('a season with no offer: the test shows no line and says so',
   not (current_setting('t.test3')::jsonb ->> 'offer_line')::boolean
@@ -294,13 +294,15 @@ select expect_text('another studio''s owner cannot send this season''s test',
 -- =============================================================================
 -- 7. The templates, the grants, the surface
 -- =============================================================================
-select expect_num('both emails carry {offer_line} in both parts',
+select expect_num('build 6b: both emails carry the offer box in both parts',
   (select count(*) from notification_templates where key in ('wrapped_ready', 'wrapped_ready_first')
-      and position('{offer_line}' in text_body) > 0 and position('{offer_line}' in html_body) > 0), 2);
-select expect_true('the first-class email has no "completed" sentence and the usual one keeps it',
-  (select text_body not like '%You completed%' and text_body like '%You took your first class this season.%'
+      and position('::: surprise' in text_body) > 0 and position('{offer_pct}' in text_body) > 0
+      and position('data-gift="box"' in html_body) > 0 and position('{offer_pct}' in html_body) > 0), 2);
+select expect_true('the first-class email shows the first date and the usual one the class count',
+  (select text_body not like '%You completed%' and text_body like '%You took your first class with us this year%'
+          and text_body like '%{first_class_date}%'
      from notification_templates where key = 'wrapped_ready_first')
-  and (select text_body like '%You completed {classes} {classes_word} this season.%' from notification_templates where key = 'wrapped_ready'));
+  and (select text_body like E'%\n{classes}\nclasses this season%' from notification_templates where key = 'wrapped_ready'));
 select expect_true('no em dash in either email',
   not exists (select 1 from notification_templates where key in ('wrapped_ready', 'wrapped_ready_first')
                and (text_body like '%—%' or html_body like '%—%' or subject like '%—%')));
@@ -322,9 +324,9 @@ select expect_true('the test email stays open to signed-in people and closed to 
 select expect_num('anon reaches no Wrapped function',
   (select count(*) from pg_proc p where p.pronamespace = 'public'::regnamespace
       and p.proname like '%wrapped%' and has_function_privilege('anon', p.oid, 'execute')), 0);
-select expect_num('signed-in people still reach exactly twenty-three Wrapped functions (seven more since build 6)',
+select expect_num('signed-in people still reach exactly twenty-four Wrapped functions (seven more since build 6, one more in build 6b)',
   (select count(*) from pg_proc p where p.pronamespace = 'public'::regnamespace
-      and p.proname like '%wrapped%' and has_function_privilege('authenticated', p.oid, 'execute')), 23);
+      and p.proname like '%wrapped%' and has_function_privilege('authenticated', p.oid, 'execute')), 24);
 select expect_num('anon reaches exactly sixteen functions',
   (select count(*) from pg_proc p where p.pronamespace = 'public'::regnamespace
       and has_function_privilege('anon', p.oid, 'execute')

@@ -12862,11 +12862,13 @@ export type Database = {
       wrapped_seasons: {
         Row: {
           badge_plan_ids: string[] | null
+          coach_email_banner_url: string | null
           coach_paused_at: string | null
           coach_published_at: string | null
           coach_published_by: string | null
           created_at: string
           created_by: string | null
+          email_banner_url: string | null
           ends_on: string
           goal_plan_1: string | null
           goal_plan_2: string | null
@@ -12889,11 +12891,13 @@ export type Database = {
         }
         Insert: {
           badge_plan_ids?: string[] | null
+          coach_email_banner_url?: string | null
           coach_paused_at?: string | null
           coach_published_at?: string | null
           coach_published_by?: string | null
           created_at?: string
           created_by?: string | null
+          email_banner_url?: string | null
           ends_on: string
           goal_plan_1?: string | null
           goal_plan_2?: string | null
@@ -12916,11 +12920,13 @@ export type Database = {
         }
         Update: {
           badge_plan_ids?: string[] | null
+          coach_email_banner_url?: string | null
           coach_paused_at?: string | null
           coach_published_at?: string | null
           coach_published_by?: string | null
           created_at?: string
           created_by?: string | null
+          email_banner_url?: string | null
           ends_on?: string
           goal_plan_1?: string | null
           goal_plan_2?: string | null
@@ -19290,6 +19296,13 @@ export type Database = {
         }
         Returns: Json
       }
+      wrapped_coach_email_tokens_run: {
+        Args: { p_season_id: string; p_studio_id: string }
+        Returns: {
+          instructor_id: string
+          tokens: Json
+        }[]
+      }
       wrapped_coach_extras_run: {
         Args: {
           p_instructor_id: string
@@ -19395,10 +19408,53 @@ export type Database = {
         Args: { p_member_id: string; p_season_id: string; p_studio_id: string }
         Returns: boolean
       }
+      wrapped_email_preview: {
+        Args: { p_kind: string; p_season_id: string; p_subject_id: string }
+        Returns: Json
+      }
+      wrapped_email_sample_run: {
+        Args: { p_kind: string; p_season_id: string }
+        Returns: Json
+      }
+      wrapped_email_template_sample_run: {
+        Args: { p_key: string; p_studio_id: string }
+        Returns: Json
+      }
+      wrapped_email_tokens_run: {
+        Args: { p_season_id: string; p_studio_id: string }
+        Returns: {
+          member_id: string
+          tokens: Json
+        }[]
+      }
       wrapped_extras_run: {
         Args: { p_member_id: string; p_season_id: string; p_studio_id: string }
         Returns: Json
       }
+      wrapped_gift_apply_run: {
+        Args: {
+          p_gift: Json
+          p_html: string
+          p_subject: string
+          p_text: string
+        }
+        Returns: {
+          html: string
+          subject: string
+          txt: string
+        }[]
+      }
+      wrapped_gift_banner_html: {
+        Args: {
+          p_eyebrow: string
+          p_headline: string
+          p_image_url: string
+          p_link: string
+          p_note: string
+        }
+        Returns: string
+      }
+      wrapped_gift_bar_html: { Args: { p_sizes: string }; Returns: string }
       wrapped_live_season_run: {
         Args: { p_studio_id: string }
         Returns: string

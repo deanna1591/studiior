@@ -53,13 +53,12 @@ export async function sendWrappedTest(seasonId: string): Promise<WrappedState> {
   const { data, error } = await createClient().rpc("wrapped_send_test", { p_season_id: seasonId });
   if (error) return { ok: false, message: refusal(error) };
   const d = (data ?? {}) as { to_email?: string; classes?: number; sample?: boolean; offer_line?: boolean };
-  // Build 5: the test shows the offer line whenever the season has an offer set.
-  const offer = d.offer_line ? " It shows the offer line; a member gets that line only if they will see the offer in their Wrapped." : "";
+  // Build 5: the test shows the offer whenever the season has an offer set.
+  // Build 6b: the test always shows sample figures, and the email says so.
+  const offer = d.offer_line ? " It shows the offer box; a member gets that box only if they will see the offer in their Wrapped." : "";
   return {
     ok: true,
-    message: d.sample
-      ? `Sent to ${d.to_email}. You have no checked-in class this season, so it shows ${d.classes} classes as a sample. Members always get their own number.${offer}`
-      : `Sent to ${d.to_email}, with your own ${d.classes} checked-in ${d.classes === 1 ? "class" : "classes"}.${offer}`,
+    message: `Sent to ${d.to_email}. It is the member email with sample figures (${d.classes ?? 12} classes), and it says so at the top. Each member gets their own number. To see one member's real email, use "Preview the email" below.${offer}`,
   };
 }
 
@@ -99,7 +98,7 @@ export async function sendCoachWrappedTest(seasonId: string): Promise<WrappedSta
   const d = (data ?? {}) as { to_email?: string; classes?: number };
   return {
     ok: true,
-    message: `Sent to ${d.to_email}. It is the coach email with sample figures (${d.classes ?? 24} classes). Each coach gets their own numbers. No coach was sent anything.`,
+    message: `Sent to ${d.to_email}. It is the coach email with sample figures (${d.classes ?? 24} classes), and it says so at the top. Each coach gets their own numbers. No coach was sent anything.`,
   };
 }
 

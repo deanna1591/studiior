@@ -24,13 +24,18 @@ export default function PreviewPicker({ seasonId, members }: { seasonId: string;
       </label>
       <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface" data-testid="wrapped-picker">
         {shown.map((m) => (
-          <li key={m.member_id}>
+          <li key={m.member_id} className="flex items-center">
             <a href={`/wrapped/${m.member_id}?season=${seasonId}`}
-               className="flex items-center justify-between gap-3 px-4 py-3">
+               className="flex min-w-0 flex-1 items-center justify-between gap-3 px-4 py-3">
               <span className="min-w-0 truncate text-[15px] text-ink">{[m.first_name, m.last_name].filter(Boolean).join(" ")}</span>
               <span className="shrink-0 text-[13px] text-ink-2">
                 {m.classes} {m.classes === 1 ? "class" : "classes"} · {m.version === "full" ? "Full" : "Short"}
               </span>
+            </a>
+            {/* Build 6b: the email this member would be sent. Nothing is sent. */}
+            <a href={`/wrapped/email?season=${seasonId}&kind=member&id=${m.member_id}`}
+               className="shrink-0 border-l border-line px-3 py-3 text-[13px] text-ink underline" data-testid="wrapped-email-link">
+              Preview the email
             </a>
           </li>
         ))}

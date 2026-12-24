@@ -332,21 +332,21 @@ select expect_text('the owner has no class, so the figure is the sample and the 
   current_setting('t.test1')::jsonb ->> 'sample', 'true');
 select set_config('t.test2', t_as(:M5, format('select wrapped_send_test(%L)::text', :SA)), false);
 select expect_text('the manager''s test goes to the manager', current_setting('t.test2')::jsonb ->> 'to_email', 'f155-m5@example.com');
-select expect_text('the manager''s own real figure is used', current_setting('t.test2')::jsonb ->> 'classes', '2');
-select expect_text('and it is not a sample', current_setting('t.test2')::jsonb ->> 'sample', 'false');
+select expect_text('build 6b: the test always shows the sample figure', current_setting('t.test2')::jsonb ->> 'classes', '12');
+select expect_text('and says it is a sample', current_setting('t.test2')::jsonb ->> 'sample', 'true');
 select expect_num('two test emails are queued', (select count(*) from notifications where dedupe_key like 'wrapped_test:%'), 2);
 select expect_num('neither is addressed to a member', (select count(*) from notifications where dedupe_key like 'wrapped_test:%' and member_id is not null), 0);
 select expect_text('the test is the real email with the sender''s own name',
   (select r.subject from notifications n, render_notification(n.id) r
     where n.dedupe_key like 'wrapped_test:%' and n.payload ->> 'to_email' = 'f155-owner@example.com'),
-  'Dee, your Test Wrapped: Season One is here');
+  '[Sample] Dee, open your year-end Wrapped with Telling Studio');
 select expect_text('and it is sent to the sender''s address',
   (select r.to_email from notifications n, render_notification(n.id) r
     where n.dedupe_key like 'wrapped_test:%' and n.payload ->> 'to_email' = 'f155-m5@example.com'),
   'f155-m5@example.com');
-select expect_true('the email names the real figure and has the button link',
-  (select r.text_body like '%You completed 2 classes this season.%' and r.html_body like '%/wrapped%'
-          and r.html_body like '%Open my Wrapped%'
+select expect_true('the email names the sample figure and has the button link',
+  (select r.text_body like E'%\n12\nclasses this season%' and r.html_body like '%/wrapped%'
+          and r.html_body like '%Open my year-end Wrapped%'
      from notifications n, render_notification(n.id) r
     where n.dedupe_key like 'wrapped_test:%' and n.payload ->> 'to_email' = 'f155-m5@example.com'));
 select expect_true('no em dash in the email',
@@ -402,7 +402,7 @@ select expect_text('M2''s email says 1 class',
   (select payload ->> 'classes' || ' ' || (payload ->> 'classes_word') from notifications where template_key in ('wrapped_ready', 'wrapped_ready_first') and member_id = :M2), '1 class');
 select expect_text('the subject is shaped "{first_name}, ..."',
   (select r.subject from notifications n, render_notification(n.id) r where n.template_key in ('wrapped_ready', 'wrapped_ready_first') and n.member_id = :M1),
-  'Maxi, your Test Wrapped: Season One is here');
+  'Maxi, open your year-end Wrapped with Telling Studio');
 select expect_true('the email carries the member''s own unsubscribe link',
   (select n.payload ->> 'unsubscribe_url' like '%/unsubscribe/' || m.marketing_token::text
      from notifications n join members m on m.id = n.member_id where n.template_key in ('wrapped_ready', 'wrapped_ready_first') and n.member_id = :M1));
@@ -658,7 +658,7 @@ select expect_text('a member cannot change it',
 -- =============================================================================
 select expect_num('both templates exist', (select count(*) from notification_templates where key in ('wrapped_ready', 'wrapped_ready_push')), 2);
 select expect_true('the email template has the button pattern and an unsubscribe line',
-  (select text_body like '%[Open my Wrapped]({wrapped_url}){button}%' and text_body like '%{unsubscribe_url}%'
+  (select text_body like '%[Open my year-end Wrapped 🎀]({wrapped_url}){button}%' and text_body like '%{unsubscribe_url}%'
           and subject like '{first_name}, %' from notification_templates where key = 'wrapped_ready'));
 select expect_text('a member cannot call the queue',
   t_as(:M1, format('select wrapped_queue_run(%L, false)::text', :SA)), 'ERR 42501');
@@ -676,9 +676,9 @@ select expect_true('anon has no access to the two new tables',
 select expect_num('anon reaches no Wrapped function',
   (select count(*) from pg_proc p where p.pronamespace = 'public'::regnamespace
       and p.proname like '%wrapped%' and has_function_privilege('anon', p.oid, 'execute')), 0);
-select expect_num('signed-in people reach exactly twenty-three Wrapped functions (seven more since build 6)',
+select expect_num('signed-in people reach exactly twenty-four Wrapped functions (seven more since build 6, one more in build 6b)',
   (select count(*) from pg_proc p where p.pronamespace = 'public'::regnamespace
-      and p.proname like '%wrapped%' and has_function_privilege('authenticated', p.oid, 'execute')), 23);
+      and p.proname like '%wrapped%' and has_function_privilege('authenticated', p.oid, 'execute')), 24);
 select expect_true('no internal Wrapped function is reachable by a client role',
   not exists (select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace
       and p.proname like 'wrapped\_%\_run' and (has_function_privilege('authenticated', p.oid, 'execute')
