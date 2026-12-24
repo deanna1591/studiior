@@ -64,10 +64,10 @@ export default function LoginForm({ onImage, next = "/" }: { onImage: boolean; n
         <input name="password" type="password" required autoComplete="current-password"
                className={field} />
       </label>
-      {/* Decision 134 (h): a sign-in link instead of the password. */}
-      <SignInLink next={next} role="member" tone={onImage ? "glass" : "ink"} />
-
       <Submit pending={pending} />
+      {/* Decision 134 (h): a sign-in link instead of the password. Decision 152,
+          build 6d: a clear second button under the password button. */}
+      <SignInLink next={next} role="member" tone={onImage ? "glass" : "ink"} variant="button" />
     </form>
   );
 }

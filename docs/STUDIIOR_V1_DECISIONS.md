@@ -1808,6 +1808,19 @@ A read-only check on 24 Dec found the points below. Nothing has been sent to any
 
 **Build 6c status.** Built and live, Step 100, 24 Dec 2026, migration 460. The season stayed a draft and nothing was sent.
 
+**Build 6d (the Wrapped email link ends on the Wrapped after sign-in), scope approved by Deanna, recorded before the build, 24 Dec 2026.**
+
+A read-only check on 24 Dec found that a signed-out member who taps the Wrapped email link is sent to the login with no return page, so after signing in they land on Home, by password and by the emailed sign-in link alike. The coach link already returns to the coach Wrapped. 72 of the 97 members who would be emailed last signed in more than 30 days ago, so most of them will meet the login screen.
+
+- **1. Member sign-in return.** When a signed-out visitor opens a member page, the member gate (`memberScreen` in `lib/member.ts`) sends them to `/login?next=` with that page, its query included, the way the coach gate already does. After signing in by password or by the emailed sign-in link they land on that page. So `/wrapped` from the email ends on `/wrapped`.
+- **Which pages are accepted.** Only a page inside the member app. The gate builds the return page from the address of the request it is serving, so it can only ever name a member page. Home, a sign-in or sign-up page, a public page, a coach page and anything that is not a plain path inside the site give the login with no return page, which lands on Home as today. The login page keeps its existing guard (`safeNext`): an outside address handed to it as a return page is refused and falls back to Home.
+- **2. No Wrapped.** A member who lands on `/wrapped` with no Wrapped (not eligible, or the season is not published) goes to Home as today, with no error. Unchanged.
+- **3. The login screen.** "Email me a sign-in link" becomes a clear second button under the password button, in place of the small text line. When the return page is `/wrapped`, one short line above the form reads "Sign in to open your Wrapped". Nothing else on the member login changes. The coach login keeps its text line.
+- **4. "Create an account" and "Forgot your password?".** "Create an account" already carries the return page (Decision 57) and keeps doing so. "Forgot your password?" does not: carrying it would mean changing the reset request, the reset link and the reset page (Decision 84), so it is left as it is. After a reset the member signs in from the plain login and lands on Home, where the banner is.
+- **How the gate knows the page.** The middleware already passes the path of the request to the pages; it now passes the query beside it. Nothing else in the middleware changes.
+- **Not changed.** Every redirect that already names its own return page (the Bestie Pass join link, the check-in link, the buy pages, the creator link), the claim and invite links, checkout returns, the signed-in path, the coach gate and the coach login, the auth callback, sign-up and password reset. No database function, no migration, no anon surface change (sixteen plus `resend_webhook_inbox`), no cron job. The season stays a draft and nothing is published or sent.
+- **The embed** does not need re-pasting: no class-facing change.
+
 ---
 
 ## 151 — Bestie Pass, a student group price (recorded 22 Dec 2026)

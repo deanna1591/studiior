@@ -203,7 +203,8 @@ test("Delete my account is gated: signed in, typed DELETE, staff refused", () =>
   const member = read("lib/member.ts");
   // Decision 127 (b): signed out still goes to /login; signed in with no member
   // row goes to /signup on the web (and to the coach side for a coach in the app).
-  assert.match(member, /export async function memberScreen[\s\S]{0,1200}if \(!uid\) redirect\("\/login"\)[\s\S]{0,400}noMemberTarget\(/);
+  // Decision 152, build 6d: the login now carries the member page that was asked for.
+  assert.match(member, /export async function memberScreen[\s\S]{0,1500}if \(!uid\) redirect\(memberLoginTarget\([\s\S]{0,400}noMemberTarget\(/);
   const action = read("app/member/account/delete/actions.ts");
   assert.match(action, /if \(!ctx\) return \{ error: "You are not signed in\." \}/);
   assert.match(action, /if \(!isDeleteConfirmed\(typed\)\) return \{ error: "Type DELETE to confirm\." \}/);

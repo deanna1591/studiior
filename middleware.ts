@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createMiddlewareClient } from "@/lib/supabase/middleware";
-import { APP_HEADER, SLUG_HEADER, PATH_HEADER, resolveHost } from "@/lib/tenant";
+import { APP_HEADER, SLUG_HEADER, PATH_HEADER, SEARCH_HEADER, resolveHost } from "@/lib/tenant";
 import {
   AREA_COOKIE, AREA_MAX_AGE, COLD_HEADER, SESSION_COOKIE, SIDE_HEADER, areaFromQuery, areaToWrite,
   coldStartTarget, isNeutralPath, isShellUserAgent,
@@ -29,6 +29,10 @@ export async function middleware(request: NextRequest) {
   if (slug) forwarded.set(SLUG_HEADER, slug);
   // The path as the member sees it, so a shared page draws the right side.
   forwarded.set(PATH_HEADER, request.nextUrl.pathname);
+  // Decision 152, build 6d: and its query, so the member gate can send a
+  // signed-out visitor back to the page they asked for. Always set here, so a
+  // value sent by a browser never reaches a page.
+  forwarded.set(SEARCH_HEADER, request.nextUrl.search);
 
   // Each host gets its own route subtree without the URL showing it: staff at
   // app.studiior.com/ and a member at reform.studiior.app/ both just see "/".

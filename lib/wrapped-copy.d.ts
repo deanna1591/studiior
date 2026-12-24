@@ -66,6 +66,7 @@ export const WRAPPED_COPY: {
     share: { bookAt: string };
     home: { bannerOpen: string };
   };
+  login: { line: string };
   chrome: { close: string; previous: string; next: string; previewNote: string };
 };
 export type WrappedCopy = typeof WRAPPED_COPY;

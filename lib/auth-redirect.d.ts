@@ -9,3 +9,6 @@ export function confirmDestination(
 ): string;
 export function isCoachNext(next: unknown): boolean;
 export function coachReturn(next: unknown): string;
+export function memberReturn(path: unknown, search?: unknown): string;
+export function memberLoginTarget(path: unknown, search?: unknown): string;
+export function isWrappedNext(next: unknown): boolean;

@@ -5,7 +5,8 @@ import { currentSlug } from "@/lib/tenant";
 import { themeVars, accentRamp, neutralAccent, accentGradient, type PresetKey } from "@/lib/theme";
 import type { Database } from "@/lib/database.types";
 import LoginForm from "./form";
-import { safeNext } from "@/lib/auth-redirect";
+import { safeNext, isWrappedNext } from "@/lib/auth-redirect";
+import { WRAPPED_COPY } from "@/lib/wrapped-copy";
 import { loginTagline } from "@/lib/pwa";
 import ForgetBook from "@/components/member/forget-book";
 
@@ -143,6 +144,13 @@ export default async function MemberLogin({
                  ? { background: "rgb(255 255 255 / 0.14)", color: "#FFFFFF" }
                  : { background: "var(--lime-tint)", color: "var(--ink)" }}>
               Password updated. Sign in with your new password.
+            </p>
+          )}
+          {/* Decision 152, build 6d: arriving from the Wrapped link, say what signing in opens. */}
+          {isWrappedNext(next) && (
+            <p className="m-body mb-3 text-center font-semibold" data-testid="login-wrapped-line"
+               style={{ color: image ? "#FFFFFF" : "var(--ink)" }}>
+              {WRAPPED_COPY.login.line}
             </p>
           )}
           <LoginForm onImage={!!image} next={next} />

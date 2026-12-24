@@ -13,6 +13,8 @@ export const APP_HEADER = "x-studiior-app";
 export const SLUG_HEADER = "x-studiior-slug";
 /** Decision 134 (f): the path as the visitor sees it (before the host rewrite). */
 export const PATH_HEADER = "x-studiior-path";
+/** Decision 152, build 6d: the query of that request ("" or "?a=b"), set by middleware only. */
+export const SEARCH_HEADER = "x-studiior-search";
 
 export type AppKind = "staff" | "member";
 

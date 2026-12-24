@@ -1,4 +1,7 @@
 import { redirect } from "next/navigation";
+import { headers } from "next/headers";
+import { PATH_HEADER, SEARCH_HEADER } from "@/lib/tenant";
+import { memberLoginTarget } from "@/lib/auth-redirect";
 import { memberFeeCents } from "@/lib/reservation-route";
 import { createClient } from "@/lib/supabase/server";
 import { signAvatar } from "@/lib/avatars";
@@ -25,7 +28,10 @@ export async function memberScreen(opts: { deferAvatar?: boolean } = {}) {
     // Send them to /signup (the finish button attaches them); /login only when
     // there is genuinely no session.
     const uid = await currentUserId();
-    if (!uid) redirect("/login");
+    // Decision 152, build 6d: carry the page they asked for, as the coach gate
+    // does, so signing in lands on it (the Wrapped email link ends on /wrapped).
+    // Home and every page that is not a member page give the plain login.
+    if (!uid) redirect(memberLoginTarget(headers().get(PATH_HEADER), headers().get(SEARCH_HEADER)));
     // Decision 127 (b): inside the native shell a coach of this studio goes to the
     // coach side, never to /signup's "Almost there". On the web, /signup as before.
     const shell = inShell();
