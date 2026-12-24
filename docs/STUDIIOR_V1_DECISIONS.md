@@ -1806,6 +1806,8 @@ A read-only check on 24 Dec found the points below. Nothing has been sent to any
 - **Templates.** The two push templates take `{wrapped_title}` as their title; Reform's two push titles are replaced only while they are still exactly as builds 4 and 6 left them. The push messages keep their wording.
 - **Not changed.** Booking, checkout, pay, plan prices, renewals, the first class offer, who is eligible, publish, pause and resume, the emails.
 
+**Build 6c status.** Built and live, Step 100, 24 Dec 2026, migration 460. The season stayed a draft and nothing was sent.
+
 ---
 
 ## 151 — Bestie Pass, a student group price (recorded 22 Dec 2026)
