@@ -34,7 +34,7 @@ export default async function NotificationsPage() {
       ) : (
         <ul className="space-y-2">
           {items.map((n) => {
-            const { title } = notifLabel(n.template_key);
+            const { title } = notifLabel(n.template_key, n.payload);
             const href = notificationHref(n.template_key, n.payload);
             const style = !n.read ? { boxShadow: "inset 0 0 0 1.5px var(--accent-chip)" } : undefined;
             const cls = "m-card flex items-start gap-3 px-3.5 py-3";

@@ -413,9 +413,9 @@ select expect_num('M7 (no device): no push', t_pushes(:M7), 0);
 select expect_num('M5 (a staff login with a device): no push', t_pushes(:M5), 0);
 select expect_num('M4 (a test account with a device): no push', t_pushes(:M4), 0);
 select expect_num('M3 (a device, no class): no push', t_pushes(:M3), 0);
-select expect_text('the push has its title from the template',
+select expect_text('the push has its title from the template: the one banner sentence (build 6c)',
   (select payload ->> 'title' from push_outbox where user_id = :M1 and payload ->> 'url' like '%/wrapped'),
-  'Your Test Wrapped: Season One is here');
+  'Your ' || extract(year from current_date + 2)::int || ' Wrapped with Test is here 🎀');
 select expect_text('the push message names the real figure',
   (select payload ->> 'body' from push_outbox where user_id = :M1 and payload ->> 'url' like '%/wrapped'),
   'Maxi, you completed 3 classes this season. Open your Wrapped.');

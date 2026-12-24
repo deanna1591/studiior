@@ -96,6 +96,7 @@ export default async function Checkout({ params }: { params: { occurrenceId: str
       id: p.id, type: p.type, name: p.name,
       price_cents: pp.price_cents, list_cents: pp.list_cents, promo: pp.promo, currency: p.currency,
       help: planHelpLine(p, { autoRenew: saveOption }),
+      billing_interval: p.billing_interval ?? null,
     };
   });
 

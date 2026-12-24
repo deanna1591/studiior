@@ -18,7 +18,7 @@ import { betterOfTwo } from "@/lib/offer-code";
  * this box behaves exactly as before.
  */
 export default function CodeBox({
-  preview, currency, name = "code", onChange, compact = false, initialCode = null, keepBetter = false,
+  preview, currency, name = "code", onChange, compact = false, initialCode = null, keepBetter = false, offerNote = null,
 }: {
   preview: (code: string) => Promise<CodePreview>;
   currency: string;
@@ -27,6 +27,8 @@ export default function CodeBox({
   compact?: boolean;
   initialCode?: string | null;
   keepBetter?: boolean;
+  /** Decision 152, build 6c: what the pre-filled Wrapped offer gives on this plan, shown while it is the applied code. */
+  offerNote?: string | null;
 }) {
   const [open, setOpen] = useState(!!initialCode);
   const [text, setText] = useState(initialCode ?? "");
@@ -100,6 +102,9 @@ export default function CodeBox({
           <span>Code {applied.code}</span>
           <span className="num">-{formatMoney(applied.discountCents, applied.currency ?? currency)}</span>
         </p>
+      )}
+      {offerNote && applied && !!initialCode && (applied.code ?? "").toUpperCase() === initialCode.toUpperCase() && (
+        <p className="m-sub mt-1 text-ink-2" data-testid="wrapped-offer-note">{offerNote}</p>
       )}
       {kept && applied && (
         <p className="m-sub mt-1 text-ink-2" data-testid="offer-kept">Your Wrapped offer is the better price, so it stays applied.</p>

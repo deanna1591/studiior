@@ -282,7 +282,7 @@ select expect_true('no em dash, no pay word, no unfilled token',
   t_txt(:UC1) !~ '—' and t_txt(:UC1) !~* 'pay|earn|₱' and t_txt(:UC1) !~ '\{[a-z_]+\}');
 select expect_text('the push: its own title and link',
   (select (payload ->> 'title') || ' | ' || (payload ->> 'body') from push_outbox where user_id = :UC1 and payload ->> 'url' like '%/instructor/wrapped'),
-  'The coach edition of Test Wrapped: Season One is here | Ana, you taught 3 classes this season. Open your Wrapped.');
+  'Your ' || extract(year from current_date - 1)::int || ' Wrapped with Test is here 🎀 | Ana, you taught 3 classes this season. Open your Wrapped.');
 
 -- =============================================================================
 -- 5. The coach sees only their own figures and regulars

@@ -48,8 +48,14 @@ const LABELS: Record<string, { title: string; action?: boolean }> = {
   wrapped_coach_ready:            { title: "Your Coach Wrapped is ready" },
 };
 
-export function notifLabel(templateKey: string): { title: string; action: boolean } {
+export function notifLabel(templateKey: string, payload?: Record<string, unknown> | null): { title: string; action: boolean } {
   const l = LABELS[templateKey];
+  // Decision 152, build 6c: the Wrapped notice reads the one sentence the
+  // banner and the push use, carried on the notice itself.
+  if (templateKey === "wrapped_coach_ready") {
+    const t = typeof payload?.wrapped_title === "string" ? payload.wrapped_title.trim() : "";
+    if (t) return { title: t, action: false };
+  }
   return { title: l?.title ?? "An update from the studio", action: l?.action ?? false };
 }
 

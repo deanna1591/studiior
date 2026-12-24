@@ -320,7 +320,7 @@ select expect_text('it carries 15 percent', (select pct::text from wrapped_offer
 select expect_true('it covers the two chosen plans only',
   (select plan_ids = array[:P5,:P10]::uuid[] from wrapped_offers where member_id = :M1));
 select expect_text('its line names the plans',
-  (select offer_line from wrapped_offers where member_id = :M1), '15% off the 5-Class Pack and the 10-Class Pack');
+  (select offer_line from wrapped_offers where member_id = :M1), '15% off the 5-Class Pack and 10-Class Pack');
 select expect_true('the end returned is the stored end',
   (select (t_as(:M1, format('select my_wrapped_open(%L) #>> %L', :A, '{offer,expires_at}')))::timestamptz = expires_at
      from wrapped_offers where member_id = :M1));
@@ -389,7 +389,7 @@ select expect_text('the member reads their own offer at checkout',
 select expect_text('front desk sees it when taking a payment',
   t_as(:UDESK, format('select member_first_class_offer(%L) ->> %L', :M1, 'code')), current_setting('t.code'));
 select expect_text('the line staff and the member read',
-  first_class_offer_live_run(:M1) ->> 'offer_line', '15% off the 5-Class Pack and the 10-Class Pack');
+  first_class_offer_live_run(:M1) ->> 'offer_line', '15% off the 5-Class Pack and 10-Class Pack');
 select expect_text('another member cannot read it',
   t_as(:M2, format('select member_first_class_offer(%L)::text', :M1)), 'ERR PT403');
 select expect_text('the owner of another studio cannot read it',
@@ -506,7 +506,7 @@ select expect_num('one audit line says it was used',
   (select count(*) from audit_logs where action = 'wrapped_offer.used' and entity_id = :M1), 1);
 select expect_text('the audit line names the plan and the offer',
   (select after ->> 'detail' from audit_logs where action = 'wrapped_offer.used' and entity_id = :M1),
-  '5-Class Pack, 15% off the 5-Class Pack and the 10-Class Pack');
+  '5-Class Pack, 15% off the 5-Class Pack and 10-Class Pack');
 select expect_true('the first class offer of the same member is not touched',
   (select used_at is null from first_class_offers where member_id = :M1));
 select expect_num('no first class audit line was written',

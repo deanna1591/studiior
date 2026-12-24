@@ -2,10 +2,10 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
-  buildWrappedSlides, wrappedHomeWords, seasonWords, typeParts, shortDate, hour12, ordinal,
+  buildWrappedSlides, wrappedHomeWords, wrappedTitle, shortPlanName, seasonWords, typeParts, shortDate, hour12, ordinal,
   wrappedEnding, dayDate, monthAfter,
 } from "../lib/wrapped-slides.mjs";
-import { offerCodeFor, offersIn, isWrappedCode, isOfferCode, betterOfTwo } from "../lib/offer-code.mjs";
+import { offerCodeFor, offersIn, isWrappedCode, isOfferCode, betterOfTwo, wrappedOfferNote } from "../lib/offer-code.mjs";
 import { WRAPPED_COPY, fill } from "../lib/wrapped-copy.mjs";
 
 // Decision 152, build 2. Made-up people only: no real member appears in a test.
@@ -218,8 +218,12 @@ test("wording lives in one place: the player and the pages type no slide wording
 
 test("the Home line and card are worded from the season, and only for a member card", () => {
   const w = wrappedHomeWords(FULL);
-  assert.equal(w.banner, "Your RPC Wrapped: Season One is here");
-  assert.equal(w.cardTitle, "RPC Wrapped: Season One");
+  // Build 6c: one sentence, the year from the season, the brand from its name.
+  assert.equal(w.banner, "Your 2026 Wrapped with RPC is here 🎀");
+  assert.equal(w.cardTitle, w.banner);
+  assert.equal(wrappedHomeWords({ ...FULL, title: "Your 2031 Wrapped with Test is here 🎀" }).banner, "Your 2031 Wrapped with Test is here 🎀");
+  assert.equal(wrappedTitle({ season: { name: "Year in Review", ends_on: "2027-01-03" } }, "Reform Collective"),
+    "Your 2027 Wrapped with Reform Collective is here 🎀");
   assert.equal(w.cardButton, "Open my Wrapped");
   // Draft, paused, not eligible, a staff login: my_wrapped returns null, so nothing is drawn.
   assert.equal(wrappedHomeWords(null), null);
@@ -306,7 +310,9 @@ test("goal: 1, 2 or 3 a week, the yearly total, and a plan button only for a pla
   assert.deepEqual(g.options.map((o) => o.label), ["1× a week", "2× a week", "3× a week"]);
   assert.deepEqual(g.options.map((o) => o.total), [52, 104, 156]);
   assert.deepEqual(g.options.map((o) => o.planName), ["10-Class Pack", "8 Classes Monthly", null]);
-  assert.deepEqual(g.options.map((o) => o.href), ["/account/plan", "/account/plan", null]);
+  // Build 6c: the button opens the plans page at that plan, or the list when there is none to buy.
+  assert.deepEqual(g.options.map((o) => o.href), ["/account/plan#plan-p10", "/account/plan#plan-pm", "/account/plan"]);
+  assert.deepEqual(g.options.map((o) => o.button), ["See this plan", "See this plan", "See plans"]);
   assert.equal(g.options[g.selected].perWeek, 2);
 });
 
@@ -507,4 +513,53 @@ test("build 4: the short version's first-coach slide uses the poster and style t
   assert.equal(withPoster.coach.poster, "https://example.com/ana-poster.jpg");
   assert.equal(withPoster.coach.silver, true);
   assert.equal(withPoster.bg, "sil");
+});
+
+// ---- Build 6c ---------------------------------------------------------------
+test("build 6c: Best fit shows the plan name without trailing bracket text", () => {
+  assert.equal(shortPlanName("Founding Unlimited (Limited to the first 20 founding members only)"), "Founding Unlimited");
+  assert.equal(shortPlanName("10-Class Pack"), "10-Class Pack");
+  assert.equal(shortPlanName("Pack (A) (B)"), "Pack");
+  assert.equal(shortPlanName("(Only brackets)"), "(Only brackets)");
+  assert.equal(shortPlanName("Duo (2 pax) Pack"), "Duo (2 pax) Pack");
+  assert.equal(shortPlanName(null), null);
+  const selling = { ...SELLING, goal: [{ per_week: 2, total: 104, plan_id: "fu", plan_name: "Founding Unlimited (Limited to the first 20 founding members only)" }] };
+  const g = build(FULL, { selling }).slides.find((x) => x.kind === "goal");
+  assert.equal(g.options[0].planName, "Founding Unlimited");
+  assert.equal(g.options[0].href, "/account/plan#plan-fu");
+});
+
+test("build 6c: the ticket says what the database says the offer covers", () => {
+  const selling = { ...SELLING, offer: { ...SELLING.offer, covers: "the 5-Class Pack and 10-Class Pack, and your first month of 8 Classes Monthly" } };
+  const e = build(withFigures(FULL, NO_PLAN), { selling }).slides.find((x) => x.kind === "offerEnd");
+  assert.equal(e.ticket.off, "15% off");
+  assert.equal(e.ticket.plans, "the 5-Class Pack and 10-Class Pack, and your first month of 8 Classes Monthly");
+  // no offer in the answer (nothing can be bought online): no ticket anywhere
+  const none = build(withFigures(FULL, NO_PLAN), { selling: { ...SELLING, offer: null } });
+  assert.ok(none.slides.every((x) => !x.ticket));
+});
+
+test("build 6c: the line under an applied Wrapped code says first month for a plan that renews", () => {
+  const offer = { source: "wrapped", code: "WRAP-AAAA", pct: 15, plan_ids: ["p10", "pm"] };
+  assert.equal(wrappedOfferNote(offer, "WRAP-AAAA", { name: "8 Classes Monthly", type: "recurring", billing_interval: "month", billing_interval_count: 1 }),
+    "Your Wrapped offer: 15% off your first month of 8 Classes Monthly. After that it renews at the usual price.");
+  assert.equal(wrappedOfferNote(offer, "WRAP-AAAA", { name: "Quarterly", type: "recurring", billing_interval: "month", billing_interval_count: 3 }),
+    "Your Wrapped offer: 15% off your first payment of Quarterly. After that it renews at the usual price.");
+  assert.equal(wrappedOfferNote(offer, "WRAP-AAAA", { name: "10-Class Pack", type: "class_pack" }), "Your Wrapped offer: 15% off the 10-Class Pack.");
+  // any other code, a first class offer, no offer: no line
+  assert.equal(wrappedOfferNote(offer, "OTHER", { name: "10-Class Pack", type: "class_pack" }), null);
+  assert.equal(wrappedOfferNote({ source: "first_class", code: "FC-1", pct: 20 }, "FC-1", { name: "10-Class Pack", type: "class_pack" }), null);
+  assert.equal(wrappedOfferNote(null, null, { name: "10-Class Pack", type: "class_pack" }), null);
+});
+
+test("build 6c: the banner wraps and is never cut off; plan cards can be opened by id; staff see the warning", () => {
+  const banner = readFileSync(new URL("../components/member/wrapped-banner.tsx", import.meta.url), "utf8");
+  assert.ok(!/truncate/.test(banner.replace(/\/\*[\s\S]*?\*\//g, "")));
+  const plans = readFileSync(new URL("../app/member/account/plan/page.tsx", import.meta.url), "utf8");
+  assert.match(plans, /id=\{`plan-\$\{p\.id\}`\}/);
+  const staff = readFileSync(new URL("../app/staff/wrapped/settings-forms.tsx", import.meta.url), "utf8");
+  assert.match(staff, /Cannot be bought online now, so it is left out of the offer\./);
+  for (const f of ["../lib/wrapped-copy.mjs", "../lib/offer-code.mjs"]) {
+    assert.ok(!readFileSync(new URL(f, import.meta.url), "utf8").split("\n").some((l) => /"[^"]*\u2014[^"]*"/.test(l)), f);
+  }
 });

@@ -89,7 +89,15 @@ export function SettingsForms({
             {plans.filter((p) => p.active || season.offer_plan_ids.includes(p.id)).map((p) => (
               <label key={p.id} className={check}>
                 <input type="checkbox" name="offer_plan_ids" value={p.id} defaultChecked={season.offer_plan_ids.includes(p.id)} />
-                {p.name}{p.active ? "" : " (not active)"}
+                <span>
+                  {p.name}{p.active ? "" : " (not active)"}
+                  {/* Build 6c: a ticked plan that is not on sale online is left out of the offer. */}
+                  {season.offer_plan_ids.includes(p.id) && !p.buyable && (
+                    <span className="block text-[12px] leading-4 text-coral-deep" data-testid="wrapped-offer-plan-warning">
+                      Cannot be bought online now, so it is left out of the offer.
+                    </span>
+                  )}
+                </span>
               </label>
             ))}
           </div>

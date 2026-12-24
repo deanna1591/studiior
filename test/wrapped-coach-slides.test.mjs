@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import {
   buildCoachWrappedSlides, COACH_GOALS, COACH_GOAL_STEP, stepCoachGoal, coachWrappedHomeWords,
 } from "../lib/wrapped-coach-slides.mjs";
+import { wrappedHomeWords } from "../lib/wrapped-slides.mjs";
 import { WRAPPED_COPY } from "../lib/wrapped-copy.mjs";
 import { SHARE_AS_SUMMARY, shareSlideFor, coachShareFooter } from "../lib/wrapped-share.mjs";
 
@@ -181,9 +182,35 @@ test("a saved goal opens the goal slide on it", () => {
 test("the home banner shows only for a coach card, and its words fit a phone", () => {
   assert.equal(coachWrappedHomeWords(null), null);
   assert.equal(coachWrappedHomeWords({ kind: "member", season: SEASON }), null);
+  // Build 6c: the coach banner is the member sentence, the database's when it is given.
   const w = coachWrappedHomeWords({ kind: "coach", season: SEASON });
-  assert.equal(w.banner, "Your Coach Wrapped is here");
-  assert.ok(w.banner.length <= 30);
+  assert.equal(w.banner, "Your 2026 Wrapped with RPC is here 🎀");
+  assert.equal(w.banner, wrappedHomeWords({ kind: "member", season: SEASON }).banner);
+  assert.equal(coachWrappedHomeWords({ kind: "coach", season: SEASON, title: "Your 2031 Wrapped with Test is here 🎀" }).banner,
+    "Your 2031 Wrapped with Test is here 🎀");
+  assert.ok(!w.banner.includes("\u2014"));
+});
+
+test("build 6c: first-timers reads bought a pack, and a zero is left out", () => {
+  const f = (card) => build(card).slides.find((x) => x.stickers && x.eyebrow === WRAPPED_COPY.coach.firstTimers.eyebrow);
+  const many = f(MANY);
+  assert.deepEqual(many.stickers, [{ value: 3, label: "came back" }, { value: 2, label: "bought a pack" }]);
+  const one = f({ ...MANY, figures: { ...MANY.figures, first_timers_bought: 1 } });
+  assert.deepEqual(one.stickers.at(-1), { value: 1, label: "bought a pack" });
+  const none = f({ ...MANY, figures: { ...MANY.figures, first_timers_bought: 0 } });
+  assert.deepEqual(none.stickers, [{ value: 3, label: "came back" }]);
+  const neither = f({ ...MANY, figures: { ...MANY.figures, first_timers_bought: 0, first_timers_returned: 0 } });
+  assert.deepEqual(neither.stickers, []);
+  assert.ok(!JSON.stringify(none).includes("bought"));
+  assert.ok(!JSON.stringify(build(MANY)).includes("bought a plan"));
+});
+
+test("build 6c: the coach notice reads the sentence it carries, and every caller passes the payload", () => {
+  const lib = readFileSync(new URL("../lib/instructor-notify.ts", import.meta.url), "utf8");
+  assert.match(lib, /payload\?\.wrapped_title/);
+  for (const p of ["../app/member/instructor/page.tsx", "../app/member/instructor/notifications/page.tsx"]) {
+    assert.match(readFileSync(new URL(p, import.meta.url), "utf8"), /notifLabel\(n\.template_key, n\.payload\)/);
+  }
 });
 
 test("no card, or a member card, builds nothing", () => {

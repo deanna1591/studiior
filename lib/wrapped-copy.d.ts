@@ -26,13 +26,13 @@ export const WRAPPED_COPY: {
     eyebrow: string; lead: string; classLine: string; classLineNoCoach: string; spotsOne: string; spots: string;
     exact: string; nearest: string; book: string;
   };
-  goal: { eyebrow: string; lead: string; option: string; total: string; fit: string; button: string };
+  goal: { eyebrow: string; lead: string; option: string; total: string; fit: string; button: string; buttonList: string };
   offer: {
     label: string; off: string; and: string; endsIn: string; ended: string; claim: string; plans: string;
     startLead: string; startLine: string; renewLead: string; renewLine: string;
   };
   bookEnd: { eyebrow: string; lead: string[]; line: string; friend: string; book: string };
-  home: { banner: string; bannerOpen: string; cardTitle: string; cardBody: string; cardButton: string };
+  home: { title: string; bannerOpen: string; cardBody: string; cardButton: string };
   share: {
     button: string; now: string; making: string; ready: string; send: string; save: string; close: string;
     saved: string; hold: string; failed: string; alt: string; bookAt: string; link: string;
@@ -64,7 +64,7 @@ export const WRAPPED_COPY: {
       flames: string; signature: string; firstTimers: string; firstTimersOne: string; book: string; replay: string;
     };
     share: { bookAt: string };
-    home: { banner: string; bannerOpen: string };
+    home: { bannerOpen: string };
   };
   chrome: { close: string; previous: string; next: string; previewNote: string };
 };

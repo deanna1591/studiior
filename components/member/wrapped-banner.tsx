@@ -32,7 +32,8 @@ export default function WrappedBanner({
       <div className="flex items-center gap-2 rounded-2xl px-3.5 py-2.5" style={accentSolid()}>
         <Link href={href} className="m-press flex min-w-0 flex-1 items-center gap-1.5 text-left"
               aria-label={`${title}: ${openLabel}`}>
-          <span className="truncate text-[14px] font-semibold leading-5">{title}</span>
+          {/* Build 6c: a long sentence wraps onto a second line; it is never cut off. */}
+          <span className="min-w-0 text-[14px] font-semibold leading-5" style={{ overflowWrap: "anywhere" }}>{title}</span>
           <Icon name="arrow-out" size={15} className="shrink-0 opacity-90" />
         </Link>
         <button type="button" aria-label="Dismiss" data-testid={`${testId}-dismiss`}

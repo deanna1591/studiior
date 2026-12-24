@@ -409,8 +409,8 @@ function GoalBody({ s, cta, onPick }: {
       <p style={{ fontWeight: 800 }}>{s.totalLabel}</p>
       {o.planName && <p style={{ marginTop: 6, fontSize: 13 }}>{s.fitLabel} <b>{o.planName}</b></p>}
     </div>
-    {o.planName && o.href && (
-      <div className="wr-btns wr-up wr-d5">{cta(s.button, { background: "var(--wr-pk)", color: "#fff" }, o.href)}</div>
+    {o.href && (
+      <div className="wr-btns wr-up wr-d5">{cta(o.button ?? s.button, { background: "var(--wr-pk)", color: "#fff" }, o.href)}</div>
     )}
   </>);
 }

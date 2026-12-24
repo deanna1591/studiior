@@ -1,4 +1,4 @@
-import { offerCodeFor, offersIn, isWrappedCode, type LiveOffer } from "@/lib/offer-code";
+import { offerCodeFor, offersIn, isWrappedCode, wrappedOfferNote, type LiveOffer } from "@/lib/offer-code";
 import { accentSolid } from "@/lib/accent-pair";
 import { isOnSale } from "@/lib/plan-sale";
 import { SOLD_OUT_CHIP, SOLD_OUT_SENTENCE } from "@/lib/plan-sold";
@@ -192,7 +192,7 @@ export default async function Plan({ searchParams }: { searchParams: { return?: 
               return (
                 // Decision 74: a featured plan is highlighted with an accent
                 // border and its badge chip.
-                <li key={p.id} className="m-card p-4"
+                <li key={p.id} id={`plan-${p.id}`} className="m-card scroll-mt-20 p-4"
                     style={p.featured ? { border: "1.5px solid var(--accent-solid)" } : undefined}>
                   {p.featured && p.badge && (
                     <span className="mb-2 inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold leading-4 text-ink"
@@ -226,7 +226,7 @@ export default async function Plan({ searchParams }: { searchParams: { return?: 
                         This plan is full. Ask the studio.
                       </p>
                     ) : (
-                      <div className="mt-3 flex justify-end"><BuyPlan planId={p.id} returnTo={settleReturn} saveOption={saveOption && p.type === "recurring"} offerCode={offerFor(p.id)} keepBetter={wrappedOffer(p.id)} /></div>
+                      <div className="mt-3 flex justify-end"><BuyPlan planId={p.id} returnTo={settleReturn} saveOption={saveOption && p.type === "recurring"} offerCode={offerFor(p.id)} keepBetter={wrappedOffer(p.id)} offerNote={wrappedOfferNote(offer, offerFor(p.id), p)} /></div>
                     )
                   )}
                 </li>

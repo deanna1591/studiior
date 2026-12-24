@@ -335,8 +335,8 @@ select expect_true('Ana: one class together is not a regular', (t_c(:C1) ->> 're
 select expect_num('Ana: first-timers welcomed, a first class before the season left out',
   (t_c(:C1) ->> 'first_timers_welcomed')::int, 3);
 select expect_num('Ana: came back', (t_c(:C1) ->> 'first_timers_returned')::int, 2);
-select expect_num('Ana: bought within 30 days after, or paid before; never later, never a free plan',
-  (t_c(:C1) ->> 'first_timers_bought')::int, 2);
+select expect_num('Ana: bought a pack within 30 days after the first class (build 6c: a plan paid before it no longer counts); never later, never a free plan',
+  (t_c(:C1) ->> 'first_timers_bought')::int, 1);
 select expect_num('Ana: no covers', (t_c(:C1) ->> 'covers_taken')::int, 0);
 select expect_num('Ana: weekly teaching streak', (t_c(:C1) ->> 'longest_weekly_streak')::int, 3);
 select expect_text('Ana: next class', t_c(:C1) ->> 'next_occurrence_id', t_k(11)::text);

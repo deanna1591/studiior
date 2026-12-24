@@ -1,6 +1,6 @@
 "use client";
 
-import { offerCodeFor, isWrappedCode, type LiveOffer } from "@/lib/offer-code";
+import { offerCodeFor, isWrappedCode, wrappedOfferNote, type LiveOffer } from "@/lib/offer-code";
 import { useEffect, useState, useTransition } from "react";
 import SaveMethodBox from "@/components/member/save-method-box";
 import { accentSolid } from "@/lib/accent-pair";
@@ -25,6 +25,8 @@ import { COACH_TBA } from "@/lib/open-early";
 export type CheckoutPlanRow = {
   id: string; type: string; name: string;
   price_cents: number; currency: string; help: string;
+  /** Decision 152, build 6c: for the "first month" wording under a Wrapped offer. */
+  billing_interval?: string | null;
   // Decision 117: the list price and the promotion in force (null outside a sale).
   list_cents?: number; promo?: PlanPrice | null;
 };
@@ -183,7 +185,8 @@ export default function CheckoutBody({
                          preview={(c) => previewMemberCode({ code: c, planId: selected.id })}
                          onChange={setCode}
                          initialCode={offerCodeFor(offer, selected.id)}
-                         keepBetter={isWrappedCode(offer, offerCodeFor(offer, selected.id))} />
+                         keepBetter={isWrappedCode(offer, offerCodeFor(offer, selected.id))}
+                         offerNote={wrappedOfferNote(offer, offerCodeFor(offer, selected.id), selected)} />
               </div>
               <CreditApplied creditCents={creditCents} priceCents={selected.price_cents} currency={selected.currency} creditSource={creditSource} />
               <div className="mt-2 flex items-baseline justify-between gap-3 border-t border-line pt-2">

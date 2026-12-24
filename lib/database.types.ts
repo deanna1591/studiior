@@ -19544,6 +19544,20 @@ export type Database = {
         Args: { p_first: Json; p_wrapped: Json }
         Returns: Json
       }
+      wrapped_offer_phrase_run: {
+        Args: { p_pct: number; p_plan_ids: string[]; p_studio_id: string }
+        Returns: string
+      }
+      wrapped_offer_plans_run: {
+        Args: { p_plan_ids: string[]; p_studio_id: string }
+        Returns: {
+          id: string
+          name: string
+          ord: number
+          period: string
+          renews: boolean
+        }[]
+      }
       wrapped_plan_buyable_run: {
         Args: { p_plan_id: string }
         Returns: boolean
@@ -19610,6 +19624,7 @@ export type Database = {
           push_ok: boolean
         }[]
       }
+      wrapped_title_run: { Args: { p_season_id: string }; Returns: string }
       write_reservation_credit: {
         Args: { p_booking_id: string }
         Returns: undefined

@@ -80,7 +80,7 @@ export default async function InstructorHome() {
     // published to coaches, not paused, and this coach has classes in it.
     supabase.rpc("my_coach_wrapped_home", { p_studio_id: ctx.studio_id }),
   ]);
-  const wrappedSeason = (wrappedHome.data ?? null) as { kind?: string; season?: { id?: string; name?: string } } | null;
+  const wrappedSeason = (wrappedHome.data ?? null) as { kind?: string; title?: string | null; season?: { id?: string; name?: string; ends_on?: string } } | null;
   const wrappedWords = coachWrappedHomeWords(wrappedSeason);
 
   const w = week.data as { classes?: Klass[]; confirmations_on?: boolean } | null;
@@ -316,7 +316,7 @@ export default async function InstructorHome() {
                         style={{ background: n.read ? "var(--line-2)" : "var(--lime-text)" }} />
                   <span className="min-w-0 flex-1">
                     <span className={`block text-[14px] leading-5 ${n.read ? "text-ink-2" : "text-ink"}`}>
-                      {notifLabel(n.template_key).title}
+                      {notifLabel(n.template_key, n.payload).title}
                     </span>
                     <span className="m-sub block text-ink-3">{relTime(n.created_at)}</span>
                   </span>

@@ -34,6 +34,6 @@ export function buildCoachWrappedSlides(input: {
 } | null;
 
 export function coachWrappedHomeWords(
-  home: { kind?: string; season?: { id?: string; name?: string } | null } | null | undefined,
-  copy?: WrappedCopy,
+  home: { kind?: string; title?: string | null; season?: { id?: string; name?: string; ends_on?: string } | null } | null | undefined,
+  copy?: WrappedCopy, studioName?: string,
 ): { banner: string; bannerOpen: string } | null;

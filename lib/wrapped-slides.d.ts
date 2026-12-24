@@ -48,7 +48,7 @@ export type WrappedTicket = {
   label: string; off: string; plans: string; endsIn: string; ended: string;
   expiresAt: string | null; serverNow: string | null; sampleSeconds: number | null;
 };
-export type WrappedGoalOption = { perWeek: number; label: string; total: number; planName: string | null; href: string | null };
+export type WrappedGoalOption = { perWeek: number; label: string; total: number; planName: string | null; href: string | null; button?: string };
 /** my_wrapped_selling / my_wrapped_open / wrapped_preview_selling. */
 export type WrappedSelling = {
   goal?: { per_week: number; total: number; plan_id: string | null; plan_name: string | null }[] | null;
@@ -71,6 +71,8 @@ export type WrappedExtras = {
 
 export type WrappedCard = {
   kind: string;
+  /** Build 6c: the one Wrapped sentence, written by the database. */
+  title?: string | null;
   season?: { id?: string; name?: string; starts_on?: string; ends_on?: string; status?: string } | null;
   version?: string;
   figures?: Record<string, unknown> | null;
@@ -100,5 +102,10 @@ export function buildWrappedSlides(input: {
   /** Build 5: the summary card a shared image falls back to. */
   shareSummary: Extract<WrappedSlide, { kind: "summary" }>;
 } | null;
-export function wrappedHomeWords(card: WrappedCard | null | undefined, copy?: WrappedCopy):
+export function shortPlanName(name: string | null | undefined): string | null;
+export function wrappedTitle(
+  home: { title?: string | null; season?: { name?: string | null; ends_on?: string | null } | null } | null | undefined,
+  studioName?: string, copy?: WrappedCopy,
+): string | null;
+export function wrappedHomeWords(card: WrappedCard | null | undefined, copy?: WrappedCopy, studioName?: string):
   { banner: string; bannerOpen: string; cardTitle: string; cardBody: string; cardButton: string } | null;
