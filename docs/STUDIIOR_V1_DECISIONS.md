@@ -1821,6 +1821,8 @@ A read-only check on 24 Dec found that a signed-out member who taps the Wrapped 
 - **Not changed.** Every redirect that already names its own return page (the Bestie Pass join link, the check-in link, the buy pages, the creator link), the claim and invite links, checkout returns, the signed-in path, the coach gate and the coach login, the auth callback, sign-up and password reset. No database function, no migration, no anon surface change (sixteen plus `resend_webhook_inbox`), no cron job. The season stays a draft and nothing is published or sent.
 - **The embed** does not need re-pasting: no class-facing change.
 
+**Build 6d status.** Built and live, Step 101, 24 Dec 2026, commit `814ac61`, no migration. The season stayed a draft and nothing was sent.
+
 ---
 
 ## 151 — Bestie Pass, a student group price (recorded 22 Dec 2026)
