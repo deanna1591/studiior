@@ -3,6 +3,7 @@
 import { useFormState, useFormStatus } from "react-dom";
 import { Notice, buttonQuietClass } from "@/components/ui";
 import { saveBestie, type PlainState } from "./actions";
+import { bestieHourLabel } from "@/lib/bestie";
 
 function Save() {
   const { pending } = useFormStatus();
@@ -17,11 +18,11 @@ const field = "mt-1 w-full rounded border border-line bg-surface px-3 py-2 text-
  * entered in whole units and are per student.
  */
 export default function BestiePassPanel({
-  enabled, startsOn, endsOn, price2Major, price3Major, verifyUntil, currency, schools,
+  enabled, startsOn, endsOn, price2Major, price3Major, verifyUntil, currency, schools, headsupHour,
 }: {
   enabled: boolean; startsOn: string | null; endsOn: string | null;
   price2Major: number; price3Major: number; verifyUntil: string | null; currency: string;
-  schools: string[];
+  schools: string[]; headsupHour: number;
 }) {
   const [state, action] = useFormState<PlainState, FormData>(saveBestie, null);
   return (
@@ -67,6 +68,19 @@ export default function BestiePassPanel({
               For now every Bestie seat shows &ldquo;Check ID at desk&rdquo; on the class list.
             </span>
             <input name="bestie_verify_until" type="date" defaultValue={verifyUntil ?? ""} className={field} />
+          </label>
+          {/* Build 6 (9 (g)): when the host is told what the cut-off will do. */}
+          <label className="block text-[13px] text-ink">
+            <span className="font-medium">Heads-up hour</span>
+            <span className="block text-[12px] leading-[18px] text-ink-3">
+              The day before class, at this hour, the host gets one email if a seat is still unclaimed.
+            </span>
+            <select name="bestie_headsup_hour" defaultValue={String(headsupHour)} className={field}
+                    data-testid="bestie-headsup-hour">
+              {Array.from({ length: 24 }).map((_, h) => (
+                <option key={h} value={h}>{bestieHourLabel(h)}</option>
+              ))}
+            </select>
           </label>
         </div>
 

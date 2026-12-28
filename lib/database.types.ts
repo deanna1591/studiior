@@ -754,11 +754,14 @@ export type Database = {
           cancelled_at: string | null
           cancelled_by: string | null
           created_at: string
+          credit_used_cents: number
           credited_cents: number
           currency: string
           extra_paid_cents: number
           group_cents: number | null
           group_size: number
+          headsup_at: string | null
+          headsup_sent_at: string | null
           hold_until: string | null
           host_member_id: string | null
           id: string
@@ -786,11 +789,14 @@ export type Database = {
           cancelled_at?: string | null
           cancelled_by?: string | null
           created_at?: string
+          credit_used_cents?: number
           credited_cents?: number
           currency: string
           extra_paid_cents?: number
           group_cents?: number | null
           group_size: number
+          headsup_at?: string | null
+          headsup_sent_at?: string | null
           hold_until?: string | null
           host_member_id?: string | null
           id?: string
@@ -818,11 +824,14 @@ export type Database = {
           cancelled_at?: string | null
           cancelled_by?: string | null
           created_at?: string
+          credit_used_cents?: number
           credited_cents?: number
           currency?: string
           extra_paid_cents?: number
           group_cents?: number | null
           group_size?: number
+          headsup_at?: string | null
+          headsup_sent_at?: string | null
           hold_until?: string | null
           host_member_id?: string | null
           id?: string
@@ -11466,6 +11475,7 @@ export type Database = {
           bestie_enabled: boolean
           bestie_ends_on: string | null
           bestie_first_enabled_at: string | null
+          bestie_headsup_hour: number | null
           bestie_price_group_cents: number
           bestie_price_pair_cents: number
           bestie_schools: string[] | null
@@ -11637,6 +11647,7 @@ export type Database = {
           bestie_enabled?: boolean
           bestie_ends_on?: string | null
           bestie_first_enabled_at?: string | null
+          bestie_headsup_hour?: number | null
           bestie_price_group_cents?: number
           bestie_price_pair_cents?: number
           bestie_schools?: string[] | null
@@ -11808,6 +11819,7 @@ export type Database = {
           bestie_enabled?: boolean
           bestie_ends_on?: string | null
           bestie_first_enabled_at?: string | null
+          bestie_headsup_hour?: number | null
           bestie_price_group_cents?: number
           bestie_price_pair_cents?: number
           bestie_schools?: string[] | null
@@ -13820,6 +13832,7 @@ export type Database = {
         Args: { p_occurrence_id: string; p_size: number; p_studio_id: string }
         Returns: {
           amount_cents: number
+          credit_applied_cents: number
           currency: string
           group_id: string
           purchase_id: string
@@ -13827,6 +13840,14 @@ export type Database = {
       }
       bestie_cancel_group: { Args: { p_group_id: string }; Returns: Json }
       bestie_claim: { Args: { p_token: string }; Returns: Json }
+      bestie_credit_note_run: { Args: { p_group_id: string }; Returns: Json }
+      bestie_credit_split_run: {
+        Args: { p_amount: number; p_avail: number }
+        Returns: {
+          applied: number
+          due: number
+        }[]
+      }
       bestie_cutoff_run: {
         Args: { p_group_id: string }
         Returns: {
@@ -13849,6 +13870,17 @@ export type Database = {
       }
       bestie_group_money: { Args: { p_studio_id: string }; Returns: Json }
       bestie_group_view: { Args: { p_token: string }; Returns: Json }
+      bestie_headsup_at_run: {
+        Args: { p_group_id: string }
+        Returns: {
+          late: boolean
+          notice_from: string
+          send_at: string
+        }[]
+      }
+      bestie_headsup_lines_run: { Args: { p_group_id: string }; Returns: Json }
+      bestie_headsup_notice_run: { Args: { p_group_id: string }; Returns: Json }
+      bestie_headsup_send_run: { Args: { p_group_id: string }; Returns: string }
       bestie_mark_collected: {
         Args: { p_group_id: string; p_method: string; p_note?: string }
         Returns: Json
@@ -13861,9 +13893,18 @@ export type Database = {
       bestie_offer: { Args: { p_studio_id: string }; Returns: Json }
       bestie_on: { Args: { p_studio_id: string }; Returns: boolean }
       bestie_on_run: { Args: { p_studio_id: string }; Returns: boolean }
+      bestie_paid_credit_words_run: {
+        Args: { p_amount: number; p_credit: number; p_currency: string }
+        Returns: string
+      }
+      bestie_preview_run: { Args: { p_group_id: string }; Returns: Json }
       bestie_price_each_run: {
         Args: { p_size: number; p_studio_id: string }
         Returns: number
+      }
+      bestie_purchase_done_run: {
+        Args: { p_purchase_id: string }
+        Returns: string
       }
       bestie_regular_price_run: {
         Args: { p_studio_id: string }
@@ -13895,6 +13936,7 @@ export type Database = {
         Args: { p_group_id: string }
         Returns: {
           amount_cents: number
+          credit_applied_cents: number
           currency: string
           purchase_id: string
         }[]

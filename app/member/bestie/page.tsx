@@ -8,6 +8,7 @@ import { groupByStudioDay } from "@/lib/schedule-order";
 import { BestieForm, ShareLink, PayDifferenceForm, CancelGroupForm, type BestieDay } from "./forms";
 import {
   bestieMoneyLines, bestieTag, bestieAuthLinks, BESTIE_SIGNED_OUT, BESTIE_NOT_ON, BESTIE_TAG_COOKIE,
+  bestiePayButton, bestieHeadsupLines,
   type BestieMoney,
 } from "@/lib/bestie";
 import { cookies } from "next/headers";
@@ -24,6 +25,7 @@ export const dynamic = "force-dynamic";
 type Offer = {
   on: boolean; currency?: string; price_pair_cents?: number; price_group_cents?: number;
   regular_cents?: number | null; ends_on?: string | null; waiver_ok?: boolean; online?: boolean;
+  credit_cents?: number;
   classes?: { id: string; name: string; starts_at: string; instructor: string; free: number }[];
 };
 type Group = {
@@ -158,13 +160,23 @@ export default async function BestiePass({ searchParams }: { searchParams?: { fr
                 const m = moneyOf.get(g.id);
                 if (!m) return null;
                 const fmt = (c: number) => formatMoney(c, g.currency);
+                const heads = bestieHeadsupLines(m);
                 return (
                   <div className="mt-3 border-t border-line pt-3" data-testid="bestie-money">
+                    {/* Build 6 (9 (e)): the heads-up, with the same lines as the email. */}
+                    {heads.length > 0 && (
+                      <div className="mb-3 rounded-xl border border-line-2 p-3" data-testid="bestie-headsup">
+                        <p className="text-[14px] font-semibold leading-5 text-ink">
+                          What happens on {m.headsup?.cutoff_when} if nothing changes
+                        </p>
+                        {heads.map((line, i) => <p key={i} className="m-sub mt-1 text-ink-2">{line}</p>)}
+                      </div>
+                    )}
                     {bestieMoneyLines(m, fmt).map((line, i) => (
                       <p key={i} className={`m-sub ${i === 0 ? "text-ink" : "mt-1 text-ink-2"}`}>{line}</p>
                     ))}
                     {m.settled && m.owed_cents > 0 && m.can_pay && (
-                      <PayDifferenceForm groupId={g.id} label={`Pay the difference ${fmt(m.owed_cents)}`} />
+                      <PayDifferenceForm groupId={g.id} label={bestiePayButton(m, fmt)} />
                     )}
                     {m.can_cancel && <CancelGroupForm groupId={g.id} amountText={fmt(g.amount_cents)} />}
                   </div>
@@ -245,7 +257,7 @@ export default async function BestiePass({ searchParams }: { searchParams?: { fr
         <div className="space-y-4">
           {student && <StudentIdStep status={student} school={student.school ?? ""} schools={schools} />}
           {(!student || studentStepDone(student)) && (
-            <BestieForm days={days} currency={currency}
+            <BestieForm days={days} currency={currency} creditCents={offer.credit_cents ?? 0}
                         offer={{ price_pair_cents: offer.price_pair_cents, price_group_cents: offer.price_group_cents, regular_cents: offer.regular_cents }} />
           )}
         </div>

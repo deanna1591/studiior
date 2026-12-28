@@ -40,6 +40,14 @@ export async function startBestie(_prev: BuyState, fd: FormData): Promise<BuySta
     return { ok: false, message: "Could not start the checkout. Please try again." };
   }
 
+  // Build 6 (9 (j)): studio credit covered the whole group, so it is already
+  // paid and booked. No Xendit page (Decision 103 (f)).
+  if (b.amount_cents === 0 && (b.credit_applied_cents ?? 0) > 0) {
+    revalidatePath("/bestie");
+    revalidatePath("/");
+    return { ok: true, url: `${origin}/bestie/paid/${b.purchase_id}` };
+  }
+
   return openXenditSession(ctx, {
     purchaseId: b.purchase_id,
     amountCents: b.amount_cents,
@@ -87,6 +95,12 @@ export async function payBestieDifference(_prev: BuyState, fd: FormData): Promis
     if (error?.code === "PT403") return { ok: false, message: "Only the host can pay for this group." };
     return { ok: false, message: "Could not start the checkout. Please try again." };
   }
+  // Build 6 (9 (k)): studio credit covered the whole difference. It is settled.
+  if (b.amount_cents === 0 && (b.credit_applied_cents ?? 0) > 0) {
+    revalidatePath("/bestie");
+    return { ok: true, url: `${origin}/bestie` };
+  }
+
   return openXenditSession(ctx, {
     purchaseId: b.purchase_id,
     amountCents: b.amount_cents,

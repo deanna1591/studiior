@@ -2,6 +2,7 @@
 
 import { capCents } from "@/lib/ai-usage";
 import { parseSchoolList } from "@/lib/student-id-words";
+import { bestieHeadsupHour } from "@/lib/bestie";
 import { guestPassesPayload, friendSavedMessage } from "@/lib/guest-settings";
 import { normaliseDeskPayMode } from "@/lib/desk-pay-mode";
 import { revalidatePath } from "next/cache";
@@ -1450,6 +1451,8 @@ export async function saveBestie(_prev: PlainState, fd: FormData): Promise<Plain
       bestie_verify_until: day("bestie_verify_until"),
       // Build 5 (8 (a)): one school per line, in the order entered.
       bestie_schools: parseSchoolList(fd.get("bestie_schools")),
+      // Build 6 (9 (g)): the heads-up hour, studio time. 12 noon unless set.
+      bestie_headsup_hour: bestieHeadsupHour(fd.get("bestie_headsup_hour")),
     })
     .eq("studio_id", ctx.studioId).select("studio_id");
   if (error) return { ok: false, message: error.message };

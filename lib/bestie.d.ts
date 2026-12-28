@@ -16,7 +16,18 @@ export type BestieMoney = {
   id: string; cutoff_at: string | null; cutoff_when: string | null; settled: boolean;
   settled_cents: number | null; paid_cents: number; owed_cents: number; credited_cents: number;
   released_seats: number; can_pay: boolean; can_cancel: boolean; currency: string;
+  pay_credit_cents?: number; pay_due_cents?: number; credit_used_cents?: number;
+  headsup?: { cutoff_when: string | null; lines: string[] } | null;
 };
+export const BESTIE_CREDIT_FLOOR_CENTS: number;
+export function bestieCreditSplit(availCents: number | null | undefined, amountCents: number | null | undefined): { applied: number; due: number };
+export function bestieCheckoutCreditLines(availCents: number | null | undefined, totalCents: number | null | undefined, fmt: (cents: number) => string): { label: string; value: string }[];
+export function bestieCheckoutButton(availCents: number | null | undefined, totalCents: number | null | undefined, fmt: (cents: number) => string): string;
+export function bestiePayCreditLine(money: BestieMoney | null | undefined, fmt: (cents: number) => string): string;
+export function bestiePayButton(money: BestieMoney | null | undefined, fmt: (cents: number) => string): string;
+export function bestieHeadsupLines(money: BestieMoney | null | undefined): string[];
+export function bestieHourLabel(hour: number | null | undefined): string;
+export function bestieHeadsupHour(value: unknown): number;
 export function bestieMoneyLines(money: BestieMoney | null | undefined, fmt: (cents: number) => string): string[];
 export function bestieOwesLabel(owedCents: number | null | undefined, fmt: (cents: number) => string): string;
 export const BESTIE_COLLECT_METHODS: { value: string; label: string }[];
@@ -31,7 +42,7 @@ export const BESTIE_SIGNED_OUT: { title: string; lead: string; points: string[];
 export const BESTIE_NOT_ON: { title: string; body: string; button: string; href: string };
 export type BestieSalesStats = {
   shown: boolean; currency?: string; groups?: number; cancelled?: number; students?: number;
-  income_cents?: number; credit_cents?: number; owed_cents?: number; people?: number; returned?: number;
+  income_cents?: number; credit_cents?: number; credit_used_cents?: number; owed_cents?: number; people?: number; returned?: number;
   flyer_groups?: number; flyer_signups?: number;
 };
 export type BestieTopSchool = { school: string; students: number };

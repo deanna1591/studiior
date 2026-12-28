@@ -74,6 +74,9 @@ create or replace function t_group(p_host uuid, p_occ uuid, p_size int, p_claim 
 returns uuid language plpgsql as $$
 declare v_pid uuid; v_gid uuid; v_tok text; c uuid; r text;
 begin
+  -- Build 6: credit on the account now pays first. These cases are about a group
+  -- paid online, so the host's credit is set aside while the group is bought.
+  update member_credits set voided_at = timestamptz '2000-01-01' where member_id = p_host and voided_at is null;
   r := t_as(p_host, format('select purchase_id::text from bestie_begin(%L, %L, %s)',
                            'd1510000-0000-0000-0000-000000000001', p_occ, p_size));
   if r like 'ERR%' then raise exception 'begin refused: %', r; end if;
@@ -81,6 +84,7 @@ begin
   if xendit_activate_success_internal(v_pid, 'py-d151-' || v_pid::text) <> 'activated' then
     raise exception 'payment did not activate';
   end if;
+  update member_credits set voided_at = null where member_id = p_host and voided_at = timestamptz '2000-01-01';
   select bestie_group_id into v_gid from xendit_purchases where id = v_pid;
   select share_token into v_tok from bestie_groups where id = v_gid;
   foreach c in array p_claim loop
@@ -313,6 +317,9 @@ select expect_text('the front desk cannot start it for the host',
   t_as(:UDESK, format('select purchase_id::text from bestie_topup_begin(%L)', current_setting('t.g32'))), 'ERR PT403');
 select expect_text('nothing to pay on a group that owes nothing',
   t_as(:H, format('select purchase_id::text from bestie_topup_begin(%L)', current_setting('t.g3'))), 'ERR PT409');
+-- Build 6: credit on the account now pays first (its own suite covers that). This
+-- section is the link paid online, so the host's credit is set aside for it.
+update member_credits set voided_at = timestamptz '2000-01-01' where member_id = :H and voided_at is null;
 select set_config('t.top', t_as(:H, format('select purchase_id::text from bestie_topup_begin(%L)', current_setting('t.g32'))), false);
 select expect_num('the database fixes the amount at what is owed',
   (select amount_cents from xendit_purchases where id = current_setting('t.top')::uuid), 43000);
@@ -333,6 +340,7 @@ select expect_num('the host is thanked once',
 select expect_text('the same payment told twice changes nothing',
   xendit_activate_success_internal(current_setting('t.top')::uuid, 'py-d151-top'), 'already_succeeded');
 select expect_text('still nothing owed and nothing extra', t_row(current_setting('t.g32')::uuid), '1350 / 1780 / 0 / 0');
+update member_credits set voided_at = null where member_id = :H and voided_at = timestamptz '2000-01-01';
 
 -- The reminder: once, only while owed, only before the class.
 update bestie_groups set reminder_at = now() - interval '1 minute' where id = current_setting('t.g3u')::uuid;

@@ -503,8 +503,10 @@ select expect_text('6a the default is next month when it is open with seats',
 select t134d_book('c134d000-0000-0000-0000-0000000b0011', 'c134d000-0000-0000-0000-0000000c0011', :A1, 'booked');
 insert into creator_rounds (campaign_id, studio_id, month, cap)
 select (select id from t134d_c), :S, next_m, creator_round_taken_run((select id from t134d_c), next_m) from t134d_mo;
-select expect_num('6a fixture: next month has exactly one creator seat taken',
-  (select creator_round_taken_run((select id from t134d_c), next_m)::bigint from t134d_mo), 1);
+-- In the last days of a month the session five days out, booked above, is in
+-- next month too, so the count is one or two. The cap is set to it either way.
+select expect_true('6a fixture: next month has a creator seat taken',
+  (select creator_round_taken_run((select id from t134d_c), next_m) >= 1 from t134d_mo));
 select expect_text('6a with next month full the default falls back to this month',
   t134d_months() ->> 'month_start', (select this_m::text from t134d_mo));
 select expect_true('6a and next month is no longer offered',

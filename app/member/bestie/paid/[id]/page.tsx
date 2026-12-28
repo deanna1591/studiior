@@ -23,12 +23,16 @@ export default async function BestiePaid({ params }: { params: { id: string } })
 
   // The group table is staff-only; the host reads their own through the function.
   let credited = false;
+  // Build 6: the value that came back, which is the whole group price even when
+  // part of it was paid with studio credit.
+  let creditedCents: number | null = null;
   if (purchase?.status === "succeeded" && purchase.bestie_group_id) {
     const { data: ctxRow } = await supabase.from("xendit_purchases").select("studio_id").eq("id", params.id).maybeSingle();
     if (ctxRow?.studio_id) {
       const { data: mine } = await supabase.rpc("bestie_my_groups", { p_studio_id: ctxRow.studio_id });
-      const g = ((mine ?? []) as unknown as { id: string; status: string }[]).find((x) => x.id === purchase.bestie_group_id);
+      const g = ((mine ?? []) as unknown as { id: string; status: string; amount_cents?: number }[]).find((x) => x.id === purchase.bestie_group_id);
       credited = g?.status === "credited";
+      creditedCents = g?.amount_cents ?? null;
     }
   }
 
@@ -58,7 +62,7 @@ export default async function BestiePaid({ params }: { params: { id: string } })
               <p className="text-[16px] font-semibold text-ink">Your payment went through, but the class filled first</p>
               <p className="m-sub mt-1 text-ink-2">
                 We could not hold your group&rsquo;s seats. Nothing is lost: your{" "}
-                <span className="num">{formatMoney(purchase.amount_cents, purchase.currency)}</span> is on your
+                <span className="num">{formatMoney(creditedCents ?? purchase.amount_cents, purchase.currency)}</span> is on your
                 account as studio credit.
               </p>
             </>

@@ -220,7 +220,7 @@ test("the Sales card rows, and no card before Bestie Pass was ever on", () => {
   const rows = bestieCardRows({ shown: true, groups: 3, cancelled: 1, students: 6, income_cents: 418000,
     credit_cents: 251000, owed_cents: 0, people: 6, returned: 3, flyer_groups: 1, flyer_signups: 1 }, p);
   assert.deepEqual(rows.map((r) => `${r.label}: ${r.value}`), [
-    "Groups sold: 3", "Students: 6", "Income: ₱4,180", "Credit given back: ₱2,510",
+    "Groups sold: 3", "Students: 6", "Income: ₱4,180", "Credit used: ₱0", "Credit given back: ₱2,510",
     "Owed, not yet collected: ₱0", "Returned within 60 days: 3 of 6",
     "Groups from the flyer: 1", "Sign-ups from the flyer: 1", "Groups cancelled: 1",
   ]);
@@ -237,4 +237,89 @@ test("8 (f): Top schools on the Sales card, five at most, in the order given", (
   const page = readFileSync(new URL("../app/staff/sales/page.tsx", import.meta.url), "utf8");
   assert.match(page, /rpc\("bestie_top_schools"/);
   assert.match(page, /Top schools/);
+});
+
+// ---- Decision 151, build 6: the heads-up and studio credit ----
+import {
+  bestieCreditSplit as split6, bestieCheckoutCreditLines as lines6, bestieCheckoutButton as button6,
+  bestiePayCreditLine as payLine6, bestiePayButton as payButton6, bestieHeadsupLines as heads6,
+  bestieHourLabel as hour6, bestieHeadsupHour as parseHour6, bestieMoneyLines as money6, bestieCardRows as rows6,
+  BESTIE_CREDIT_FLOOR_CENTS as FLOOR6,
+} from "../lib/bestie.mjs";
+import { readFileSync as read6 } from "node:fs";
+const peso6 = (c) => `₱${(c / 100).toLocaleString("en-PH")}`;
+
+test("build 6: credit splits by the rule of plan checkout", () => {
+  assert.equal(FLOOR6, 2000);
+  assert.deepEqual(split6(150000, 135000), { applied: 135000, due: 0 });
+  assert.deepEqual(split6(135000, 135000), { applied: 135000, due: 0 });
+  assert.deepEqual(split6(50000, 135000), { applied: 50000, due: 85000 });
+  assert.deepEqual(split6(134000, 135000), { applied: 133000, due: 2000 });
+  assert.deepEqual(split6(0, 135000), { applied: 0, due: 135000 });
+  assert.deepEqual(split6(null, 135000), { applied: 0, due: 135000 });
+  assert.deepEqual(split6(1000, 1500), { applied: 0, due: 1500 });
+  assert.deepEqual(split6(5000, 0), { applied: 0, due: 0 });
+});
+
+test("build 6: the checkout shows credit and what is left before paying", () => {
+  assert.deepEqual(lines6(0, 135000, peso6), []);
+  assert.deepEqual(lines6(50000, 135000, peso6),
+    [{ label: "Studio credit", value: "-₱500" }, { label: "To pay now", value: "₱850" }]);
+  assert.deepEqual(lines6(150000, 135000, peso6),
+    [{ label: "Studio credit", value: "-₱1,350" }, { label: "To pay now", value: "₱0" }]);
+  assert.equal(button6(0, 135000, peso6), "Pay ₱1,350");
+  assert.equal(button6(50000, 135000, peso6), "Pay ₱850");
+  assert.equal(button6(150000, 135000, peso6), "Book with my studio credit");
+  assert.equal(button6(0, null, peso6), "Pay");
+});
+
+test("build 6: pay the difference shows credit and what is left", () => {
+  const none = { owed_cents: 43000, pay_credit_cents: 0, pay_due_cents: 43000 };
+  const part = { owed_cents: 43000, pay_credit_cents: 20000, pay_due_cents: 23000 };
+  const all = { owed_cents: 43000, pay_credit_cents: 43000, pay_due_cents: 0 };
+  assert.equal(payLine6(none, peso6), "");
+  assert.equal(payLine6(part, peso6), "₱200 of your studio credit is used first, which leaves ₱230 to pay.");
+  assert.equal(payLine6(all, peso6), "Your studio credit covers it. Confirm below and there is nothing more to pay.");
+  assert.equal(payButton6(none, peso6), "Pay the difference ₱430");
+  assert.equal(payButton6({ owed_cents: 43000 }, peso6), "Pay the difference ₱430");
+  assert.equal(payButton6(part, peso6), "Pay the difference ₱230");
+  assert.equal(payButton6(all, peso6), "Use my studio credit ₱430");
+  const base = { settled: true, paid_cents: 135000, settled_cents: 178000, credited_cents: 0, released_seats: 1, can_pay: true };
+  assert.ok(!money6({ ...base, ...none }, peso6).some((l) => /used first|covers it/.test(l)));
+  assert.ok(money6({ ...base, ...part }, peso6).includes(payLine6(part, peso6)));
+});
+
+test("build 6: the heads-up notice and the hour setting", () => {
+  assert.deepEqual(heads6(null), []);
+  assert.deepEqual(heads6({ headsup: null }), []);
+  assert.deepEqual(heads6({ headsup: { cutoff_when: "x", lines: ["a", "", "b"] } }), ["a", "b"]);
+  assert.equal(hour6(12), "12 noon");
+  assert.equal(hour6(0), "12 midnight");
+  assert.equal(hour6(9), "9 AM");
+  assert.equal(hour6(18), "6 PM");
+  assert.equal(hour6(null), "12 noon");
+  assert.equal(parseHour6("9"), 9);
+  assert.equal(parseHour6("0"), 0);
+  assert.equal(parseHour6(""), 12);
+  assert.equal(parseHour6("24"), 12);
+  assert.equal(parseHour6("x"), 12);
+});
+
+test("build 6: Sales shows credit used on its own line, and the screens are wired", () => {
+  const rows = rows6({ shown: true, groups: 2, income_cents: 85000, credit_used_cents: 50000 }, peso6);
+  const i = rows.findIndex((r) => r.label === "Income");
+  assert.equal(rows[i].value, "₱850");
+  assert.deepEqual(rows[i + 1], { label: "Credit used", value: "₱500" });
+  const actions = read6(new URL("../app/member/bestie/actions.ts", import.meta.url), "utf8");
+  assert.equal((actions.match(/b\.amount_cents === 0 && \(b\.credit_applied_cents \?\? 0\) > 0/g) ?? []).length, 2);
+  const page = read6(new URL("../app/member/bestie/page.tsx", import.meta.url), "utf8");
+  assert.match(page, /data-testid="bestie-headsup"/);
+  assert.match(page, /creditCents=\{offer\.credit_cents \?\? 0\}/);
+  const keys = read6(new URL("../lib/templates.mjs", import.meta.url), "utf8");
+  assert.match(keys, /key: "bestie_headsup"/);
+  const mig = read6(new URL("../supabase/migrations/20260834700000_decision151_bestie_pass_6.sql", import.meta.url), "utf8");
+  const from = mig.indexOf("'bestie_headsup'");
+  assert.ok(from > 0);
+  assert.ok(!mig.includes("\u2014"), "no em dash in the migration");
+  assert.ok(!/no pressure/i.test(mig));
 });
