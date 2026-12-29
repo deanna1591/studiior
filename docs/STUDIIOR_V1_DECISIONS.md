@@ -1703,6 +1703,96 @@ Insights are no longer asked for in any round, including December 2026. Rounds a
 
 ---
 
+## 154 — Flex rescue: one honest nudge and a move that makes a class run (recorded 30 Dec 2026)
+
+**Context.** A flex class runs only when it reaches its minimum by its decision moment (8 PM the evening before at Reform). In December 2026 at Reform 333 flex classes were cancelled under the minimum, 2 of them with a member still booked, and 37 bookings (24% of flex bookings) left a flex class before its cut-off, after which the class did not run.
+
+Decision 95 already sends rescue emails: one 2 days before at 10 AM and one 3 hours before the cut-off, each with up to 8 classes and a "Move me to this class" link. Read-only on hosted, 30 Dec: 93 of those emails have been sent at Reform since 12 Nov (39 and 20 for paid seats, 17 and 17 for free first classes), and not one member has moved through them. All 24 moves on record were made by staff from the roster. Why members did not use the link is not recorded anywhere (opens and clicks are not tracked), so this decision does not claim a reason. It changes three things that are known: the list offered classes that might not run either (flex classes two short), the offer lived only in an email, and a member got two emails per booking.
+
+**Decision.** With a new studio switch on, each booking in a flex class that is still short gets one nudge the day before, offering up to 3 classes that will run, and the same offer sits on the booking in the app until the class is decided. With the switch off, everything is exactly as today.
+
+**0. Settings.** Two new columns on studio_settings, both read in coalesce: flex_nudge_enabled (empty reads as off) and flex_nudge_hour (0 to 23, empty reads as 12). Staff set them under Settings, Classes, next to the existing rescue setting: a switch "Offer a move when a flex class may not run" and "Hour to send it, the day before class". Both are registered in the settings registry. Reform's switch is turned on by Deanna in the staff app, not by the migration.
+
+**1. The nudge.** The existing hourly job studiior-flex-rescue (minute 6) gains one pass. For each studio with the switch on, at the first run at or after the nudge hour on the studio-local day before the class, each booking that qualifies gets one email, and one push when the member has push on. Once per booking, kept by a row in a new table flex_nudges (one row per booking, unique), never repeated.
+
+A booking qualifies when all of these hold at that moment:
+- its status is booked (a booking still waiting for payment is not nudged);
+- the class is a flex class, scheduled, not a creator session, not private, still below its minimum by the count the class decision itself uses, and its decision moment is still ahead;
+- it is not a coach's join booking (Decision 133) and not a seat in a Bestie Pass group (Decision 151), which stay as they are.
+
+Not sent when the class has reached its minimum, is cancelled, or is past its decision moment. If the decision moment is at or before the nudge moment (a studio that decides earlier than the day before at that hour), no email goes and the app offer alone applies. A booking made after the nudge hour gets no email and sees the same offer in the app. The email is moved out of quiet hours by the existing rule and is dropped if that would put it after the decision moment. The member's email and push preferences are respected, checked inside the new function so notification_wanted is not changed.
+
+**2. What it says.** How many more bookings the class needs, when it will be decided (day and time), and up to 3 classes the member can move to. Nothing else: no urgency that is not true, never "no pressure".
+
+**3. Which classes are offered.** A new reader, flex_move_options_run(booking), is the single source for the email, the push, the app and the move itself. Up to 3 classes in the same studio, same day as the member's class first, then the day before or the day after, nearest in time to the member's class first, ties by start time then id. A class is in the list only when it will run or this move makes it run:
+- a core class;
+- a flex class already at its minimum or already confirmed;
+- a flex class exactly one short, when this member's seat counts toward its minimum by the existing counting rule (a seat that does not count is never told it will make a class run).
+
+And only when it is scheduled, published, in the future, inside the member booking window (not past the member booking cut-off), has a free spot after held seats, is not hidden, not private and not a creator session, the member is not already booked or waitlisted in it, and the plan or credit the booking was made with covers it (the same class type rule the roster rebook uses). A free first class respects free_first_core_only. Flex classes two or more short are no longer offered by the nudge.
+
+**4. The move.** A new function flex_move(booking, target), for the signed-in member who owns the booking, null-safe guard, anon and strangers refused. It refuses unless the booking is live, its class is still an undecided flex class, and the target is in that member's current options from point 3. Then it calls the existing shared step rebook_run, unchanged: the booking moves in place, the same credit, plan use, free first class, complimentary seat or paid reservation fee travels with it, the seat type is kept, nothing is charged, no reservation fee is asked, and no late cancel or strike is recorded. flex_move records the move on the nudge row (moved_at, from class, to class), creating the row when the booking was never emailed.
+
+The button opens the existing signed-in move page (sign-in first when needed). The page renders on open and moves only on the tap of "Move me", so an email prefetch never moves anyone. If the spot went while the member was deciding, the page says "That class is full now." and shows what is still open from point 3.
+
+Proposed rule on the confirmation. A move already sends the existing "Rebooked" email (booking_rebooked), which carries the new class, the coach and the calendar update that replaces the old event. That email is kept as the confirmation for a move, so rebook_run needs no change. Reform's wording of it is Deanna's to edit in Templates.
+
+**5. The class the member leaves.** Nothing new. Its count drops by one, its waitlist is offered the seat, and the existing rules decide it: it is cancelled at its decision moment if it is still short, and anyone still booked gets the existing notice and their credit back. A move into a flex class that reaches its minimum confirms that class by the existing latch, and the members in it get the existing "confirmed" email.
+
+**6. Nothing to offer.** The email says so plainly, says how many more the class needs and when it is decided, and gives one real way to help: the member's bring-a-friend link when they have a friend invite to give (Decision 90 (b)), otherwise a link to the class to share. No "Move me" buttons are shown.
+
+**7. In the app.** From the nudge hour until the decision moment, the booking shows the offer on Home and on the class page: the line "{class} needs {n} more to run. It will be decided {day} at {time}.", then up to 3 classes each with "Move me", or the nothing-to-offer line with the friend or share link. Read through a new reader flex_move_offer(booking) for the booking's own member. It is read fresh each time the screen opens and again every 60 seconds while it is open, and it disappears when the class reaches its minimum, is decided or is cancelled.
+
+**8. When the studio does cancel the class.** The existing "not confirmed" email gains one block: up to 3 classes that will run, chosen by the same rule measured from the cancelled class, each with a "Book this class" link to that class in the app, where the returned credit books it by the normal booking rules. The cancelled booking in the app shows the same list. When nothing fits, the block is a link to the schedule. This applies only with the switch on.
+
+**9. Staff.** The roster shows "Nudged" on a booking that was emailed and "Moved from {class}" on a booking that arrived by a member move, read through a new reader roster_flex_marks(occurrence), desk-up and the class's own coach. The dashboard shows one small line, "{n} bookings saved by a move this month": member moves made this studio-local month whose booking is still live or attended. Nothing shows when the switch is off.
+
+**9a. The funnel (added at the Go, 30 Dec 2026).** Each nudge row records three moments: sent_at (the email or push was queued), opened_at (the first time the member opened the offer) and moved_at. Opened is recorded by a new member-only function, flex_offer_opened(booking, source), where source is email, push or app; the first source is kept in opened_via and later opens change nothing. The email and push links carry a plain marker (from=email or from=push, no personal data) and the move page records the open when the signed-in owner lands on it; in the app it is recorded when the member opens the offer card on the class page, not when Home merely shows it. A move without a recorded open counts as opened too, since nobody moves without seeing the offer. The dashboard shows, for this studio-local month, "Sent {n} · Opened {n} · Moved {n}" beside "bookings saved", counted by the day the nudge row was created. Counts only, no member names, manager-up, through flex_moves_saved. A booking that was never emailed (booked after the hour) counts under opened and moved, not under sent.
+
+**10. Templates.** New: flex_nudge (email) and flex_nudge_push, on the per-email switch, listed in Templates under Flex classes, with Reform versions. One template serves both cases through two blocks the function fills, {offer_block} and {seat_words} ("credit" or "free class").
+
+Reform email, subject "{first_name}, your {class_name} on {day} needs {n_more} more":
+
+Hi {first_name},
+
+Your {class_name} on {day} at {time} needs {n_more} more to run. We will decide at {decision_time}.
+
+With classes to offer: "If you would rather be sure of a class, you can move to one of these. Your {seat_words} moves with you and there is nothing to pay." then the cards, each with the class, day, time, coach, one of "Always runs", "Confirmed" or "Runs when you join", and the button "Move me".
+
+With nothing to offer: "There is no other class we can move you to around that time. If it does not reach {minimum}, we will cancel it at {decision_time} and your {seat_words} comes back to you." then "Bring a friend" (when they have an invite) or "Share this class".
+
+See you at the reformer!🎀
+
+RPC Studio
+
+Push: title "{class_name} needs {n_more} more", body "Decided {decision_time}. You can move to a class that will run." or, with nothing to offer, "Decided {decision_time}. Bring a friend to help it run."
+
+**11. The older rescue emails (agreed by Deanna at the Go, 30 Dec 2026).** With the switch on, flex_rescue_2days, flex_rescue_final and the two free first class twins are no longer sent for that studio, so a booking gets one email, not three. With the switch off they are sent exactly as today. Their templates, the move page and move_booking stay.
+
+**Existing functions that change (listed for the Go).** Each is re-issued byte for byte from its newest definition apart from the lines named, grants re-applied exactly.
+- sweep_flex_rescue(timestamptz): one call to the new nudge pass, and the two older passes skipped for a studio with the switch on.
+- evaluate_commitment(uuid) or queue_occurrence_cancelled(uuid, cancellation_cause), whichever queues flex_booking_not_confirmed (settled when the diff is written, only one of them): the payload gains the suggestions block, empty when the switch is off.
+- The notification_templates row flex_booking_not_confirmed and Reform's version gain the token {suggestions_block}. This is an edit to an existing email's wording and is the one existing email that changes.
+
+Not changed: book_class, rebook_run, rebook_member, move_booking, core_classes_for_rescue, flex_rescue_block, cancel_booking, the flex latch and its trigger, flex_deadline_for, member_class_sheet, notification_wanted, public_schedule, every pay function. If any of these turns out to need a change, the build stops and asks first.
+
+**New.** Table flex_nudges (RLS, manager read, member reads their own, no client writes); functions flex_move_options_run, flex_nudge_sweep_run, flex_nudge_block_run, flex_move_offer, flex_move, flex_offer_opened, roster_flex_marks, flex_moves_saved; the two settings; the two templates and Reform versions.
+
+**Unchanged.** How a flex class is confirmed or cancelled, credits, fees, strikes, coach pay and every other email. Anon stays exactly sixteen plus resend_webhook_inbox insert only: every new function is closed to anon, and a move always needs the member signed in. No new cron job: the pass rides studiior-flex-rescue, so job starts per minute are as today. Decision 18 is not touched. The Webflow embed is not touched.
+
+**Said out loud.**
+- This overlaps Decision 95, which is live. Point 11 is the proposal for how the two live together.
+- "One tap" in an email is two steps in fact: the link opens the app (signed in), and the tap on "Move me" moves the booking. A link that moved on open would be triggered by mail scanners.
+- The nudge goes at 12:06, not 12:00, because the existing job runs at minute 6. No new job start is added to change that.
+- "Bookings saved" counts moves, not proof the member would otherwise have been cancelled.
+- Hosted is not written: the switch is off everywhere until a studio turns it on.
+
+**Tests.** Sent at the hour in studio time, once; not sent when the class is at its minimum, cancelled or decided; a late booking gets no email and has the offer; each kind of offered class and the order; nothing offered that is full, hidden, private, a creator session, past its cut-off, two short, or not covered by the plan; the move keeps the credit, charges nothing, gives no strike and keeps the seat type; a spot lost while deciding; a move that brings a flex class to its minimum confirms it; the class left behind follows the existing rules; free first class and complimentary bookings; the cancelled-class suggestions; the nothing-to-offer email with and without a friend invite; the switch off leaves the older emails as they are and on stops them; another member, another studio and anon refused; anon sixteen; no new job. Node tests for the wording. Looked at by hand at phone size for 3 options, 1 option and none.
+
+**Status:** recorded 30 Dec 2026, waiting for Deanna's Go.
+
+---
+
 ## 153 — A challenge can give its reward by itself: a free class (recorded 29 Dec 2026)
 
 A challenge can carry an automatic reward. A member who completes it gets a free class on their account on the first day the studio set, with no staff step. A text-only reward stays the default and behaves exactly as before.

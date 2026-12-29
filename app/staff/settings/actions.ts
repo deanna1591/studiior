@@ -215,6 +215,10 @@ export async function saveGuarantees(_prev: PlainState, fd: FormData): Promise<P
   // Decision 95: how many hours before the flex cut-off the last rescue email goes.
   const rescueHrsRaw = int("flex_rescue_hours_before");
   const rescueHrs = Number.isFinite(rescueHrsRaw) ? Math.min(72, Math.max(0, Math.floor(rescueHrsRaw))) : 3;
+  // Decision 154: the nudge switch and the hour it goes, the day before class.
+  const nudgeOn = on("flex_nudge_enabled");
+  const nudgeHourRaw = int("flex_nudge_hour");
+  const nudgeHour = Number.isFinite(nudgeHourRaw) ? Math.min(23, Math.max(0, Math.floor(nudgeHourRaw))) : 12;
 
   const bad =
     !Number.isFinite(coreMin) || coreMin < 0 ? "A core minimum cannot be negative."
@@ -258,6 +262,8 @@ export async function saveGuarantees(_prev: PlainState, fd: FormData): Promise<P
       flex_unmet_pay_cents: unmet,
       flex_standby_pay_cents: standby,
       flex_rescue_hours_before: rescueHrs,
+      flex_nudge_enabled: nudgeOn,
+      flex_nudge_hour: nudgeHour,
       adjacency_minutes: Math.floor(adjacency),
     })
     .eq("studio_id", ctx.studioId).select("studio_id");

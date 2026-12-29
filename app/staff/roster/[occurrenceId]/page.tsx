@@ -16,6 +16,7 @@ import CodeCheckIn from "./code-check-in";
 import PaperWaiverButton from "./paper-waiver-button";
 import MakeFreeButton from "./make-free-button";
 import RebookButton from "./rebook-button";
+import { rosterMarks } from "@/lib/flex-nudge";
 import RemoveBooking from "@/components/staff/remove-booking";
 import ReturnCredit from "@/components/staff/return-credit";
 import { BookMemberFromRoster } from "@/components/staff/book-member";
@@ -223,6 +224,13 @@ export default async function Roster({ params, searchParams }: { params: { occur
 
   const paidBookings = new Set<string>();
   for (const p of paidRows ?? []) if (p.booking_id) paidBookings.add(p.booking_id as string);
+  // Decision 154: "Nudged" and "Moved from {class}" on a booking.
+  const { data: flexMarkRows } = await supabase.rpc("roster_flex_marks", { p_occurrence_id: occ.id });
+  const flexMarks = new Map<string, string[]>();
+  for (const r of (flexMarkRows ?? []) as { booking_id: string; nudged: boolean | null; moved_from: string | null }[]) {
+    const marks = rosterMarks(r);
+    if (marks.length > 0) flexMarks.set(r.booking_id, marks);
+  }
   // Decision 103 (i): the reservation chip per free first class seat.
   const seatState = new Map<string, SeatState>();
   for (const r of (seatRows ?? []) as SeatState[]) seatState.set(r.booking_id, r);
@@ -466,6 +474,12 @@ export default async function Roster({ params, searchParams }: { params: { occur
                       {firstClassChip({ broughtBy: b.brought_by_member_id, hasPass: guestOf.has(b.member_id), passHostId: guestOf.get(b.member_id) })}
                     </span>
                   )}
+                  {(flexMarks.get(b.id) ?? []).map((m) => (
+                    <span key={m} className="min-w-0 max-w-full whitespace-normal break-words rounded-lg px-2 py-0.5 text-[11px] font-semibold leading-[15px]"
+                          style={{ background: "var(--accent-chip)", color: "var(--ink)" }} data-testid="flex-mark-chip">
+                      {m}
+                    </span>
+                  ))}
                   {bestieBookings.has(b.id) && (
                     <>
                       <span className="shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold"

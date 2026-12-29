@@ -1,4 +1,5 @@
 import { focalPoint } from "@/lib/focal";
+import FlexOffersHome from "@/components/member/flex-offers-home";
 import { accentSolid } from "@/lib/accent-pair";
 import Link from "next/link";
 import { formatMoney } from "@/lib/plans";
@@ -332,6 +333,8 @@ export default async function MemberHome() {
       {/* Decision 114 (a) (3): asked once, on Home only, after the phone sheet
           and the waiver card are done; the push sheet waits for it. */}
       {showMarketingSheet({ ask: askMarketing, hasPhone: settings.hasPhone, needsWaiver }) && <MarketingSheet />}
+      {/* Decision 154: a booking in a flex class that may not run carries its offer. */}
+      <FlexOffersHome supabase={supabase} memberId={ctx.memberId} />
       {/* Banner announcements sit above everything — the one filled bar on the
           screen (Decision 27 amendment). What's-on posts are at the bottom. */}
       <AnnounceStrip items={banners} />

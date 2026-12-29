@@ -4874,6 +4874,117 @@ export type Database = {
           },
         ]
       }
+      flex_nudges: {
+        Row: {
+          booking_id: string
+          created_at: string
+          id: string
+          member_id: string
+          moved_at: string | null
+          moved_from_name: string | null
+          moved_from_occurrence_id: string | null
+          moved_to_occurrence_id: string | null
+          n_more: number | null
+          occurrence_id: string
+          opened_at: string | null
+          opened_via: string | null
+          option_count: number | null
+          sent_at: string | null
+          studio_id: string
+        }
+        Insert: {
+          booking_id: string
+          created_at?: string
+          id?: string
+          member_id: string
+          moved_at?: string | null
+          moved_from_name?: string | null
+          moved_from_occurrence_id?: string | null
+          moved_to_occurrence_id?: string | null
+          n_more?: number | null
+          occurrence_id: string
+          opened_at?: string | null
+          opened_via?: string | null
+          option_count?: number | null
+          sent_at?: string | null
+          studio_id: string
+        }
+        Update: {
+          booking_id?: string
+          created_at?: string
+          id?: string
+          member_id?: string
+          moved_at?: string | null
+          moved_from_name?: string | null
+          moved_from_occurrence_id?: string | null
+          moved_to_occurrence_id?: string | null
+          n_more?: number | null
+          occurrence_id?: string
+          opened_at?: string | null
+          opened_via?: string | null
+          option_count?: number | null
+          sent_at?: string | null
+          studio_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "flex_nudges_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: true
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "flex_nudges_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "member_quick_view"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "flex_nudges_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "flex_nudges_moved_from_occurrence_id_fkey"
+            columns: ["moved_from_occurrence_id"]
+            isOneToOne: false
+            referencedRelation: "class_occurrences"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "flex_nudges_moved_to_occurrence_id_fkey"
+            columns: ["moved_to_occurrence_id"]
+            isOneToOne: false
+            referencedRelation: "class_occurrences"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "flex_nudges_occurrence_id_fkey"
+            columns: ["occurrence_id"]
+            isOneToOne: false
+            referencedRelation: "class_occurrences"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "flex_nudges_studio_id_fkey"
+            columns: ["studio_id"]
+            isOneToOne: false
+            referencedRelation: "studio_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "flex_nudges_studio_id_fkey"
+            columns: ["studio_id"]
+            isOneToOne: false
+            referencedRelation: "studios"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       friend_invites: {
         Row: {
           booking_id: string
@@ -11667,6 +11778,8 @@ export type Database = {
           flex_deadline_time: string
           flex_enabled: boolean
           flex_min_bookings: number
+          flex_nudge_enabled: boolean | null
+          flex_nudge_hour: number | null
           flex_rescue_hours_before: number
           flex_standby_pay_cents: number
           flex_unmet_pay_cents: number
@@ -11839,6 +11952,8 @@ export type Database = {
           flex_deadline_time?: string
           flex_enabled?: boolean
           flex_min_bookings?: number
+          flex_nudge_enabled?: boolean | null
+          flex_nudge_hour?: number | null
           flex_rescue_hours_before?: number
           flex_standby_pay_cents?: number
           flex_unmet_pay_cents?: number
@@ -12011,6 +12126,8 @@ export type Database = {
           flex_deadline_time?: string
           flex_enabled?: boolean
           flex_min_bookings?: number
+          flex_nudge_enabled?: boolean | null
+          flex_nudge_hour?: number | null
           flex_rescue_hours_before?: number
           flex_standby_pay_cents?: number
           flex_unmet_pay_cents?: number
@@ -15654,6 +15771,13 @@ export type Database = {
         Args: { p_booking_id: string; p_member_id: string }
         Returns: boolean
       }
+      flex_cancel_suggestions_run: {
+        Args: { p_member_id: string; p_occurrence_id: string }
+        Returns: {
+          html: string
+          txt: string
+        }[]
+      }
       flex_cutoff_words: { Args: { p_studio_id: string }; Returns: string }
       flex_deadline_for: {
         Args: { p_occurrence_id: string }
@@ -15673,6 +15797,47 @@ export type Database = {
       flex_minimum_mismatch_count: {
         Args: { p_studio_id: string }
         Returns: number
+      }
+      flex_move: {
+        Args: { p_booking_id: string; p_target_occurrence_id: string }
+        Returns: Json
+      }
+      flex_move_offer: { Args: { p_booking_id: string }; Returns: Json }
+      flex_move_options_run: {
+        Args: {
+          p_booking_id?: string
+          p_limit?: number
+          p_member_id: string
+          p_source_id: string
+        }
+        Returns: {
+          coach_first: string
+          day_label: string
+          kind: string
+          label: string
+          name: string
+          occurrence_id: string
+          spots_left: number
+          starts_at: string
+          time_label: string
+        }[]
+      }
+      flex_moves_saved: {
+        Args: { p_month?: string; p_studio_id: string }
+        Returns: Json
+      }
+      flex_nudge_block_run: {
+        Args: { p_booking_id: string; p_state: Json }
+        Returns: {
+          html: string
+          txt: string
+        }[]
+      }
+      flex_nudge_state_run: { Args: { p_booking_id: string }; Returns: Json }
+      flex_nudge_sweep_run: { Args: { p_now?: string }; Returns: number }
+      flex_offer_opened: {
+        Args: { p_booking_id: string; p_source?: string }
+        Returns: boolean
       }
       flex_pending: {
         Args: { p_studio_id: string }
@@ -18425,6 +18590,14 @@ export type Database = {
       roster_carry_preview: {
         Args: { p_month: string; p_studio_id: string }
         Returns: Json
+      }
+      roster_flex_marks: {
+        Args: { p_occurrence_id: string }
+        Returns: {
+          booking_id: string
+          moved_from: string
+          nudged: boolean
+        }[]
       }
       roster_table_render: {
         Args: { p_rows: Json }

@@ -43,6 +43,7 @@ export default function GuaranteesPanel({ s, currency, mismatch = 0 }: {
     flex_min_bookings: number; flex_deadline_mode: string; flex_deadline_time: string;
     flex_deadline_hours: number; flex_unmet_pay_cents: number;
     flex_standby_pay_cents: number; flex_rescue_hours_before: number;
+    flex_nudge_enabled: boolean; flex_nudge_hour: number;
     adjacency_minutes: number;
   };
   currency: string;
@@ -178,6 +179,31 @@ export default function GuaranteesPanel({ s, currency, mismatch = 0 }: {
               a move offer 2 days before, and a last call this many hours before
               the cut-off, to a core class that is already going ahead.
             </p>
+            <div className="w-full">
+              <label className="flex items-start gap-2 text-[13px] leading-[19px] text-ink">
+                <input type="checkbox" name="flex_nudge_enabled" defaultChecked={s.flex_nudge_enabled}
+                       className="mt-0.5" data-testid="flex-nudge-switch" />
+                <span>Offer a move when a flex class may not run</span>
+              </label>
+            </div>
+            <label className="block">
+              <span className="mb-1 block text-[12px] font-medium text-ink-2">Hour to send it, the day before class</span>
+              <select name="flex_nudge_hour" defaultValue={String(s.flex_nudge_hour)}
+                      className="h-9 w-32 rounded-md border border-line bg-surface px-2 text-[13px] text-ink">
+                {Array.from({ length: 24 }, (_, h) => (
+                  <option key={h} value={h}>
+                    {h === 0 ? "12 midnight" : h < 12 ? `${h} AM` : h === 12 ? "12 noon" : `${h - 12} PM`}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <p className="w-full max-w-[62ch] text-[12px] leading-[18px] text-ink-3">
+              Decision 154. With this on, each member booked in a flex class
+              that is still short gets one email the day before, at this hour,
+              with up to three classes that will run and a one tap move. The
+              same offer shows on their booking in the app until the class is
+              decided. It replaces the two rescue emails above.
+            </p>
             <p className="w-full max-w-[62ch] text-[12px] leading-[18px] text-ink-3">
               A fixed time so an instructor can plan a whole day at once, and it
               holds across a clock change — 20:00 stays 20:00. Standby is paid only
@@ -215,6 +241,8 @@ export default function GuaranteesPanel({ s, currency, mismatch = 0 }: {
         <>
           <input type="hidden" name="flex_min_bookings" value={s.flex_min_bookings} />
           <input type="hidden" name="flex_rescue_hours_before" value={s.flex_rescue_hours_before} />
+          {s.flex_nudge_enabled && <input type="hidden" name="flex_nudge_enabled" value="on" />}
+          <input type="hidden" name="flex_nudge_hour" value={s.flex_nudge_hour} />
           <input type="hidden" name="flex_deadline_mode" value={s.flex_deadline_mode ?? "previous_day_at"} />
           <input type="hidden" name="flex_deadline_time" value={(s.flex_deadline_time ?? "20:00").slice(0, 5)} />
           <input type="hidden" name="flex_deadline_hours" value={s.flex_deadline_hours} />

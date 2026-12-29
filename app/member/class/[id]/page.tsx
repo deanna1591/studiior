@@ -1,4 +1,7 @@
 import Link from "next/link";
+import FlexOfferCard from "@/components/member/flex-offer";
+import type { FlexOffer } from "@/lib/flex-nudge";
+import { moveResultLine } from "@/lib/flex-rescue";
 import { notFound } from "next/navigation";
 import { memberScreen } from "@/lib/member";
 import MemberShell from "@/components/member/shell";
@@ -17,7 +20,7 @@ export const dynamic = "force-dynamic";
  * bottom sheet instead (app/member/@modal/(.)class/[id]); both render the same
  * ClassDetailBody, so they cannot drift.
  */
-export default async function ClassDetail({ params, searchParams }: { params: { id: string }; searchParams: { t?: string; reserved?: string } }) {
+export default async function ClassDetail({ params, searchParams }: { params: { id: string }; searchParams: { t?: string; reserved?: string; from?: string; moved?: string } }) {
   const { ctx, supabase, studioName, logoUrl, preset, accent, settings, openOffers, memberName, avatarUrl } =
     await memberScreen();
 
@@ -58,6 +61,24 @@ export default async function ClassDetail({ params, searchParams }: { params: { 
   }
 
 
+  // Decision 154: the flex rescue offer on the member's own booking in this class,
+  // and the line a member lands on after "Move me".
+  let flexOffer: { bookingId: string; offer: FlexOffer } | null = null;
+  let movedLine: string | null = null;
+  {
+    const { data: mine } = await supabase.from("bookings").select("id, status")
+      .eq("member_id", ctx.memberId).eq("occurrence_id", params.id)
+      .in("status", ["booked", "cancelled"]).order("created_at", { ascending: false }).limit(1).maybeSingle();
+    if (mine?.id) {
+      const { data: o } = await supabase.rpc("flex_move_offer", { p_booking_id: mine.id });
+      if (o && (o as unknown as FlexOffer).show) flexOffer = { bookingId: mine.id, offer: o as unknown as FlexOffer };
+      if (searchParams?.moved === "1" && mine.status === "booked") {
+        movedLine = moveResultLine({ class_name: data.occ.name, day: fmtDayLong(data.occ.starts_at, ctx.timeZone),
+          time: fmtTime(data.occ.starts_at, ctx.timeZone, ctx.timeFormat) });
+      }
+    }
+  }
+
   return (
     <MemberShell openOffers={openOffers} memberName={memberName} avatarUrl={avatarUrl}
                  studioName={studioName} logoUrl={logoUrl} preset={preset} accent={accent}>
@@ -74,6 +95,18 @@ export default async function ClassDetail({ params, searchParams }: { params: { 
                    : { background: "var(--coral-tint)", color: "var(--ink)" }}>
               {reserved.line}
             </div>
+      )}
+
+      {movedLine && (
+        <div className="mb-4 rounded-2xl px-3.5 py-3 text-[13px] leading-[19px]" data-testid="flex-moved-line"
+             style={{ background: "var(--accent-chip)", color: "var(--ink)" }}>
+          {movedLine}
+        </div>
+      )}
+
+      {flexOffer && (
+        <FlexOfferCard bookingId={flexOffer.bookingId} initial={flexOffer.offer}
+                       source={searchParams?.from === "push" ? "push" : "app"} />
       )}
 
       <ClassDetailBody {...data} />

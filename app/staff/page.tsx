@@ -15,6 +15,7 @@ import Heatmap from "@/components/dashboard/heatmap";
 import HealthWidget from "@/components/dashboard/health-widget";
 import ActivityFeed from "@/components/dashboard/activity-feed";
 import RecentBookings from "@/components/dashboard/recent-bookings";
+import FlexRescueCard from "@/components/dashboard/flex-rescue";
 import ActionListSection, { ActionListWait } from "@/components/dashboard/action-list-section";
 import Tasks from "@/components/dashboard/tasks";
 import MonthSnapshot from "@/components/dashboard/month-snapshot";
@@ -234,6 +235,9 @@ export default async function Dashboard({
           <div className="mb-6">
             <RecentBookings rows={data.recent} error={data.recentError} />
           </div>
+
+          {/* Decision 154: the flex rescue funnel for the month, counts only. */}
+          {manager && <FlexRescueCard supabase={supabase} studioId={ctx.studioId} />}
 
           {/* Decision 63 — merchandise running low. */}
           {lowStock.length > 0 && (

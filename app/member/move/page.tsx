@@ -1,9 +1,12 @@
+import { redirect } from "next/navigation";
 import { memberScreen } from "@/lib/member";
 import MemberShell from "@/components/member/shell";
 import MovePanel from "@/components/member/move-panel";
 import { moveMyBooking } from "../actions";
 import { orderRescueCards, type RescueCard } from "@/lib/flex-rescue";
 import { fmtDayLong } from "@/lib/time";
+import FlexOfferCard from "@/components/member/flex-offer";
+import type { FlexOffer } from "@/lib/flex-nudge";
 
 export const dynamic = "force-dynamic";
 
@@ -17,7 +20,7 @@ export const dynamic = "force-dynamic";
 export default async function MovePage({
   searchParams,
 }: {
-  searchParams: { booking?: string; target?: string };
+  searchParams: { booking?: string; target?: string; from?: string };
 }) {
   const { ctx, supabase, studioName, logoUrl, preset, accent, openOffers, memberName, avatarUrl } =
     await memberScreen();
@@ -40,6 +43,38 @@ export default async function MovePage({
       sourceOcc = b.occurrence_id as string;
       const occ = b.class_occurrences as { name?: string | null; class_types?: { name?: string | null } | null } | null;
       srcName = occ?.name || occ?.class_types?.name || srcName;
+    }
+  }
+
+  // Decision 154: with the studio's nudge on and this booking carrying an offer,
+  // the page shows that offer. Nothing moves until the member taps "Move me".
+  let offer: FlexOffer = { show: false };
+  if (sourceOcc && bookingId) {
+    const { data: o } = await supabase.rpc("flex_move_offer", { p_booking_id: bookingId });
+    if (o) offer = o as unknown as FlexOffer;
+  }
+  const from = searchParams.from === "email" || searchParams.from === "push" ? searchParams.from : "app";
+  if (offer.show) {
+    return (
+      <MemberShell openOffers={openOffers} memberName={memberName} avatarUrl={avatarUrl} studioName={studioName} logoUrl={logoUrl} preset={preset} accent={accent}>
+        <div className="pb-24">
+          <h1 className="m-head mb-3 text-[22px] text-ink">{offer.cancelled ? "Classes that will run" : (offer.options ?? []).length > 0 ? "Move your booking" : "Your booking"}</h1>
+          <FlexOfferCard bookingId={bookingId} initial={offer} source={from} targetId={targetId} />
+        </div>
+      </MemberShell>
+    );
+  }
+
+  // A booking the offer already moved: an old link lands on the class it is in now.
+  if (bookingId) {
+    const { data: nudge } = await supabase.from("flex_nudges")
+      .select("moved_at, moved_to_occurrence_id").eq("booking_id", bookingId).maybeSingle();
+    if (nudge?.moved_at && nudge.moved_to_occurrence_id) {
+      const { data: bk } = await supabase.from("bookings").select("occurrence_id, status")
+        .eq("id", bookingId).maybeSingle();
+      if (bk?.status === "booked" && bk.occurrence_id === nudge.moved_to_occurrence_id) {
+        redirect(`/class/${bk.occurrence_id}?moved=1`);
+      }
     }
   }
 
