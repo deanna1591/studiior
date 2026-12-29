@@ -1773,7 +1773,9 @@ A challenge can carry an automatic reward. A member who completes it gets a free
 
 **Touches.** One migration: four columns on challenges, table challenge_rewards (RLS, studio-scoped), the reward plan helper, challenge_reward_set, challenge_reward_give, challenge_reward_take_back, challenge_reward_give_run, the finishers reader; re-issued from the newest definitions: sweep_challenges, queue_challenge_completed, challenge_overview, staff_challenges, member_challenges, member_challenge_detail. Template challenge_reward_given and its push twin, Reform versions of it and of challenge_completed. App: the challenge form and page, the export route, the member challenge screens. New suite, and `test/challenges_test.sql` must pass unchanged.
 
-**Status:** recorded 29 Dec 2026, waiting for Deanna's Go. **Amends:** Decision 10 (member rewards are no longer text only), Business Rules §9. **Reuses:** Decisions 1, 6, 11, 22, 61, 133, 134, 145.
+**As built (29 Dec 2026).** A fifth column, reward_plan_id, links the challenge to its hidden plan. The member's challenge email switch is checked inside the giving step, because notification_wanted is outside Challenges. Reform already had its own version of all five challenge emails, so its completed email keeps its wording and its subject "You did it: {challenge_title}", and nothing changed for Reform's text-only challenges; point 0 and the fourth note under "Said out loud" were wrong on this. A member whose other plan ends sooner uses that plan first (Decision 1), so a member on an unlimited plan may not use the free class before its last day.
+
+**Status:** built 29 Dec 2026, Step 103, migration 459, Go from Deanna 29 Dec 2026 ("Go as written"). **Amends:** Decision 10 (member rewards are no longer text only), Business Rules §9. **Reuses:** Decisions 1, 6, 11, 22, 61, 133, 134, 145.
 
 ---
 
