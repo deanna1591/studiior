@@ -40,6 +40,8 @@ export default function ChallengeForm({
   const [starts, setStarts] = useState(today);
   const [ends, setEnds] = useState(addDays(today, 30));
   const [deadline, setDeadline] = useState(addDays(today, 7));
+  // Decision 153: the automatic reward. Text only unless the studio chooses.
+  const [rewardKind, setRewardKind] = useState("text");
 
   const deadlineWarning =
     deadline < today ? "That deadline has already passed — nobody could join."
@@ -141,7 +143,39 @@ export default function ChallengeForm({
         <label className={lbl}>Reward (optional)</label>
         <input name="reward" defaultValue={t?.reward_description ?? ""} className={field}
                placeholder="A free class, a shout-out…" />
-        <p className="mt-1 text-[11px] text-ink-3">Text only. You fulfil it — nothing here is money owed.</p>
+        <p className="mt-1 text-[11px] text-ink-3">
+          {rewardKind === "free_class"
+            ? "Shown to members as the reward. Leave it blank and it reads \"1 free class\"."
+            : "Text only. You fulfil it — nothing here is money owed."}
+        </p>
+      </div>
+
+      <div>
+        <label className={lbl} htmlFor="reward_kind">Reward type</label>
+        <select id="reward_kind" name="reward_kind" value={rewardKind}
+                onChange={(e) => setRewardKind(e.target.value)} className={field}>
+          <option value="text">Text only</option>
+          <option value="free_class">Free class</option>
+        </select>
+        {rewardKind === "free_class" && (
+          <>
+            <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div><label className={lbl} htmlFor="reward_classes">How many classes</label>
+                <input id="reward_classes" name="reward_classes" type="number" min={1} max={10} defaultValue={1}
+                       required className={`${field} num`} /></div>
+              <div><label className={lbl} htmlFor="reward_first_day">Can be used from</label>
+                <input id="reward_first_day" name="reward_first_day" type="date" required
+                       defaultValue={addDays(ends, 1)} key={`f-${ends}`} className={`${field} num`} /></div>
+              <div><label className={lbl} htmlFor="reward_last_day">Can be used until</label>
+                <input id="reward_last_day" name="reward_last_day" type="date" required
+                       defaultValue={addDays(ends, 28)} key={`l-${ends}`} className={`${field} num`} /></div>
+            </div>
+            <p className="mt-1 text-[11px] text-ink-3">
+              Every member who completes the challenge gets the free class on the first day, with no step
+              from you. It books any group class, takes no payment, and must be booked by the last day.
+            </p>
+          </>
+        )}
       </div>
 
       <label className="flex items-center gap-2 text-[13px] text-ink">

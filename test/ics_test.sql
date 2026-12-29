@@ -101,7 +101,11 @@ select expect_true('the confirmation body carries the Manage link',
 select expect_true('the confirmation payload when carries the four-digit year',
   (select payload ->> 'when' from notifications
     where dedupe_key = 'booking_confirmed:ca1eca1e-0000-0000-0000-0000000bb001')
-    ~ (' ' || extract(year from now())::text || ','));
+    -- The year of the CLASS in the studio's own zone, not of today: the class
+    -- is three days ahead, so from 29 December it falls in the next year.
+    ~ (' ' || (select extract(year from o.starts_at at time zone s.timezone)::text
+                 from class_occurrences o join studios s on s.id = o.studio_id
+                where o.id = 'ca1eca1e-0000-0000-0000-00000000a001') || ','));
 
 -- Capture the member SEQUENCE at booking time.
 select set_config('t.seq_book', ics_seq(ics_of('booking_confirmed:ca1eca1e-0000-0000-0000-0000000bb001'))::text, false);

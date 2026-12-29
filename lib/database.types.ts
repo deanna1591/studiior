@@ -1790,6 +1790,124 @@ export type Database = {
           },
         ]
       }
+      challenge_rewards: {
+        Row: {
+          challenge_id: string
+          created_at: string
+          give_reason: string | null
+          given_at: string
+          given_by: string | null
+          id: string
+          member_id: string
+          membership_id: string | null
+          participant_id: string
+          status: string
+          studio_id: string
+          take_back_reason: string | null
+          taken_back_at: string | null
+          taken_back_by: string | null
+          updated_at: string
+        }
+        Insert: {
+          challenge_id: string
+          created_at?: string
+          give_reason?: string | null
+          given_at?: string
+          given_by?: string | null
+          id?: string
+          member_id: string
+          membership_id?: string | null
+          participant_id: string
+          status?: string
+          studio_id: string
+          take_back_reason?: string | null
+          taken_back_at?: string | null
+          taken_back_by?: string | null
+          updated_at?: string
+        }
+        Update: {
+          challenge_id?: string
+          created_at?: string
+          give_reason?: string | null
+          given_at?: string
+          given_by?: string | null
+          id?: string
+          member_id?: string
+          membership_id?: string | null
+          participant_id?: string
+          status?: string
+          studio_id?: string
+          take_back_reason?: string | null
+          taken_back_at?: string | null
+          taken_back_by?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "challenge_rewards_challenge_id_fkey"
+            columns: ["challenge_id"]
+            isOneToOne: false
+            referencedRelation: "challenges"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "challenge_rewards_given_by_fkey"
+            columns: ["given_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "challenge_rewards_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "member_quick_view"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "challenge_rewards_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "challenge_rewards_membership_id_fkey"
+            columns: ["membership_id"]
+            isOneToOne: false
+            referencedRelation: "memberships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "challenge_rewards_participant_id_fkey"
+            columns: ["participant_id"]
+            isOneToOne: true
+            referencedRelation: "challenge_participants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "challenge_rewards_studio_id_fkey"
+            columns: ["studio_id"]
+            isOneToOne: false
+            referencedRelation: "studio_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "challenge_rewards_studio_id_fkey"
+            columns: ["studio_id"]
+            isOneToOne: false
+            referencedRelation: "studios"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "challenge_rewards_taken_back_by_fkey"
+            columns: ["taken_back_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       challenge_templates: {
         Row: {
           audience: Database["public"]["Enums"]["challenge_audience"]
@@ -1860,7 +1978,12 @@ export type Database = {
           id: string
           join_deadline: string
           leaderboard_enabled: boolean
+          reward_classes: number
           reward_description: string | null
+          reward_first_day: string | null
+          reward_kind: string
+          reward_last_day: string | null
+          reward_plan_id: string | null
           starts_on: string
           status: Database["public"]["Enums"]["challenge_status"]
           studio_id: string
@@ -1884,7 +2007,12 @@ export type Database = {
           id?: string
           join_deadline: string
           leaderboard_enabled?: boolean
+          reward_classes?: number
           reward_description?: string | null
+          reward_first_day?: string | null
+          reward_kind?: string
+          reward_last_day?: string | null
+          reward_plan_id?: string | null
           starts_on: string
           status?: Database["public"]["Enums"]["challenge_status"]
           studio_id: string
@@ -1908,7 +2036,12 @@ export type Database = {
           id?: string
           join_deadline?: string
           leaderboard_enabled?: boolean
+          reward_classes?: number
           reward_description?: string | null
+          reward_first_day?: string | null
+          reward_kind?: string
+          reward_last_day?: string | null
+          reward_plan_id?: string | null
           starts_on?: string
           status?: Database["public"]["Enums"]["challenge_status"]
           studio_id?: string
@@ -1923,6 +2056,13 @@ export type Database = {
             columns: ["created_by"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "challenges_reward_plan_id_fkey"
+            columns: ["reward_plan_id"]
+            isOneToOne: false
+            referencedRelation: "membership_plans"
             referencedColumns: ["id"]
           },
           {
@@ -14196,11 +14336,56 @@ export type Database = {
         Args: { p_month: string; p_studio_id: string }
         Returns: Json
       }
+      challenge_finishers: { Args: { p_challenge_id: string }; Returns: Json }
       challenge_goal_line: { Args: { p_challenge_id: string }; Returns: string }
       challenge_overview: { Args: { p_challenge_id: string }; Returns: Json }
       challenge_qualifies: {
         Args: { p_challenge_id: string; p_occurrence_id: string }
         Returns: boolean
+      }
+      challenge_reward_give: {
+        Args: { p_challenge_id: string; p_member_id: string; p_reason: string }
+        Returns: Json
+      }
+      challenge_reward_give_run: {
+        Args: {
+          p_actor: string
+          p_manual?: boolean
+          p_participant_id: string
+          p_reason: string
+        }
+        Returns: string
+      }
+      challenge_reward_line_run: {
+        Args: { p_challenge_id: string }
+        Returns: string
+      }
+      challenge_reward_plan_run: {
+        Args: { p_challenge_id: string }
+        Returns: string
+      }
+      challenge_reward_set: {
+        Args: {
+          p_challenge_id: string
+          p_classes?: number
+          p_first_day?: string
+          p_kind: string
+          p_last_day?: string
+        }
+        Returns: Json
+      }
+      challenge_reward_state_run: {
+        Args: { p_participant_id: string }
+        Returns: string
+      }
+      challenge_reward_sweep_run: { Args: never; Returns: number }
+      challenge_reward_take_back: {
+        Args: { p_challenge_id: string; p_member_id: string; p_reason: string }
+        Returns: Json
+      }
+      challenge_reward_words_run: {
+        Args: { p_classes: number }
+        Returns: string
       }
       change_line_text: {
         Args: { p_booked: number; p_cancelled: number }

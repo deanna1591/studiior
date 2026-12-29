@@ -1317,7 +1317,7 @@ Every GET route handler that reads Supabase answers from the database on every r
 | /.well-known/apple-app-site-association, /.well-known/assetlinks.json | lookupStore (cookie-less, no-store) | Fixed on 3 Dec 2026. No change. |
 | /auth/callback (member and staff) | own client reading cookies() | Uncached; answers a redirect. |
 | /staff/settings/stripe/callback | createClient (cookies) | Uncached; answers a redirect. |
-| /staff/pay/[periodId]/export, /staff/sales/export, /staff/settings/promotions/codes/[id]/export | createClient (cookies) | Uncached. They carry pay, revenue and codes with no response cache header today; each gains private, no-store. |
+| /staff/pay/[periodId]/export, /staff/sales/export, /staff/settings/promotions/codes/[id]/export, /staff/challenges/[id]/export (Decision 153) | createClient (cookies) | Uncached. They carry pay, revenue and codes with no response cache header today; each gains private, no-store. |
 | /api/version, /api/warm, /sw.js | no Supabase | Not affected. |
 | POST only: the Stripe, Xendit and Resend webhooks, /api/push/dispatch, the brand kit and schedule post routes | not a GET | Not GET. A POST route has revalidate 0 by Next's own rule. |
 
@@ -1700,6 +1700,80 @@ Insights are no longer asked for in any round, including December 2026. Rounds a
 **Where:** `lib/email-body.mjs` and the composer only. The templates editor, the one-off preview, the test send and the send all call the same renderer, so they change together. No migration.
 
 **Status:** approved by Deanna 15 Dec 2026, built in Step 71 (commit `2859236`).
+
+---
+
+## 153 — A challenge can give its reward by itself: a free class (recorded 29 Dec 2026)
+
+A challenge can carry an automatic reward. A member who completes it gets a free class on their account on the first day the studio set, with no staff step. A text-only reward stays the default and behaves exactly as before.
+
+- **0. Today (read-only, 29 Dec 2026).**
+  - Challenges (Business Rules §9, Decisions 6, 10 and 11, migrations 117 to 124) are members only and opt-in. Progress is attended classes from the start date. The reward is text ("Text only. You fulfil it") and staff give it by hand.
+  - Five emails go out: invite, joined, halfway, ending soon and completed. None has a Reform version and none has a push. The completed email carries {reward_line}, which is the reward text.
+  - The challenge sweep (sweep_challenges) opens, ends and reminds. It runs at minute 1 and minute 31 of every hour inside the existing job studiior-every-30-min.
+  - A complimentary grant (Decision 61) makes a membership with no payment, marked complimentary, with an end date in expires_on. It starts the day it is made. grant_complimentary_membership is manager-up and has no _run twin.
+  - Booking (book_class) has no "not before" date on a plan. It refuses a plan whose end date has passed on the day the booking is made. It does not compare the end date with the class date.
+  - Creator Collab (Decision 134) already makes a hidden ₱0 class pack per campaign and grants it. This decision copies that shape.
+  - Reform has one challenge running (to 31 Dec) and plans one for 2 to 31 Jan 2027: 8 attended classes, reward 1 free class to use 1 to 28 Feb 2027.
+- **1. The reward on the challenge.**
+  - Four new columns on challenges: reward_kind ('text' by default, or 'free_class'), reward_classes (1 by default, 1 to 10), reward_first_day and reward_last_day (studio dates, the last on or after the first). Every read is in coalesce, so a challenge with nothing set is text-only.
+  - The challenge form, beside "Reward": "Reward type" with "Text only" (default) and "Free class". Free class shows "How many classes" (1), "Can be used from" and "Can be used until".
+  - The reward text stays and is still shown to members. When it is blank the app writes "1 free class" (or "{n} free classes").
+  - Saving a free-class reward makes one hidden plan for that challenge: a class pack, ₱0, with that many classes, named "{challenge title} reward", not counted for conversion, any group class. It is kept in step when the reward is edited. It is never on sale and members never see it in a plan list.
+- **2. How and when it is given. Chosen: hold it, then give it on the first day.**
+  - A member has earned it when they have completed the challenge. Nothing is put on their account until the first day.
+  - The challenge sweep gives it. In its first run on or after the first day (00:01 studio time), it gives the reward to every member who has completed the challenge and has no reward yet. A member who completes on or after the first day gets it in the next run, at most 30 minutes later.
+  - Giving it makes a complimentary membership on the reward plan through the same internal step the staff grant uses (activate_purchase with no payment), marked complimentary with the reason "Challenge reward: {title}", ending on the last day, with a complimentary_granted event. No payment row is written.
+  - Why this way: a membership is usable from the moment it exists, and booking has no "not before" date. Giving it at completion with a start date would mean adding a date check to book_class, which every booking at every studio runs through. Holding it changes nothing outside Challenges and makes "not before the first day" true by construction.
+  - Once per member per challenge: a new table challenge_rewards has one row per participant (unique), written in the same step as the membership. A second run finds the row and does nothing.
+  - Nothing is given after the last day. A member who completes too late, or a reward switched on too late, shows "Not given, the dates have passed".
+- **3. Attendance undone.**
+  - Before it is given: completion is worked out again from attendance each time (as today), so a member who drops below the target is no longer a finisher and gets nothing. If they reach the target again in time, they earn it again.
+  - After it is given: it stays, whatever happens to their attendance.
+- **4. What the free class is, by the existing complimentary rules.**
+  - It books any group class the member could normally book, by the same booking rules as any plan: capacity, cut-off, waitlist, late cancel and no-show.
+  - It uses no paid credit and writes no payment. When the member holds another plan too, Decision 1 picks the one that ends soonest first, which will usually be the reward.
+  - No reservation fee: a member whose complimentary plan covers the class is never charged the free first class fee, and their free first class is kept (Decision 145 and 145 (a)).
+  - The coach is paid as for any complimentary member (Decisions 22 and 61): the person counts as one head for pay and toward the class minimum. It is not a join booking (Decision 133), because the reward plan is hidden, not staff only.
+  - It cannot book a private session or a Creator Collab session. It cannot be frozen, marked paid or refunded.
+  - The last day works as every pack's end date does today: the booking must be made on or before the last day.
+- **5. Telling the member.**
+  - The completed email, same template, {reward_line} now reads for a free-class reward: "Your reward is 1 free class. It will be in your account on Monday 1 February, and you can use it until Sunday 28 February." When the first day has already come: "Your reward is 1 free class. It will be in your account within the hour, and you can use it until Sunday 28 February." Text-only challenges keep their line.
+  - A new template, challenge_reward_given, "Challenges: your reward is in your account", sent once when the reward lands, with a push twin for members who have push on. Subject "{first_name}, your free class is here". Body: "Hi {first_name}," then "You finished {challenge_title}, and your reward is now in your account: {reward_words}." then "You can book with it from today, and it is good until {last_day}. Pick any class on the schedule to use it." then a button "Book my class". Push: "Your free class is here" and "You finished {challenge_title}. Use it by {last_day}.", opening Book.
+  - A reward that lands between 9:00 pm and 8:00 am studio time is on the account at once, and its email and push go at 8:00 am.
+  - Both templates are editable in Templates. Reform gets its own version of both, signed "See you at the reformer!🎀" then "RPC Studio", with the subject "{first_name}, you finished {challenge_title}" on the completed email. The member's challenge email preference applies as today.
+  - Member app, the challenge: the reward and its dates, then one of "Complete the challenge to earn it", "Earned. It will be in your account on {first day}", "In your account. Use it by {last day}", "Used" or "Expired".
+  - Member app, My plan: once given it shows as its own plan, "{challenge title} reward", with the classes left and the last day, no price.
+- **6. Staff.**
+  - The challenge page: a filter "All" and "Completed", and for each finisher one status: Reward waiting, Given, Used, Expired, Taken back, or Not given.
+  - "Export finishers" downloads a CSV: name, email, completed on, classes counted, reward status, given on, used on. Manager-up. The route is uncached (private, no-store), listed with the other exports in Decision 126 (a).
+  - "Give reward" (manager-up) gives it now to any member who joined the challenge, finished or not, with a required reason. It can be used from that day until the last day. The same once-only row applies.
+  - "Take back" (manager-up) ends the reward with a required reason. It is refused once a class has been booked with it. A reward taken back is not given again by the sweep; a manager can give it again by hand.
+  - Both write an audit row with who, when and why.
+- **7. Switching it on for a challenge already published.**
+  - The challenge page gains an "Automatic reward" panel with the same four fields. It can be set, changed or switched off while nobody has been given a reward for that challenge. After the first reward is given it is locked and says so.
+  - Members who had already completed the challenge are included, because the sweep looks at who has completed it, not at when.
+- **8. Money and reports.**
+  - A reward is a complimentary membership, so it is left out of every money figure as Decision 61 already does: Sales, revenue, memberships sold and the daily money check. Seats and attendance count it as free or complimentary.
+- **9. Limits and security.**
+  - No new anon function: the surface stays exactly sixteen plus resend_webhook_inbox. No new cron job: the giving runs inside sweep_challenges in studiior-every-30-min.
+  - New functions are closed to anon and public. The set, give, take back and export functions are manager-up; another studio's manager is refused.
+  - No function outside Challenges is changed. activate_purchase, queue_notification and the booking functions are called or left as they are.
+- **10. Tests.**
+  - Given once (a second sweep gives nothing). Not on the account before the first day, on it from the first day. Not bookable after the last day.
+  - Attendance undone before giving (nothing given) and after (kept). Switched on mid-challenge with earlier finishers included. Locked after the first reward.
+  - Text-only challenges unchanged: same emails, no plan, no row. Each email once. Quiet hours move the email to 8:00 am.
+  - Staff give and take back, with audit rows; take back refused after a booking. The export rows. Another studio and anon refused. Anon is sixteen. No new cron job. Sales totals unchanged by a reward.
+- **Said out loud.**
+  - The brief offered two ways to give it. This records the hold. The cost is that the member sees "Earned" and waits for the first day, and the reward lands just after midnight with its email at 8:00 am.
+  - "Use by the last day" means book by the last day, as for every pack today. A member could book on 28 Feb for a class in early March. Making the class date the limit needs one line in book_class, which is outside Challenges, so it is not done unless Deanna asks.
+  - The hidden reward plan shows in staff Plans as a hidden plan, as the Creator Collab tryout plan does. Staff should not sell or grant it by hand.
+  - The completed email keeps its platform wording. Reform's new version changes that email's wording for Reform's text-only challenges too. Nothing else about a text-only challenge changes.
+  - A hand-given reward before the first day can be used early. That is the manager's choice and the confirm line says so.
+
+**Touches.** One migration: four columns on challenges, table challenge_rewards (RLS, studio-scoped), the reward plan helper, challenge_reward_set, challenge_reward_give, challenge_reward_take_back, challenge_reward_give_run, the finishers reader; re-issued from the newest definitions: sweep_challenges, queue_challenge_completed, challenge_overview, staff_challenges, member_challenges, member_challenge_detail. Template challenge_reward_given and its push twin, Reform versions of it and of challenge_completed. App: the challenge form and page, the export route, the member challenge screens. New suite, and `test/challenges_test.sql` must pass unchanged.
+
+**Status:** recorded 29 Dec 2026, waiting for Deanna's Go. **Amends:** Decision 10 (member rewards are no longer text only), Business Rules §9. **Reuses:** Decisions 1, 6, 11, 22, 61, 133, 134, 145.
 
 ---
 

@@ -4,6 +4,7 @@ import { memberScreen } from "@/lib/member";
 import MemberShell from "@/components/member/shell";
 import { ActionForm, QuietButton } from "@/components/member/ui";
 import { joinChallenge } from "./actions";
+import { memberRewardLine } from "@/lib/challenge-reward";
 import { fmtDayLong } from "@/lib/time";
 import { accentRamp, accentGradient, neutralAccent } from "@/lib/theme";
 
@@ -18,6 +19,8 @@ type MChallenge = {
   starts_on: string; ends_on: string; join_deadline: string; reward_description: string | null;
   cover_image_url: string | null; cover_focus_x: number; cover_focus_y: number;
   joined: boolean; progress: number; completed: boolean; can_join: boolean;
+  reward: { kind: string; classes: number; first_day: string | null; last_day: string | null;
+    state: string | null } | null;
 };
 
 const goalWord = (t: string, g: number) => (t === "streak" ? `${g} weeks in a row` : `${g} classes`);
@@ -95,6 +98,12 @@ export default async function MemberChallenges() {
                       {c.type === "streak" ? " weeks" : " classes"}
                     </p>
                     <Ring c={c} />
+                    {/* Decision 153: where their free class stands. */}
+                    {memberRewardLine(c.reward, c.status === "active" || c.status === "scheduled") && (
+                      <p className="m-subtle mt-2 text-ink-2">
+                        Reward: {memberRewardLine(c.reward, c.status === "active" || c.status === "scheduled")}
+                      </p>
+                    )}
                   </div>
                 </Link>
               </li>

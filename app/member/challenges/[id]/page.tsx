@@ -8,6 +8,7 @@ import { ActionForm, PrimaryButton } from "@/components/member/ui";
 import { joinChallenge } from "../actions";
 import { fmtDayLong } from "@/lib/time";
 import { accentRamp, accentGradient, neutralAccent } from "@/lib/theme";
+import { memberRewardLine, rewardSummary, rewardWords } from "@/lib/challenge-reward";
 
 export const dynamic = "force-dynamic";
 
@@ -17,6 +18,8 @@ type Detail = {
   reward_description: string | null; leaderboard_enabled: boolean;
   cover_image_url: string | null; cover_focus_x: number; cover_focus_y: number;
   joined: boolean; progress: number; completed_at: string | null; can_join: boolean;
+  reward: { kind: string; classes: number; first_day: string | null; last_day: string | null;
+    state: string | null } | null;
   history: { occurred_at: string; class_name: string | null; instructor: string | null;
     counted: boolean; reason: string | null }[];
   leaderboard: { name: string; progress: number; rank: number | null; is_me: boolean }[] | null;
@@ -38,6 +41,11 @@ export default async function MemberChallengeDetail({ params }: { params: { id: 
   const closedRunning = !c.joined && !c.can_join && (c.status === "active" || c.status === "scheduled");
 
   // The cover, or the accent gradient the member hero already falls back to.
+  // Decision 153: a free-class reward, its dates and where it stands for them.
+  const running = c.status === "active" || c.status === "scheduled";
+  const rewardDates = rewardSummary(c.reward);
+  const rewardLine = c.joined ? memberRewardLine(c.reward, running) : null;
+
   const [g1, g2] = accentGradient(accentRamp(accent ?? neutralAccent(preset), preset));
   const coverFallback = `linear-gradient(140deg, ${g1} 0%, ${g2} 100%)`;
 
@@ -88,7 +96,7 @@ export default async function MemberChallengeDetail({ params }: { params: { id: 
         </div>
       ) : canJoin ? (
         <div className="m-card mt-4 p-4">
-          {c.reward_description && <p className="m-sub mb-3 text-ink-2">Reward: {c.reward_description}</p>}
+          {c.reward_description && !rewardDates && <p className="m-sub mb-3 text-ink-2">Reward: {c.reward_description}</p>}
           <ActionForm action={joinChallenge}>
             <input type="hidden" name="challenge_id" value={c.id} />
             <PrimaryButton>Join this challenge</PrimaryButton>
@@ -104,14 +112,35 @@ export default async function MemberChallengeDetail({ params }: { params: { id: 
               ? <>Starts {fmtDayLong(`${c.starts_on}T00:00:00Z`, "UTC")}.</>
               : <>Started {fmtDayLong(`${c.starts_on}T00:00:00Z`, "UTC")}. Joining has closed.</>}
           </p>
-          {c.reward_description && <p className="m-sub mt-1 text-ink-2">Reward: {c.reward_description}</p>}
+          {c.reward_description && !rewardDates && <p className="m-sub mt-1 text-ink-2">Reward: {c.reward_description}</p>}
         </div>
       ) : (
         <p className="m-sub mt-4 text-ink-2">This challenge has finished.</p>
       )}
 
-      {c.reward_description && c.joined && (
+      {c.reward_description && c.joined && !rewardDates && (
         <p className="m-sub mt-4 text-ink-2">Reward: {c.reward_description}</p>
+      )}
+
+      {rewardDates && (c.joined || canJoin || closedRunning) && (
+        <div className="m-card mt-4 p-4">
+          <p className="m-eyebrow font-semibold text-ink">Reward</p>
+          {c.reward_description && c.reward_description !== rewardWords(c.reward?.classes) && (
+            <p className="m-body mt-1 text-ink">{c.reward_description}</p>
+          )}
+          <p className="m-body mt-1 text-ink">{rewardDates}.</p>
+          {rewardLine && (
+            <p className="m-sub mt-2 font-semibold"
+               style={{ color: c.reward?.state === "given" || c.reward?.state === "waiting" ? "var(--lime-text)" : undefined }}>
+              {rewardLine}
+            </p>
+          )}
+          {c.reward?.state === "given" && (
+            <Link href="/book" className="m-sub m-press mt-2 inline-block font-semibold text-ink underline underline-offset-4">
+              Book my class
+            </Link>
+          )}
+        </div>
       )}
 
       {/* The board only if the studio turned it on. */}

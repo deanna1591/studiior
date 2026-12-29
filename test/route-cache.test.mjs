@@ -44,6 +44,7 @@ const EXPECTED = {
   "app/.well-known/assetlinks.json/route.ts": "lib/store-route.mjs:no-store",
   "app/member/auth/callback/route.ts": null,
   "app/staff/auth/callback/route.ts": null,
+  "app/staff/challenges/[id]/export/route.ts": "private, no-store",
   "app/staff/settings/stripe/callback/route.ts": null,
   "app/staff/pay/[periodId]/export/route.ts": "private, no-store",
   "app/staff/sales/export/route.ts": "private, no-store",

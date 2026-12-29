@@ -117,6 +117,22 @@ export async function createChallenge(
   });
   if (error) return { error: error.message };
 
+  // Decision 153: the automatic reward, set on the draft that now exists. If it
+  // is refused the draft is kept, and the studio sets the reward on its page.
+  if (String(fd.get("reward_kind") ?? "text") === "free_class") {
+    const { error: rErr } = await supabase.rpc("challenge_reward_set", {
+      p_challenge_id: data as string,
+      p_kind: "free_class",
+      p_classes: Math.floor(Number(fd.get("reward_classes") ?? 1)) || 1,
+      p_first_day: String(fd.get("reward_first_day") ?? "") || undefined,
+      p_last_day: String(fd.get("reward_last_day") ?? "") || undefined,
+    });
+    if (rErr) {
+      revalidatePath("/challenges");
+      redirect(`/challenges/${data as string}?reward_error=${encodeURIComponent(rErr.message)}`);
+    }
+  }
+
   // Optional cover chosen on the create form — the challenge exists now, so it
   // has an id to store the file under. A bad image does not fail the create;
   // the studio lands on the challenge and can try the cover again there.
@@ -137,4 +153,43 @@ export async function publishChallenge(fd: FormData): Promise<void> {
   if (error) throw new Error(error.message);
   revalidatePath("/challenges");
   revalidatePath(`/challenges/${id}`);
+}
+
+export type RewardState = { ok: boolean; message: string } | null;
+
+/** Decision 153: set, change or switch off the automatic reward. Manager-up in SQL. */
+export async function saveChallengeReward(_prev: RewardState, fd: FormData): Promise<RewardState> {
+  const ctx = await getStaffContext();
+  if (!ctx) return { ok: false, message: "Not signed in." };
+  const supabase = createClient();
+  const id = String(fd.get("challenge_id") ?? "");
+  const kind = String(fd.get("reward_kind") ?? "text");
+  const { data, error } = await supabase.rpc("challenge_reward_set", {
+    p_challenge_id: id,
+    p_kind: kind,
+    p_classes: Math.floor(Number(fd.get("reward_classes") ?? 1)) || 1,
+    p_first_day: String(fd.get("reward_first_day") ?? "") || undefined,
+    p_last_day: String(fd.get("reward_last_day") ?? "") || undefined,
+  });
+  if (error) return { ok: false, message: error.message };
+  revalidatePath(`/challenges/${id}`); revalidatePath("/challenges");
+  return { ok: true, message: String((data as { message?: string } | null)?.message ?? "Saved.") };
+}
+
+/** Decision 153: give the reward by hand, or take it back. Both need a reason and are audited in SQL. */
+export async function giveOrTakeBackReward(_prev: RewardState, fd: FormData): Promise<RewardState> {
+  const ctx = await getStaffContext();
+  if (!ctx) return { ok: false, message: "Not signed in." };
+  const supabase = createClient();
+  const id = String(fd.get("challenge_id") ?? "");
+  const memberId = String(fd.get("member_id") ?? "");
+  const reason = String(fd.get("reason") ?? "").trim();
+  if (!reason) return { ok: false, message: "A reason is needed." };
+  const fn = fd.get("what") === "take_back" ? "challenge_reward_take_back" : "challenge_reward_give";
+  const { data, error } = await supabase.rpc(fn, {
+    p_challenge_id: id, p_member_id: memberId, p_reason: reason,
+  });
+  if (error) return { ok: false, message: error.message };
+  revalidatePath(`/challenges/${id}`);
+  return { ok: true, message: String((data as { message?: string } | null)?.message ?? "Done.") };
 }
