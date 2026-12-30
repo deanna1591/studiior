@@ -373,8 +373,13 @@ select expect_true('no coach name, persona, class type or other member in any me
 select expect_true('no flames figure and no Day One number: the words are followed by a bar or ???, never a digit',
   not exists (select 1 from members m where m.id in (:M1, :M2, :M3, :M4)
                 and (t_txt(m.id) ~ 'burned [0-9]|Day One #[0-9]' or t_html(m.id) ~ 'burned [0-9]|Day One #[0-9]')));
+-- The stored message also holds the date of her first class, which is counted
+-- back from today and reads "21 Nov" on 30 and 31 December. That date is a
+-- revealed figure, not the flames, so it is left out of this search.
 select expect_true('M1 burned 21 flames and that figure is nowhere in her email',
-  (t_fig(:M1) ->> 'flames') = '21' and t_all(:M1) !~ '[^0-9]21[^0-9a-f-]');
+  (t_fig(:M1) ->> 'flames') = '21'
+  and (t_sub(:M1) || E'\n' || t_txt(:M1) || E'\n' || t_html(:M1) || E'\n'
+       || (t_payload(:M1) - 'first_class_date')::text) !~ '[^0-9]21[^0-9a-f-]');
 select expect_true('the only digits in the visible words of M1''s email are her class count and the offer',
   regexp_replace(regexp_replace(regexp_replace(t_txt(:M1), 'https?://[^\s]+', '', 'g'), '15% off|72 hours|#1 coach', '', 'g'), '[^0-9]', '', 'g') = '3');
 
